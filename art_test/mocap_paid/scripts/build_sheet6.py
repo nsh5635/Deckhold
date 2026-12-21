@@ -106,14 +106,19 @@ for j, c in ((a1, YEL), (b1, ICE)):                                  # arrow hea
     p = np.array(tp(tip[j]), float); q = np.array(tp(tip[j - 1]), float); u = (p - q) / np.linalg.norm(p - q); n = np.array([-u[1], u[0]])
     d.polygon([tuple(p), tuple(p - u * 6 + n * 4), tuple(p - u * 6 - n * 4)], fill=c)
 sheet.alpha_composite(g, (6, y))
-lx = 6 + g.width + 8
-text(dr, (lx, y + 4), '1번: 안쪽으로 내려베기', YEL)
-text(dr, (lx, y + 20), '오른 위 → 왼 아래', GREY)
-text(dr, (lx, y + 42), '2번: 바깥으로 내려베기', ICE)
-text(dr, (lx, y + 58), '왼 위 → 오른 아래', GREY)
-text(dr, (lx, y + 80), '점선 = 칼 들기(타격 아님)', GREY)
-text(dr, (lx, y + 96), '네모 = 시작 · 동그라미 = 타격', GREY)
-y += g.height + 4
+import attacks3d as A3
+td = A3.topdown(D + 'work/topdown_2x.png', k=2)
+tx = 6 + g.width + 6; sheet.alpha_composite(td, (tx, y))
+lx = tx + td.width + 6
+text(dr, (lx, y + 2), '위에서 본 그림', INK)
+text(dr, (lx, y + 20), '적 방향', (255, 90, 70, 255))
+text(dr, (lx, y + 38), '1번 안쪽 내려베기', YEL)
+text(dr, (lx, y + 56), '2번 바깥 내려베기', ICE)
+text(dr, (lx, y + 76), '초록 = 몸 앞쪽', GREY)
+text(dr, (lx, y + 92), '네모 시작', GREY)
+text(dr, (lx, y + 108), '동그라미 타격', GREY)
+text(dr, (6, y + g.height + 2), '왼쪽: 화면 칼끝 길 (점선 = 칼 들기)', GREY)
+y += g.height + 18
 print('used height', y)
 sheet.save(D + 'work/paid_sheet_1x.png')
 sheet.resize((W * 3, H * 3), Image.NEAREST).save(D + 'paid_sheet.png')

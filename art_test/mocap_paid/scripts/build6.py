@@ -39,12 +39,18 @@ def trail_layer(tips, upto, start, size=96):
                 if 0 <= x + dx < size and 0 <= y + dy < size: px[x + dx, y + dy] = col
     return L
 def trail_frames(n):
-    """trail only on the downward hit strokes (frames s0+1..s1 of each stroke); none on the lift / recovery."""
-    I = info(n); tips = I['tip']; out = []
+    """trail only on the downward hit strokes (frames s0+1..s1 of each stroke); none on the lift / recovery.
+    Occlusion: where the blade is on the far side of the body (z_blade 0 in the sent design) the trail is clipped by the
+    body silhouette of that frame (the sprite's opaque pixels), so it passes behind the character."""
+    I = info(n); tips = I['tip']; fr = strip(n); out = []
+    far = [r.get('z_blade', 4) == 0 for r in I.get('frames3d', [{}] * len(tips))]
     for i in range(len(tips)):
         lay = None
         for s0, s1 in I['strokes']:
-            if s0 < i <= s1: lay = trail_layer(tips, i, s0)
+            if s0 < i <= s1:
+                lay = trail_layer(tips, i, s0)
+                if far[i] or far[i - 1]:
+                    a = np.array(lay); m = np.array(fr[i])[..., 3] > 0; a[m] = 0; lay = Image.fromarray(a)
         out.append(lay)
     return out
 def flash_star(d, c, r=5):
@@ -57,7 +63,7 @@ def flash_star(d, c, r=5):
     for p in rim: d.point(p, fill=BG)
     for p in pts: d.point(p, fill=TR[2])
 def contact(n, i):
-    I = info(n); h = np.array(I['hilt'][i]); t = np.array(I['tip'][i]); p = h + (t - h) * 0.7
+    I = info(n); h = np.array(I['hilt'][i]); t = np.array(I['tip'][i]); p = h + (t - h) * 0.9
     return (int(round(p[0])), int(round(p[1])))
 
 # ------------------------------------------------------------------ walk
@@ -107,7 +113,8 @@ def loop_scene(path):
     Iw = info('walk'); fw = strip('walk'); V = np.array(Iw['body_screen_px_per_frame']); N = len(fw)
     B = base(); SK = Image.open('/home/claude/deckhold/art_test/mocap_glb/quant/sk_base_qo.png').convert('RGBA')
     end = np.array([30.0, 52.0]); nwalk = 2 * N; start = end - V * nwalk
-    SKO = (int(end[0] + 26), int(end[1] - 22))
+    hs = info('slash'); hp = np.array(hs['tip'][hs['hit_key_index'][0]])          # where the slash's hit blade reaches
+    SKO = (int(end[0] + hp[0] - 44), int(end[1] + hp[1] - 64))                     # skeleton body centre (44,64 in its canvas) there
     marks, _, _ = walk_marks('walk'); stride = V * N
     seq = []
     for j in range(nwalk):
@@ -130,7 +137,7 @@ def loop_scene(path):
         x, y = int(round(pos[0])), int(round(pos[1]))
         g.alpha_composite(f, (x, y))
         if tl is not None: g.alpha_composite(tl, (x, y))
-        if fl is not None: flash_star(ImageDraw.Draw(g), (SKO[0] + 41, SKO[1] + 68))   # on the target's body, where the blade meets it
+        if fl is not None: flash_star(ImageDraw.Draw(g), (fl[0] + x, fl[1] + y))   # at the blade's contact point (90% along the blade)
         ims.append(g); durs.append(TICK)
     chk = Image.new('RGBA', (W * 2 * len(hits), H * 2))
     for k, h in enumerate(hits): chk.paste(ims[h].resize((W * 2, H * 2), Image.NEAREST), (k * W * 2, 0))

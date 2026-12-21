@@ -1,12 +1,12 @@
 {
  "scene": {
-  "total_ticks": 124,
+  "total_ticks": 123,
   "walk_ticks": 32,
   "hit_ticks": [
    42,
    68,
    93,
-   100
+   101
   ]
  },
  "walk_generated": {
