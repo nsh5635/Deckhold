@@ -1,0 +1,116 @@
+[
+{
+"x": 0.4896,
+"y": 0.7188,
+"label": "pelvis",
+"z_index": 1
+},
+{
+"x": 0.4301,
+"y": 0.7247,
+"label": "near_hip",
+"z_index": 2
+},
+{
+"x": 0.4237,
+"y": 0.7734,
+"label": "near_knee",
+"z_index": 2
+},
+{
+"x": 0.434,
+"y": 0.8156,
+"label": "near_ankle",
+"z_index": 2
+},
+{
+"x": 0.5326,
+"y": 0.7349,
+"label": "far_hip",
+"z_index": 0
+},
+{
+"x": 0.5492,
+"y": 0.79,
+"label": "far_knee",
+"z_index": 0
+},
+{
+"x": 0.5633,
+"y": 0.8387,
+"label": "far_ankle",
+"z_index": 0
+},
+{
+"x": 0.4896,
+"y": 0.6458,
+"label": "chest",
+"z_index": 1
+},
+{
+"x": 0.4922,
+"y": 0.596,
+"label": "neck",
+"z_index": 1
+},
+{
+"x": 0.5,
+"y": 0.4896,
+"label": "head",
+"z_index": 1
+},
+{
+"x": 0.4007,
+"y": 0.589,
+"label": "near_shoulder",
+"z_index": 2
+},
+{
+"x": 0.3879,
+"y": 0.6479,
+"label": "near_elbow",
+"z_index": 2
+},
+{
+"x": 0.3648,
+"y": 0.7017,
+"label": "near_wrist",
+"z_index": 2
+},
+{
+"x": 0.5838,
+"y": 0.6031,
+"label": "far_shoulder",
+"z_index": 0
+},
+{
+"x": 0.5979,
+"y": 0.6709,
+"label": "far_elbow",
+"z_index": 0
+},
+{
+"x": 0.6146,
+"y": 0.6875,
+"label": "far_wrist",
+"z_index": 0
+},
+{
+"x": 0.625,
+"y": 0.6771,
+"label": "cleaver_hilt",
+"z_index": 0
+},
+{
+"x": 0.6771,
+"y": 0.5938,
+"label": "cleaver_mid",
+"z_index": 0
+},
+{
+"x": 0.6875,
+"y": 0.5,
+"label": "cleaver_tip",
+"z_index": 0
+}
+]

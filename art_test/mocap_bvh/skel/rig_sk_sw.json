@@ -1,0 +1,116 @@
+[
+{
+"name": "pelvis",
+"parent": null,
+"side": "mid",
+"estimate": null
+},
+{
+"name": "right_hip",
+"parent": "pelvis",
+"side": "far",
+"estimate": "RIGHT HIP"
+},
+{
+"name": "right_knee",
+"parent": "right_hip",
+"side": "far",
+"estimate": "RIGHT KNEE"
+},
+{
+"name": "right_ankle",
+"parent": "right_knee",
+"side": "far",
+"estimate": "RIGHT LEG"
+},
+{
+"name": "left_hip",
+"parent": "pelvis",
+"side": "near",
+"estimate": "LEFT HIP"
+},
+{
+"name": "left_knee",
+"parent": "left_hip",
+"side": "near",
+"estimate": "LEFT KNEE"
+},
+{
+"name": "left_ankle",
+"parent": "left_knee",
+"side": "near",
+"estimate": "LEFT LEG"
+},
+{
+"name": "chest",
+"parent": "pelvis",
+"side": "mid",
+"estimate": null
+},
+{
+"name": "neck",
+"parent": "chest",
+"side": "mid",
+"estimate": "NECK"
+},
+{
+"name": "head",
+"parent": "neck",
+"side": "mid",
+"estimate": null
+},
+{
+"name": "right_shoulder",
+"parent": "neck",
+"side": "far",
+"estimate": "RIGHT SHOULDER"
+},
+{
+"name": "right_elbow",
+"parent": "right_shoulder",
+"side": "far",
+"estimate": "RIGHT ELBOW"
+},
+{
+"name": "right_wrist",
+"parent": "right_elbow",
+"side": "far",
+"estimate": "RIGHT ARM"
+},
+{
+"name": "left_shoulder",
+"parent": "neck",
+"side": "near",
+"estimate": "LEFT SHOULDER"
+},
+{
+"name": "left_elbow",
+"parent": "left_shoulder",
+"side": "near",
+"estimate": "LEFT ELBOW"
+},
+{
+"name": "left_wrist",
+"parent": "left_elbow",
+"side": "near",
+"estimate": null
+},
+{
+"name": "cleaver_hilt",
+"parent": "left_wrist",
+"side": "near",
+"estimate": null
+},
+{
+"name": "cleaver_mid",
+"parent": "cleaver_hilt",
+"side": "near",
+"estimate": null
+},
+{
+"name": "cleaver_tip",
+"parent": "cleaver_mid",
+"side": "near",
+"estimate": null
+}
+]
