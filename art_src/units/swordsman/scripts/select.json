@@ -1,0 +1,8 @@
+{
+ "hit": {"fr": ["hit2_ne:0", "hit2_ne:1", "hit2_ne:2", "hit2_ne:3", "hit2_ne:4"], "ticks": [1, 2, 2, 2, 2], "hits": [], "loop": false,
+         "src": "UAL1 Hit_Chest 0.04-0.33 s, exag 1.4 + hand recoil (upper body leaned back up to 38 deg, pelvis pushed back 3 px); generation v2 (v1 recoil too small, kept in raw/hitknock_ne f0-4)"},
+ "knockback": {"fr": ["hitknock_ne:5", "hitknock_ne:6", "hitknock_ne:7", "hitknock_ne:8", "hitknock_ne:9", "hitknock_ne:10", "hitknock_ne:11", "hitknock_ne:12"], "ticks": [1, 1, 1, 1, 2, 2, 3, 6], "hits": [], "loop": false,
+         "src": "UAL2 Hit_Knockback 0.06-0.75 s (8 keys), ends lying on the back"},
+ "death": {"fr": ["death_ne:0", "death_ne:1", "death_ne:2", "death_ne:3", "death_ne:4", "death_ne:5", "death_ne:7", "death_ne:7"], "ticks": [2, 3, 2, 2, 2, 3, 4, 8], "hits": [], "loop": false,
+         "src": "UAL1 Death01 0.0-1.35 s; key 6 (1.15 s, drawn head-down nearly upright) dropped, key 7 held"}
+}

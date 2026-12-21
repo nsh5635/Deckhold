@@ -1,0 +1,303 @@
+{
+ "unit": "swordsman",
+ "name_ko": "검사",
+ "frame_size": [
+  96,
+  96
+ ],
+ "ticks_per_second": 20,
+ "facings": [
+  "ne"
+ ],
+ "mirrored_in_game": {
+  "nw": "ne (flip x)",
+  "se": "sw (flip x) - idle only so far"
+ },
+ "teams": [
+  "red",
+  "blue"
+ ],
+ "team_colors": {
+  "red": [
+   "ff4433",
+   "b4144a"
+  ],
+  "blue": [
+   "2f6bff",
+   "2a2fc0"
+  ]
+ },
+ "palette": [
+  "1e1c24",
+  "b4144a",
+  "ff4433",
+  "3c3c46",
+  "5e626b",
+  "787882",
+  "7c4933",
+  "8c2828",
+  "965c38",
+  "aa7828",
+  "c83c3c",
+  "c8c8be",
+  "e6b43c",
+  "f5f5eb",
+  "f7d6a0"
+ ],
+ "clips": {
+  "walk": {
+   "ne": {
+    "file": {
+     "red": "walk_ne_red.png",
+     "blue": "walk_ne_blue.png"
+    },
+    "frames": 8,
+    "durations_ticks": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "total_ticks": 16,
+    "loop": true,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     36,
+     81
+    ],
+    "source": "UAL2 Walk_Fwd_Loop timing/upper body, ankles from the no-slide stance formula (24 px/s, 8 frames x 2 ticks), art_test/mocap_paid walk (approved)",
+    "fx": null
+   },
+   "note": "loop 8 frames x 2 ticks = 0.8 s; move the unit only when the frame changes: 2.4 ground px every 2 ticks (24 px/s)"
+  },
+  "attack": {
+   "ne": {
+    "file": {
+     "red": "attack_ne_red.png",
+     "blue": "attack_ne_blue.png"
+    },
+    "frames": 9,
+    "durations_ticks": [
+     2,
+     3,
+     2,
+     1,
+     2,
+     2,
+     3,
+     3,
+     4
+    ],
+    "total_ticks": 22,
+    "loop": false,
+    "hit_frames": [
+     4
+    ],
+    "hit_ticks": [
+     8
+    ],
+    "feet_anchor": [
+     36,
+     81
+    ],
+    "source": "UAL1 Sword_Attack 0-1.3 s (9 keys), blade path authored in 3D and projected (attacks3d.py), art_test/mocap_paid slash v4 (approved)",
+    "fx": "attack_ne_fx.png"
+   },
+   "note": "fx = blade trail overlay (draw above the unit), frames 2-4 only"
+  },
+  "special": {
+   "ne": {
+    "file": {
+     "red": "special_ne_red.png",
+     "blue": "special_ne_blue.png"
+    },
+    "frames": 13,
+    "durations_ticks": [
+     2,
+     3,
+     2,
+     2,
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     3
+    ],
+    "total_ticks": 25,
+    "loop": false,
+    "hit_frames": [
+     3,
+     8
+    ],
+    "hit_ticks": [
+     7,
+     14
+    ],
+    "feet_anchor": [
+     36,
+     81
+    ],
+    "source": "X combo: UAL1 Sword_Attack 0-0.53 s -> raise (Sword_Attack 0.70 + UAL2 Sword_Heavy_D 0.383 mix) -> Sword_Heavy_D 0.55-2.3 s; 3D blade path, art_test/mocap_paid xcombo v4 (approved)",
+    "fx": "special_ne_fx.png"
+   },
+   "note": "X combo, two hits 7 ticks apart; fx = blade trail overlay, frames 2-4 and 6-9"
+  },
+  "idle": {
+   "ne": {
+    "file": {
+     "red": "idle_ne_red.png",
+     "blue": "idle_ne_blue.png"
+    },
+    "frames": 2,
+    "durations_ticks": [
+     10,
+     10
+    ],
+    "total_ticks": 20,
+    "loop": true,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     36,
+     81
+    ],
+    "source": "post: 2-frame breathing bob from the approved base (no generation)",
+    "fx": null
+   },
+   "sw": {
+    "file": {
+     "red": "idle_sw_red.png",
+     "blue": "idle_sw_blue.png"
+    },
+    "frames": 2,
+    "durations_ticks": [
+     10,
+     10
+    ],
+    "total_ticks": 20,
+    "loop": true,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     52,
+     78
+    ],
+    "source": "post: 2-frame breathing bob from the south-west base (rotate_image of the NE base -> pixflux img2img, 15-colour palette)",
+    "fx": null
+   }
+  },
+  "hit": {
+   "ne": {
+    "file": {
+     "red": "hit_ne_red.png",
+     "blue": "hit_ne_blue.png"
+    },
+    "frames": 5,
+    "durations_ticks": [
+     1,
+     2,
+     2,
+     2,
+     2
+    ],
+    "total_ticks": 9,
+    "loop": false,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     36,
+     81
+    ],
+    "source": "UAL1 Hit_Chest 0.04-0.33 s, exag 1.4 + hand recoil (upper body leaned back up to 38 deg, pelvis pushed back 3 px); generation v2 (v1 recoil too small, kept in raw/hitknock_ne f0-4)",
+    "fx": null
+   }
+  },
+  "knockback": {
+   "ne": {
+    "file": {
+     "red": "knockback_ne_red.png",
+     "blue": "knockback_ne_blue.png"
+    },
+    "frames": 8,
+    "durations_ticks": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     3,
+     6
+    ],
+    "total_ticks": 17,
+    "loop": false,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     36,
+     81
+    ],
+    "source": "UAL2 Hit_Knockback 0.06-0.75 s (8 keys), ends lying on the back",
+    "fx": null
+   },
+   "note": "ends lying on the back; hold the last frame"
+  },
+  "death": {
+   "ne": {
+    "file": {
+     "red": "death_ne_red.png",
+     "blue": "death_ne_blue.png"
+    },
+    "frames": 8,
+    "durations_ticks": [
+     2,
+     3,
+     2,
+     2,
+     2,
+     3,
+     4,
+     8
+    ],
+    "total_ticks": 26,
+    "loop": false,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     36,
+     81
+    ],
+    "source": "UAL1 Death01 0.0-1.35 s; key 6 (1.15 s, drawn head-down nearly upright) dropped, key 7 held",
+    "fx": null
+   },
+   "note": "ends lying; hold the last frame"
+  }
+ },
+ "walk_speed_px_per_s": 24,
+ "walk_step_every_ticks": 2,
+ "attack_cycle": [
+  "attack",
+  "attack",
+  "special"
+ ],
+ "facings_partial": {
+  "sw": [
+   "idle"
+  ]
+ },
+ "todo": [
+  "sw facing (front base + all clips)"
+ ],
+ "todo_notes": {
+  "sw facing (front base + all clips)": "south-west: base + rig (art_src/units/swordsman/skel/rig_sw.json, est_sw.json) + idle only; walk, attack, special, hit, knockback, death for sw are not made yet - until then an enemy swordsman has no sw clips"
+ }
+}

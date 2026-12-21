@@ -46,6 +46,63 @@
   "b4144a"
  ],
  "clips": {
+  "walk": {
+   "sw": {
+    "file": {
+     "red": "walk_sw_red.png",
+     "blue": "walk_sw_blue.png"
+    },
+    "frames": 8,
+    "durations_ticks": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "total_ticks": 16,
+    "loop": true,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     54,
+     81
+    ],
+    "source": "UAL1 Jog_Fwd_Loop timing/upper body (keys [0.883, 0.067, 0.183, 0.3, 0.417, 0.533, 0.65, 0.767] s), ankles from the no-slide stance formula (30 px/s, 3 of 8 frames planted + flight), knees by 3D IK; club held up and out; measured sole slip 1.23 px/step mean, 1.94 max",
+    "fx": null
+   },
+   "ne": {
+    "file": {
+     "red": "walk_ne_red.png",
+     "blue": "walk_ne_blue.png"
+    },
+    "frames": 8,
+    "durations_ticks": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "total_ticks": 16,
+    "loop": true,
+    "hit_frames": [],
+    "hit_ticks": [],
+    "feet_anchor": [
+     42,
+     81
+    ],
+    "source": "UAL1 Jog_Fwd_Loop timing/upper body (keys [0.883, 0.067, 0.183, 0.3, 0.417, 0.533, 0.65, 0.767] s), ankles from the no-slide stance formula (30 px/s, 3 of 8 frames planted + flight), knees by 3D IK; club held up and out; measured sole slip 1.18 px/step mean, 1.57 max",
+    "fx": null
+   },
+   "note": "jog: 8 frames x 2 ticks = 0.8 s, 2 steps; move the unit only when the frame changes: 3 ground px every 2 ticks (30 px/s = screen (-2.12, +1.12) px per frame for sw, (+2.12, -1.12) for ne). Frames 3 and 7 are flight frames."
+  },
   "attack": {
    "sw": {
     "file": {
@@ -503,15 +560,12 @@
    }
   }
  },
- "todo": [
-  "walk"
- ],
- "todo_notes": {
-  "walk": "TODO: not generated yet - waiting for the foot-sliding fix of the walk method (other agent). Planned source: UAL1 Jog_Fwd_Loop (motion_plan.md). Until then use idle."
- },
+ "todo": [],
  "sequence_special": [
   "spin (loop 2-3 turns, hit every quarter turn)",
   "fall",
   "getup"
- ]
+ ],
+ "walk_speed_px_per_s": 30,
+ "walk_step_every_ticks": 2
 }
