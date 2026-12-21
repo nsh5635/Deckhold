@@ -1,0 +1,38 @@
+FAIL quant/hum_base_q.png [15 colours, height 14px, outline 56.5% of 216 border px = #1e1c24]
+    - visible height 14px in first frame (need 28..36)
+    - outline: only 56.5% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/hum_base_qo.png [15 colours, height 14px, outline 79.2% of 216 border px = #1e1c24]
+    - visible height 14px in first frame (need 28..36)
+    - outline: only 79.2% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/hum_idle_qo.png [15 colours, height 14px, outline 79.2% of 427 border px = #1e1c24]
+    - visible height 14px in first frame (need 28..36)
+    - outline: only 79.2% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/hum_strip_q.png [15 colours, height 12px, outline 42.2% of 3007 border px = #1e1c24]
+    - visible height 12px in first frame (need 28..36)
+    - outline: only 42.2% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/hum_strip_qo.png [15 colours, height 12px, outline 72.9% of 3007 border px = #1e1c24]
+    - visible height 12px in first frame (need 28..36)
+    - outline: only 72.9% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/sk_base_q.png [11 colours, height 14px, outline 69.1% of 291 border px = #3c3c46]
+    - visible height 14px in first frame (need 28..36)
+    - outline: only 69.1% of border px are the darkest colour #3c3c46 (need >= 90%)
+FAIL quant/sk_base_qo.png [12 colours, height 14px, outline 55.3% of 291 border px = #1e1c24]
+    - visible height 14px in first frame (need 28..36)
+    - outline: only 55.3% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/sk_idle_qo.png [12 colours, height 14px, outline 55.1% of 577 border px = #1e1c24]
+    - visible height 14px in first frame (need 28..36)
+    - outline: only 55.1% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/sk_strip_q.png [11 colours, height 13px, outline 48.1% of 2432 border px = #3c3c46]
+    - visible height 13px in first frame (need 28..36)
+    - outline: only 48.1% of border px are the darkest colour #3c3c46 (need >= 90%)
+FAIL quant/sk_strip_qo.png [12 colours, height 13px, outline 53.6% of 2432 border px = #1e1c24]
+    - visible height 13px in first frame (need 28..36)
+    - outline: only 53.6% of border px are the darkest colour #1e1c24 (need >= 90%)
+10 file(s), 10 FAIL
+--- 96px-frame outline check (same rule as spec_check, frame grid 96 instead of 48) ---
+hum_strip_q: 15 colours, first-frame height 46px, outline 56.6% = #1e1c24
+hum_strip_qo: 15 colours, first-frame height 46px, outline 100.0% = #1e1c24
+sk_strip_q: 11 colours, first-frame height 53px, outline 70.5% = #3c3c46
+sk_strip_qo: 12 colours, first-frame height 53px, outline 100.0% = #1e1c24
+hum_idle_qo: 15 colours, first-frame height 48px, outline 100.0% = #1e1c24
+sk_idle_qo: 12 colours, first-frame height 50px, outline 99.7% = #1e1c24

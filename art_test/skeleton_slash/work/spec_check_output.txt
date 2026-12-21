@@ -1,0 +1,23 @@
+FAIL quant/2h32_strip48crop_q.png [11 colours, height 29px, outline 19.2% of 725 border px = #4c2728]
+    - outline: only 19.2% of border px are the darkest colour #4c2728 (need >= 90%)
+FAIL quant/2h32_strip_q.png [11 colours, height 22px, outline 15.2% of 932 border px = #4c2728]
+    - size 512x64 is not a multiple of 48 (48px frames)
+    - visible height 22px in first frame (need 28..36)
+    - outline: only 15.2% of border px are the darkest colour #4c2728 (need >= 90%)
+FAIL quant/2h48_strip_q.png [20 colours, height 10px, outline 9.0% of 1936 border px = #020915]
+    - 20 distinct colours (max 16 incl. outline)
+    - visible height 10px in first frame (need 28..36)
+    - outline: only 9.0% of border px are the darkest colour #020915 (need >= 90%)
+FAIL quant/3h32_strip48crop_q.png [19 colours, height 31px, outline 1.7% of 758 border px = #1e1c24]
+    - 19 distinct colours (max 16 incl. outline)
+    - outline: only 1.7% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/3h32_strip_q.png [19 colours, height 24px, outline 1.4% of 944 border px = #1e1c24]
+    - size 512x64 is not a multiple of 48 (48px frames)
+    - 19 distinct colours (max 16 incl. outline)
+    - visible height 24px in first frame (need 28..36)
+    - outline: only 1.4% of border px are the darkest colour #1e1c24 (need >= 90%)
+FAIL quant/3h48_strip_q.png [22 colours, height 11px, outline 0.1% of 1801 border px = #020915]
+    - 22 distinct colours (max 16 incl. outline)
+    - visible height 11px in first frame (need 28..36)
+    - outline: only 0.1% of border px are the darkest colour #020915 (need >= 90%)
+6 file(s), 6 FAIL

@@ -1,0 +1,5 @@
+FAIL quant/ne_combo_strip_q.png [22 colours, height 9px, outline 7.5% of 2970 border px = #03171e]
+    - 22 distinct colours (max 16 incl. outline)
+    - visible height 9px in first frame (need 28..36)
+    - outline: only 7.5% of border px are the darkest colour #03171e (need >= 90%)
+1 file(s), 1 FAIL
