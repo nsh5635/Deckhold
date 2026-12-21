@@ -110,18 +110,21 @@ static func with_size(def: Dictionary, size_class: String) -> Dictionary:
 	return d
 
 
-const UNIT_KEYS := ["hp", "damage", "cycle_ticks", "windup_ticks", "range",
-		"speed", "radius", "mass"]
+const UNIT_KEYS := ["hp", "range", "speed", "radius", "mass"]
+const LEGACY_ATTACK_KEYS := ["damage", "cycle_ticks", "windup_ticks"]
 
 
-## Returns "" when the def is usable, otherwise a reason.
+## Returns "" when the def's basic stats are usable, otherwise a reason.
+## Defs without "attacks" need the legacy single-attack keys; attack
+## patterns themselves are checked by attack_patterns.gd.
 static func validate_unit_def(def: Dictionary) -> String:
-	for key in UNIT_KEYS:
+	var keys: Array = UNIT_KEYS if def.has("attacks") else UNIT_KEYS + LEGACY_ATTACK_KEYS
+	for key in keys:
 		if not def.has(key):
 			return "missing key: %s" % key
 		if typeof(def[key]) != TYPE_INT:
 			return "non-integer value for %s" % key
-	if def["windup_ticks"] < 1 or def["windup_ticks"] > def["cycle_ticks"]:
+	if not def.has("attacks") and (def["windup_ticks"] < 1 or def["windup_ticks"] > def["cycle_ticks"]):
 		return "windup_ticks must be in 1..cycle_ticks"
 	if def["mass"] < 1 or def["radius"] < 0:
 		return "mass must be >= 1 and radius >= 0"
