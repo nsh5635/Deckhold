@@ -23,7 +23,7 @@
 |---|---|
 | 설계 문서 (확정 사항 전부, 10장이 감독님 결정) | https://claude.ai/artifact/6VqXwLdj6Sk3mCJb1awPpY |
 | 새 게임 저장소 | GitHub `nsh5635/Deckhold` (`main`) |
-| 진행 중 전투 코드 스냅샷 | 브랜치 `wip/battle-v0.3` (테스트 미확인) |
+| 지난 중간 저장 브랜치 | `wip/battle-v0.3` — 이미 `main`에 합쳐져 쓸모없음. 지워도 됨 |
 | 옛 게임 (v0.46.1, 디자인 참고용, 손대지 않음) | GitHub `nsh5635/RealmBlitz`, PC `C:\Users\nsh56\OneDrive\Desktop\RealmBlitz` |
 | 옛 유닛 디자인 42종 (176도트) | RealmBlitz `art/units_px/<id>/` |
 | 모션 원본 (CC0) | PC `C:\Users\nsh56\OneDrive\Desktop\모션` — UAL1 Standard(43), UAL2 Source 유료판(134). 기기 연결로 읽음 |
