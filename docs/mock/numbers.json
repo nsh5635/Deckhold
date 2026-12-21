@@ -1,0 +1,195 @@
+{
+ "grass_strip": {
+  "x": 268,
+  "y": 0,
+  "grass_fraction": 0.8334792122538294
+ },
+ "meadow": {
+  "mean_err_full": 0.02166006040570016,
+  "mean_err_crop": 0.025841258995160855,
+  "colours_used": 47,
+  "p95_err_full": 0.05476795304827519
+ },
+ "_layout_A_bottom": 912,
+ "snow": {
+  "mean_err_64": 0.04210175841747512,
+  "mean_err_64p8": 0.026805772156249918,
+  "p95_err_64": 0.085257853249665,
+  "p95_err_64p8": 0.05042918390568513,
+  "addon8": [
+   "6c223c",
+   "427e69",
+   "67aad6",
+   "96a6a7",
+   "80aed0",
+   "9dbfdc",
+   "c3dfed",
+   "b7e5fb"
+  ]
+ },
+ "lava": {
+  "mean_err_64": 0.03455504844741761,
+  "mean_err_64p8": 0.02461244739382557,
+  "p95_err_64": 0.06604984048788404,
+  "p95_err_64p8": 0.03640985348634898,
+  "addon8": [
+   "2f282a",
+   "6e2f26",
+   "594036",
+   "ae2c1d",
+   "785e51",
+   "e15923",
+   "f9962b",
+   "fdcd61"
+  ]
+ },
+ "desert": {
+  "mean_err_64": 0.04870711666820263,
+  "mean_err_64p8": 0.03300150355814283,
+  "p95_err_64": 0.12187078848478955,
+  "p95_err_64p8": 0.05397267539796512,
+  "addon8": [
+   "613734",
+   "2b6e92",
+   "39849b",
+   "c2653f",
+   "4ba0ae",
+   "51b8b7",
+   "7bd1d1",
+   "bdedee"
+  ]
+ },
+ "_layout_B_bottom": 889,
+ "fx16": [
+  {
+   "hex": "4c2728",
+   "role": "불 어둠",
+   "from_master64": 28,
+   "nearest_master64": 28,
+   "nearest_hex": "4c2728",
+   "dist": 6.938893903907228e-17
+  },
+  {
+   "hex": "c83c3c",
+   "role": "불 빨강",
+   "from_master64": 46,
+   "nearest_master64": 46,
+   "nearest_hex": "c83c3c",
+   "dist": 5.551115123125783e-17
+  },
+  {
+   "hex": "ff4433",
+   "role": "빨강팀·불",
+   "from_master64": 61,
+   "nearest_master64": 61,
+   "nearest_hex": "ff4433",
+   "dist": 2.0014830212433605e-16
+  },
+  {
+   "hex": "ff8a1e",
+   "role": "불 주황",
+   "from_master64": null,
+   "nearest_master64": 1,
+   "nearest_hex": "d8ae60",
+   "dist": 0.09516763149286936
+  },
+  {
+   "hex": "e6b43c",
+   "role": "불 노랑·금",
+   "from_master64": 48,
+   "nearest_master64": 48,
+   "nearest_hex": "e6b43c",
+   "dist": 2.0014830212433605e-16
+  },
+  {
+   "hex": "aa7828",
+   "role": "금 그림자",
+   "from_master64": 49,
+   "nearest_master64": 49,
+   "nearest_hex": "aa7828",
+   "dist": 8.326672684688674e-17
+  },
+  {
+   "hex": "fff1b0",
+   "role": "빛·불 심지",
+   "from_master64": 63,
+   "nearest_master64": 63,
+   "nearest_hex": "fff1b0",
+   "dist": 2.220446049250313e-16
+  },
+  {
+   "hex": "f5f5eb",
+   "role": "흰색",
+   "from_master64": 42,
+   "nearest_master64": 42,
+   "nearest_hex": "f5f5eb",
+   "dist": 1.5700924586837752e-16
+  },
+  {
+   "hex": "184c95",
+   "role": "얼음 깊음",
+   "from_master64": 25,
+   "nearest_master64": 25,
+   "nearest_hex": "184c95",
+   "dist": 7.850462293418876e-17
+  },
+  {
+   "hex": "3491cf",
+   "role": "얼음 중간",
+   "from_master64": 12,
+   "nearest_master64": 12,
+   "nearest_hex": "3491cf",
+   "dist": 5.551115123125783e-17
+  },
+  {
+   "hex": "2f6bff",
+   "role": "파랑팀",
+   "from_master64": 59,
+   "nearest_master64": 59,
+   "nearest_hex": "2f6bff",
+   "dist": 1.1102230246251565e-16
+  },
+  {
+   "hex": "5ee0ff",
+   "role": "얼음 청록",
+   "from_master64": null,
+   "nearest_master64": 2,
+   "nearest_hex": "8edca7",
+   "dist": 0.12010122365764667
+  },
+  {
+   "hex": "c8f6ff",
+   "role": "얼음 밝음",
+   "from_master64": null,
+   "nearest_master64": 42,
+   "nearest_hex": "f5f5eb",
+   "dist": 0.05830510685787822
+  },
+  {
+   "hex": "6e3278",
+   "role": "독 어둠",
+   "from_master64": 45,
+   "nearest_master64": 45,
+   "nearest_hex": "6e3278",
+   "dist": 0.0
+  },
+  {
+   "hex": "a0b94b",
+   "role": "독 중간",
+   "from_master64": 53,
+   "nearest_master64": 53,
+   "nearest_hex": "a0b94b",
+   "dist": 0.0
+  },
+  {
+   "hex": "b4f03c",
+   "role": "독 형광",
+   "from_master64": null,
+   "nearest_master64": 55,
+   "nearest_hex": "c8d76e",
+   "dist": 0.09034906233173347
+  }
+ ],
+ "fx16_new_count": 4,
+ "_layout_C_bottom": 844
+}

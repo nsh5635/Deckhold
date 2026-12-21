@@ -1,5 +1,6 @@
 """Deckhold 도트 그림 규격 검사.
-사용: python3 tools/spec_check.py <png 또는 폴더> --kind unit|tile|building|fx
+사용: python3 tools/spec_check.py <png 또는 폴더> --kind unit|tile|building|fx [--arena <이름>]
+색 규칙은 palette_lib.allowed_colors 한 곳에서 정함 (unit·building 0~63, tile 0~58, fx = fx16).
 파일마다 PASS/FAIL 과 이유를 출력, FAIL 이 하나라도 있으면 종료 코드 1."""
 import argparse
 import glob
@@ -9,7 +10,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-from palette_lib import PALETTE_JSON, load_palette, oklab, palette_rgb
+from palette_lib import KINDS, PALETTE_JSON, allowed_colors, load_palette, oklab, palette_rgb, rule_label
 
 UNIT_FRAME = 48
 UNIT_H_MIN, UNIT_H_MAX = 28, 36
@@ -26,11 +27,15 @@ def pack(rgb):
 
 
 class Palette:
-    def __init__(self, path=PALETTE_JSON):
-        colors = load_palette(path)
-        rgb = palette_rgb(colors)
-        self.all = set(pack(rgb).tolist())
-        self.bright16 = set(pack(rgb[[c['bright16'] for c in colors]]).tolist())
+    """종류별 허용 색 집합 (packed RGB). 규칙 자체는 palette_lib.allowed_colors 에 있음."""
+
+    def __init__(self, path=PALETTE_JSON, arena=None):
+        colors = load_palette(path, arena)
+        self.allowed = {k: set(pack(palette_rgb(allowed_colors(colors, k))).tolist()) for k in KINDS}
+        self.label = {k: rule_label(k, arena) for k in KINDS}
+
+    def check(self, img, kind, reasons):
+        return check_colours(img, self.allowed[kind], self.label[kind], reasons)
 
 
 def load_rgba(path):
@@ -79,7 +84,7 @@ def check_unit(img, pal):
     h, w = img.shape[:2]
     check_multiple(w, h, UNIT_FRAME, reasons, '48px frames')
     check_alpha_binary(img[..., 3], reasons)
-    used = check_colours(img, pal.all, 'master64', reasons)
+    used = pal.check(img, 'unit', reasons)
     if len(used) > UNIT_MAX_COLORS:
         reasons.append('%d distinct colours (max %d incl. outline)' % (len(used), UNIT_MAX_COLORS))
     info.append('%d colours' % len(used))
@@ -108,7 +113,7 @@ def check_tile(img, pal):
     h, w = img.shape[:2]
     check_multiple(w, h, TILE, reasons, '24px tiles')
     check_alpha_binary(img[..., 3], reasons)
-    used = check_colours(img, pal.all, 'master64', reasons)
+    used = pal.check(img, 'tile', reasons)
     return reasons, ['%d colours' % len(used)]
 
 
@@ -118,7 +123,7 @@ def check_building(img, pal):
     if (w, h) not in BUILDING_SIZES:
         reasons.append('size %dx%d (must be 72x96 or 96x128)' % (w, h))
     check_alpha_binary(img[..., 3], reasons)
-    used = check_colours(img, pal.all, 'master64', reasons)
+    used = pal.check(img, 'building', reasons)
     return reasons, ['%d colours' % len(used)]
 
 
@@ -127,7 +132,7 @@ def check_fx(img, pal):
     h, w = img.shape[:2]
     if not any(h % f == 0 and w % f == 0 and w and h for f in FX_FRAMES):
         reasons.append('size %dx%d is not a multiple of a 32/48/96 square frame' % (w, h))
-    used = check_colours(img, pal.bright16, 'bright16', reasons)
+    used = pal.check(img, 'fx', reasons)
     return reasons, ['%d colours' % len(used)]
 
 
@@ -145,8 +150,13 @@ def main(argv=None):
     ap.add_argument('target', help='PNG file or folder (searched recursively)')
     ap.add_argument('--kind', required=True, choices=sorted(CHECKS))
     ap.add_argument('--palette', default=PALETTE_JSON)
+    ap.add_argument('--arena', help='also allow game/data/palette/arena_<name>.hex (tile/building only)')
     a = ap.parse_args(argv)
-    pal = Palette(a.palette)
+    try:
+        pal = Palette(a.palette, a.arena)
+    except (OSError, ValueError) as e:
+        print('palette error:', e)
+        return 2
     files = collect(a.target)
     if not files:
         print('no PNG files found in', a.target)

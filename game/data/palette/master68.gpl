@@ -1,5 +1,5 @@
 GIMP Palette
-Name: Deckhold master64
+Name: Deckhold master68
 Columns: 8
 #
 226 214 171	sand_00
@@ -66,3 +66,7 @@ Columns: 8
 255  68  51	team_red_mid
 180  20  74	team_red_dark
 255 241 176	neutral_highlight
+255 138  30	fx_fire_orange
+ 94 224 255	fx_ice_cyan
+200 246 255	fx_ice_light
+180 240  60	fx_poison_neon
