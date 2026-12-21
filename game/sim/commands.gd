@@ -5,6 +5,7 @@ extends RefCounted
 
 const SimConfig = preload("sim_config.gd")
 const Entity = preload("sim_entity.gd")
+const AttackPatterns = preload("attack_patterns.gd")
 
 var config: Dictionary
 var arena
@@ -25,6 +26,8 @@ func try_spawn(c: Dictionary, id: int, tick: int, events: Array):
 		return _reject(c, tick, "unknown_card_or_team", events)
 	var def: Dictionary = cards[c["card_id"]]
 	var problem: String = SimConfig.validate_unit_def(def)
+	if problem == "":
+		problem = AttackPatterns.validate(def)
 	if problem != "":
 		return _reject(c, tick, problem, events)
 	if not arena.is_deploy_tile(team, c["tile_x"], c["tile_y"]):

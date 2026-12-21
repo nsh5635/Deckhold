@@ -7,8 +7,10 @@ extends RefCounted
 ## A command is applied at the start of its tick, in the order it was queued.
 ##
 ## Tick order: deploy timers -> commands -> mana regen -> entities act in id
-## order (towers attack; units fight, else move) -> separation (collision)
-## -> queued hits applied -> deaths -> bridges -> match rules.
+## order (towers attack; units: forced state, else fight, else walk) ->
+## separation (collision) -> queued hits applied (damage x the target's
+## damage_taken_pct; heavy hits knock back) -> deaths -> bridges -> rules.
+## Unit defs are normalised once here (attack_patterns.gd).
 ## Once the match is over (winner() != -1) step() does nothing.
 
 signal tick_finished(tick: int, events: Array)
@@ -26,6 +28,7 @@ const MatchRules = preload("match_rules.gd")
 const BridgeControl = preload("bridge_control.gd")
 const ManaPool = preload("mana_pool.gd")
 const StateHasher = preload("state_hasher.gd")
+const AttackPatterns = preload("attack_patterns.gd")
 
 var config: Dictionary
 var tick: int = 0
@@ -49,12 +52,14 @@ var _pending: Array = [] # queued commands, insertion order
 
 func _init(p_config: Dictionary, seed_value: int) -> void:
 	config = p_config.duplicate(true)
+	for card in config["cards"]:
+		config["cards"][card] = AttackPatterns.normalized(config["cards"][card])
 	rng = SimRng.new(seed_value)
 	arena = Arena.new(config)
-	combat = Combat.new(config)
+	separation = Separation.new(arena, config)
+	combat = Combat.new(config, separation.legal_position)
 	tower_combat = TowerCombat.new()
 	movement = Movement.new(arena)
-	separation = Separation.new(arena, config)
 	mana = ManaPool.new(config)
 	commands = Commands.new(config, arena, mana)
 	rules = MatchRules.new(config)
@@ -84,13 +89,17 @@ func step() -> void:
 		mana.regen_tick(team, bridges.owned_count(team))
 	var hits: Array = []
 	var tw := towers()
+	separation.set_towers(tw)
 	for e in entities.duplicate():
 		if e.kind == Entity.Kind.TOWER:
 			tower_combat.tick_tower(e, entities, by_id, tick, hits, events)
-		elif e.is_active() and combat.tick_unit(e, entities, by_id, tick, hits, events):
-			movement.move(e, by_id, entities, tw)
+		elif e.is_active():
+			if combat.tick_unit(e, entities, by_id, tick, hits, events):
+				movement.move(e, by_id, entities, tw)
+			else:
+				e.walk_elapsed = 0
 	separation.resolve(units(), tw)
-	_apply_hits(hits, events)
+	combat.apply_hits(hits, by_id, tick, events)
 	var keeps_lost := _remove_dead(events)
 	bridges.update(_bridge_presence(), tick, events)
 	rules.update(tick, towers(), keeps_lost, events)
@@ -187,16 +196,6 @@ func _tick_deploys(events: Array) -> void:
 				events.append({"type": "deployed", "tick": tick, "id": e.id})
 
 
-func _apply_hits(hits: Array, events: Array) -> void:
-	for h in hits:
-		var t = by_id.get(h["target"])
-		if t == null or not t.is_alive():
-			continue
-		t.hp -= h["damage"]
-		events.append({"type": "hit", "tick": tick, "attacker": h["attacker"],
-				"target": h["target"], "damage": h["damage"], "hp_left": t.hp})
-
-
 ## Removes dead entities; returns the teams whose keep fell this tick.
 func _remove_dead(events: Array) -> Array:
 	var keeps_lost: Array = []
@@ -213,6 +212,7 @@ func _remove_dead(events: Array) -> Array:
 			if e.tower_kind == "keep":
 				keeps_lost.append(e.team)
 		else:
+			events.append({"type": "state_change", "tick": tick, "id": e.id, "state": "dead"})
 			events.append({"type": "death", "tick": tick, "id": e.id, "team": e.team})
 	entities = alive
 	return keeps_lost

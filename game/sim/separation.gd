@@ -30,6 +30,11 @@ func _init(p_arena, cfg: Dictionary) -> void:
 	iterations = cfg["separation_iterations"]
 
 
+## Living towers that legal_position() must respect until the next resolve().
+func set_towers(towers: Array) -> void:
+	_towers = towers
+
+
 ## `units`: living units in ascending id order. `towers`: living towers.
 func resolve(units: Array, towers: Array) -> void:
 	_towers = towers

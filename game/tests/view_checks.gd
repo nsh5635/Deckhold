@@ -83,6 +83,23 @@ func _palette() -> void:
 			var sz := TowerArt.size_of(kind)
 			_check(sz == (Vector2i(72, 96) if kind == "side" else Vector2i(96, 128)), "tower size %s" % sz)
 	texes["shadow"] = FxArt.shadow(26, 9)
+	var fprov = DemoUnits.sprite_provider()
+	for card in ["swordsman", "goblin_warrior"]:
+		for team in 2:
+			for facing in ["ne", "sw"]:
+				for name in ["idle", "walk", "attack", "special", "spin", "fall", "getup", "hit",
+						"knockback", "death"]:
+					var c = fprov.clip(card, team, facing, name, false, {"total_ticks": 10, "hit_ticks": [3]})
+					if c.source != "art":
+						continue
+					for i in c.frames.size():
+						texes["art %s%d %s %s %d" % [card, team, facing, name, i]] = c.frames[i]
+					for i in c.fx.size():
+						texes["fx %s %s %s %d" % [card, facing, name, i]] = c.fx[i]
+	for i in FxArt.big_spark_frames().size():
+		texes["big spark%d" % i] = FxArt.big_spark_frames()[i]
+	for i in FxArt.dust_frames().size():
+		texes["dust%d" % i] = FxArt.dust_frames()[i]
 	var sparks := FxArt.spark_frames()
 	for i in sparks.size():
 		texes["spark%d" % i] = sparks[i]

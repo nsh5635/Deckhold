@@ -2,7 +2,7 @@ extends Node2D
 ## Playable battle demo: sim + 20 Hz clock + battle view + HUD with a hand
 ## of cards + tap-to-play input + scripted demo opponent.
 ## Wiring only — no rules, no drawing here.
-## Set `config_overrides` / `opponent_period` / `opponent_pattern` before adding to the tree to
+## Set `config_overrides` / `opponent_*` before adding to the tree to
 ## tune a demo run (screenshots / video use a short, faster match).
 
 const Sim = preload("res://game/sim/sim.gd")
@@ -13,7 +13,6 @@ const BattleClock = preload("res://game/view/battle_clock.gd")
 const BattleView = preload("res://game/view/battle_view.gd")
 const HudView = preload("res://game/view/hud/hud_view.gd")
 const HandLayout = preload("res://game/view/hud/hand_layout.gd")
-const ProceduralSpriteProvider = preload("res://game/view/art/procedural_sprite_provider.gd")
 const CardPlayInput = preload("res://game/input/card_play_input.gd")
 const DeckCycle = preload("res://game/match/deck_cycle.gd")
 const DemoUnits = preload("res://game/view/demo/demo_units.gd")
@@ -24,6 +23,7 @@ const LOCAL_TEAM := 0
 var config_overrides: Dictionary = {}
 var opponent_period: int = DemoOpponent.PERIOD
 var opponent_pattern: Array = DemoOpponent.PATTERN
+var opponent_cards: Array = DemoOpponent.CARDS
 var sim
 var clock: Node
 var view: Node2D
@@ -41,9 +41,9 @@ func _ready() -> void:
 	clock.name = "BattleClock"
 	clock.setup(sim)
 	add_child(clock)
-	demo_opponent = DemoOpponent.new(sim, opponent_period, opponent_pattern)
+	demo_opponent = DemoOpponent.new(sim, opponent_period, opponent_pattern, opponent_cards)
 	clock.before_step.connect(demo_opponent.before_step)
-	var provider = ProceduralSpriteProvider.new()
+	var provider = DemoUnits.sprite_provider()
 	view = BattleView.new()
 	view.name = "BattleView"
 	view.setup(sim, clock, provider, LOCAL_TEAM)

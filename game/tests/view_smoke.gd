@@ -3,7 +3,8 @@ extends SceneTree
 ## godot --headless --path . --script res://game/tests/view_smoke.gd
 ## 1. Attaching the view (+ clock, HUD, card input, demo opponent) never
 ##    changes sim.state_hash() versus a plain sim fed the same commands.
-## 2. Attack frame 3 (index HIT_FRAME) is on screen on every sim hit tick.
+## 2. On every sim hit tick the attacker shows its attack clip on one of
+##    that clip's hit frames (real art or placeholder).
 ## 3. Every living sim unit has a view; dead ones are removed after blinking.
 ## 4. Card input: select / deselect, top-half taps ignored, bottom-half tap
 ##    deploys the selected card next tick and cycles the deck.
@@ -85,7 +86,7 @@ func _run_viewed() -> int:
 	clock.setup(sim)
 	clock.running = false # driven manually below
 	root.add_child(clock)
-	var provider = ProceduralSpriteProvider.new()
+	var provider = DemoUnits.sprite_provider()
 	var view = BattleView.new()
 	view.setup(sim, clock, provider, 0)
 	view.set_process(false)
@@ -156,18 +157,23 @@ func _play(sim, input, deck, play: Array) -> void:
 func _on_tick(_tick: int, events: Array) -> void:
 	for ev in events:
 		if ev["type"] == "hit" and ev["attacker"] > 6:
-			_hit_attackers.append(ev["attacker"])
+			_hit_attackers.append([ev["attacker"], ev["attack"]])
 
 
 ## Called right after the frame on which a hit tick was processed.
 func _verify_hit_frames(view) -> void:
-	for id in _hit_attackers:
-		var uv = view.unit_view(id)
-		if uv == null:
-			continue
+	for pair in _hit_attackers:
+		var uv = view.unit_view(pair[0])
+		if uv == null or not uv.entity.is_alive() or uv.entity.status != 0:
+			continue # died / knocked back on its own hit tick: that clip wins
 		_sync_checked += 1
-		var want = uv.frames()["attack"][SpriteProvider.HIT_FRAME]
-		_check(uv.current_texture() == want, "unit %d not on the hit frame at its hit tick" % id)
+		var p: Dictionary = uv.current_pose()
+		var want_clip: String = uv.entity.def["attacks"][pair[1]]["clip"]
+		var f: int = p["clip"].frame_at(p["t"])
+		_check(p["name"] == want_clip and f in p["clip"].hit_frames \
+				and uv.current_texture() == p["clip"].frames[f],
+				"unit %d at its %s hit tick shows %s frame %d (hit frames %s)" % [pair[0], pair[1],
+				p["name"], f, p["clip"].hit_frames])
 	_hit_attackers.clear()
 
 

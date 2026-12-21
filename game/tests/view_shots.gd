@@ -7,11 +7,13 @@ extends SceneTree
 const Layout = preload("res://game/view/layout.gd")
 const Palette = preload("res://game/view/palette.gd")
 const Separation = preload("res://game/sim/separation.gd")
+const Entity = preload("res://game/sim/sim_entity.gd")
 const DemoScript = preload("demo_script.gd")
 const CollisionOverlay = preload("res://game/view/debug/collision_overlay.gd")
 const OUT_DIR := "res://docs/shots/"
-const MAX_FRAMES := 2400
-const CROWD := 8
+const MAX_FRAMES := 2600
+const CROWD := 6
+const WANT := ["opening", "xcombo", "spin", "fallen", "crowd", "rings", "tower", "over"]
 
 var _main
 var _done: Dictionary = {}
@@ -24,9 +26,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_main = load("res://game/main.tscn").instantiate()
-	_main.config_overrides = DemoScript.overrides()
-	_main.opponent_period = DemoScript.OPPONENT_PERIOD
-	_main.opponent_pattern = DemoScript.OPPONENT_PATTERN
+	DemoScript.prepare(_main)
 	root.add_child(_main)
 	await process_frame
 	var over_frames := -1
@@ -36,6 +36,14 @@ func _run() -> void:
 		var tick: int = _main.sim.tick
 		if not _done.has("opening") and _main.card_input.selected >= 0 and tick >= 4:
 			await _shot("01_opening_card_selected", "opening")
+		elif not _done.has("xcombo") and _find(_is_xcombo_hit) != null:
+			for i in 4: # past the hit-stop and white flash, spark + slash trail still up
+				await process_frame
+			await _shot("05_swordsman_xcombo_hits_goblin", "xcombo")
+		elif not _done.has("spin") and _find(_is_spin_in_crowd) != null:
+			await _shot("06_goblin_spin_among_enemies", "spin")
+		elif not _done.has("fallen") and _find(_is_fallen) != null:
+			await _shot("07_goblin_fallen_stars", "fallen")
 		elif not _done.has("crowd") and _crowd_near_bridge() >= CROWD:
 			await _shot("02_crowd_at_bridge", "crowd")
 			# Same frame again with the sim's collision circles drawn on top.
@@ -54,13 +62,48 @@ func _run() -> void:
 			if over_frames == 20 and not _done.has("over"):
 				await _shot("04_match_over", "over")
 		_shots_seen = _main.view.tower_shot_count()
-		if _done.size() >= 5:
+		if _done.size() >= WANT.size():
 			break
-	print("shots taken: %s at tick %d" % [_done.keys(), _main.sim.tick])
-	quit(0 if _done.size() >= 5 else 1)
+	print("shots taken: %s at tick %d; missing %s" % [_done.keys(), _main.sim.tick,
+			WANT.filter(func(k): return not _done.has(k))])
+	quit(0 if _done.size() >= WANT.size() else 1)
 
 
-## Units within 4 tiles of a bridge centre; also checks they do not overlap.
+func _find(pred: Callable):
+	for u in _main.sim.units():
+		if pred.call(u):
+			return u
+	return null
+
+
+## Swordsman on the second (heavy) cut of the X combo, target a goblin.
+func _is_xcombo_hit(u) -> bool:
+	if u.card_id != "swordsman" or u.attack_name() != "special":
+		return false
+	var t = _main.sim.entity(u.target_id)
+	return u.phase_elapsed == u.def["attacks"]["special"]["hit_ticks"][1] and t != null \
+			and t.card_id == "goblin_warrior"
+
+
+func _is_spin_in_crowd(u) -> bool:
+	if u.attack_name() != "spin" or u.phase_elapsed < 9 or u.phase_elapsed % 2 == 0:
+		return false
+	return _enemies_near(u, 512) >= 2
+
+
+func _is_fallen(u) -> bool:
+	return u.status == Entity.Status.FALL and u.status_elapsed >= 16 # stars are up
+
+
+func _enemies_near(u, r: int) -> int:
+	var n := 0
+	for e in _main.sim.units():
+		if e.team != u.team and (e.pos - u.pos).length_squared() <= r * r:
+			n += 1
+	return n
+
+
+## Units within 4 tiles of a bridge centre.
 func _crowd_near_bridge() -> int:
 	var sim = _main.sim
 	var best := 0

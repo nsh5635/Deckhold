@@ -3,6 +3,8 @@ extends RefCounted
 
 const Sim = preload("res://game/sim/sim.gd")
 const SimConfig = preload("res://game/sim/sim_config.gd")
+const UnitDefLoader = preload("res://game/data/units/unit_def_loader.gd")
+const Layout = preload("res://game/view/layout.gd")
 
 const SWORDSMAN := {"hp": 600, "damage": 80, "cycle_ticks": 24, "windup_ticks": 8,
 		"range": 128, "speed": 13, "radius": 128, "mass": 3, "spawn_delay_ticks": 20,
@@ -26,6 +28,16 @@ func cfg(extra: Dictionary = {}) -> Dictionary:
 	for k in extra:
 		o[k] = extra[k]
 	return SimConfig.make(o)
+
+
+## Real unit defs from game/data/units + the art's timing (id -> def).
+func data_cards(ids: Array = ["swordsman", "goblin_warrior"]) -> Dictionary:
+	var out := {}
+	for id in ids:
+		var r: Dictionary = UnitDefLoader.load_unit(id, SimConfig.TILE, Layout.TILE_PX)
+		check(r["errors"].is_empty(), "%s def errors: %s" % [id, r["errors"]])
+		out[id] = r["def"]
+	return out
 
 
 func cmd(t: int, team: int, card: String, tx: int, ty: int) -> Dictionary:

@@ -12,7 +12,7 @@ const Dither = preload("../art/dither.gd")
 
 const NAMES := {"swordsman": "검사", "goblin_warrior": "고블린"}
 const SLIDE_FRAMES := 9
-const PORTRAIT_SRC := Rect2(8, 8, 32, 40) # crop of the 48x48 unit frame
+# Card art = the unit's idle frame, 32x40 crop from provider.portrait().
 const MILLI := 1000
 
 var sim
@@ -85,7 +85,7 @@ func _draw_card(r: Rect2, card: String, selected: bool) -> void:
 		draw_rect(Rect2(r.position.x + 1, r.end.y - 3, r.size.x - 2, 2), C.GOLD_DARK)
 	var art := _art_for(card)
 	var dst := Rect2(floorf(r.position.x + (r.size.x - 64) / 2), r.position.y + 10, 64, 80)
-	draw_texture_rect_region(art["tex"] if ok else art["dim"], dst, PORTRAIT_SRC)
+	draw_texture_rect_region(art["tex"] if ok else art["dim"], dst, art["src"])
 	var font := PixelFont.get_font()
 	var name_col: Color = C.HUD_TEXT if ok else C.CARD_TEXT_DIM
 	draw_string(font, Vector2(r.position.x, r.end.y - 8), NAMES.get(card, card),
@@ -116,13 +116,13 @@ func _draw_next() -> void:
 	draw_rect(r.grow(-2), C.CARD_BG)
 	var card: String = deck.next_card()
 	var art := _art_for(card)
-	draw_texture_rect_region(art["tex"], Rect2(r.position.x + 10, r.position.y + 4, 32, 40), PORTRAIT_SRC)
+	draw_texture_rect_region(art["tex"], Rect2(r.position.x + 10, r.position.y + 4, 32, 40), art["src"])
 	draw_string(font, Vector2(r.position.x, r.end.y - 5), str(cost_of(card) / MILLI),
 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, PixelFont.SIZE, C.MANA)
 
 
 func _art_for(card: String) -> Dictionary:
 	if not _art.has(card):
-		var tex: Texture2D = provider.get_frames(card, team)["walk"][0]
-		_art[card] = {"tex": tex, "dim": Dither.dimmed(tex)}
+		var p: Dictionary = provider.portrait(card, team)
+		_art[card] = {"tex": p["tex"], "dim": Dither.dimmed(p["tex"]), "src": p["src"]}
 	return _art[card]

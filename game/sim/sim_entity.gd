@@ -5,7 +5,9 @@ extends RefCounted
 
 enum Kind { UNIT, TOWER }
 enum State { DEPLOYING, ACTIVE, DEAD }
-enum Phase { NONE, WINDUP, RECOVERY }
+enum Phase { NONE, WINDUP, RECOVERY } # WINDUP = before the attack's first hit
+enum Status { NONE, FALL, GETUP, KNOCKBACK } # forced states: cannot act
+const STATUS_NAMES := ["none", "fall", "getup", "knockback"]
 
 var id: int = 0
 var kind: int = Kind.UNIT
@@ -24,7 +26,17 @@ var lane: int = 0
 var target_id: int = 0
 var locked: bool = false # true once an attack on target_id has started
 var phase: int = Phase.NONE
-var phase_elapsed: int = 0
+var phase_elapsed: int = 0 # ticks since the attack started (0 on its first tick)
+var attack_idx: int = -1 # index into def.attack_cycle of the running attack
+var cycle_pos: int = 0 # index into def.attack_cycle of the next attack
+var hits_done: int = 0 # hits of the running attack already resolved
+var status: int = Status.NONE
+var status_src: int = -1 # -1 knockback sequence, k = follow_up of attack_cycle[k]
+var status_idx: int = 0 # position in that sequence
+var status_elapsed: int = 0 # ticks since the current status started
+var push := Vector2i.ZERO # knockback displacement per tick
+var push_left: int = 0
+var walk_elapsed: int = 0 # consecutive walking ticks (0 = not walking)
 # TODO(flying): ground/air layer flag; all units are ground for now.
 # TODO(keywords): keyword list hook (e.g. splash, charge) — not implemented.
 
@@ -86,7 +98,20 @@ func is_active() -> bool:
 	return state == State.ACTIVE
 
 
+## Name of the running attack ("" when not attacking).
+func attack_name() -> String:
+	if attack_idx < 0 or phase == Phase.NONE:
+		return ""
+	return def["attack_cycle"][attack_idx]
+
+
+func status_name() -> String:
+	return STATUS_NAMES[status]
+
+
 ## Ints fed to the state hash, in a fixed order (card_id is hashed separately).
 func hash_words() -> Array[int]:
 	return [id, kind, team, pos.x, pos.y, hp, radius, mass, state, deploy_left, lane,
-			target_id, int(locked), phase, phase_elapsed]
+			target_id, int(locked), phase, phase_elapsed, attack_idx, cycle_pos, hits_done,
+			status, status_src, status_idx, status_elapsed, push.x, push.y, push_left,
+			walk_elapsed]

@@ -1,0 +1,35 @@
+{
+	"id": "goblin_warrior",
+	"art": "goblin_warrior",
+	"name_ko": "고블린 전사",
+	"note": "Timing (total ticks, hit ticks, state lengths, walk step) is NOT written here: unit_def_loader.gd takes it from game/art/units/<art>/unit.json. Distances in *_px are screen pixels at 24 px per tile.",
+	"hp": 360,
+	"range": 96,
+	"size_class": "medium",
+	"cost": 2000,
+	"spawn_delay_ticks": 20,
+	"speed": 18,
+	"walk": {"clip": "walk"},
+	"attack_cycle": ["attack", "smash", "spin"],
+	"attacks": {
+		"attack": {"clip": "attack", "damage": 60},
+		"smash": {"clip": "attack", "damage": 70, "heavy_hits": [0]},
+		"spin": {
+			"clip": "spin",
+			"loops": 3,
+			"damage": 10,
+			"area_radius_px": 26,
+			"drift_px_per_tick": 1,
+			"armor": true,
+			"follow_up": [
+				{"state": "fall", "clip": "fall", "hold_ticks": 20, "damage_taken_pct": 150},
+				{"state": "getup", "clip": "getup"}
+			]
+		}
+	},
+	"knockback": {"distance_px": 12, "ticks": 4},
+	"states": {
+		"knockback": {"clip": "knockback", "fallback_ticks": 10,
+			"then": [{"state": "getup", "clip": "getup"}]}
+	}
+}

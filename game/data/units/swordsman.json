@@ -1,0 +1,40 @@
+{
+	"id": "swordsman",
+	"art": "swordsman",
+	"name_ko": "검사",
+	"note": "Timing comes from game/art/units/swordsman/unit.json. Until that package exists the loader uses the 'prototype' block (art_test/mocap_paid timings) and reports it as unverified.",
+	"hp": 600,
+	"range": 128,
+	"size_class": "medium",
+	"cost": 3000,
+	"spawn_delay_ticks": 20,
+	"speed": 13,
+	"walk": {"clip": "walk"},
+	"attack_cycle": ["attack", "attack", "special"],
+	"attacks": {
+		"attack": {"clip": "attack", "damage": 80},
+		"special": {"clip": "special", "damage": [60, 90], "heavy_hits": [1]}
+	},
+	"knockback": {"distance_px": 16, "ticks": 4},
+	"states": {
+		"knockback": {"clip": "knockback", "fallback_ticks": 10, "then": []}
+	},
+	"prototype": {
+		"source": "art_test/mocap_paid/notes.md (quant strips, NE / blue only)",
+		"walk_speed_px_per_s": 24,
+		"walk_step_every_ticks": 2,
+		"clips": {
+			"walk": {"durations_ticks": [2, 2, 2, 2, 2, 2, 2, 2], "hit_frames": [], "loop": true,
+				"strip": "res://art_test/mocap_paid/quant/walk_strip_qo.png"},
+			"attack": {"durations_ticks": [2, 3, 2, 1, 2, 2, 3, 3, 4], "hit_frames": [4], "loop": false,
+				"strip": "res://art_test/mocap_paid/quant/slash_strip_qo.png"},
+			"special": {"durations_ticks": [2, 3, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 3], "hit_frames": [3, 8], "loop": false,
+				"strip": "res://art_test/mocap_paid/quant/xcombo_strip_qo.png"},
+			"idle": {"durations_ticks": [20], "hit_frames": [], "loop": true,
+				"strip": "res://art_test/mocap_paid/quant/hum_base_qo.png"}
+		},
+		"feet_anchor": [44, 81],
+		"facing": "ne",
+		"team": "blue"
+	}
+}

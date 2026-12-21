@@ -4,21 +4,28 @@ extends RefCounted
 ## Targeting: while chasing, a unit re-picks the nearest enemy in sight every
 ## tick. Once an attack starts the target is locked until it dies or moves
 ## beyond attack reach + lock_margin.
-## Attack cycle: WINDUP (windup_ticks) -> hit -> RECOVERY until cycle_ticks.
-## The tick an attack starts is elapsed 0; the hit is queued when
-## elapsed == windup_ticks, so it lands exactly windup_ticks after the start.
-## Hits are only queued here; sim.gd applies them after all units acted.
+## Attacks are data-driven (attack_patterns.gd) and run by attack_runner.gd:
+## WINDUP until the first hit, RECOVERY after it. A unit in a forced state
+## (unit_status.gd: fall / getup / knockback) does nothing else.
+## Hits are only queued; sim.gd applies them after all units acted.
 
 const Entity = preload("sim_entity.gd")
 const Arena = preload("arena.gd")
+const AttackRunner = preload("attack_runner.gd")
+const UnitStatus = preload("unit_status.gd")
 
 var sight_range: int
 var lock_margin: int
+var status # UnitStatus
+var runner # AttackRunner
 
 
-func _init(cfg: Dictionary) -> void:
+## `legal` = func(u, want: Vector2i) -> Vector2i, a walkable spot (drift, knockback).
+func _init(cfg: Dictionary, legal: Callable) -> void:
 	sight_range = cfg["sight_range"]
 	lock_margin = cfg["lock_margin"]
+	status = UnitStatus.new(legal)
+	runner = AttackRunner.new(self, status, legal)
 
 
 ## Runs combat for one active unit. Returns true when the unit is idle
@@ -26,18 +33,21 @@ func _init(cfg: Dictionary) -> void:
 ## `entities` must be in ascending id order; `by_id` maps id -> entity.
 func tick_unit(u, entities: Array, by_id: Dictionary, tick: int,
 		hits: Array, events: Array) -> bool:
+	if u.status != Entity.Status.NONE:
+		status.tick(u, tick, events)
+		if u.status != Entity.Status.NONE:
+			return false # still down; a unit freed this tick acts at once
 	_validate_target(u, by_id, tick, events)
-	_advance_attack(u, tick, hits)
+	if u.phase != Entity.Phase.NONE:
+		runner.advance(u, entities, by_id, tick, hits, events)
+		if u.status != Entity.Status.NONE:
+			return false # the attack ended in a forced follow-up state
 	if u.target_id == 0:
 		u.target_id = acquire_target(u, entities)
 	if u.phase != Entity.Phase.NONE:
 		return false
 	if u.target_id != 0 and in_attack_range(u, by_id[u.target_id]):
-		u.phase = Entity.Phase.WINDUP
-		u.phase_elapsed = 0
-		u.locked = true
-		events.append({"type": "attack_start", "tick": tick, "id": u.id,
-				"target": u.target_id})
+		runner.start(u, entities, by_id, tick, hits, events)
 		return false
 	return true
 
@@ -90,23 +100,29 @@ func _validate_target(u, by_id: Dictionary, tick: int, events: Array) -> void:
 	if keep:
 		return
 	if u.phase == Entity.Phase.WINDUP:
-		u.phase = Entity.Phase.NONE
-		u.phase_elapsed = 0
+		AttackRunner.stop(u)
 		events.append({"type": "attack_cancel", "tick": tick, "id": u.id,
 				"target": u.target_id})
 	u.target_id = 0
 	u.locked = false
 
 
-func _advance_attack(u, tick: int, hits: Array) -> void:
-	if u.phase == Entity.Phase.NONE:
-		return
-	u.phase_elapsed += 1
-	if u.phase == Entity.Phase.WINDUP and u.phase_elapsed >= u.def["windup_ticks"]:
-		# TODO(projectiles): ranged units would spawn a projectile here.
-		hits.append({"tick": tick, "attacker": u.id, "target": u.target_id,
-				"damage": u.def["damage"]})
-		u.phase = Entity.Phase.RECOVERY
-	if u.phase == Entity.Phase.RECOVERY and u.phase_elapsed >= u.def["cycle_ticks"]:
-		u.phase = Entity.Phase.NONE
-		u.phase_elapsed = 0
+
+## Applies queued hits in order: damage x the target's damage_taken_pct,
+## a hit event each, and knockback for heavy hits on survivors.
+func apply_hits(hits: Array, by_id: Dictionary, tick: int, events: Array) -> void:
+	for h in hits:
+		var t = by_id.get(h["target"])
+		if t == null or not t.is_alive():
+			continue
+		var dmg: int = h["damage"] * status.taken_pct(t) / 100
+		t.hp -= dmg
+		var ev := {"type": "hit", "tick": tick, "attacker": h["attacker"],
+				"target": h["target"], "damage": dmg, "hp_left": t.hp}
+		if h.has("index"): # unit attacks: which hit of which attack
+			ev["attack"] = h["attack"]
+			ev["index"] = h["index"]
+			ev["heavy"] = h["heavy"]
+		events.append(ev)
+		if h.get("heavy", false) and t.hp > 0 and by_id.has(h["attacker"]):
+			status.knock(t, by_id[h["attacker"]], tick, events)

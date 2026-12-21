@@ -1,22 +1,30 @@
 extends RefCounted
-## DEMO ONLY: placeholder unit defs for the playable view demo (same numbers
-## as the sim tests' swordsman/goblin). Real card data will live in game/data.
+## DEMO ONLY: the unit defs, seed and deck of the playable view demo.
+## Unit defs come from game/data/units/<id>.json merged with the art's
+## timing (unit_def_loader.gd); loaded once and cached.
 
 const SimConfig = preload("res://game/sim/sim_config.gd")
+const Layout = preload("res://game/view/layout.gd")
+const UnitDefLoader = preload("res://game/data/units/unit_def_loader.gd")
+const FileSpriteProvider = preload("res://game/view/art/file_sprite_provider.gd")
 
-const SWORDSMAN := {"hp": 600, "damage": 80, "cycle_ticks": 24, "windup_ticks": 8,
-		"range": 128, "speed": 13, "spawn_delay_ticks": 20, "cost": 3000}
-const GOBLIN_WARRIOR := {"hp": 300, "damage": 60, "cycle_ticks": 22, "windup_ticks": 6,
-		"range": 96, "speed": 18, "spawn_delay_ticks": 20, "cost": 2000}
+const UNIT_IDS := ["swordsman", "goblin_warrior"]
 const SEED := 20261221
 ## 8-card demo deck (hand of 4 + next + 3 waiting), cycled by DeckCycle.
 const DECK := ["swordsman", "swordsman", "goblin_warrior", "swordsman",
-		"goblin_warrior", "goblin_warrior", "swordsman", "goblin_warrior"]
+		"goblin_warrior", "swordsman", "swordsman", "goblin_warrior"]
+
+static var _cards: Dictionary = {}
 
 
 static func cards() -> Dictionary:
-	return {"swordsman": SimConfig.with_size(SWORDSMAN, "medium"),
-			"goblin_warrior": SimConfig.with_size(GOBLIN_WARRIOR, "medium")} # sprite is as wide as the swordsman
+	if _cards.is_empty():
+		for id in UNIT_IDS:
+			var r: Dictionary = UnitDefLoader.load_unit(id, SimConfig.TILE, Layout.TILE_PX)
+			for e in r["errors"]:
+				push_error("unit data %s: %s" % [id, e])
+			_cards[id] = r["def"]
+	return _cards.duplicate(true)
 
 
 ## Sim config used by the demo screen, screenshots and video.
@@ -26,3 +34,15 @@ static func config(extra: Dictionary = {}) -> Dictionary:
 	for k in extra:
 		o[k] = extra[k]
 	return SimConfig.make(o)
+
+
+## File-backed sprites; a facing needs walk + every attack clip to be used.
+static func sprite_provider():
+	var req := {}
+	var c := cards()
+	for id in c:
+		var names: Array = ["walk"]
+		for a in c[id]["attacks"].values():
+			names.append(a["clip"])
+		req[id] = names
+	return FileSpriteProvider.new(req)

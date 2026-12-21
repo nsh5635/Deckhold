@@ -1,5 +1,6 @@
 extends Sprite2D
-## One-shot hard-edged impact spark. Each frame holds for HOLD display frames.
+## One-shot hard-edged effect (impact spark, dust puff) centred on `at`.
+## Each frame holds for HOLD display frames.
 
 const HOLD := 2
 
@@ -10,7 +11,8 @@ var _age := 0
 func setup(frames: Array[Texture2D], at: Vector2) -> void:
 	_frames = frames
 	centered = false
-	position = at - Vector2(16, 16)
+	var half := Vector2i(frames[0].get_width() / 2, frames[0].get_height() / 2)
+	position = at - Vector2(half)
 	texture = _frames[0]
 
 
