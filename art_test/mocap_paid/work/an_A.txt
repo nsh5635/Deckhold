@@ -1,0 +1,12 @@
+  0  0.00 fwd +0.00 left +0.00 up +0.00 | reach 0.88 tipspd   0.0 tipH +0.98 | footR 0.10 footL 0.10
+  1  0.03 fwd +0.02 left -0.00 up +0.00 | reach 0.98 tipspd  12.4 tipH +1.00 | footR 0.11 footL 0.12
+  2  0.07 fwd +0.08 left +0.00 up -0.00 | reach 1.23 tipspd  30.7 tipH +1.37 | footR 0.14 footL 0.14
+  3  0.10 fwd +0.11 left +0.01 up -0.02 | reach 1.17 tipspd  40.1 tipH +2.01 | footR 0.18 footL 0.12
+  4  0.13 fwd +0.08 left +0.01 up -0.04 | reach 1.23 tipspd  24.9 tipH +1.99 | footR 0.21 footL 0.10
+  5  0.17 fwd +0.06 left +0.04 up -0.07 | reach 1.28 tipspd  33.2 tipH +1.99 | footR 0.23 footL 0.10
+  6  0.20 fwd +0.02 left +0.04 up -0.12 | reach 1.32 tipspd  48.6 tipH +1.98 | footR 0.24 footL 0.10
+  7  0.23 fwd +0.04 left +0.04 up -0.16 | reach 1.59 tipspd  38.3 tipH +1.43 | footR 0.22 footL 0.10
+  8  0.27 fwd +0.03 left +0.04 up -0.21 | reach 1.64 tipspd  44.4 tipH +0.93 | footR 0.18 footL 0.10
+  9  0.30 fwd -0.01 left +0.03 up -0.25 | reach 1.50 tipspd  46.1 tipH +0.65 | footR 0.16 footL 0.10
+ 10  0.33 fwd -0.01 left +0.02 up -0.27 | reach 1.45 tipspd  22.1 tipH +0.71 | footR 0.16 footL 0.10
+ 11  0.37 fwd +0.02 left +0.02 up -0.28 | reach 1.43 tipspd   2.3 tipH +0.65 | footR 0.16 footL 0.10

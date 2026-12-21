@@ -1,0 +1,5180 @@
+[
+ {
+  "src": "UAL2",
+  "name": "Melee_Combo",
+  "dur": 2.267,
+  "frames": 69,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619261510160012,
+   "l": 0.11619256431271544
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.96,
+  "offhand_follow": -0.5,
+  "offhand_amp": 0.88,
+  "travel": 0.0,
+  "travel_max": 0.62,
+  "jump": 0.08,
+  "yaw_range": 66.0,
+  "step": 1.07,
+  "pelvis_drop": -0.46,
+  "body_tags": [
+   "발 디딤(1.07m)",
+   "이동(0.62m)"
+  ],
+  "strokes": [
+   {
+    "f0": 8,
+    "f1": 14,
+    "fp": 8,
+    "whole": [
+     0.133,
+     0.4
+    ],
+    "t0": 0.267,
+    "t1": 0.467,
+    "t_peak": 0.267,
+    "speed": 16.33,
+    "length": 1.66,
+    "disp": [
+     0.75,
+     -1.01,
+     -0.85
+    ],
+    "start": "위·안쪽·뒤",
+    "end": "가운데·바깥·앞",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     1.24,
+     0.82
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.0,
+    "score_out": 0.798,
+    "hit": true,
+    "jump_during": 0.08,
+    "tip0": [
+     -0.25,
+     0.44,
+     2.05
+    ],
+    "tip1": [
+     0.49,
+     -0.57,
+     1.2
+    ],
+    "scr0": [
+     -0.49,
+     -1.8
+    ],
+    "scr1": [
+     0.75,
+     -0.99
+    ]
+   },
+   {
+    "f0": 33,
+    "f1": 38,
+    "fp": 33,
+    "whole": [
+     0.933,
+     1.2
+    ],
+    "t0": 1.1,
+    "t1": 1.267,
+    "t_peak": 1.1,
+    "speed": 39.5,
+    "length": 4.09,
+    "disp": [
+     -0.14,
+     1.29,
+     -1.53
+    ],
+    "start": "위·바깥·옆",
+    "end": "아래·안쪽·옆",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.01,
+     0.86
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.995,
+    "score_out": 0.014,
+    "hit": true,
+    "jump_during": 0.06,
+    "tip0": [
+     0.1,
+     -0.63,
+     2.08
+    ],
+    "tip1": [
+     -0.04,
+     0.66,
+     0.55
+    ],
+    "scr0": [
+     0.52,
+     -1.56
+    ],
+    "scr1": [
+     -0.49,
+     -0.7
+    ]
+   },
+   {
+    "f0": 39,
+    "f1": 46,
+    "fp": 43,
+    "whole": [
+     1.3,
+     1.533
+    ],
+    "t0": 1.3,
+    "t1": 1.533,
+    "t_peak": 1.433,
+    "speed": 33.66,
+    "length": 4.98,
+    "disp": [
+     -0.92,
+     0.01,
+     0.68
+    ],
+    "start": "아래·안쪽·뒤",
+    "end": "가운데·안쪽·뒤",
+    "key": "pull",
+    "label": "뒤로 당김",
+    "screen": [
+     -0.65,
+     -0.24
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.19,
+     0.47,
+     0.67
+    ],
+    "tip1": [
+     -1.11,
+     0.48,
+     1.36
+    ],
+    "scr0": [
+     -0.47,
+     -0.67
+    ],
+    "scr1": [
+     -1.13,
+     -0.91
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.267,
+   1.5
+  ],
+  "pair": {
+   "A": 0.267,
+   "B": 1.1,
+   "dirA": 0.0,
+   "dirB": 0.014,
+   "A_label": "바깥 내려베기",
+   "B_label": "안쪽 내려베기"
+  },
+  "score": 40.4,
+  "parts": {
+   "pair": 0.007,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Melee_Hook",
+  "dur": 0.467,
+  "frames": 15,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619258577885683,
+   "l": 0.11619256062794879
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.89,
+  "offhand_follow": -0.63,
+  "offhand_amp": 0.61,
+  "travel": 0.29,
+  "travel_max": 0.33,
+  "jump": 0.07,
+  "yaw_range": 64.0,
+  "step": 0.55,
+  "pelvis_drop": -0.46,
+  "body_tags": [
+   "발 디딤(0.55m)"
+  ],
+  "strokes": [
+   {
+    "f0": 6,
+    "f1": 12,
+    "fp": 7,
+    "whole": [
+     0.067,
+     0.333
+    ],
+    "t0": 0.2,
+    "t1": 0.4,
+    "t_peak": 0.233,
+    "speed": 40.17,
+    "length": 4.79,
+    "disp": [
+     0.49,
+     0.86,
+     -1.72
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·안쪽·옆",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -0.27,
+     0.95
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.788,
+    "score_out": 0.309,
+    "hit": true,
+    "jump_during": 0.07,
+    "tip0": [
+     -0.47,
+     -0.22,
+     2.2
+    ],
+    "tip1": [
+     0.01,
+     0.64,
+     0.49
+    ],
+    "scr0": [
+     -0.18,
+     -1.61
+    ],
+    "scr1": [
+     -0.44,
+     -0.66
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.4
+  ],
+  "pair": null,
+  "score": 32.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.27,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Melee_Hook_Rec",
+  "dur": 0.6,
+  "frames": 19,
+  "weapon_hand": "l",
+  "curl": {
+   "r": 0.11619266387375031,
+   "l": 0.11619257642310026
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.58,
+  "offhand_follow": -0.12,
+  "offhand_amp": 0.56,
+  "travel": 0.33,
+  "travel_max": 0.33,
+  "jump": -0.0,
+  "yaw_range": 2.0,
+  "step": 0.5,
+  "pelvis_drop": -0.36,
+  "body_tags": [
+   "발 디딤(0.50m)"
+  ],
+  "strokes": [
+   {
+    "f0": 2,
+    "f1": 17,
+    "fp": 9,
+    "whole": [
+     0.067,
+     0.567
+    ],
+    "t0": 0.067,
+    "t1": 0.567,
+    "t_peak": 0.3,
+    "speed": 10.26,
+    "length": 3.82,
+    "disp": [
+     -0.25,
+     0.4,
+     1.74
+    ],
+    "start": "아래·바깥·뒤",
+    "end": "위·가운데·뒤",
+    "key": "up_vert",
+    "label": "위로 들기(세로)",
+    "screen": [
+     -0.46,
+     -1.53
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.27,
+     -0.37,
+     0.15
+    ],
+    "tip1": [
+     -0.52,
+     0.03,
+     1.89
+    ],
+    "scr0": [
+     0.07,
+     0.11
+    ],
+    "scr1": [
+     -0.4,
+     -1.42
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.533
+  ],
+  "pair": null,
+  "score": 34.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.4,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Melee_Knee",
+  "dur": 0.867,
+  "frames": 27,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262991369748,
+   "l": 0.11619257748477885
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.88,
+  "offhand_follow": -0.18,
+  "offhand_amp": 0.79,
+  "travel": 0.07,
+  "travel_max": 0.62,
+  "jump": 0.08,
+  "yaw_range": 12.0,
+  "step": 1.07,
+  "pelvis_drop": -0.37,
+  "body_tags": [
+   "발 디딤(1.07m)",
+   "이동(0.62m)"
+  ],
+  "strokes": [
+   {
+    "f0": 8,
+    "f1": 14,
+    "fp": 8,
+    "whole": [
+     0.133,
+     0.4
+    ],
+    "t0": 0.267,
+    "t1": 0.467,
+    "t_peak": 0.267,
+    "speed": 16.33,
+    "length": 1.66,
+    "disp": [
+     0.75,
+     -1.01,
+     -0.85
+    ],
+    "start": "위·안쪽·뒤",
+    "end": "가운데·바깥·앞",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     1.24,
+     0.82
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.0,
+    "score_out": 0.798,
+    "hit": true,
+    "jump_during": 0.08,
+    "tip0": [
+     -0.25,
+     0.44,
+     2.05
+    ],
+    "tip1": [
+     0.49,
+     -0.57,
+     1.2
+    ],
+    "scr0": [
+     -0.49,
+     -1.8
+    ],
+    "scr1": [
+     0.75,
+     -0.99
+    ]
+   },
+   {
+    "f0": 19,
+    "f1": 26,
+    "fp": 22,
+    "whole": [
+     0.633,
+     0.867
+    ],
+    "t0": 0.633,
+    "t1": 0.867,
+    "t_peak": 0.733,
+    "speed": 8.06,
+    "length": 1.42,
+    "disp": [
+     -1.05,
+     0.58,
+     0.17
+    ],
+    "start": "위·바깥·앞",
+    "end": "위·가운데·뒤",
+    "key": "pull",
+    "label": "뒤로 당김",
+    "screen": [
+     -1.15,
+     0.03
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.376,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.04,
+    "tip0": [
+     0.67,
+     -0.48,
+     1.74
+    ],
+    "tip1": [
+     -0.39,
+     0.09,
+     1.91
+    ],
+    "scr0": [
+     0.82,
+     -1.54
+    ],
+    "scr1": [
+     -0.34,
+     -1.51
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.2,
+   0.8
+  ],
+  "pair": null,
+  "score": 36.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.67,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Melee_Knee_Rec",
+  "dur": 0.233,
+  "frames": 8,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619267830425722,
+   "l": 0.11619255256410246
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.03,
+  "offhand_follow": 0.86,
+  "offhand_amp": 0.9,
+  "travel": 0.07,
+  "travel_max": 0.07,
+  "jump": -0.0,
+  "yaw_range": 12.0,
+  "step": 0.0,
+  "pelvis_drop": -0.16,
+  "body_tags": [],
+  "strokes": [],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.233
+  ],
+  "pair": null,
+  "score": 30.3,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.03,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Melee_Uppercut",
+  "dur": 1.067,
+  "frames": 33,
+  "weapon_hand": "l",
+  "curl": {
+   "r": 0.1161926348151574,
+   "l": 0.11619258352758798
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.57,
+  "offhand_follow": -0.41,
+  "offhand_amp": 0.63,
+  "travel": 0.0,
+  "travel_max": 0.4,
+  "jump": 0.03,
+  "yaw_range": 57.0,
+  "step": 0.46,
+  "pelvis_drop": -0.41,
+  "body_tags": [
+   "발 디딤(0.46m)",
+   "이동(0.40m)"
+  ],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 5,
+    "fp": 3,
+    "whole": [
+     0.0,
+     0.233
+    ],
+    "t0": 0.033,
+    "t1": 0.167,
+    "t_peak": 0.1,
+    "speed": 30.26,
+    "length": 3.81,
+    "disp": [
+     0.83,
+     -0.94,
+     -1.89
+    ],
+    "start": "위·안쪽·옆",
+    "end": "아래·바깥·앞",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     1.25,
+     1.64
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.173,
+    "score_out": 0.871,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.07,
+     0.19,
+     2.01
+    ],
+    "tip1": [
+     0.77,
+     -0.74,
+     0.13
+    ],
+    "scr0": [
+     -0.18,
+     -1.75
+    ],
+    "scr1": [
+     1.07,
+     -0.12
+    ]
+   },
+   {
+    "f0": 7,
+    "f1": 11,
+    "fp": 9,
+    "whole": [
+     0.233,
+     0.367
+    ],
+    "t0": 0.233,
+    "t1": 0.367,
+    "t_peak": 0.3,
+    "speed": 19.96,
+    "length": 2.02,
+    "disp": [
+     -0.67,
+     0.15,
+     1.36
+    ],
+    "start": "아래·바깥·앞",
+    "end": "위·바깥·옆",
+    "key": "up_vert",
+    "label": "위로 들기(세로)",
+    "screen": [
+     -0.58,
+     -0.96
+    ],
+    "screen_label": "↖ 왼위(안쪽 올려)",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     0.85,
+     -1.08,
+     0.78
+    ],
+    "tip1": [
+     0.18,
+     -0.93,
+     2.14
+    ],
+    "scr0": [
+     1.36,
+     -0.57
+    ],
+    "scr1": [
+     0.79,
+     -1.53
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.333
+  ],
+  "pair": null,
+  "score": 38.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.87,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "OverhandThrow",
+  "dur": 1.333,
+  "frames": 41,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.17264419411822238,
+   "l": 0.16001542443064007
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.25,
+  "offhand_follow": -0.75,
+  "offhand_amp": 0.75,
+  "travel": 0.0,
+  "travel_max": 0.32,
+  "jump": -0.0,
+  "yaw_range": 75.0,
+  "step": 0.21,
+  "pelvis_drop": -0.29,
+  "body_tags": [],
+  "strokes": [
+   {
+    "f0": 11,
+    "f1": 18,
+    "fp": 12,
+    "whole": [
+     0.3,
+     0.5
+    ],
+    "t0": 0.367,
+    "t1": 0.6,
+    "t_peak": 0.4,
+    "speed": 28.32,
+    "length": 2.33,
+    "disp": [
+     -0.48,
+     0.64,
+     -1.74
+    ],
+    "start": "위·안쪽·앞",
+    "end": "아래·안쪽·앞",
+    "key": "down_vert",
+    "label": "세로 내려찍기",
+    "screen": [
+     -0.8,
+     1.41
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.872,
+    "score_out": 0.262,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     0.8,
+     0.48,
+     2.01
+    ],
+    "tip1": [
+     0.31,
+     1.12,
+     0.28
+    ],
+    "scr0": [
+     0.22,
+     -2.18
+    ],
+    "scr1": [
+     -0.57,
+     -0.77
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.133,
+   0.467
+  ],
+  "pair": null,
+  "score": 40.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Shield_Dash",
+  "dur": 1.1,
+  "frames": 34,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619259826859502,
+   "l": 0.11619260085624905
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.83,
+  "offhand_follow": -0.31,
+  "offhand_amp": 0.64,
+  "travel": 0.07,
+  "travel_max": 0.28,
+  "jump": 0.03,
+  "yaw_range": 68.0,
+  "step": 0.44,
+  "pelvis_drop": -0.43,
+  "body_tags": [
+   "발 디딤(0.44m)"
+  ],
+  "strokes": [
+   {
+    "f0": 0,
+    "f1": 5,
+    "fp": 2,
+    "whole": [
+     0.0,
+     0.167
+    ],
+    "t0": 0.0,
+    "t1": 0.167,
+    "t_peak": 0.067,
+    "speed": 19.03,
+    "length": 2.14,
+    "disp": [
+     1.58,
+     -0.8,
+     -0.52
+    ],
+    "start": "가운데·바깥·뒤",
+    "end": "아래·바깥·앞",
+    "key": "thrust",
+    "label": "앞으로 찌르기",
+    "screen": [
+     1.68,
+     0.15
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.534,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     -1.25,
+     -0.22,
+     0.92
+    ],
+    "tip1": [
+     0.33,
+     -1.02,
+     0.4
+    ],
+    "scr0": [
+     -0.72,
+     -0.23
+    ],
+    "scr1": [
+     0.96,
+     -0.08
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.133
+  ],
+  "pair": null,
+  "score": 39.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.9,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Shield_OneShot",
+  "dur": 0.833,
+  "frames": 26,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.1161926332919482,
+   "l": 0.11619260361812651
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.99,
+  "offhand_follow": -0.65,
+  "offhand_amp": 3.1,
+  "travel": 0.0,
+  "travel_max": 0.04,
+  "jump": -0.0,
+  "yaw_range": 12.0,
+  "step": 0.0,
+  "pelvis_drop": -0.08,
+  "body_tags": [],
+  "strokes": [
+   {
+    "f0": 0,
+    "f1": 9,
+    "fp": 3,
+    "whole": [
+     0.0,
+     0.3
+    ],
+    "t0": 0.0,
+    "t1": 0.3,
+    "t_peak": 0.1,
+    "speed": 7.48,
+    "length": 1.28,
+    "disp": [
+     -0.75,
+     -0.78,
+     0.22
+    ],
+    "start": "가운데·바깥·앞",
+    "end": "가운데·바깥·옆",
+    "key": "sweep_out",
+    "label": "수평 바깥 베기",
+    "screen": [
+     0.02,
+     0.38
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.0,
+    "score_out": 0.32,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     0.86,
+     -0.29,
+     0.98
+    ],
+    "tip1": [
+     0.12,
+     -1.07,
+     1.2
+    ],
+    "scr0": [
+     0.82,
+     -1.04
+    ],
+    "scr1": [
+     0.84,
+     -0.66
+    ]
+   },
+   {
+    "f0": 9,
+    "f1": 24,
+    "fp": 13,
+    "whole": [
+     0.3,
+     0.8
+    ],
+    "t0": 0.3,
+    "t1": 0.8,
+    "t_peak": 0.433,
+    "speed": 3.15,
+    "length": 1.16,
+    "disp": [
+     0.75,
+     0.77,
+     -0.22
+    ],
+    "start": "가운데·바깥·옆",
+    "end": "가운데·바깥·앞",
+    "key": "sweep_in",
+    "label": "수평 안쪽 베기",
+    "screen": [
+     -0.02,
+     -0.38
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.082,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     0.12,
+     -1.07,
+     1.2
+    ],
+    "tip1": [
+     0.86,
+     -0.3,
+     0.98
+    ],
+    "scr0": [
+     0.84,
+     -0.66
+    ],
+    "scr1": [
+     0.82,
+     -1.04
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.6
+  ],
+  "pair": {
+   "A": 0.1,
+   "B": 0.433,
+   "dirA": 0.0,
+   "dirB": 0.0,
+   "A_label": "수평 바깥 베기",
+   "B_label": "수평 안쪽 베기"
+  },
+  "score": 36.3,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.63,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Aerial_A",
+  "dur": 0.4,
+  "frames": 13,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262465207955,
+   "l": 0.189961380796997
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.9,
+  "offhand_follow": -0.05,
+  "offhand_amp": 0.68,
+  "travel": 0.08,
+  "travel_max": 0.08,
+  "jump": 0.18,
+  "yaw_range": 197.0,
+  "step": 0.71,
+  "pelvis_drop": -0.34,
+  "body_tags": [
+   "점프(0.18m)",
+   "회전(197°)",
+   "발 디딤(0.71m)"
+  ],
+  "strokes": [
+   {
+    "f0": 5,
+    "f1": 10,
+    "fp": 8,
+    "whole": [
+     0.167,
+     0.333
+    ],
+    "t0": 0.167,
+    "t1": 0.333,
+    "t_peak": 0.267,
+    "speed": 53.34,
+    "length": 6.33,
+    "disp": [
+     1.39,
+     0.82,
+     1.66
+    ],
+    "start": "아래·바깥·뒤",
+    "end": "위·안쪽·옆",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     0.4,
+     -2.24
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -1.21,
+     -0.58,
+     0.69
+    ],
+    "tip1": [
+     0.18,
+     0.24,
+     2.34
+    ],
+    "scr0": [
+     -0.44,
+     0.09
+    ],
+    "scr1": [
+     -0.04,
+     -2.15
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.2,
+   0.3
+  ],
+  "pair": null,
+  "score": 23.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.2,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Aerial_A_Rec",
+  "dur": 0.433,
+  "frames": 14,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619267778183173,
+   "l": 0.19317974087491543
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.32,
+  "offhand_follow": -0.38,
+  "offhand_amp": 0.41,
+  "travel": 0.08,
+  "travel_max": 0.08,
+  "jump": 0.18,
+  "yaw_range": 197.0,
+  "step": 0.67,
+  "pelvis_drop": -0.34,
+  "body_tags": [
+   "점프(0.18m)",
+   "회전(197°)",
+   "발 디딤(0.67m)"
+  ],
+  "strokes": [
+   {
+    "f0": 2,
+    "f1": 13,
+    "fp": 8,
+    "whole": [
+     0.067,
+     0.4
+    ],
+    "t0": 0.067,
+    "t1": 0.433,
+    "t_peak": 0.267,
+    "speed": 31.74,
+    "length": 7.39,
+    "disp": [
+     -0.98,
+     -0.11,
+     -2.04
+    ],
+    "start": "위·안쪽·뒤",
+    "end": "아래·안쪽·뒤",
+    "key": "down_vert",
+    "label": "세로 내려찍기",
+    "screen": [
+     -0.61,
+     2.14
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.622,
+    "score_out": 0.523,
+    "hit": true,
+    "jump_during": 0.18,
+    "tip0": [
+     -0.18,
+     0.36,
+     2.28
+    ],
+    "tip1": [
+     -1.17,
+     0.25,
+     0.23
+    ],
+    "scr0": [
+     -0.38,
+     -2.0
+    ],
+    "scr1": [
+     -1.0,
+     0.15
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.367
+  ],
+  "pair": null,
+  "score": 23.8,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.23,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Aerial_B",
+  "dur": 0.567,
+  "frames": 18,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619256024490994,
+   "l": 0.1907951107124021
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.06,
+  "offhand_follow": 0.24,
+  "offhand_amp": 0.39,
+  "travel": 0.08,
+  "travel_max": 0.11,
+  "jump": 0.18,
+  "yaw_range": 209.0,
+  "step": 0.66,
+  "pelvis_drop": -0.44,
+  "body_tags": [
+   "점프(0.18m)",
+   "회전(209°)",
+   "발 디딤(0.66m)"
+  ],
+  "strokes": [
+   {
+    "f0": 8,
+    "f1": 16,
+    "fp": 10,
+    "whole": [
+     0.167,
+     0.433
+    ],
+    "t0": 0.267,
+    "t1": 0.533,
+    "t_peak": 0.333,
+    "speed": 56.23,
+    "length": 6.82,
+    "disp": [
+     -1.19,
+     -0.56,
+     -1.11
+    ],
+    "start": "가운데·안쪽·옆",
+    "end": "아래·안쪽·뒤",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     -0.44,
+     1.6
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.415,
+    "score_out": 0.525,
+    "hit": true,
+    "jump_during": 0.18,
+    "tip0": [
+     0.03,
+     0.86,
+     1.35
+    ],
+    "tip1": [
+     -1.16,
+     0.3,
+     0.24
+    ],
+    "scr0": [
+     -0.59,
+     -1.48
+    ],
+    "scr1": [
+     -1.03,
+     0.12
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.233,
+   0.4
+  ],
+  "pair": null,
+  "score": 25.2,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.37,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Aerial_Combo_Loop",
+  "dur": 1.0,
+  "frames": 31,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619261490735823,
+   "l": 0.19044549294982538
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.29,
+  "offhand_follow": 0.09,
+  "offhand_amp": 0.53,
+  "travel": 0.0,
+  "travel_max": 0.15,
+  "jump": 0.18,
+  "yaw_range": 209.0,
+  "step": 0.71,
+  "pelvis_drop": -0.41,
+  "body_tags": [
+   "점프(0.18m)",
+   "회전(209°)",
+   "발 디딤(0.71m)"
+  ],
+  "strokes": [
+   {
+    "f0": 5,
+    "f1": 10,
+    "fp": 8,
+    "whole": [
+     0.167,
+     0.333
+    ],
+    "t0": 0.167,
+    "t1": 0.333,
+    "t_peak": 0.267,
+    "speed": 53.34,
+    "length": 6.33,
+    "disp": [
+     1.39,
+     0.82,
+     1.66
+    ],
+    "start": "아래·바깥·뒤",
+    "end": "위·안쪽·옆",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     0.4,
+     -2.24
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -1.21,
+     -0.58,
+     0.69
+    ],
+    "tip1": [
+     0.18,
+     0.24,
+     2.34
+    ],
+    "scr0": [
+     -0.44,
+     0.09
+    ],
+    "scr1": [
+     -0.04,
+     -2.15
+    ]
+   },
+   {
+    "f0": 21,
+    "f1": 29,
+    "fp": 23,
+    "whole": [
+     0.633,
+     0.867
+    ],
+    "t0": 0.7,
+    "t1": 0.967,
+    "t_peak": 0.767,
+    "speed": 56.37,
+    "length": 6.84,
+    "disp": [
+     -1.19,
+     -0.56,
+     -1.19
+    ],
+    "start": "위·안쪽·옆",
+    "end": "아래·안쪽·뒤",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     -0.44,
+     1.67
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.434,
+    "score_out": 0.544,
+    "hit": true,
+    "jump_during": 0.18,
+    "tip0": [
+     0.03,
+     0.86,
+     1.43
+    ],
+    "tip1": [
+     -1.16,
+     0.3,
+     0.24
+    ],
+    "scr0": [
+     -0.59,
+     -1.55
+    ],
+    "scr1": [
+     -1.03,
+     0.12
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.2,
+   0.833
+  ],
+  "pair": null,
+  "score": 29.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.8,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Aerial_Idle_Loop",
+  "dur": 1.067,
+  "frames": 33,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619260295406783,
+   "l": 0.1970183315549698
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.87,
+  "offhand_follow": 0.6,
+  "offhand_amp": 0.74,
+  "travel": 0.0,
+  "travel_max": 0.0,
+  "jump": 0.22,
+  "yaw_range": 8.0,
+  "step": 0.0,
+  "pelvis_drop": -0.17,
+  "body_tags": [
+   "점프(0.22m)"
+  ],
+  "strokes": [],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   1.033
+  ],
+  "pair": null,
+  "score": 33.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.87,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Block",
+  "dur": 1.233,
+  "frames": 38,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262117140695,
+   "l": 0.16237022911012164
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.6,
+  "offhand_follow": -0.67,
+  "offhand_amp": 1.13,
+  "travel": 0.0,
+  "travel_max": 0.11,
+  "jump": -0.0,
+  "yaw_range": 3.0,
+  "step": 0.0,
+  "pelvis_drop": -0.27,
+  "body_tags": [],
+  "strokes": [
+   {
+    "f0": 0,
+    "f1": 6,
+    "fp": 2,
+    "whole": [
+     0.0,
+     0.2
+    ],
+    "t0": 0.0,
+    "t1": 0.2,
+    "t_peak": 0.067,
+    "speed": 15.38,
+    "length": 2.03,
+    "disp": [
+     0.14,
+     0.82,
+     0.46
+    ],
+    "start": "가운데·바깥·앞",
+    "end": "위·안쪽·앞",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.48,
+     -0.75
+    ],
+    "screen_label": "↖ 왼위(안쪽 올려)",
+    "score_in": 0.049,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     0.87,
+     -0.29,
+     0.95
+    ],
+    "tip1": [
+     1.0,
+     0.53,
+     1.41
+    ],
+    "scr0": [
+     0.82,
+     -1.02
+    ],
+    "scr1": [
+     0.34,
+     -1.77
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.167
+  ],
+  "pair": null,
+  "score": 40.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Dash",
+  "dur": 1.567,
+  "frames": 48,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262002291354,
+   "l": 0.17589548478351472
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.06,
+  "offhand_follow": -0.07,
+  "offhand_amp": 0.37,
+  "travel": 0.0,
+  "travel_max": 0.17,
+  "jump": -0.0,
+  "yaw_range": 123.0,
+  "step": 0.88,
+  "pelvis_drop": -0.44,
+  "body_tags": [
+   "회전(123°)",
+   "발 디딤(0.88m)"
+  ],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 6,
+    "fp": 3,
+    "whole": [
+     0.033,
+     0.2
+    ],
+    "t0": 0.033,
+    "t1": 0.2,
+    "t_peak": 0.1,
+    "speed": 26.65,
+    "length": 2.93,
+    "disp": [
+     -1.36,
+     -0.09,
+     0.4
+    ],
+    "start": "가운데·가운데·앞",
+    "end": "가운데·가운데·뒤",
+    "key": "pull",
+    "label": "뒤로 당김",
+    "screen": [
+     -0.89,
+     0.2
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.131,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     1.01,
+     -0.01,
+     0.96
+    ],
+    "tip1": [
+     -0.35,
+     -0.1,
+     1.37
+    ],
+    "scr0": [
+     0.72,
+     -1.19
+    ],
+    "scr1": [
+     -0.18,
+     -0.99
+    ]
+   },
+   {
+    "f0": 8,
+    "f1": 12,
+    "fp": 10,
+    "whole": [
+     0.267,
+     0.4
+    ],
+    "t0": 0.267,
+    "t1": 0.4,
+    "t_peak": 0.333,
+    "speed": 60.68,
+    "length": 6.42,
+    "disp": [
+     -0.03,
+     -1.45,
+     0.29
+    ],
+    "start": "가운데·안쪽·뒤",
+    "end": "가운데·바깥·뒤",
+    "key": "sweep_out",
+    "label": "수평 바깥 베기",
+    "screen": [
+     1.0,
+     0.31
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.513,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.71,
+     0.21,
+     0.94
+    ],
+    "tip1": [
+     -0.75,
+     -1.23,
+     1.22
+    ],
+    "scr0": [
+     -0.66,
+     -0.61
+    ],
+    "scr1": [
+     0.34,
+     -0.3
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.067,
+   0.4
+  ],
+  "pair": null,
+  "score": 36.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_GroundPound",
+  "dur": 1.167,
+  "frames": 36,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619264277515799,
+   "l": 0.18157694566811747
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.99,
+  "offhand_follow": -0.26,
+  "offhand_amp": 0.43,
+  "travel": 0.13,
+  "travel_max": 0.24,
+  "jump": 0.22,
+  "yaw_range": 87.0,
+  "step": 0.63,
+  "pelvis_drop": -0.33,
+  "body_tags": [
+   "점프(0.22m)",
+   "발 디딤(0.63m)"
+  ],
+  "strokes": [
+   {
+    "f0": 3,
+    "f1": 9,
+    "fp": 3,
+    "whole": [
+     0.0,
+     0.2
+    ],
+    "t0": 0.1,
+    "t1": 0.3,
+    "t_peak": 0.1,
+    "speed": 35.43,
+    "length": 4.24,
+    "disp": [
+     2.07,
+     -0.22,
+     -1.45
+    ],
+    "start": "위·바깥·뒤",
+    "end": "가운데·바깥·앞",
+    "key": "thrust",
+    "label": "앞으로 찌르기",
+    "screen": [
+     1.62,
+     0.54
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.017,
+    "score_out": 0.5,
+    "hit": true,
+    "jump_during": 0.12,
+    "tip0": [
+     -0.34,
+     -0.21,
+     2.53
+    ],
+    "tip1": [
+     1.73,
+     -0.43,
+     1.08
+    ],
+    "scr0": [
+     -0.09,
+     -1.94
+    ],
+    "scr1": [
+     1.52,
+     -1.4
+    ]
+   },
+   {
+    "f0": 9,
+    "f1": 11,
+    "fp": 9,
+    "whole": [
+     0.3,
+     0.367
+    ],
+    "t0": 0.3,
+    "t1": 0.367,
+    "t_peak": 0.3,
+    "speed": 33.79,
+    "length": 1.39,
+    "disp": [
+     -0.0,
+     0.0,
+     -1.36
+    ],
+    "start": "가운데·바깥·앞",
+    "end": "아래·바깥·앞",
+    "key": "down_vert",
+    "label": "세로 내려찍기",
+    "screen": [
+     -0.0,
+     1.16
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.548,
+    "score_out": 0.546,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     1.73,
+     -0.43,
+     1.08
+    ],
+    "tip1": [
+     1.72,
+     -0.43,
+     -0.29
+    ],
+    "scr0": [
+     1.52,
+     -1.4
+    ],
+    "scr1": [
+     1.52,
+     -0.24
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.367
+  ],
+  "pair": {
+   "A": 0.1,
+   "B": 0.3,
+   "dirA": 0.017,
+   "dirB": 0.546,
+   "A_label": "앞으로 찌르기",
+   "B_label": "세로 내려찍기"
+  },
+  "score": 51.6,
+  "parts": {
+   "pair": 0.282,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.97,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_A",
+  "dur": 0.733,
+  "frames": 23,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619264788931005,
+   "l": 0.17909744102476366
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.25,
+  "offhand_follow": 0.08,
+  "offhand_amp": 1.21,
+  "travel": 0.06,
+  "travel_max": 0.43,
+  "jump": 0.01,
+  "yaw_range": 232.0,
+  "step": 0.86,
+  "pelvis_drop": -0.42,
+  "body_tags": [
+   "회전(232°)",
+   "발 디딤(0.86m)",
+   "이동(0.43m)"
+  ],
+  "strokes": [
+   {
+    "f0": 3,
+    "f1": 11,
+    "fp": 5,
+    "whole": [
+     0.033,
+     0.333
+    ],
+    "t0": 0.1,
+    "t1": 0.367,
+    "t_peak": 0.167,
+    "speed": 22.35,
+    "length": 4.04,
+    "disp": [
+     -1.1,
+     2.03,
+     -0.62
+    ],
+    "start": "가운데·바깥·옆",
+    "end": "아래·안쪽·뒤",
+    "key": "sweep_in",
+    "label": "수평 안쪽 베기",
+    "screen": [
+     -2.22,
+     0.18
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.705,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.01,
+    "tip0": [
+     0.22,
+     -1.18,
+     1.11
+    ],
+    "tip1": [
+     -0.88,
+     0.86,
+     0.49
+    ],
+    "scr0": [
+     0.99,
+     -0.59
+    ],
+    "scr1": [
+     -1.23,
+     -0.41
+    ]
+   },
+   {
+    "f0": 11,
+    "f1": 18,
+    "fp": 15,
+    "whole": [
+     0.367,
+     0.6
+    ],
+    "t0": 0.367,
+    "t1": 0.6,
+    "t_peak": 0.5,
+    "speed": 49.53,
+    "length": 8.43,
+    "disp": [
+     -0.0,
+     0.53,
+     0.38
+    ],
+    "start": "아래·안쪽·뒤",
+    "end": "가운데·안쪽·뒤",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.38,
+     -0.52
+    ],
+    "screen_label": "↖ 왼위(안쪽 올려)",
+    "score_in": 0.023,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.01,
+    "tip0": [
+     -0.88,
+     0.86,
+     0.49
+    ],
+    "tip1": [
+     -0.88,
+     1.39,
+     0.87
+    ],
+    "scr0": [
+     -1.23,
+     -0.41
+    ],
+    "scr1": [
+     -1.6,
+     -0.93
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.567
+  ],
+  "pair": null,
+  "score": 31.8,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.53,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_A_Rec",
+  "dur": 1.0,
+  "frames": 31,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262581120042,
+   "l": 0.18194558859710094
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.7,
+  "offhand_follow": -0.91,
+  "offhand_amp": 0.92,
+  "travel": 0.06,
+  "travel_max": 0.06,
+  "jump": 0.02,
+  "yaw_range": 133.0,
+  "step": 0.78,
+  "pelvis_drop": -0.32,
+  "body_tags": [
+   "회전(133°)",
+   "발 디딤(0.78m)"
+  ],
+  "strokes": [
+   {
+    "f0": 6,
+    "f1": 21,
+    "fp": 9,
+    "whole": [
+     0.2,
+     0.7
+    ],
+    "t0": 0.2,
+    "t1": 0.7,
+    "t_peak": 0.3,
+    "speed": 10.01,
+    "length": 2.56,
+    "disp": [
+     0.82,
+     -1.76,
+     0.25
+    ],
+    "start": "아래·안쪽·옆",
+    "end": "가운데·바깥·앞",
+    "key": "sweep_out",
+    "label": "수평 바깥 베기",
+    "screen": [
+     1.83,
+     0.14
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.482,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     0.07,
+     1.57,
+     0.7
+    ],
+    "tip1": [
+     0.89,
+     -0.19,
+     0.95
+    ],
+    "scr0": [
+     -1.06,
+     -1.21
+    ],
+    "scr1": [
+     0.77,
+     -1.07
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.067,
+   0.5
+  ],
+  "pair": null,
+  "score": 34.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.8,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_B",
+  "dur": 0.5,
+  "frames": 16,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.1161926238040299,
+   "l": 0.19775564961374678
+  },
+  "grip": "한손",
+  "hand_dist_rel": 1.28,
+  "offhand_follow": 0.24,
+  "offhand_amp": 0.54,
+  "travel": 0.08,
+  "travel_max": 0.22,
+  "jump": 0.04,
+  "yaw_range": 230.0,
+  "step": 1.13,
+  "pelvis_drop": -0.37,
+  "body_tags": [
+   "회전(230°)",
+   "발 디딤(1.13m)"
+  ],
+  "strokes": [
+   {
+    "f0": 12,
+    "f1": 15,
+    "fp": 12,
+    "whole": [
+     0.233,
+     0.5
+    ],
+    "t0": 0.4,
+    "t1": 0.5,
+    "t_peak": 0.4,
+    "speed": 55.24,
+    "length": 3.44,
+    "disp": [
+     0.39,
+     1.87,
+     -1.89
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·안쪽·뒤",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.04,
+     0.76
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.899,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.04,
+    "tip0": [
+     -0.73,
+     -0.87,
+     1.98
+    ],
+    "tip1": [
+     -0.34,
+     1.0,
+     0.09
+    ],
+    "scr0": [
+     0.1,
+     -1.08
+    ],
+    "scr1": [
+     -0.94,
+     -0.32
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.5
+  ],
+  "pair": null,
+  "score": 29.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.3,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_B_Rec",
+  "dur": 0.767,
+  "frames": 24,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619258920681325,
+   "l": 0.1579602135088227
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.55,
+  "offhand_follow": -0.89,
+  "offhand_amp": 0.82,
+  "travel": 0.08,
+  "travel_max": 0.08,
+  "jump": 0.02,
+  "yaw_range": 96.0,
+  "step": 0.29,
+  "pelvis_drop": -0.2,
+  "body_tags": [
+   "발 디딤(0.29m)"
+  ],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 9,
+    "fp": 7,
+    "whole": [
+     0.033,
+     0.3
+    ],
+    "t0": 0.033,
+    "t1": 0.3,
+    "t_peak": 0.233,
+    "speed": 7.6,
+    "length": 1.61,
+    "disp": [
+     -0.41,
+     -1.35,
+     0.19
+    ],
+    "start": "아래·안쪽·뒤",
+    "end": "아래·바깥·뒤",
+    "key": "sweep_out",
+    "label": "수평 바깥 베기",
+    "screen": [
+     0.67,
+     0.49
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.0,
+    "score_out": 0.555,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.65,
+     0.97,
+     0.21
+    ],
+    "tip1": [
+     -1.06,
+     -0.38,
+     0.4
+    ],
+    "scr0": [
+     -1.15,
+     -0.3
+    ],
+    "scr1": [
+     -0.48,
+     0.2
+    ]
+   },
+   {
+    "f0": 9,
+    "f1": 20,
+    "fp": 13,
+    "whole": [
+     0.3,
+     0.667
+    ],
+    "t0": 0.3,
+    "t1": 0.667,
+    "t_peak": 0.433,
+    "speed": 8.74,
+    "length": 2.51,
+    "disp": [
+     1.91,
+     0.03,
+     0.56
+    ],
+    "start": "아래·바깥·뒤",
+    "end": "가운데·바깥·앞",
+    "key": "thrust",
+    "label": "앞으로 찌르기",
+    "screen": [
+     1.33,
+     -1.2
+    ],
+    "screen_label": "↗ 오른위(바깥 올려)",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.01,
+    "tip0": [
+     -1.06,
+     -0.38,
+     0.4
+    ],
+    "tip1": [
+     0.85,
+     -0.35,
+     0.97
+    ],
+    "scr0": [
+     -0.48,
+     0.2
+    ],
+    "scr1": [
+     0.85,
+     -1.01
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.633
+  ],
+  "pair": {
+   "A": 0.233,
+   "B": 0.433,
+   "dirA": 0.0,
+   "dirB": 0.0,
+   "A_label": "수평 바깥 베기",
+   "B_label": "앞으로 찌르기"
+  },
+  "score": 35.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.57,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_C",
+  "dur": 0.7,
+  "frames": 22,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619259055772074,
+   "l": 0.19778707377007512
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.31,
+  "offhand_follow": 0.18,
+  "offhand_amp": 0.55,
+  "travel": 0.09,
+  "travel_max": 0.37,
+  "jump": 0.02,
+  "yaw_range": 349.0,
+  "step": 0.94,
+  "pelvis_drop": -0.42,
+  "body_tags": [
+   "회전(349°)",
+   "발 디딤(0.94m)"
+  ],
+  "strokes": [
+   {
+    "f0": 13,
+    "f1": 19,
+    "fp": 16,
+    "whole": [
+     0.433,
+     0.633
+    ],
+    "t0": 0.433,
+    "t1": 0.633,
+    "t_peak": 0.533,
+    "speed": 63.28,
+    "length": 9.19,
+    "disp": [
+     0.09,
+     0.2,
+     0.37
+    ],
+    "start": "아래·안쪽·뒤",
+    "end": "가운데·안쪽·뒤",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.08,
+     -0.42
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.61,
+     0.89,
+     0.78
+    ],
+    "tip1": [
+     -0.52,
+     1.08,
+     1.15
+    ],
+    "scr0": [
+     -1.06,
+     -0.77
+    ],
+    "scr1": [
+     -1.14,
+     -1.19
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.433,
+   0.6
+  ],
+  "pair": null,
+  "score": 31.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.5,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_C_Rec",
+  "dur": 0.567,
+  "frames": 18,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619260710058336,
+   "l": 0.16359172519761123
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.25,
+  "offhand_follow": -0.9,
+  "offhand_amp": 1.97,
+  "travel": 0.05,
+  "travel_max": 0.05,
+  "jump": 0.02,
+  "yaw_range": 81.0,
+  "step": 0.34,
+  "pelvis_drop": -0.25,
+  "body_tags": [
+   "발 디딤(0.34m)"
+  ],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 10,
+    "fp": 9,
+    "whole": [
+     0.033,
+     0.567
+    ],
+    "t0": 0.033,
+    "t1": 0.333,
+    "t_peak": 0.3,
+    "speed": 12.48,
+    "length": 2.8,
+    "disp": [
+     0.12,
+     -1.83,
+     -1.08
+    ],
+    "start": "가운데·안쪽·뒤",
+    "end": "아래·바깥·뒤",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     1.38,
+     1.56
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.0,
+    "score_out": 0.88,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.5,
+     1.09,
+     1.19
+    ],
+    "tip1": [
+     -0.38,
+     -0.74,
+     0.11
+    ],
+    "scr0": [
+     -1.12,
+     -1.23
+    ],
+    "scr1": [
+     0.25,
+     0.33
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.067,
+   0.533
+  ],
+  "pair": null,
+  "score": 33.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.37,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_Combo",
+  "dur": 4.333,
+  "frames": 131,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619260661137447,
+   "l": 0.1824875986004767
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.27,
+  "offhand_follow": -0.04,
+  "offhand_amp": 0.92,
+  "travel": 0.0,
+  "travel_max": 0.43,
+  "jump": 0.04,
+  "yaw_range": 582.0,
+  "step": 0.86,
+  "pelvis_drop": -0.42,
+  "body_tags": [
+   "회전(582°)",
+   "발 디딤(0.86m)",
+   "이동(0.43m)"
+  ],
+  "strokes": [
+   {
+    "f0": 3,
+    "f1": 11,
+    "fp": 5,
+    "whole": [
+     0.033,
+     0.333
+    ],
+    "t0": 0.1,
+    "t1": 0.367,
+    "t_peak": 0.167,
+    "speed": 22.35,
+    "length": 4.04,
+    "disp": [
+     -1.1,
+     2.03,
+     -0.62
+    ],
+    "start": "가운데·바깥·옆",
+    "end": "아래·안쪽·뒤",
+    "key": "sweep_in",
+    "label": "수평 안쪽 베기",
+    "screen": [
+     -2.22,
+     0.18
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.705,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.01,
+    "tip0": [
+     0.22,
+     -1.18,
+     1.11
+    ],
+    "tip1": [
+     -0.88,
+     0.86,
+     0.49
+    ],
+    "scr0": [
+     0.99,
+     -0.59
+    ],
+    "scr1": [
+     -1.23,
+     -0.41
+    ]
+   },
+   {
+    "f0": 11,
+    "f1": 18,
+    "fp": 15,
+    "whole": [
+     0.367,
+     0.6
+    ],
+    "t0": 0.367,
+    "t1": 0.6,
+    "t_peak": 0.5,
+    "speed": 49.53,
+    "length": 8.46,
+    "disp": [
+     -0.03,
+     0.51,
+     0.39
+    ],
+    "start": "아래·안쪽·뒤",
+    "end": "가운데·안쪽·뒤",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.38,
+     -0.51
+    ],
+    "screen_label": "↖ 왼위(안쪽 올려)",
+    "score_in": 0.018,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.01,
+    "tip0": [
+     -0.88,
+     0.86,
+     0.49
+    ],
+    "tip1": [
+     -0.91,
+     1.37,
+     0.88
+    ],
+    "scr0": [
+     -1.23,
+     -0.41
+    ],
+    "scr1": [
+     -1.61,
+     -0.92
+    ]
+   },
+   {
+    "f0": 35,
+    "f1": 39,
+    "fp": 35,
+    "whole": [
+     1.0,
+     1.3
+    ],
+    "t0": 1.167,
+    "t1": 1.3,
+    "t_peak": 1.167,
+    "speed": 50.11,
+    "length": 3.13,
+    "disp": [
+     -0.39,
+     1.87,
+     -1.59
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·안쪽·뒤",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.6,
+     0.79
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.97,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.04,
+    "tip0": [
+     -0.47,
+     -0.98,
+     1.96
+    ],
+    "tip1": [
+     -0.86,
+     0.89,
+     0.37
+    ],
+    "scr0": [
+     0.36,
+     -1.12
+    ],
+    "scr1": [
+     -1.24,
+     -0.32
+    ]
+   },
+   {
+    "f0": 52,
+    "f1": 58,
+    "fp": 55,
+    "whole": [
+     1.733,
+     1.933
+    ],
+    "t0": 1.733,
+    "t1": 1.933,
+    "t_peak": 1.833,
+    "speed": 63.28,
+    "length": 9.19,
+    "disp": [
+     0.09,
+     0.2,
+     0.37
+    ],
+    "start": "아래·안쪽·뒤",
+    "end": "가운데·안쪽·뒤",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.08,
+     -0.42
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.61,
+     0.89,
+     0.78
+    ],
+    "tip1": [
+     -0.52,
+     1.08,
+     1.15
+    ],
+    "scr0": [
+     -1.06,
+     -0.77
+    ],
+    "scr1": [
+     -1.14,
+     -1.19
+    ]
+   },
+   {
+    "f0": 77,
+    "f1": 81,
+    "fp": 78,
+    "whole": [
+     2.5,
+     2.667
+    ],
+    "t0": 2.567,
+    "t1": 2.7,
+    "t_peak": 2.6,
+    "speed": 41.4,
+    "length": 2.95,
+    "disp": [
+     0.88,
+     -0.04,
+     -2.56
+    ],
+    "start": "위·안쪽·앞",
+    "end": "아래·안쪽·앞",
+    "key": "down_vert",
+    "label": "세로 내려찍기",
+    "screen": [
+     0.65,
+     1.85
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.457,
+    "score_out": 0.672,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     0.63,
+     0.41,
+     2.31
+    ],
+    "tip1": [
+     1.5,
+     0.37,
+     -0.25
+    ],
+    "scr0": [
+     0.15,
+     -2.35
+    ],
+    "scr1": [
+     0.8,
+     -0.49
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.133,
+   2.667
+  ],
+  "pair": {
+   "A": 1.167,
+   "B": 2.6,
+   "dirA": 0.97,
+   "dirB": 0.672,
+   "A_label": "안쪽 내려베기",
+   "B_label": "세로 내려찍기"
+  },
+  "score": 75.8,
+  "parts": {
+   "pair": 0.821,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.0,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Heavy_D",
+  "dur": 2.333,
+  "frames": 71,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619261453989546,
+   "l": 0.17561949540215285
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.4,
+  "offhand_follow": -0.71,
+  "offhand_amp": 0.91,
+  "travel": 0.05,
+  "travel_max": 0.4,
+  "jump": 0.03,
+  "yaw_range": 147.0,
+  "step": 0.88,
+  "pelvis_drop": -0.25,
+  "body_tags": [
+   "회전(147°)",
+   "발 디딤(0.88m)"
+  ],
+  "strokes": [
+   {
+    "f0": 2,
+    "f1": 14,
+    "fp": 11,
+    "whole": [
+     0.067,
+     0.467
+    ],
+    "t0": 0.067,
+    "t1": 0.467,
+    "t_peak": 0.367,
+    "speed": 15.82,
+    "length": 3.86,
+    "disp": [
+     -0.44,
+     -0.48,
+     0.98
+    ],
+    "start": "가운데·안쪽·뒤",
+    "end": "위·안쪽·뒤",
+    "key": "up_out",
+    "label": "바깥 올려베기",
+    "screen": [
+     0.02,
+     -0.49
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.58,
+     1.1,
+     1.1
+    ],
+    "tip1": [
+     -1.03,
+     0.62,
+     2.09
+    ],
+    "scr0": [
+     -1.19,
+     -1.13
+    ],
+    "scr1": [
+     -1.17,
+     -1.62
+    ]
+   },
+   {
+    "f0": 17,
+    "f1": 21,
+    "fp": 18,
+    "whole": [
+     0.5,
+     0.667
+    ],
+    "t0": 0.567,
+    "t1": 0.7,
+    "t_peak": 0.6,
+    "speed": 41.4,
+    "length": 2.95,
+    "disp": [
+     0.88,
+     -0.04,
+     -2.56
+    ],
+    "start": "위·안쪽·앞",
+    "end": "아래·안쪽·앞",
+    "key": "down_vert",
+    "label": "세로 내려찍기",
+    "screen": [
+     0.65,
+     1.85
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.457,
+    "score_out": 0.672,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     0.63,
+     0.41,
+     2.31
+    ],
+    "tip1": [
+     1.5,
+     0.37,
+     -0.25
+    ],
+    "scr0": [
+     0.15,
+     -2.35
+    ],
+    "scr1": [
+     0.8,
+     -0.49
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.3,
+   0.667
+  ],
+  "pair": null,
+  "score": 36.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_A",
+  "dur": 0.367,
+  "frames": 12,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262170475869,
+   "l": 0.18161923766474242
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.91,
+  "offhand_follow": -0.75,
+  "offhand_amp": 0.74,
+  "travel": 0.03,
+  "travel_max": 0.11,
+  "jump": 0.03,
+  "yaw_range": 92.0,
+  "step": 0.31,
+  "pelvis_drop": -0.32,
+  "body_tags": [
+   "발 디딤(0.31m)"
+  ],
+  "strokes": [
+   {
+    "f0": 3,
+    "f1": 11,
+    "fp": 7,
+    "whole": [
+     0.033,
+     0.367
+    ],
+    "t0": 0.1,
+    "t1": 0.367,
+    "t_peak": 0.233,
+    "speed": 44.03,
+    "length": 8.69,
+    "disp": [
+     0.4,
+     1.81,
+     -1.36
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·안쪽·뒤",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.0,
+     0.33
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.81,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -1.01,
+     -0.45,
+     2.01
+    ],
+    "tip1": [
+     -0.61,
+     1.36,
+     0.65
+    ],
+    "scr0": [
+     -0.39,
+     -1.16
+    ],
+    "scr1": [
+     -1.39,
+     -0.83
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.333
+  ],
+  "pair": null,
+  "score": 31.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.17,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_A_Rec",
+  "dur": 0.5,
+  "frames": 16,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619261889535151,
+   "l": 0.15186192092208564
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.05,
+  "offhand_follow": -0.6,
+  "offhand_amp": 0.84,
+  "travel": 0.03,
+  "travel_max": 0.03,
+  "jump": 0.02,
+  "yaw_range": 78.0,
+  "step": 0.24,
+  "pelvis_drop": -0.32,
+  "body_tags": [],
+  "strokes": [
+   {
+    "f0": 0,
+    "f1": 10,
+    "fp": 3,
+    "whole": [
+     0.0,
+     0.333
+    ],
+    "t0": 0.0,
+    "t1": 0.333,
+    "t_peak": 0.1,
+    "speed": 10.75,
+    "length": 2.62,
+    "disp": [
+     1.61,
+     -1.07,
+     0.63
+    ],
+    "start": "아래·안쪽·뒤",
+    "end": "가운데·안쪽·앞",
+    "key": "up_out",
+    "label": "바깥 올려베기",
+    "screen": [
+     1.9,
+     -0.74
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.19,
+    "hit": false,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.61,
+     1.36,
+     0.65
+    ],
+    "tip1": [
+     1.01,
+     0.29,
+     1.28
+    ],
+    "scr0": [
+     -1.39,
+     -0.83
+    ],
+    "scr1": [
+     0.51,
+     -1.57
+    ]
+   },
+   {
+    "f0": 10,
+    "f1": 15,
+    "fp": 12,
+    "whole": [
+     0.333,
+     0.5
+    ],
+    "t0": 0.333,
+    "t1": 0.5,
+    "t_peak": 0.4,
+    "speed": 4.84,
+    "length": 0.7,
+    "disp": [
+     -0.14,
+     -0.58,
+     -0.3
+    ],
+    "start": "가운데·안쪽·앞",
+    "end": "가운데·바깥·앞",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     0.31,
+     0.53
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.0,
+    "score_out": 0.68,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     1.01,
+     0.29,
+     1.28
+    ],
+    "tip1": [
+     0.86,
+     -0.29,
+     0.98
+    ],
+    "scr0": [
+     0.51,
+     -1.57
+    ],
+    "scr1": [
+     0.82,
+     -1.04
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.467
+  ],
+  "pair": null,
+  "score": 33.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.3,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_B",
+  "dur": 0.433,
+  "frames": 14,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619263757716268,
+   "l": 0.19772747939016552
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.57,
+  "offhand_follow": -0.92,
+  "offhand_amp": 0.78,
+  "travel": 0.12,
+  "travel_max": 0.14,
+  "jump": -0.0,
+  "yaw_range": 117.0,
+  "step": 0.38,
+  "pelvis_drop": -0.32,
+  "body_tags": [
+   "발 디딤(0.38m)"
+  ],
+  "strokes": [
+   {
+    "f0": 4,
+    "f1": 10,
+    "fp": 7,
+    "whole": [
+     0.133,
+     0.333
+    ],
+    "t0": 0.133,
+    "t1": 0.333,
+    "t_peak": 0.233,
+    "speed": 61.17,
+    "length": 7.53,
+    "disp": [
+     -0.97,
+     -0.28,
+     -0.34
+    ],
+    "start": "가운데·바깥·뒤",
+    "end": "가운데·바깥·뒤",
+    "key": "pull",
+    "label": "뒤로 당김",
+    "screen": [
+     -0.49,
+     0.76
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.325,
+    "score_out": 0.201,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.31,
+     -0.68,
+     1.35
+    ],
+    "tip1": [
+     -1.28,
+     -0.96,
+     1.02
+    ],
+    "scr0": [
+     0.26,
+     -0.78
+    ],
+    "scr1": [
+     -0.23,
+     -0.02
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.3
+  ],
+  "pair": null,
+  "score": 32.3,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.23,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_B_Rec",
+  "dur": 0.567,
+  "frames": 18,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619260397420016,
+   "l": 0.14616980005990604
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.79,
+  "offhand_follow": -0.59,
+  "offhand_amp": 0.65,
+  "travel": 0.1,
+  "travel_max": 0.16,
+  "jump": -0.0,
+  "yaw_range": 39.0,
+  "step": 0.24,
+  "pelvis_drop": -0.14,
+  "body_tags": [],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 11,
+    "fp": 5,
+    "whole": [
+     0.033,
+     0.367
+    ],
+    "t0": 0.033,
+    "t1": 0.367,
+    "t_peak": 0.167,
+    "speed": 12.26,
+    "length": 3.11,
+    "disp": [
+     2.38,
+     0.04,
+     0.01
+    ],
+    "start": "가운데·바깥·뒤",
+    "end": "가운데·바깥·앞",
+    "key": "thrust",
+    "label": "앞으로 찌르기",
+    "screen": [
+     1.65,
+     -0.91
+    ],
+    "screen_label": "↗ 오른위(바깥 올려)",
+    "score_in": 0.0,
+    "score_out": 0.079,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     -1.52,
+     -0.37,
+     0.92
+    ],
+    "tip1": [
+     0.85,
+     -0.33,
+     0.93
+    ],
+    "scr0": [
+     -0.82,
+     -0.07
+    ],
+    "scr1": [
+     0.84,
+     -0.98
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.333
+  ],
+  "pair": null,
+  "score": 33.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.37,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_C",
+  "dur": 0.867,
+  "frames": 27,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619259961714569,
+   "l": 0.19747548316545563
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.29,
+  "offhand_follow": -0.22,
+  "offhand_amp": 0.57,
+  "travel": 0.13,
+  "travel_max": 0.13,
+  "jump": 0.02,
+  "yaw_range": 378.0,
+  "step": 0.67,
+  "pelvis_drop": -0.38,
+  "body_tags": [
+   "회전(378°)",
+   "발 디딤(0.67m)"
+  ],
+  "strokes": [
+   {
+    "f0": 12,
+    "f1": 20,
+    "fp": 14,
+    "whole": [
+     0.4,
+     0.6
+    ],
+    "t0": 0.4,
+    "t1": 0.667,
+    "t_peak": 0.467,
+    "speed": 65.11,
+    "length": 8.83,
+    "disp": [
+     -1.07,
+     0.63,
+     -0.69
+    ],
+    "start": "위·가운데·뒤",
+    "end": "가운데·안쪽·뒤",
+    "key": "pull",
+    "label": "뒤로 당김",
+    "screen": [
+     -1.2,
+     0.75
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.587,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.42,
+     -0.08,
+     1.7
+    ],
+    "tip1": [
+     -1.49,
+     0.55,
+     1.02
+    ],
+    "scr0": [
+     -0.24,
+     -1.26
+    ],
+    "scr1": [
+     -1.44,
+     -0.51
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.433,
+   0.533
+  ],
+  "pair": null,
+  "score": 33.2,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.67,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_C_Rec",
+  "dur": 0.7,
+  "frames": 22,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619260077389161,
+   "l": 0.16103677106831424
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.73,
+  "offhand_follow": -0.87,
+  "offhand_amp": 1.15,
+  "travel": 0.07,
+  "travel_max": 0.08,
+  "jump": 0.02,
+  "yaw_range": 65.0,
+  "step": 0.49,
+  "pelvis_drop": -0.26,
+  "body_tags": [
+   "발 디딤(0.49m)"
+  ],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 17,
+    "fp": 8,
+    "whole": [
+     0.033,
+     0.567
+    ],
+    "t0": 0.033,
+    "t1": 0.567,
+    "t_peak": 0.267,
+    "speed": 9.19,
+    "length": 3.3,
+    "disp": [
+     2.35,
+     -0.29,
+     -0.33
+    ],
+    "start": "가운데·가운데·뒤",
+    "end": "가운데·바깥·앞",
+    "key": "thrust",
+    "label": "앞으로 찌르기",
+    "screen": [
+     1.86,
+     -0.5
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.263,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -1.51,
+     -0.08,
+     1.3
+    ],
+    "tip1": [
+     0.84,
+     -0.36,
+     0.98
+    ],
+    "scr0": [
+     -1.01,
+     -0.51
+    ],
+    "scr1": [
+     0.85,
+     -1.0
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   0.467
+  ],
+  "pair": null,
+  "score": 35.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.5,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_Combo",
+  "dur": 3.4,
+  "frames": 103,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619265143740622,
+   "l": 0.18631112382776618
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.14,
+  "offhand_follow": -0.68,
+  "offhand_amp": 0.86,
+  "travel": 0.0,
+  "travel_max": 0.39,
+  "jump": 0.03,
+  "yaw_range": 516.0,
+  "step": 0.84,
+  "pelvis_drop": -0.38,
+  "body_tags": [
+   "회전(516°)",
+   "발 디딤(0.84m)"
+  ],
+  "strokes": [
+   {
+    "f0": 3,
+    "f1": 11,
+    "fp": 7,
+    "whole": [
+     0.033,
+     0.367
+    ],
+    "t0": 0.1,
+    "t1": 0.367,
+    "t_peak": 0.233,
+    "speed": 44.04,
+    "length": 8.69,
+    "disp": [
+     0.4,
+     1.81,
+     -1.36
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·안쪽·뒤",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.0,
+     0.33
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.81,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -1.01,
+     -0.45,
+     2.01
+    ],
+    "tip1": [
+     -0.61,
+     1.36,
+     0.65
+    ],
+    "scr0": [
+     -0.39,
+     -1.16
+    ],
+    "scr1": [
+     -1.39,
+     -0.83
+    ]
+   },
+   {
+    "f0": 16,
+    "f1": 23,
+    "fp": 19,
+    "whole": [
+     0.533,
+     0.767
+    ],
+    "t0": 0.533,
+    "t1": 0.767,
+    "t_peak": 0.633,
+    "speed": 61.23,
+    "length": 7.79,
+    "disp": [
+     -1.11,
+     -0.05,
+     -0.35
+    ],
+    "start": "가운데·바깥·뒤",
+    "end": "가운데·바깥·뒤",
+    "key": "pull",
+    "label": "뒤로 당김",
+    "screen": [
+     -0.75,
+     0.73
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.422,
+    "score_out": 0.084,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.31,
+     -0.68,
+     1.35
+    ],
+    "tip1": [
+     -1.42,
+     -0.73,
+     1.01
+    ],
+    "scr0": [
+     0.26,
+     -0.78
+    ],
+    "scr1": [
+     -0.49,
+     -0.05
+    ]
+   },
+   {
+    "f0": 38,
+    "f1": 46,
+    "fp": 40,
+    "whole": [
+     1.267,
+     1.467
+    ],
+    "t0": 1.267,
+    "t1": 1.533,
+    "t_peak": 1.333,
+    "speed": 65.11,
+    "length": 8.97,
+    "disp": [
+     -1.02,
+     0.73,
+     -0.76
+    ],
+    "start": "위·가운데·뒤",
+    "end": "가운데·안쪽·뒤",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.24,
+     0.75
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.629,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.42,
+     -0.08,
+     1.7
+    ],
+    "tip1": [
+     -1.44,
+     0.65,
+     0.94
+    ],
+    "scr0": [
+     -0.24,
+     -1.26
+    ],
+    "scr1": [
+     -1.48,
+     -0.51
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.067,
+   2.033
+  ],
+  "pair": {
+   "A": 0.233,
+   "B": 1.333,
+   "dirA": 0.81,
+   "dirB": 0.0,
+   "A_label": "안쪽 내려베기",
+   "B_label": "안쪽 내려베기"
+  },
+  "score": 51.8,
+  "parts": {
+   "pair": 0.405,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.1,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Light_D",
+  "dur": 1.667,
+  "frames": 51,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619266127309946,
+   "l": 0.17697426552834497
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.27,
+  "offhand_follow": -0.91,
+  "offhand_amp": 1.31,
+  "travel": 0.08,
+  "travel_max": 0.31,
+  "jump": 0.02,
+  "yaw_range": 126.0,
+  "step": 0.94,
+  "pelvis_drop": -0.36,
+  "body_tags": [
+   "회전(126°)",
+   "발 디딤(0.94m)"
+  ],
+  "strokes": [
+   {
+    "f0": 2,
+    "f1": 10,
+    "fp": 8,
+    "whole": [
+     0.067,
+     0.333
+    ],
+    "t0": 0.067,
+    "t1": 0.333,
+    "t_peak": 0.267,
+    "speed": 20.37,
+    "length": 3.8,
+    "disp": [
+     3.12,
+     0.16,
+     -0.11
+    ],
+    "start": "위·바깥·뒤",
+    "end": "가운데·바깥·앞",
+    "key": "thrust",
+    "label": "앞으로 찌르기",
+    "screen": [
+     2.1,
+     -1.14
+    ],
+    "screen_label": "↗ 오른위(바깥 올려)",
+    "score_in": 0.0,
+    "score_out": 0.094,
+    "hit": true,
+    "jump_during": 0.01,
+    "tip0": [
+     -1.33,
+     -0.34,
+     1.43
+    ],
+    "tip1": [
+     1.79,
+     -0.19,
+     1.33
+    ],
+    "scr0": [
+     -0.7,
+     -0.59
+    ],
+    "scr1": [
+     1.4,
+     -1.73
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.333
+  ],
+  "pair": null,
+  "score": 36.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Regular_A",
+  "dur": 0.433,
+  "frames": 14,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619263989932509,
+   "l": 0.17307171185925624
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.14,
+  "offhand_follow": -0.04,
+  "offhand_amp": 0.91,
+  "travel": 0.05,
+  "travel_max": 0.14,
+  "jump": -0.0,
+  "yaw_range": 135.0,
+  "step": 0.82,
+  "pelvis_drop": -0.34,
+  "body_tags": [
+   "회전(135°)",
+   "발 디딤(0.82m)"
+  ],
+  "strokes": [
+   {
+    "f0": 4,
+    "f1": 10,
+    "fp": 8,
+    "whole": [
+     0.133,
+     0.333
+    ],
+    "t0": 0.133,
+    "t1": 0.333,
+    "t_peak": 0.267,
+    "speed": 53.35,
+    "length": 6.85,
+    "disp": [
+     1.08,
+     1.23,
+     1.77
+    ],
+    "start": "아래·바깥·뒤",
+    "end": "위·안쪽·옆",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.1,
+     -2.37
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.9,
+     -0.98,
+     0.57
+    ],
+    "tip1": [
+     0.18,
+     0.24,
+     2.34
+    ],
+    "scr0": [
+     0.06,
+     0.22
+    ],
+    "scr1": [
+     -0.04,
+     -2.15
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.3
+  ],
+  "pair": null,
+  "score": 28.8,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.23,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Regular_A_Rec",
+  "dur": 0.967,
+  "frames": 30,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619261196268292,
+   "l": 0.14372421642172603
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.17,
+  "offhand_follow": -0.16,
+  "offhand_amp": 0.41,
+  "travel": 0.05,
+  "travel_max": 0.08,
+  "jump": -0.0,
+  "yaw_range": 135.0,
+  "step": 0.97,
+  "pelvis_drop": -0.34,
+  "body_tags": [
+   "회전(135°)",
+   "발 디딤(0.97m)"
+  ],
+  "strokes": [
+   {
+    "f0": 4,
+    "f1": 23,
+    "fp": 10,
+    "whole": [
+     0.133,
+     0.733
+    ],
+    "t0": 0.133,
+    "t1": 0.767,
+    "t_peak": 0.333,
+    "speed": 11.5,
+    "length": 3.71,
+    "disp": [
+     0.77,
+     -0.74,
+     -1.55
+    ],
+    "start": "위·안쪽·옆",
+    "end": "아래·바깥·앞",
+    "key": "down_out",
+    "label": "바깥 내려베기",
+    "screen": [
+     1.07,
+     1.3
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.153,
+    "score_out": 0.792,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     0.13,
+     0.31,
+     2.33
+    ],
+    "tip1": [
+     0.9,
+     -0.43,
+     0.78
+    ],
+    "scr0": [
+     -0.13,
+     -2.14
+    ],
+    "scr1": [
+     0.94,
+     -0.84
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.067,
+   0.6
+  ],
+  "pair": null,
+  "score": 34.2,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.77,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Regular_B",
+  "dur": 0.533,
+  "frames": 17,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619263211416046,
+   "l": 0.19368969204890418
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.33,
+  "offhand_follow": -0.23,
+  "offhand_amp": 0.38,
+  "travel": 0.03,
+  "travel_max": 0.09,
+  "jump": -0.0,
+  "yaw_range": 137.0,
+  "step": 0.1,
+  "pelvis_drop": -0.44,
+  "body_tags": [
+   "회전(137°)"
+  ],
+  "strokes": [
+   {
+    "f0": 6,
+    "f1": 10,
+    "fp": 8,
+    "whole": [
+     0.2,
+     0.333
+    ],
+    "t0": 0.2,
+    "t1": 0.333,
+    "t_peak": 0.267,
+    "speed": 59.85,
+    "length": 6.37,
+    "disp": [
+     0.2,
+     -1.45,
+     0.69
+    ],
+    "start": "가운데·안쪽·뒤",
+    "end": "위·바깥·뒤",
+    "key": "up_out",
+    "label": "바깥 올려베기",
+    "screen": [
+     1.16,
+     -0.11
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.34,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.73,
+     0.17,
+     0.94
+    ],
+    "tip1": [
+     -0.53,
+     -1.28,
+     1.62
+    ],
+    "scr0": [
+     -0.63,
+     -0.58
+    ],
+    "scr1": [
+     0.53,
+     -0.7
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.2,
+   0.333
+  ],
+  "pair": null,
+  "score": 29.8,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.33,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Regular_B_Rec",
+  "dur": 1.033,
+  "frames": 32,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619264253678482,
+   "l": 0.16355450806911181
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.34,
+  "offhand_follow": -0.13,
+  "offhand_amp": 1.18,
+  "travel": 0.05,
+  "travel_max": 0.09,
+  "jump": -0.0,
+  "yaw_range": 4.0,
+  "step": 1.01,
+  "pelvis_drop": -0.38,
+  "body_tags": [
+   "발 디딤(1.01m)"
+  ],
+  "strokes": [
+   {
+    "f0": 2,
+    "f1": 16,
+    "fp": 14,
+    "whole": [
+     0.067,
+     0.867
+    ],
+    "t0": 0.067,
+    "t1": 0.533,
+    "t_peak": 0.467,
+    "speed": 6.0,
+    "length": 1.92,
+    "disp": [
+     1.27,
+     0.2,
+     -1.09
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·바깥·앞",
+    "key": "down_vert",
+    "label": "세로 내려찍기",
+    "screen": [
+     0.76,
+     0.37
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.171,
+    "score_out": 0.527,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.66,
+     -1.32,
+     1.44
+    ],
+    "tip1": [
+     0.61,
+     -1.12,
+     0.35
+    ],
+    "scr0": [
+     0.47,
+     -0.48
+    ],
+    "scr1": [
+     1.22,
+     -0.11
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.133,
+   0.8
+  ],
+  "pair": null,
+  "score": 38.3,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.83,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Regular_C",
+  "dur": 2.0,
+  "frames": 61,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262371000029,
+   "l": 0.17247217873807402
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.35,
+  "offhand_follow": -0.84,
+  "offhand_amp": 0.83,
+  "travel": 0.05,
+  "travel_max": 0.19,
+  "jump": 0.19,
+  "yaw_range": 397.0,
+  "step": 1.31,
+  "pelvis_drop": -0.35,
+  "body_tags": [
+   "점프(0.19m)",
+   "회전(397°)",
+   "발 디딤(1.31m)"
+  ],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 4,
+    "fp": 3,
+    "whole": [
+     0.033,
+     0.433
+    ],
+    "t0": 0.033,
+    "t1": 0.133,
+    "t_peak": 0.1,
+    "speed": 26.52,
+    "length": 2.65,
+    "disp": [
+     1.53,
+     0.82,
+     -1.46
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·바깥·앞",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     0.5,
+     0.36
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.316,
+    "score_out": 0.451,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.48,
+     -1.41,
+     1.41
+    ],
+    "tip1": [
+     1.05,
+     -0.59,
+     -0.05
+    ],
+    "scr0": [
+     0.66,
+     -0.49
+    ],
+    "scr1": [
+     1.16,
+     -0.13
+    ]
+   },
+   {
+    "f0": 19,
+    "f1": 26,
+    "fp": 20,
+    "whole": [
+     0.567,
+     0.767
+    ],
+    "t0": 0.633,
+    "t1": 0.867,
+    "t_peak": 0.667,
+    "speed": 56.04,
+    "length": 5.1,
+    "disp": [
+     0.34,
+     2.49,
+     -1.88
+    ],
+    "start": "위·바깥·뒤",
+    "end": "아래·안쪽·옆",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.52,
+     0.54
+    ],
+    "screen_label": "← 왼쪽(안쪽)",
+    "score_in": 0.952,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.14,
+     -1.14,
+     2.05
+    ],
+    "tip1": [
+     0.2,
+     1.35,
+     0.16
+    ],
+    "scr0": [
+     0.71,
+     -1.26
+    ],
+    "scr1": [
+     -0.81,
+     -0.72
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.067,
+   0.733
+  ],
+  "pair": {
+   "A": 0.1,
+   "B": 0.667,
+   "dirA": 0.316,
+   "dirB": 0.0,
+   "A_label": "안쪽 내려베기",
+   "B_label": "안쪽 내려베기"
+  },
+  "score": 41.0,
+  "parts": {
+   "pair": 0.158,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 1.0,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_Regular_Combo",
+  "dur": 3.0,
+  "frames": 91,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619261646436065,
+   "l": 0.1735665353073318
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.06,
+  "offhand_follow": -0.51,
+  "offhand_amp": 0.77,
+  "travel": 0.0,
+  "travel_max": 0.2,
+  "jump": 0.19,
+  "yaw_range": 407.0,
+  "step": 0.89,
+  "pelvis_drop": -0.44,
+  "body_tags": [
+   "점프(0.19m)",
+   "회전(407°)",
+   "발 디딤(0.89m)"
+  ],
+  "strokes": [
+   {
+    "f0": 4,
+    "f1": 10,
+    "fp": 8,
+    "whole": [
+     0.133,
+     0.333
+    ],
+    "t0": 0.133,
+    "t1": 0.333,
+    "t_peak": 0.267,
+    "speed": 53.35,
+    "length": 6.85,
+    "disp": [
+     1.08,
+     1.23,
+     1.77
+    ],
+    "start": "아래·바깥·뒤",
+    "end": "위·안쪽·옆",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.1,
+     -2.37
+    ],
+    "screen_label": "↑ 위",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.9,
+     -0.98,
+     0.57
+    ],
+    "tip1": [
+     0.18,
+     0.24,
+     2.34
+    ],
+    "scr0": [
+     0.06,
+     0.22
+    ],
+    "scr1": [
+     -0.04,
+     -2.15
+    ]
+   },
+   {
+    "f0": 20,
+    "f1": 24,
+    "fp": 22,
+    "whole": [
+     0.667,
+     0.8
+    ],
+    "t0": 0.667,
+    "t1": 0.8,
+    "t_peak": 0.733,
+    "speed": 59.85,
+    "length": 6.37,
+    "disp": [
+     0.2,
+     -1.45,
+     0.69
+    ],
+    "start": "가운데·안쪽·뒤",
+    "end": "위·바깥·뒤",
+    "key": "up_out",
+    "label": "바깥 올려베기",
+    "screen": [
+     1.16,
+     -0.11
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.34,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     -0.73,
+     0.17,
+     0.94
+    ],
+    "tip1": [
+     -0.53,
+     -1.28,
+     1.62
+    ],
+    "scr0": [
+     -0.63,
+     -0.58
+    ],
+    "scr1": [
+     0.53,
+     -0.7
+    ]
+   },
+   {
+    "f0": 31,
+    "f1": 42,
+    "fp": 36,
+    "whole": [
+     1.033,
+     1.4
+    ],
+    "t0": 1.033,
+    "t1": 1.4,
+    "t_peak": 1.2,
+    "speed": 24.86,
+    "length": 5.78,
+    "disp": [
+     0.8,
+     2.48,
+     0.37
+    ],
+    "start": "위·바깥·뒤",
+    "end": "위·안쪽·옆",
+    "key": "sweep_in",
+    "label": "수평 안쪽 베기",
+    "screen": [
+     -1.19,
+     -1.55
+    ],
+    "screen_label": "↖ 왼위(안쪽 올려)",
+    "score_in": 0.251,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.19,
+    "tip0": [
+     -0.6,
+     -1.37,
+     1.39
+    ],
+    "tip1": [
+     0.2,
+     1.11,
+     1.77
+    ],
+    "scr0": [
+     0.54,
+     -0.44
+    ],
+    "scr1": [
+     -0.65,
+     -1.99
+    ]
+   },
+   {
+    "f0": 46,
+    "f1": 53,
+    "fp": 47,
+    "whole": [
+     1.467,
+     1.7
+    ],
+    "t0": 1.533,
+    "t1": 1.767,
+    "t_peak": 1.567,
+    "speed": 53.88,
+    "length": 4.97,
+    "disp": [
+     0.25,
+     2.37,
+     -2.09
+    ],
+    "start": "위·바깥·옆",
+    "end": "아래·안쪽·옆",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.5,
+     0.79
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.979,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.02,
+    "tip0": [
+     -0.07,
+     -1.2,
+     1.99
+    ],
+    "tip1": [
+     0.18,
+     1.17,
+     -0.1
+    ],
+    "scr0": [
+     0.8,
+     -1.21
+    ],
+    "scr1": [
+     -0.7,
+     -0.42
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   1.633
+  ],
+  "pair": {
+   "A": 1.2,
+   "B": 1.567,
+   "dirA": 0.251,
+   "dirB": 0.0,
+   "A_label": "수평 안쪽 베기",
+   "B_label": "안쪽 내려베기"
+  },
+  "score": 34.0,
+  "parts": {
+   "pair": 0.126,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.5,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Sword_UpperCut",
+  "dur": 0.7,
+  "frames": 22,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619262510714017,
+   "l": 0.1975802607394466
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.57,
+  "offhand_follow": 0.69,
+  "offhand_amp": 0.48,
+  "travel": 0.11,
+  "travel_max": 0.13,
+  "jump": 0.22,
+  "yaw_range": 178.0,
+  "step": 0.72,
+  "pelvis_drop": -0.56,
+  "body_tags": [
+   "점프(0.22m)",
+   "회전(178°)",
+   "발 디딤(0.72m)"
+  ],
+  "strokes": [
+   {
+    "f0": 7,
+    "f1": 14,
+    "fp": 8,
+    "whole": [
+     0.067,
+     0.367
+    ],
+    "t0": 0.233,
+    "t1": 0.467,
+    "t_peak": 0.267,
+    "speed": 45.27,
+    "length": 3.95,
+    "disp": [
+     -1.69,
+     0.98,
+     -2.03
+    ],
+    "start": "위·바깥·앞",
+    "end": "아래·안쪽·뒤",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.89,
+     1.99
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.853,
+    "score_out": 0.127,
+    "hit": true,
+    "jump_during": 0.01,
+    "tip0": [
+     0.49,
+     -0.66,
+     2.22
+    ],
+    "tip1": [
+     -1.2,
+     0.32,
+     0.19
+    ],
+    "scr0": [
+     0.81,
+     -1.82
+    ],
+    "scr1": [
+     -1.08,
+     0.17
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.133,
+   0.333
+  ],
+  "pair": null,
+  "score": 26.5,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 0.5,
+   "dur_ok": 0.5,
+   "nospin": 0.3
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "TreeChopping_Loop",
+  "dur": 0.967,
+  "frames": 30,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.1161926109070702,
+   "l": 0.1301447965137978
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.55,
+  "offhand_follow": -0.55,
+  "offhand_amp": 0.67,
+  "travel": 0.0,
+  "travel_max": 0.06,
+  "jump": -0.0,
+  "yaw_range": 36.0,
+  "step": 0.0,
+  "pelvis_drop": -0.15,
+  "body_tags": [],
+  "strokes": [
+   {
+    "f0": 2,
+    "f1": 6,
+    "fp": 4,
+    "whole": [
+     0.067,
+     0.2
+    ],
+    "t0": 0.067,
+    "t1": 0.2,
+    "t_peak": 0.133,
+    "speed": 27.86,
+    "length": 2.83,
+    "disp": [
+     2.28,
+     -0.21,
+     -0.24
+    ],
+    "start": "위·가운데·뒤",
+    "end": "위·바깥·앞",
+    "key": "thrust",
+    "label": "앞으로 찌르기",
+    "screen": [
+     1.77,
+     -0.57
+    ],
+    "screen_label": "→ 오른쪽(바깥)",
+    "score_in": 0.0,
+    "score_out": 0.233,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     -1.03,
+     -0.13,
+     1.93
+    ],
+    "tip1": [
+     1.26,
+     -0.34,
+     1.69
+    ],
+    "scr0": [
+     -0.64,
+     -1.2
+    ],
+    "scr1": [
+     1.13,
+     -1.77
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.1,
+   0.533
+  ],
+  "pair": null,
+  "score": 37.7,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 0.77,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL2",
+  "name": "Zombie_Scratch",
+  "dur": 1.8,
+  "frames": 55,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.18762194500703114,
+   "l": 0.18760723328735826
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.21,
+  "offhand_follow": -0.78,
+  "offhand_amp": 0.33,
+  "travel": 0.0,
+  "travel_max": 0.18,
+  "jump": 0.0,
+  "yaw_range": 60.0,
+  "step": 0.19,
+  "pelvis_drop": -0.34,
+  "body_tags": [],
+  "strokes": [
+   {
+    "f0": 1,
+    "f1": 8,
+    "fp": 6,
+    "whole": [
+     0.033,
+     0.267
+    ],
+    "t0": 0.033,
+    "t1": 0.267,
+    "t_peak": 0.2,
+    "speed": 7.19,
+    "length": 1.47,
+    "disp": [
+     -0.79,
+     -1.08,
+     0.35
+    ],
+    "start": "아래·바깥·앞",
+    "end": "아래·바깥·옆",
+    "key": "sweep_out",
+    "label": "수평 바깥 베기",
+    "screen": [
+     0.21,
+     0.4
+    ],
+    "screen_label": "↘ 오른아래(바깥 내려)",
+    "score_in": 0.0,
+    "score_out": 0.419,
+    "hit": true,
+    "jump_during": -0.0,
+    "tip0": [
+     1.05,
+     -0.16,
+     0.44
+    ],
+    "tip1": [
+     0.26,
+     -1.24,
+     0.79
+    ],
+    "scr0": [
+     0.85,
+     -0.71
+    ],
+    "scr1": [
+     1.06,
+     -0.3
+    ]
+   },
+   {
+    "f0": 8,
+    "f1": 14,
+    "fp": 12,
+    "whole": [
+     0.267,
+     0.467
+    ],
+    "t0": 0.267,
+    "t1": 0.467,
+    "t_peak": 0.4,
+    "speed": 8.67,
+    "length": 1.58,
+    "disp": [
+     -0.45,
+     0.66,
+     1.23
+    ],
+    "start": "아래·바깥·옆",
+    "end": "위·바깥·뒤",
+    "key": "up_in",
+    "label": "안쪽 올려베기",
+    "screen": [
+     -0.78,
+     -1.13
+    ],
+    "screen_label": "↖ 왼위(안쪽 올려)",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": -0.0,
+    "tip0": [
+     0.26,
+     -1.24,
+     0.79
+    ],
+    "tip1": [
+     -0.18,
+     -0.59,
+     2.03
+    ],
+    "scr0": [
+     1.06,
+     -0.3
+    ],
+    "scr1": [
+     0.28,
+     -1.43
+    ]
+   },
+   {
+    "f0": 16,
+    "f1": 25,
+    "fp": 18,
+    "whole": [
+     0.467,
+     0.733
+    ],
+    "t0": 0.533,
+    "t1": 0.833,
+    "t_peak": 0.6,
+    "speed": 19.15,
+    "length": 2.68,
+    "disp": [
+     -0.18,
+     1.3,
+     -1.33
+    ],
+    "start": "위·바깥·옆",
+    "end": "가운데·안쪽·옆",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -1.04,
+     0.71
+    ],
+    "screen_label": "↙ 왼아래(안쪽 내려)",
+    "score_in": 0.866,
+    "score_out": 0.0,
+    "hit": true,
+    "jump_during": 0.0,
+    "tip0": [
+     0.09,
+     -0.27,
+     2.22
+    ],
+    "tip1": [
+     -0.09,
+     1.03,
+     0.89
+    ],
+    "scr0": [
+     0.25,
+     -1.82
+    ],
+    "scr1": [
+     -0.79,
+     -1.11
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.133,
+   0.7
+  ],
+  "pair": {
+   "A": 0.2,
+   "B": 0.6,
+   "dirA": 0.0,
+   "dirB": 0.0,
+   "A_label": "수평 바깥 베기",
+   "B_label": "안쪽 내려베기"
+  },
+  "score": 40.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL1",
+  "name": "Sword_Attack",
+  "dur": 1.533,
+  "frames": 47,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.11619265869621223,
+   "l": 0.19743805929140607
+  },
+  "grip": "한손",
+  "hand_dist_rel": 3.4,
+  "offhand_follow": -0.83,
+  "offhand_amp": 0.59,
+  "travel": 0.0,
+  "travel_max": 0.11,
+  "jump": 0.01,
+  "yaw_range": 79.0,
+  "step": 0.83,
+  "pelvis_drop": -0.38,
+  "body_tags": [
+   "발 디딤(0.83m)"
+  ],
+  "strokes": [
+   {
+    "f0": 10,
+    "f1": 15,
+    "fp": 13,
+    "whole": [
+     0.267,
+     0.533
+    ],
+    "t0": 0.333,
+    "t1": 0.5,
+    "t_peak": 0.433,
+    "speed": 46.51,
+    "length": 5.78,
+    "disp": [
+     0.79,
+     1.19,
+     -2.67
+    ],
+    "start": "위·가운데·뒤",
+    "end": "아래·안쪽·앞",
+    "key": "down_in",
+    "label": "안쪽 내려베기",
+    "screen": [
+     -0.28,
+     1.52
+    ],
+    "screen_label": "↓ 아래",
+    "score_in": 0.761,
+    "score_out": 0.374,
+    "hit": true,
+    "jump_during": 0.01,
+    "tip0": [
+     -0.36,
+     0.07,
+     2.53
+    ],
+    "tip1": [
+     0.43,
+     1.27,
+     -0.14
+    ],
+    "scr0": [
+     -0.31,
+     -2.04
+    ],
+    "scr1": [
+     -0.59,
+     -0.52
+    ]
+   },
+   {
+    "f0": 23,
+    "f1": 29,
+    "fp": 26,
+    "whole": [
+     0.767,
+     0.967
+    ],
+    "t0": 0.767,
+    "t1": 0.967,
+    "t_peak": 0.867,
+    "speed": 22.31,
+    "length": 3.16,
+    "disp": [
+     0.33,
+     -0.79,
+     1.5
+    ],
+    "start": "아래·안쪽·앞",
+    "end": "위·안쪽·앞",
+    "key": "up_out",
+    "label": "바깥 올려베기",
+    "screen": [
+     0.8,
+     -1.1
+    ],
+    "screen_label": "↗ 오른위(바깥 올려)",
+    "score_in": 0.0,
+    "score_out": 0.0,
+    "hit": false,
+    "jump_during": 0.0,
+    "tip0": [
+     0.78,
+     1.25,
+     0.03
+    ],
+    "tip1": [
+     1.12,
+     0.45,
+     1.53
+    ],
+    "scr0": [
+     -0.33,
+     -0.78
+    ],
+    "scr1": [
+     0.47,
+     -1.88
+    ]
+   }
+  ],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.367,
+   0.9
+  ],
+  "pair": null,
+  "score": 40.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 1.0
+  }
+ },
+ {
+  "src": "UAL1",
+  "name": "Sword_Idle",
+  "dur": 1.667,
+  "frames": 51,
+  "weapon_hand": "r",
+  "curl": {
+   "r": 0.1161926157587399,
+   "l": 0.19679920175269427
+  },
+  "grip": "한손",
+  "hand_dist_rel": 2.73,
+  "offhand_follow": 0.21,
+  "offhand_amp": 0.67,
+  "travel": 0.0,
+  "travel_max": 0.06,
+  "jump": -0.0,
+  "yaw_range": 0.0,
+  "step": 0.0,
+  "pelvis_drop": -0.19,
+  "body_tags": [],
+  "strokes": [],
+  "sh_h": 1.4408001519092222,
+  "hip_h": 0.9166999758688575,
+  "active": [
+   0.033,
+   1.667
+  ],
+  "pair": null,
+  "score": 40.0,
+  "parts": {
+   "pair": 0.0,
+   "onehand": 1.0,
+   "grounded": 1.0,
+   "dur_ok": 1.0,
+   "nospin": 1.0
+  }
+ }
+]
