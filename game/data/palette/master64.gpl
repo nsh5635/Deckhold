@@ -1,0 +1,68 @@
+GIMP Palette
+Name: Deckhold master64
+Columns: 8
+#
+226 214 171	sand_00
+216 174  96	sand_01
+142 220 167	grass_02
+106 175  77	grass_03
+ 99 168  65	grass_04
+110 160  46	grass_05
+177 153 121	dirt_06
+102 150  51	grass_07
+ 73 150  38	grass_08
+192 136  76	dirt_09
+146 122 127	stone_10
+ 86 142  47	grass_11
+ 52 145 207	water_12
+ 54 132  40	grass_13
+ 43 115 188	water_14
+ 47 117  39	grass_15
+143 111  77	dirt_16
+150  92  56	dirt_17
+ 94  98 107	stone_18
+124  73  51	dirt_19
+ 80  76  81	stone_20
+ 44 105  86	grass_21
+ 32  81  50	grass_22
+ 29  97  44	grass_23
+ 29  90  48	grass_24
+ 24  76 149	water_25
+ 23  70  47	grass_26
+133  38  56	red_27
+ 76  39  40	red_28
+ 60  49  65	shadow_29
+ 16  55  45	grass_30
+ 30  38  79	water_31
+ 24  16  46	shadow_32
+  7  35  66	water_33
+ 10  38  40	shadow_34
+  3  23  30	shadow_35
+  2   9  21	shadow_36
+  3   1  48	shadow_37
+  0   0  21	shadow_38
+  0   0   4	shadow_39
+247 214 160	skin_40
+232 180 130	skin_41
+245 245 235	snow_42
+200 200 190	metal_43
+150  70 160	purple_44
+110  50 120	purple_45
+200  60  60	red_46
+140  40  40	red_47
+230 180  60	gold_48
+170 120  40	gold_49
+ 60  60  70	metal_50
+ 30  28  36	shadow_51
+120 120 130	metal_52
+160 185  75	grass_53
+120 150  55	grass_54
+200 215 110	grass_55
+ 90 115  45	grass_56
+175 200  95	grass_57
+230 230 120	grass_58
+ 47 107 255	team_blue_mid
+ 42  47 192	team_blue_dark
+255  68  51	team_red_mid
+180  20  74	team_red_dark
+255 241 176	neutral_highlight

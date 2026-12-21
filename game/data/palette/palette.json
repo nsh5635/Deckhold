@@ -1,0 +1,650 @@
+{
+ "name": "Deckhold master64",
+ "count": 64,
+ "source": "indices 0-58 = RealmBlitz tools/px_units/unitpal.npy (\"B맵 팔레트\") in stored order; 59-63 = team colours",
+ "distance_space": "OKLab",
+ "preview_order": [
+  39,
+  38,
+  36,
+  37,
+  35,
+  32,
+  51,
+  34,
+  29,
+  33,
+  31,
+  25,
+  14,
+  12,
+  30,
+  26,
+  22,
+  24,
+  23,
+  21,
+  15,
+  56,
+  13,
+  11,
+  8,
+  7,
+  54,
+  5,
+  4,
+  3,
+  53,
+  57,
+  2,
+  55,
+  58,
+  19,
+  17,
+  16,
+  9,
+  6,
+  1,
+  0,
+  20,
+  18,
+  10,
+  50,
+  52,
+  43,
+  42,
+  41,
+  40,
+  28,
+  27,
+  47,
+  46,
+  45,
+  44,
+  49,
+  48,
+  59,
+  60,
+  61,
+  62,
+  63
+ ],
+ "colors": [
+  {
+   "index": 0,
+   "hex": "e2d6ab",
+   "group": "sand",
+   "name": "sand_00",
+   "oklab_L": 0.8751,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[0]"
+  },
+  {
+   "index": 1,
+   "hex": "d8ae60",
+   "group": "sand",
+   "name": "sand_01",
+   "oklab_L": 0.7727,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[1]"
+  },
+  {
+   "index": 2,
+   "hex": "8edca7",
+   "group": "grass",
+   "name": "grass_02",
+   "oklab_L": 0.8297,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[2]"
+  },
+  {
+   "index": 3,
+   "hex": "6aaf4d",
+   "group": "grass",
+   "name": "grass_03",
+   "oklab_L": 0.6861,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[3]"
+  },
+  {
+   "index": 4,
+   "hex": "63a841",
+   "group": "grass",
+   "name": "grass_04",
+   "oklab_L": 0.6633,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[4]"
+  },
+  {
+   "index": 5,
+   "hex": "6ea02e",
+   "group": "grass",
+   "name": "grass_05",
+   "oklab_L": 0.6475,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[5]"
+  },
+  {
+   "index": 6,
+   "hex": "b19979",
+   "group": "dirt",
+   "name": "dirt_06",
+   "oklab_L": 0.6961,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[6]"
+  },
+  {
+   "index": 7,
+   "hex": "669633",
+   "group": "grass",
+   "name": "grass_07",
+   "oklab_L": 0.6178,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[7]"
+  },
+  {
+   "index": 8,
+   "hex": "499626",
+   "group": "grass",
+   "name": "grass_08",
+   "oklab_L": 0.6013,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[8]"
+  },
+  {
+   "index": 9,
+   "hex": "c0884c",
+   "group": "dirt",
+   "name": "dirt_09",
+   "oklab_L": 0.67,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[9]"
+  },
+  {
+   "index": 10,
+   "hex": "927a7f",
+   "group": "stone",
+   "name": "stone_10",
+   "oklab_L": 0.6035,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[10]"
+  },
+  {
+   "index": 11,
+   "hex": "568e2f",
+   "group": "grass",
+   "name": "grass_11",
+   "oklab_L": 0.5874,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[11]"
+  },
+  {
+   "index": 12,
+   "hex": "3491cf",
+   "group": "water",
+   "name": "water_12",
+   "oklab_L": 0.6306,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[12]"
+  },
+  {
+   "index": 13,
+   "hex": "368428",
+   "group": "grass",
+   "name": "grass_13",
+   "oklab_L": 0.5447,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[13]"
+  },
+  {
+   "index": 14,
+   "hex": "2b73bc",
+   "group": "water",
+   "name": "water_14",
+   "oklab_L": 0.5477,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[14]"
+  },
+  {
+   "index": 15,
+   "hex": "2f7527",
+   "group": "grass",
+   "name": "grass_15",
+   "oklab_L": 0.4999,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[15]"
+  },
+  {
+   "index": 16,
+   "hex": "8f6f4d",
+   "group": "dirt",
+   "name": "dirt_16",
+   "oklab_L": 0.5649,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[16]"
+  },
+  {
+   "index": 17,
+   "hex": "965c38",
+   "group": "dirt",
+   "name": "dirt_17",
+   "oklab_L": 0.532,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[17]"
+  },
+  {
+   "index": 18,
+   "hex": "5e626b",
+   "group": "stone",
+   "name": "stone_18",
+   "oklab_L": 0.4958,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[18]"
+  },
+  {
+   "index": 19,
+   "hex": "7c4933",
+   "group": "dirt",
+   "name": "dirt_19",
+   "oklab_L": 0.4602,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[19]"
+  },
+  {
+   "index": 20,
+   "hex": "504c51",
+   "group": "stone",
+   "name": "stone_20",
+   "oklab_L": 0.4221,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[20]"
+  },
+  {
+   "index": 21,
+   "hex": "2c6956",
+   "group": "grass",
+   "name": "grass_21",
+   "oklab_L": 0.4747,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[21]"
+  },
+  {
+   "index": 22,
+   "hex": "205132",
+   "group": "grass",
+   "name": "grass_22",
+   "oklab_L": 0.3919,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[22]"
+  },
+  {
+   "index": 23,
+   "hex": "1d612c",
+   "group": "grass",
+   "name": "grass_23",
+   "oklab_L": 0.4366,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[23]"
+  },
+  {
+   "index": 24,
+   "hex": "1d5a30",
+   "group": "grass",
+   "name": "grass_24",
+   "oklab_L": 0.4168,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[24]"
+  },
+  {
+   "index": 25,
+   "hex": "184c95",
+   "group": "water",
+   "name": "water_25",
+   "oklab_L": 0.4258,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[25]"
+  },
+  {
+   "index": 26,
+   "hex": "17462f",
+   "group": "grass",
+   "name": "grass_26",
+   "oklab_L": 0.3548,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[26]"
+  },
+  {
+   "index": 27,
+   "hex": "852638",
+   "group": "red",
+   "name": "red_27",
+   "oklab_L": 0.4216,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[27]"
+  },
+  {
+   "index": 28,
+   "hex": "4c2728",
+   "group": "red",
+   "name": "red_28",
+   "oklab_L": 0.3222,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[28]"
+  },
+  {
+   "index": 29,
+   "hex": "3c3141",
+   "group": "shadow",
+   "name": "shadow_29",
+   "oklab_L": 0.3316,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[29]"
+  },
+  {
+   "index": 30,
+   "hex": "10372d",
+   "group": "grass",
+   "name": "grass_30",
+   "oklab_L": 0.3058,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[30]"
+  },
+  {
+   "index": 31,
+   "hex": "1e264f",
+   "group": "water",
+   "name": "water_31",
+   "oklab_L": 0.2853,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[31]"
+  },
+  {
+   "index": 32,
+   "hex": "18102e",
+   "group": "shadow",
+   "name": "shadow_32",
+   "oklab_L": 0.2022,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[32]"
+  },
+  {
+   "index": 33,
+   "hex": "072342",
+   "group": "water",
+   "name": "water_33",
+   "oklab_L": 0.2547,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[33]"
+  },
+  {
+   "index": 34,
+   "hex": "0a2628",
+   "group": "shadow",
+   "name": "shadow_34",
+   "oklab_L": 0.2485,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[34]"
+  },
+  {
+   "index": 35,
+   "hex": "03171e",
+   "group": "shadow",
+   "name": "shadow_35",
+   "oklab_L": 0.1914,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[35]"
+  },
+  {
+   "index": 36,
+   "hex": "020915",
+   "group": "shadow",
+   "name": "shadow_36",
+   "oklab_L": 0.138,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[36]"
+  },
+  {
+   "index": 37,
+   "hex": "030130",
+   "group": "shadow",
+   "name": "shadow_37",
+   "oklab_L": 0.147,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[37]"
+  },
+  {
+   "index": 38,
+   "hex": "000015",
+   "group": "shadow",
+   "name": "shadow_38",
+   "oklab_L": 0.0885,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[38]"
+  },
+  {
+   "index": 39,
+   "hex": "000004",
+   "group": "shadow",
+   "name": "shadow_39",
+   "oklab_L": 0.0482,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[39]"
+  },
+  {
+   "index": 40,
+   "hex": "f7d6a0",
+   "group": "skin",
+   "name": "skin_40",
+   "oklab_L": 0.8912,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[40]"
+  },
+  {
+   "index": 41,
+   "hex": "e8b482",
+   "group": "skin",
+   "name": "skin_41",
+   "oklab_L": 0.8058,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[41]"
+  },
+  {
+   "index": 42,
+   "hex": "f5f5eb",
+   "group": "snow",
+   "name": "snow_42",
+   "oklab_L": 0.9674,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[42]"
+  },
+  {
+   "index": 43,
+   "hex": "c8c8be",
+   "group": "metal",
+   "name": "metal_43",
+   "oklab_L": 0.83,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[43]"
+  },
+  {
+   "index": 44,
+   "hex": "9646a0",
+   "group": "purple",
+   "name": "purple_44",
+   "oklab_L": 0.5315,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[44]"
+  },
+  {
+   "index": 45,
+   "hex": "6e3278",
+   "group": "purple",
+   "name": "purple_45",
+   "oklab_L": 0.4271,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[45]"
+  },
+  {
+   "index": 46,
+   "hex": "c83c3c",
+   "group": "red",
+   "name": "red_46",
+   "oklab_L": 0.5623,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[46]"
+  },
+  {
+   "index": 47,
+   "hex": "8c2828",
+   "group": "red",
+   "name": "red_47",
+   "oklab_L": 0.4332,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[47]"
+  },
+  {
+   "index": 48,
+   "hex": "e6b43c",
+   "group": "gold",
+   "name": "gold_48",
+   "oklab_L": 0.7951,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[48]"
+  },
+  {
+   "index": 49,
+   "hex": "aa7828",
+   "group": "gold",
+   "name": "gold_49",
+   "oklab_L": 0.6094,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[49]"
+  },
+  {
+   "index": 50,
+   "hex": "3c3c46",
+   "group": "metal",
+   "name": "metal_50",
+   "oklab_L": 0.3601,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[50]"
+  },
+  {
+   "index": 51,
+   "hex": "1e1c24",
+   "group": "shadow",
+   "name": "shadow_51",
+   "oklab_L": 0.2322,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[51]"
+  },
+  {
+   "index": 52,
+   "hex": "787882",
+   "group": "metal",
+   "name": "metal_52",
+   "oklab_L": 0.576,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[52]"
+  },
+  {
+   "index": 53,
+   "hex": "a0b94b",
+   "group": "grass",
+   "name": "grass_53",
+   "oklab_L": 0.7444,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[53]"
+  },
+  {
+   "index": 54,
+   "hex": "789637",
+   "group": "grass",
+   "name": "grass_54",
+   "oklab_L": 0.6302,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[54]"
+  },
+  {
+   "index": 55,
+   "hex": "c8d76e",
+   "group": "grass",
+   "name": "grass_55",
+   "oklab_L": 0.8457,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[55]"
+  },
+  {
+   "index": 56,
+   "hex": "5a732d",
+   "group": "grass",
+   "name": "grass_56",
+   "oklab_L": 0.5196,
+   "bright16": false,
+   "source": "realmblitz unitpal.npy[56]"
+  },
+  {
+   "index": 57,
+   "hex": "afc85f",
+   "group": "grass",
+   "name": "grass_57",
+   "oklab_L": 0.7919,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[57]"
+  },
+  {
+   "index": 58,
+   "hex": "e6e678",
+   "group": "grass",
+   "name": "grass_58",
+   "oklab_L": 0.9025,
+   "bright16": true,
+   "source": "realmblitz unitpal.npy[58]"
+  },
+  {
+   "index": 59,
+   "hex": "2f6bff",
+   "group": "team",
+   "name": "team_blue_mid",
+   "oklab_L": 0.5806,
+   "bright16": false,
+   "source": "deckhold team colour"
+  },
+  {
+   "index": 60,
+   "hex": "2a2fc0",
+   "group": "team",
+   "name": "team_blue_dark",
+   "oklab_L": 0.4188,
+   "bright16": false,
+   "source": "deckhold team colour"
+  },
+  {
+   "index": 61,
+   "hex": "ff4433",
+   "group": "team",
+   "name": "team_red_mid",
+   "oklab_L": 0.6618,
+   "bright16": false,
+   "source": "deckhold team colour"
+  },
+  {
+   "index": 62,
+   "hex": "b4144a",
+   "group": "team",
+   "name": "team_red_dark",
+   "oklab_L": 0.4992,
+   "bright16": false,
+   "source": "deckhold team colour"
+  },
+  {
+   "index": 63,
+   "hex": "fff1b0",
+   "group": "team",
+   "name": "neutral_highlight",
+   "oklab_L": 0.9541,
+   "bright16": true,
+   "source": "deckhold team colour"
+  }
+ ]
+}
