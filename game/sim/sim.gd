@@ -6,8 +6,10 @@ extends RefCounted
 ## Commands: {tick, team, card_id, tile_x, tile_y} with 0-based tile indices.
 ## A command is applied at the start of its tick, in the order it was queued.
 ##
-## Tick order: deploy timers -> commands -> mana regen -> units act in id
-## order (combat, else move) -> queued hits applied -> deaths -> bridges.
+## Tick order: deploy timers -> commands -> mana regen -> entities act in id
+## order (towers attack; units fight, else move) -> separation (collision)
+## -> queued hits applied -> deaths -> bridges -> match rules.
+## Once the match is over (winner() != -1) step() does nothing.
 
 signal tick_finished(tick: int, events: Array)
 
@@ -16,6 +18,11 @@ const SimRng = preload("sim_rng.gd")
 const Arena = preload("arena.gd")
 const Entity = preload("sim_entity.gd")
 const Combat = preload("combat.gd")
+const TowerCombat = preload("tower_combat.gd")
+const Movement = preload("movement.gd")
+const Separation = preload("separation.gd")
+const Commands = preload("commands.gd")
+const MatchRules = preload("match_rules.gd")
 const BridgeControl = preload("bridge_control.gd")
 const ManaPool = preload("mana_pool.gd")
 const StateHasher = preload("state_hasher.gd")
@@ -25,6 +32,11 @@ var tick: int = 0
 var rng
 var arena
 var combat
+var tower_combat
+var movement
+var separation
+var commands
+var rules
 var bridges
 var mana
 var entities: Array = [] # towers then units, ascending id, dead removed
@@ -40,10 +52,15 @@ func _init(p_config: Dictionary, seed_value: int) -> void:
 	rng = SimRng.new(seed_value)
 	arena = Arena.new(config)
 	combat = Combat.new(config)
-	bridges = BridgeControl.new(config, arena.bridge_count())
+	tower_combat = TowerCombat.new()
+	movement = Movement.new(arena)
+	separation = Separation.new(arena, config)
 	mana = ManaPool.new(config)
-	for data in config["towers"]:
-		_add(Entity.make_tower(next_id, data))
+	commands = Commands.new(config, arena, mana)
+	rules = MatchRules.new(config)
+	bridges = BridgeControl.new(config, arena.bridge_count())
+	for i in config["towers"].size():
+		_add(Entity.make_tower(next_id, config["towers"][i], arena.tower_slot(i)["rect"]))
 
 
 # --- public API -------------------------------------------------------------
@@ -58,19 +75,25 @@ func queue_commands(cmds: Array) -> void:
 
 
 func step() -> void:
+	if rules.is_over():
+		return
 	var events: Array = []
 	_tick_deploys(events) # before commands: a unit spawned on tick T acts on T + delay
 	_apply_commands(events)
 	for team in 2:
 		mana.regen_tick(team, bridges.owned_count(team))
 	var hits: Array = []
+	var tw := towers()
 	for e in entities.duplicate():
-		if e.kind == Entity.Kind.UNIT and e.is_active():
-			if combat.tick_unit(e, entities, by_id, tick, hits, events):
-				_move(e)
+		if e.kind == Entity.Kind.TOWER:
+			tower_combat.tick_tower(e, entities, by_id, tick, hits, events)
+		elif e.is_active() and combat.tick_unit(e, entities, by_id, tick, hits, events):
+			movement.move(e, by_id, entities, tw)
+	separation.resolve(units(), tw)
 	_apply_hits(hits, events)
-	_remove_dead(events)
+	var keeps_lost := _remove_dead(events)
 	bridges.update(_bridge_presence(), tick, events)
+	rules.update(tick, towers(), keeps_lost, events)
 	last_events = events
 	var hh = StateHasher.new(history_hash)
 	hh.add_int(tick)
@@ -79,6 +102,21 @@ func step() -> void:
 	history_hash = hh.value
 	tick_finished.emit(tick, events)
 	tick += 1
+
+
+## -1 while playing, 0 / 1 = winning team, 2 = draw.
+func winner() -> int:
+	return rules.winner
+
+
+func is_overtime() -> bool:
+	return rules.overtime
+
+
+## Ticks left in the current period (regular time, then overtime).
+func ticks_left() -> int:
+	var end: int = rules.match_ticks + (rules.overtime_ticks if rules.overtime else 0)
+	return maxi(0, end - tick)
 
 
 func bridge_owner(i: int) -> int:
@@ -112,6 +150,7 @@ func state_hash() -> int:
 	h.add_int(rng.state)
 	h.add_ints(mana.mana)
 	h.add_ints(bridges.hash_words())
+	h.add_ints(rules.hash_words())
 	h.add_int(entities.size())
 	for e in entities:
 		h.add_ints(e.hash_words())
@@ -131,43 +170,12 @@ func _apply_commands(events: Array) -> void:
 		if c["tick"] > tick:
 			keep.append(c)
 		elif c["tick"] < tick:
-			_reject(c, "late", events)
+			commands.reject_late(c, tick, events)
 		else:
-			_apply_command(c, events)
+			var u = commands.try_spawn(c, next_id, tick, events)
+			if u != null:
+				_add(u)
 	_pending = keep
-
-
-func _apply_command(c: Dictionary, events: Array) -> void:
-	var team: int = c["team"]
-	var cards: Dictionary = config["cards"]
-	if team < 0 or team > 1 or not cards.has(c["card_id"]):
-		_reject(c, "unknown_card_or_team", events)
-		return
-	var def: Dictionary = cards[c["card_id"]]
-	var problem: String = SimConfig.validate_unit_def(def)
-	if problem != "":
-		_reject(c, problem, events)
-		return
-	if not arena.is_deploy_tile(team, c["tile_x"], c["tile_y"]):
-		_reject(c, "bad_tile", events)
-		return
-	var cost: int = def.get("cost", 0)
-	if not mana.can_spend(team, cost):
-		_reject(c, "no_mana", events)
-		return
-	mana.spend(team, cost)
-	var pos: Vector2i = arena.tile_center(c["tile_x"], c["tile_y"])
-	var delay: int = def.get("spawn_delay_ticks", config["default_spawn_delay_ticks"])
-	var u = Entity.make_unit(next_id, team, c["card_id"], def, pos,
-			arena.lane_of(pos.x), delay)
-	_add(u)
-	events.append({"type": "spawn", "tick": tick, "id": u.id, "team": team,
-			"card_id": u.card_id, "x": pos.x, "y": pos.y})
-
-
-func _reject(c: Dictionary, reason: String, events: Array) -> void:
-	events.append({"type": "command_rejected", "tick": tick, "team": c["team"],
-			"card_id": c["card_id"], "reason": reason})
 
 
 func _tick_deploys(events: Array) -> void:
@@ -177,35 +185,6 @@ func _tick_deploys(events: Array) -> void:
 			if e.deploy_left <= 0:
 				e.state = Entity.State.ACTIVE
 				events.append({"type": "deployed", "tick": tick, "id": e.id})
-
-
-func _move(u) -> void:
-	var goal = null
-	if u.target_id != 0:
-		goal = by_id[u.target_id].pos
-	else:
-		var t = _nearest_enemy_tower(u)
-		if t != null:
-			goal = t.pos
-	if goal == null:
-		return
-	var forward: int = Arena.SIDE_TOP if u.team == 0 else Arena.SIDE_BOTTOM
-	var wp: Vector2i = arena.next_waypoint(u.pos, goal, u.lane, forward)
-	# TODO(collision): separation / mass-based pushing is not implemented.
-	u.pos = Arena.step_toward(u.pos, wp, u.def["speed"])
-
-
-func _nearest_enemy_tower(u):
-	var best = null
-	var best_d2 := 0
-	for e in entities:
-		if e.kind != Entity.Kind.TOWER or e.team == u.team or not e.is_alive():
-			continue
-		var d2: int = Arena.dist2(u.pos, e.pos)
-		if best == null or d2 < best_d2:
-			best = e
-			best_d2 = d2
-	return best
 
 
 func _apply_hits(hits: Array, events: Array) -> void:
@@ -218,7 +197,9 @@ func _apply_hits(hits: Array, events: Array) -> void:
 				"target": h["target"], "damage": h["damage"], "hp_left": t.hp})
 
 
-func _remove_dead(events: Array) -> void:
+## Removes dead entities; returns the teams whose keep fell this tick.
+func _remove_dead(events: Array) -> Array:
+	var keeps_lost: Array = []
 	var alive: Array = []
 	for e in entities:
 		if e.hp > 0:
@@ -228,10 +209,13 @@ func _remove_dead(events: Array) -> void:
 		by_id.erase(e.id)
 		if e.kind == Entity.Kind.TOWER:
 			events.append({"type": "tower_destroyed", "tick": tick, "id": e.id,
-					"team": e.team})
+					"team": e.team, "kind": e.tower_kind})
+			if e.tower_kind == "keep":
+				keeps_lost.append(e.team)
 		else:
 			events.append({"type": "death", "tick": tick, "id": e.id, "team": e.team})
 	entities = alive
+	return keeps_lost
 
 
 func _bridge_presence() -> Array[int]:

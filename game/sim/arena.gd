@@ -17,6 +17,9 @@ var river_bottom: int # bottom edge line of the river
 # both teams cross in exactly the same number of ticks.
 var bridge_x0: Array[int] = [] # inclusive
 var bridge_x1: Array[int] = [] # exclusive
+# Tower footprints from config, in config order (= tower entity order).
+# Each: {team, kind, lane, rect: Rect2i} with rect in fixed-point units.
+var _towers: Array = []
 
 
 func _init(cfg: Dictionary) -> void:
@@ -28,6 +31,38 @@ func _init(cfg: Dictionary) -> void:
 	for pair in cfg["bridge_cols"]:
 		bridge_x0.append((pair[0] - 1) * tile)
 		bridge_x1.append(pair[1] * tile)
+	for t in cfg["towers"]:
+		var half: int = t["size"] / 2
+		_towers.append({"team": t["team"], "kind": t["kind"], "lane": t["lane"],
+				"rect": Rect2i(t["x"] - half, t["y"] - half, t["size"], t["size"])})
+
+
+# --- read-only geometry for the view -----------------------------------------
+
+## The river band as a rect (full width, edge lines count as bank).
+func river_rect() -> Rect2i:
+	return Rect2i(0, river_top, width(), river_bottom - river_top)
+
+
+## Walkable deck of bridge i.
+func bridge_rect(i: int) -> Rect2i:
+	return Rect2i(bridge_x0[i], river_top, bridge_x1[i] - bridge_x0[i], river_bottom - river_top)
+
+
+func tower_count() -> int:
+	return _towers.size()
+
+
+## Copy of tower slot i: {team, kind ("side"/"keep"), lane (-1 for keeps), rect}.
+func tower_slot(i: int) -> Dictionary:
+	return _towers[i].duplicate()
+
+
+func tower_slots() -> Array:
+	var out: Array = []
+	for t in _towers:
+		out.append(t.duplicate())
+	return out
 
 
 func width() -> int:
@@ -79,12 +114,17 @@ func is_walkable(x: int, y: int) -> bool:
 	return side_of(y) != SIDE_RIVER or bridge_at(x, y) >= 0
 
 
-## A team may deploy only on its own half.
+## A team may deploy only on its own half, never on a tower footprint.
 func is_deploy_tile(team: int, tx: int, ty: int) -> bool:
 	if not tile_in_bounds(tx, ty):
 		return false
-	var side := side_of(ty * tile + tile / 2)
-	return side == (SIDE_BOTTOM if team == 0 else SIDE_TOP)
+	var c := tile_center(tx, ty)
+	if side_of(c.y) != (SIDE_BOTTOM if team == 0 else SIDE_TOP):
+		return false
+	for t in _towers: # no deploying onto a tower footprint
+		if t["rect"].has_point(c):
+			return false
+	return true
 
 
 ## Lane = index of the bridge whose centre is closest in x (ties -> lower).
@@ -120,10 +160,17 @@ func next_waypoint(pos: Vector2i, goal: Vector2i, lane: int, forward_side: int) 
 	var bx := bridge_center_x(b)
 	var near_y := top_y if s == SIDE_TOP else bottom_y
 	var far_y := bottom_y if s == SIDE_TOP else top_y
-	var in_approach := (s == SIDE_TOP and pos.y >= near_y) or (s == SIDE_BOTTOM and pos.y <= near_y)
-	if pos.x == bx and in_approach:
+	# Within approach_slack() of the bridge's centre line, the straight line
+	# to the far side only meets the river on the bridge deck (its x range
+	# stays inside the deck). Collision may nudge units off the exact line.
+	if absi(pos.x - bx) <= approach_slack(b):
 		return Vector2i(bx, far_y)
 	return Vector2i(bx, near_y)
+
+
+## How far off a bridge's centre line a unit may start its crossing.
+func approach_slack(b: int) -> int:
+	return (bridge_x1[b] - bridge_x0[b]) * 3 / 8
 
 
 ## Moves `pos` up to `speed` units straight toward `target`. The result stays
@@ -141,8 +188,13 @@ static func step_toward(pos: Vector2i, target: Vector2i, speed: int) -> Vector2i
 static func isqrt(n: int) -> int:
 	if n <= 0:
 		return 0
-	var x := n
-	var y := (x + 1) / 2
+	# Start from a power of two >= sqrt(n) so Newton needs few steps.
+	var x := 1
+	var m := n
+	while m > 0:
+		x <<= 1
+		m >>= 2
+	var y := (x + n / x) / 2
 	while y < x:
 		x = y
 		y = (x + n / x) / 2

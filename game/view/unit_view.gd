@@ -1,6 +1,7 @@
 extends Node2D
 ## Draws one sim unit: interpolated feet position, walk/attack frames synced
-## to sim attack events, drop shadow, HP bar, hit feel, death blinks.
+## to sim attack events, dithered drop shadow, HP bar, hit feel, death
+## blinks, and a checkerboard ghost while deploying.
 ## Reads its sim entity only; never writes to it.
 ## Node origin = feet. The parent layer Y-sorts by this origin.
 
@@ -18,6 +19,7 @@ const DEATH_FRAMES := 24 # off, on, off, on -> removed
 
 var entity # sim entity, read-only
 var _frames: Dictionary
+var _ghost: Texture2D # checkerboard copy shown while deploying (no alpha)
 var _sprite := Sprite2D.new()
 var _shadow := Sprite2D.new()
 var _hp := HpBar.new()
@@ -33,9 +35,10 @@ var _face_left := false
 
 
 func setup(e, frames: Dictionary, feet_offset: Vector2, shadow_tex: Texture2D,
-		flash_mat: Material) -> void:
+		flash_mat: Material, ghost: Texture2D) -> void:
 	entity = e
 	_frames = frames
+	_ghost = ghost
 	_flash_mat = flash_mat
 	_max_hp = maxi(1, e.def.get("hp", e.hp))
 	_cur = Layout.fx_to_screen(e.pos)
@@ -43,7 +46,7 @@ func setup(e, frames: Dictionary, feet_offset: Vector2, shadow_tex: Texture2D,
 	_face_left = e.team == 1
 	_shadow.texture = shadow_tex
 	_shadow.centered = false
-	_shadow.position = Vector2(-6, -3)
+	_shadow.position = Vector2(-shadow_tex.get_width() / 2, -shadow_tex.get_height() / 2 - 1)
 	_shadow.z_index = -1
 	add_child(_shadow)
 	_sprite.centered = false
@@ -122,9 +125,11 @@ func frame_update(last_tick: int, alpha: float) -> bool:
 		return _death_age < DEATH_FRAMES
 	_feel.refresh_pending = false
 	position = Layout.snap(_prev.lerp(_cur, alpha)) + _feel.knock_offset()
-	_sprite.texture = _pick_frame(last_tick + alpha)
+	if entity.state == Entity.State.DEPLOYING and _ghost != null:
+		_sprite.texture = _ghost
+	else:
+		_sprite.texture = _pick_frame(last_tick + alpha)
 	_sprite.flip_h = _face_left
-	_sprite.modulate.a = 0.5 if entity.state == Entity.State.DEPLOYING else 1.0
 	_end_frame()
 	return true
 

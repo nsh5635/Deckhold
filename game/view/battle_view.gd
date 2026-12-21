@@ -1,15 +1,18 @@
 extends Node2D
-## Composes the battle screen world: arena, bridge flags, Y-sorted actors,
-## effects layer and screen shake. Consumes sim events (tick_finished) and
-## reads sim state; never mutates the sim.
+## Composes the battle screen world: arena, deploy outline, bridge flags,
+## Y-sorted actors (units + towers), effects layer and screen shake.
+## Consumes sim events (tick_finished) and reads sim state; never mutates it.
 
 const Layout = preload("layout.gd")
 const ArenaView = preload("arena_view.gd")
 const BridgeFlagsView = preload("bridge_flags_view.gd")
+const DeployAreaView = preload("deploy_area_view.gd")
 const UnitView = preload("unit_view.gd")
 const TowerView = preload("tower_view.gd")
 const HitSpark = preload("hit_spark.gd")
+const TowerShot = preload("tower_shot.gd")
 const FxArt = preload("art/fx_art.gd")
+const Dither = preload("art/dither.gd")
 const ProceduralSpriteProvider = preload("art/procedural_sprite_provider.gd")
 const ScreenShake = preload("screen_shake.gd")
 const FLASH_SHADER = preload("flash.gdshader")
@@ -20,30 +23,36 @@ var sim
 var clock
 var provider # SpriteProvider
 var flags: Node2D
+var deploy_area: Node2D
 var _world := Node2D.new()
 var _actors := Node2D.new()
 var _fx := Node2D.new()
 var _shake := ScreenShake.new()
 var _units: Dictionary = {} # id -> UnitView (kept while blinking out)
 var _towers: Dictionary = {} # id -> TowerView
-var _sparks: Array = []
+var _effects: Array = [] # HitSpark / TowerShot, each has tick_frame()
 var _spark_frames: Array[Texture2D] = []
-var _shadow_tex: Texture2D
+var _shadows: Dictionary = {} # width px -> Texture2D
+var _ghosts: Dictionary = {} # "card/team" -> Texture2D
 var _flash_mat := ShaderMaterial.new()
+var _tower_shots := 0
 
 
-func setup(p_sim, p_clock, p_provider = null) -> void:
+func setup(p_sim, p_clock, p_provider = null, local_team: int = 0) -> void:
 	sim = p_sim
 	clock = p_clock
+	Layout.configure(sim.config)
 	provider = p_provider if p_provider != null else ProceduralSpriteProvider.new()
 	_flash_mat.shader = FLASH_SHADER
 	_flash_mat.set_shader_parameter("flash", 1.0)
 	_spark_frames = FxArt.spark_frames()
-	_shadow_tex = FxArt.shadow(12, 5)
 	add_child(_world)
 	var arena := ArenaView.new()
 	arena.setup(sim.arena)
 	_world.add_child(arena)
+	deploy_area = DeployAreaView.new()
+	deploy_area.setup(sim.arena, local_team)
+	_world.add_child(deploy_area)
 	flags = BridgeFlagsView.new()
 	flags.setup(sim)
 	_world.add_child(flags)
@@ -59,6 +68,12 @@ func setup(p_sim, p_clock, p_provider = null) -> void:
 	sim.tick_finished.connect(_on_tick)
 
 
+## Adds a read-only overlay (e.g. debug/collision_overlay.gd) to the world
+## layer so it shakes with the arena.
+func add_overlay(node: Node2D) -> void:
+	_world.add_child(node)
+
+
 func unit_view_count() -> int:
 	return _units.size()
 
@@ -67,8 +82,17 @@ func unit_view(id: int):
 	return _units.get(id)
 
 
+func tower_view(id: int):
+	return _towers.get(id)
+
+
 func spark_count() -> int:
-	return _sparks.size()
+	return _effects.size()
+
+
+## Tower hits shown so far (screenshots wait for one).
+func tower_shot_count() -> int:
+	return _tower_shots
 
 
 func _on_tick(tick: int, events: Array) -> void:
@@ -82,10 +106,25 @@ func _on_tick(tick: int, events: Array) -> void:
 
 func _spawn_view(e) -> void:
 	var uv := UnitView.new()
-	uv.setup(e, provider.get_frames(e.card_id, e.team), provider.feet_offset(),
-			_shadow_tex, _flash_mat)
+	var frames: Dictionary = provider.get_frames(e.card_id, e.team)
+	uv.setup(e, frames, provider.feet_offset(), _shadow_for(e.radius), _flash_mat,
+			_ghost_for(e.card_id, e.team, frames))
 	_actors.add_child(uv)
 	_units[e.id] = uv
+
+
+func _shadow_for(radius_fx: int) -> Texture2D:
+	var w := maxi(10, Layout.fx_len(radius_fx) * 2 + 2)
+	if not _shadows.has(w):
+		_shadows[w] = FxArt.shadow(w, maxi(5, w / 3))
+	return _shadows[w]
+
+
+func _ghost_for(card: String, team: int, frames: Dictionary) -> Texture2D:
+	var key := "%s/%d" % [card, team]
+	if not _ghosts.has(key):
+		_ghosts[key] = Dither.checker(frames["walk"][0])
+	return _ghosts[key]
 
 
 func _on_event(tick: int, ev: Dictionary) -> void:
@@ -105,19 +144,28 @@ func _on_event(tick: int, ev: Dictionary) -> void:
 		"tower_destroyed":
 			if _towers.has(ev["id"]):
 				_towers[ev["id"]].on_destroyed()
-			_shake.start(3, 12)
+			_shake.start(4 if ev.get("kind", "") == "keep" else 3, 14)
 		"bridge_captured":
 			flags.set_bridge_owner(ev["bridge"], ev["team"])
 
 
 func _on_hit(ev: Dictionary) -> void:
-	var attacker = _units.get(ev["attacker"])
 	var target = _view_of(ev["target"])
 	if target == null:
 		return
-	var from: Vector2 = attacker.feet_screen() if attacker != null else target.feet_screen()
+	var shooter = _towers.get(ev["attacker"])
+	if shooter != null:
+		var shot := TowerShot.new()
+		shot.setup(shooter.muzzle(), target.body_center())
+		_add_effect(shot)
+		_tower_shots += 1
+	var attacker = _units.get(ev["attacker"])
+	var from: Vector2 = target.feet_screen()
 	if attacker != null:
+		from = attacker.feet_screen()
 		attacker.on_hit_dealt()
+	elif shooter != null:
+		from = shooter.feet_screen()
 	target.on_hit_taken(from, ev["hp_left"])
 	var at: Vector2 = target.body_center()
 	var toward: Vector2 = (from - target.feet_screen())
@@ -125,10 +173,14 @@ func _on_hit(ev: Dictionary) -> void:
 		at += (toward.normalized() * SPARK_TOWARD_ATTACKER_PX).round()
 	var spark := HitSpark.new()
 	spark.setup(_spark_frames, at.round())
-	_fx.add_child(spark)
-	_sparks.append(spark)
+	_add_effect(spark)
 	if _towers.has(ev["target"]):
 		_shake.start(1, 2)
+
+
+func _add_effect(fx: Node) -> void:
+	_fx.add_child(fx)
+	_effects.append(fx)
 
 
 func _view_of(id: int):
@@ -152,8 +204,8 @@ func frame_update() -> void:
 			uv.queue_free()
 	for tv in _towers.values():
 		tv.frame_update()
-	for s in _sparks.duplicate():
-		if not s.tick_frame():
-			_sparks.erase(s)
-			s.queue_free()
+	for fx in _effects.duplicate():
+		if not fx.tick_frame():
+			_effects.erase(fx)
+			fx.queue_free()
 	_world.position = _shake.next_offset()

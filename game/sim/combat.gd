@@ -1,5 +1,6 @@
 extends RefCounted
 ## Target acquisition, target lock and the attack cycle of one unit.
+## Distances to towers are measured to the nearest point of their footprint.
 ## Targeting: while chasing, a unit re-picks the nearest enemy in sight every
 ## tick. Once an attack starts the target is locked until it dies or moves
 ## beyond attack reach + lock_margin.
@@ -47,18 +48,26 @@ func attack_reach(u, t) -> int:
 
 func in_attack_range(u, t) -> bool:
 	var reach := attack_reach(u, t)
-	return Arena.dist2(u.pos, t.pos) <= reach * reach
+	return Arena.dist2(u.pos, t.contact_point(u.pos)) <= reach * reach
 
 
 ## Nearest living enemy within sight; ties go to the lower id.
 func acquire_target(u, entities: Array) -> int:
 	var best_id := 0
 	var best_d2 := sight_range * sight_range + 1
+	var team: int = u.team
+	var ux: int = u.pos.x
+	var uy: int = u.pos.y
 	for e in entities:
-		if e.team == u.team or not e.is_alive():
+		if e.team == team or e.state == Entity.State.DEAD:
 			continue
 		# TODO(flying): skip targets on a layer this unit cannot hit.
-		var d2 := Arena.dist2(u.pos, e.pos)
+		var p: Vector2i = e.pos if e.kind == Entity.Kind.UNIT else e.contact_point(u.pos)
+		var dx: int = p.x - ux
+		var dy: int = p.y - uy
+		if dx > sight_range or dx < -sight_range or dy > sight_range or dy < -sight_range:
+			continue
+		var d2 := dx * dx + dy * dy
 		if d2 < best_d2:
 			best_d2 = d2
 			best_id = e.id
@@ -77,7 +86,7 @@ func _validate_target(u, by_id: Dictionary, tick: int, events: Array) -> void:
 	var keep := false
 	if t != null and t.is_alive():
 		var limit := attack_reach(u, t) + lock_margin
-		keep = Arena.dist2(u.pos, t.pos) <= limit * limit
+		keep = Arena.dist2(u.pos, t.contact_point(u.pos)) <= limit * limit
 	if keep:
 		return
 	if u.phase == Entity.Phase.WINDUP:

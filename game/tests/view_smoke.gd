@@ -1,31 +1,38 @@
 extends SceneTree
 ## Headless view checks. Exit 0 = pass.
 ## godot --headless --path . --script res://game/tests/view_smoke.gd
-## 1. Attaching the view (+ clock, input, demo opponent) never changes sim.state_hash().
+## 1. Attaching the view (+ clock, HUD, card input, demo opponent) never
+##    changes sim.state_hash() versus a plain sim fed the same commands.
 ## 2. Attack frame 3 (index HIT_FRAME) is on screen on every sim hit tick.
 ## 3. Every living sim unit has a view; dead ones are removed after blinking.
-## 4. Taps: top half ignored, bottom half queues a command for the next tick.
+## 4. Card input: select / deselect, top-half taps ignored, bottom-half tap
+##    deploys the selected card next tick and cycles the deck.
 
 const Sim = preload("res://game/sim/sim.gd")
-const SimConfig = preload("res://game/sim/sim_config.gd")
 const Layout = preload("res://game/view/layout.gd")
+const HandLayout = preload("res://game/view/hud/hand_layout.gd")
 const BattleClock = preload("res://game/view/battle_clock.gd")
 const BattleView = preload("res://game/view/battle_view.gd")
 const HudView = preload("res://game/view/hud/hud_view.gd")
-const TapSpawnInput = preload("res://game/input/tap_spawn_input.gd")
+const CardPlayInput = preload("res://game/input/card_play_input.gd")
+const DeckCycle = preload("res://game/match/deck_cycle.gd")
 const DemoUnits = preload("res://game/view/demo/demo_units.gd")
 const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
 const SpriteProvider = preload("res://game/view/art/sprite_provider.gd")
+const ProceduralSpriteProvider = preload("res://game/view/art/procedural_sprite_provider.gd")
 
 const TICKS := 1200
 const FRAME := 1.0 / 60.0
-const PLAYER_TAPS := {5: Vector2i(3, 18), 150: Vector2i(14, 19), 300: Vector2i(2, 18),
-		470: Vector2i(9, 20), 640: Vector2i(3, 17), 810: Vector2i(15, 18)}
+# tick -> [hand slot, tile]
+const PLAYER_PLAYS := {5: [0, Vector2i(3, 16)], 150: [2, Vector2i(14, 17)],
+		300: [1, Vector2i(2, 16)], 470: [3, Vector2i(9, 18)], 640: [0, Vector2i(3, 15)],
+		810: [2, Vector2i(15, 16)]}
 
 var _checks := 0
 var _failures: Array[String] = []
 var _hit_attackers: Array = []
 var _sync_checked := 0
+var _played := 0
 
 
 func _initialize() -> void:
@@ -33,7 +40,9 @@ func _initialize() -> void:
 	var viewed_hash := await _run_viewed()
 	_check(plain_hash == viewed_hash, "view changed the sim: 0x%08x vs 0x%08x" % [plain_hash, viewed_hash])
 	_check(_sync_checked > 10, "too few hit ticks checked for frame sync (%d)" % _sync_checked)
-	print("    hash 0x%08x, hit-frame sync checked %d times" % [plain_hash, _sync_checked])
+	_check(_played >= 4, "too few cards actually played (%d)" % _played)
+	print("    hash 0x%08x, hit-frame sync checked %d times, %d cards played" % [plain_hash,
+			_sync_checked, _played])
 	print("checks: %d, failures: %d" % [_checks, _failures.size()])
 	for f in _failures.slice(0, 20):
 		print("  FAIL: " + f)
@@ -48,22 +57,21 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _new_sim():
-	return Sim.new(SimConfig.make({"cards": DemoUnits.cards()}), DemoUnits.SEED)
+	return Sim.new(DemoUnits.config(), DemoUnits.SEED)
 
 
-func _player_cmd(t: int):
-	if not PLAYER_TAPS.has(t):
-		return null
-	var tile: Vector2i = PLAYER_TAPS[t]
-	return {"tick": t, "team": 0, "card_id": "swordsman", "tile_x": tile.x, "tile_y": tile.y}
-
-
+## Same decisions the card input makes, without any view.
 func _run_plain() -> int:
 	var sim = _new_sim()
+	var deck = DeckCycle.new(DemoUnits.DECK)
 	for t in TICKS:
-		var p = _player_cmd(sim.tick)
-		if p != null:
-			sim.queue_command(p)
+		if PLAYER_PLAYS.has(sim.tick):
+			var play: Array = PLAYER_PLAYS[sim.tick]
+			var card: String = deck.card_in(play[0])
+			if sim.mana_of(0) >= sim.config["cards"][card]["cost"]:
+				sim.queue_command({"tick": sim.tick, "team": 0, "card_id": card,
+						"tile_x": play[1].x, "tile_y": play[1].y})
+				deck.play(play[0])
 		var d = DemoOpponent.command_for(sim.tick)
 		if d != null:
 			sim.queue_command(d)
@@ -77,29 +85,28 @@ func _run_viewed() -> int:
 	clock.setup(sim)
 	clock.running = false # driven manually below
 	root.add_child(clock)
+	var provider = ProceduralSpriteProvider.new()
 	var view = BattleView.new()
-	view.setup(sim, clock)
+	view.setup(sim, clock, provider, 0)
 	view.set_process(false)
 	root.add_child(view)
+	var deck = DeckCycle.new(DemoUnits.DECK)
+	var input = CardPlayInput.new()
+	input.setup(sim, deck, Layout.screen_to_tile, HandLayout.slot_at, 0)
+	input.selection_changed.connect(func(slot): view.deploy_area.active = slot >= 0)
+	root.add_child(input)
 	var hud = HudView.new()
-	hud.setup(sim, clock, "test")
+	hud.setup(sim, clock, deck, input, provider, 0)
 	root.add_child(hud)
-	var tap = TapSpawnInput.new()
-	tap.setup(sim, Layout.screen_to_tile)
-	root.add_child(tap)
 	var demo = DemoOpponent.new(sim)
 	clock.before_step.connect(demo.before_step)
 	sim.tick_finished.connect(_on_tick) # after the view: view handles events first
 	await process_frame
-	_check(not tap.tap(Layout.tile_rect(3, 5).get_center()), "tap on top half was accepted")
-	_check(not tap.tap(Vector2(2, 500)), "tap outside the arena was accepted")
+	_check_input_basics(sim, input, deck, view)
 	clock.running = true
 	while sim.tick < TICKS:
-		var p = _player_cmd(sim.tick)
-		if p != null:
-			var before: int = sim.tick
-			var tile: Vector2i = PLAYER_TAPS[before]
-			_check(tap.tap(Layout.tile_rect(tile.x, tile.y).get_center()), "bottom tap rejected at %d" % before)
+		if PLAYER_PLAYS.has(sim.tick):
+			_play(sim, input, deck, PLAYER_PLAYS[sim.tick])
 		var target_tick: int = sim.tick + 1
 		while sim.tick < target_tick: # 3 display frames per tick at 60 fps
 			clock.advance(FRAME)
@@ -114,9 +121,41 @@ func _run_viewed() -> int:
 	return sim.state_hash()
 
 
+func _check_input_basics(sim, input, deck, view) -> void:
+	var slot1 := HandLayout.card_rect(1).get_center()
+	_check(not input.tap(Layout.tile_rect(3, 18).get_center()), "tile tap without a card was accepted")
+	_check(input.tap(slot1) and input.selected == 1, "tapping card 1 should select it")
+	_check(view.deploy_area.visible, "deploy outline should show while a card is selected")
+	_check(input.tap(slot1) and input.selected == -1, "tapping it again should deselect")
+	_check(not view.deploy_area.visible, "deploy outline should hide again")
+	input.tap(slot1)
+	_check(not input.tap(Layout.tile_rect(3, 5).get_center()), "tap on the enemy half was accepted")
+	_check(not input.tap(Vector2(200, Layout.HOME_ZONE_Y + 10)), "tap in the home zone did something")
+	_check(input.selected == 1, "a rejected tile tap should keep the selection")
+	input.tap(slot1) # deselect again; the scripted plays start from a clean state
+	_check(deck.plays == 0 and sim.tick == 0, "basics must not play cards")
+
+
+func _play(sim, input, deck, play: Array) -> void:
+	var slot: int = play[0]
+	var card: String = deck.card_in(slot)
+	var next: String = deck.next_card()
+	var affordable: bool = input.can_afford(card)
+	var before: int = sim.tick
+	input.tap(HandLayout.card_rect(slot).get_center())
+	var ok: bool = input.tap(Layout.tile_rect(play[1].x, play[1].y).get_center())
+	_check(ok == affordable, "play at %d: accepted=%s affordable=%s" % [before, ok, affordable])
+	if ok:
+		_played += 1
+		_check(deck.card_in(slot) == next, "slot %d should now hold the old next card" % slot)
+		_check(deck.waiting.back() == card, "played card should go to the back")
+	else:
+		input.tap(HandLayout.card_rect(slot).get_center()) # deselect
+
+
 func _on_tick(_tick: int, events: Array) -> void:
 	for ev in events:
-		if ev["type"] == "hit":
+		if ev["type"] == "hit" and ev["attacker"] > 6:
 			_hit_attackers.append(ev["attacker"])
 
 

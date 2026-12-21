@@ -10,26 +10,41 @@ ui -> view -> sim -> data
 
 - 화살표 방향으로만 참조한다. 거꾸로(예: sim -> view) 참조 금지.
 - `sim`은 `Node`, 렌더링, 오디오를 절대 참조하지 않는다 (순수 로직, 헤드리스 테스트 가능).
+- 색은 전부 master68 팔레트 안에서만 (`view_colors.gd`, 검사: `tests/view_checks.gd`). 반투명 없음: 유령·그림자는 체크무늬 디더.
 
-## 파일 지도 (첫 전투 화면, 임시 도트)
+## 화면 배치 (440x956, 아이폰 17 Pro Max 1/3)
+
+| y | 내용 |
+|---|---|
+| 0~61 | 상태 표시줄·다이내믹 아일랜드 (중요한 것 없음) |
+| 62~85 | 위 HUD 한 줄: 남은 시간, 적 마나, 다리 주인, 틱 |
+| 86~757 | 경기장 18x28칸 x 24px = 432x672 (칸 수는 sim 설정에서 읽음) |
+| 758~921 | 손패: 다음 카드 + 카드 4장 + 마나 10칸 |
+| 922~955 | 홈 인디케이터 영역 (누를 것 없음) |
+
+## 파일 지도
 
 | 파일 | 책임 |
 |---|---|
-| `layout.gd` | 화면 배치(440x956, 경기장 18x32칸 x24px, x=4, y=88) · 고정소수점↔픽셀 변환 |
-| `view_colors.gd` | view가 쓰는 색 상수 (팔레트 파일은 아직 읽지 않음) |
-| `battle_clock.gd` | sim을 20Hz 고정 틱으로 돌림, 보간용 `alpha` 제공 (화면 효과와 무관) |
+| `layout.gd` | 화면 배치, 고정소수점↔픽셀 변환. 칸 수는 `configure(sim.config)` |
+| `view_colors.gd` / `palette.gd` | view가 쓰는 색 이름(모두 master68) / master68 읽기·회색 처리 |
+| `battle_clock.gd` | sim을 20Hz 고정 틱으로 돌림, 보간용 `alpha` 제공 |
 | `battle_view.gd` | 레이어 구성 + sim 이벤트(`tick_finished`) 분배. sim을 절대 수정하지 않음 |
-| `arena_view.gd` / `bridge_flags_view.gd` | 지형(잔디·강·다리·배치 구역 표시) / 다리 소유 깃발 |
-| `unit_view.gd` / `tower_view.gd` / `hp_bar.gd` | 유닛(보간·걷기·공격 프레임 동기·그림자·Y정렬) / 탑 / 체력 막대 |
-| `hit_feel.gd` / `hit_spark.gd` / `screen_shake.gd` / `flash.gdshader` | 타격감: 히트스톱·흰 번쩍임·밀림 / 불꽃 / 화면 흔들림 |
+| `arena_view.gd` / `bridge_flags_view.gd` / `deploy_area_view.gd` | 지형 / 다리 소유 깃발 / 카드 선택 중 소환 가능 구역 점선 |
+| `unit_view.gd` / `tower_view.gd` / `hp_bar.gd` | 유닛 / 탑(옆탑 72x96, 왕성 96x128) / 체력 막대 |
+| `hit_feel.gd` / `hit_spark.gd` / `tower_shot.gd` / `screen_shake.gd` / `flash.gdshader` | 타격감 / 불꽃 / 탑 사격 선 / 화면 흔들림 / 흰 번쩍임(f5f5eb) |
 | `art/sprite_provider.gd` | **교체 지점**: `get_frames(unit_kind, team)` 인터페이스 |
-| `art/procedural_sprite_provider.gd` + `*_painter.gd`, `tower_art.gd`, `fx_art.gd` | 코드로 그린 임시 도트 |
-| `hud/hud_view.gd`, `hud/pixel_font.gd` | 상단 틱·시간·다리 소유, 하단 마나 10칸 (Galmuri 12px) |
-| `demo/` | **데모 전용**: 임시 유닛 수치, 정해진 패턴으로 고블린을 내는 상대 (AI 아님) |
+| `art/procedural_sprite_provider.gd` + `*_painter.gd`, `tower_art.gd`, `fx_art.gd`, `dither.gd` | 코드로 그린 임시 도트, 디더 유령·그림자, 회색 카드 그림 |
+| `hud/hud_view.gd` | 위 HUD + 아래 영역 배경, 결과 띠 연결 |
+| `hud/hand_layout.gd` / `hud/card_hand_view.gd` / `hud/mana_bar_view.gd` | 손패 배치 / 카드 4장 + 다음 카드(밀려 들어오는 움직임, 마나 부족 시 회색) / 마나 10칸 |
+| `hud/result_banner.gd` / `hud/pixel_font.gd` | 승리·패배·무승부 띠 (Galmuri 4배 정수 확대) / Galmuri 12px |
+| `debug/collision_overlay.gd` | 디버그: sim 충돌 원 그리기 (스크린샷 증거용, 평소엔 안 씀) |
+| `demo/` | **데모 전용**: 임시 유닛 수치·덱, 정해진 패턴으로 고블린을 내는 상대 (AI 아님) |
 
 공격 동기: `attack_start` 틱을 0으로, 준비(windup) 동안 0~1번 프레임, `hit` 틱에 2번(세 번째) 프레임, 이후 3~5번.
 
 ```bash
-godot --headless --path . --script res://game/tests/view_smoke.gd   # view가 sim 해시를 바꾸지 않는지 + 프레임 동기
-xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --script res://game/tests/view_shots.gd  # docs/shots/ 스크린샷
+godot --headless --path . --script res://game/tests/view_smoke.gd    # view가 sim 해시를 바꾸지 않는지 + 프레임 동기 + 카드 입력
+godot --headless --path . --script res://game/tests/view_checks.gd   # 배치·안전 영역·팔레트·하드코딩 검사·결과 띠
+xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 60 --script res://game/tests/view_shots.gd  # docs/shots/
 ```

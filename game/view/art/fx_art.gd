@@ -1,5 +1,5 @@
 extends RefCounted
-## Procedural textures for effects: drop shadows and the hit spark.
+## Procedural textures for effects: dithered drop shadows and the hit spark.
 
 const P = preload("pixel_painter.gd")
 const C = preload("../view_colors.gd")
@@ -7,9 +7,15 @@ const C = preload("../view_colors.gd")
 const SPARK_SIZE := 32
 
 
+## Drop shadow: a solid dark palette colour on a checkerboard inside an
+## ellipse (reads as half-dark at 3x, no translucent pixels).
 static func shadow(w: int, h: int) -> Texture2D:
 	var img := P.canvas(w, h)
 	P.ellipse(img, 0, 0, w, h, C.SHADOW)
+	for y in h:
+		for x in w:
+			if (x + y) % 2 == 1:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
 	return P.tex(img)
 
 

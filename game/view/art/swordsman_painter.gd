@@ -33,7 +33,7 @@ static func _torso(img: Image, main: Color, dark: Color, dy: int) -> void:
 
 
 static func _head(img: Image, main: Color, dy: int) -> void:
-	P.rect(img, 23, 10 + dy, 24, 12 + dy, main) # plume
+	P.rect(img, 23, 11 + dy, 24, 12 + dy, main) # plume (kept within the 36 px height rule)
 	P.rect(img, 21, 13 + dy, 26, 13 + dy, C.STEEL)
 	P.rect(img, 20, 14 + dy, 27, 21 + dy, C.STEEL)
 	P.rect(img, 26, 14 + dy, 27, 21 + dy, C.STEEL_DARK)
