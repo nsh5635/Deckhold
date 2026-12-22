@@ -81,7 +81,7 @@ func _finish():
 	arr[Mesh.ARRAY_TEX_UV] = U; arr[Mesh.ARRAY_BONES] = BI; arr[Mesh.ARRAY_WEIGHTS] = BW; arr[Mesh.ARRAY_INDEX] = IX
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sh := Shader.new()
-	sh.code = "shader_type spatial;render_mode cull_disabled;uniform bool blue=false; void fragment(){vec3 col=COLOR.rgb;if(blue && col.r>col.g*3.0 && col.r>0.37){col=vec3(col.g,col.r*.68,col.r*1.34);}vec3 c=pow(col,vec3(2.05));float wood=UV2.x+0.16*sin(UV2.y); c*=1.0+0.048*sin(wood*7.0)+0.023*sin(wood*13.7); ALBEDO=c;SPECULAR=0.32;METALLIC=UV.x;ROUGHNESS=UV.y;RIM=0.14;RIM_TINT=0.6;}"
+	sh.code = "shader_type spatial;render_mode cull_disabled;uniform bool blue=false; void fragment(){vec3 col=COLOR.rgb;if(col.r>col.g*3.0 && col.r>0.37){float k=clamp(col.r*1.54,0.61,1.0);col=k*(blue?vec3(.15,.535,1.):vec3(1.,.30,.21));EMISSION=col*0.095;}vec3 c=pow(col,vec3(2.05));float wood=UV2.x+0.16*sin(UV2.y); c*=1.0+0.048*sin(wood*7.0)+0.023*sin(wood*13.7); ALBEDO=c;SPECULAR=0.32;METALLIC=UV.x;ROUGHNESS=UV.y;RIM=0.14;RIM_TINT=0.6;}"
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	mesh.surface_set_material(0, mat)
@@ -378,7 +378,7 @@ func _goblin_body():
 	var w := func(v):
 		var t := smoothstep(p.y,p.y+.13,v.y)
 		return [0,1.-t,1,t]
-	_ring(p,[[-.089,.176],[-.078,.175],[.006,.142],[.052,.148],[.132,.166],[.193,.155],[.23,.113],[.245,.075]],HIDE,w,22,Basis.IDENTITY,.88)
+	_ring(p,[[-.089,.176],[-.078,.175],[.006,.142],[.052,.148],[.132,.166],[.193,.155],[.23,.113],[.245,.075]],func(u,_v): return RED if u<.31 else HIDE,w,22,Basis.IDENTITY,.88)
 	_ball(J[2]+Vector3.UP*.04,Vector3(.104,.106,.101),GREEN,_on("chest"))
 	_ring(p,[[.016,.145],[.019,.159],[.077,.16],[.081,.145]],BROWN,w,22,Basis.IDENTITY,.9)
 	_box(p+Vector3(0,.048,.147),Vector3(.048,.042,.012),Basis.IDENTITY,IRON,"pelvis")
@@ -393,8 +393,8 @@ func _goblin_body():
 		var a := 3+i*3
 		var l := 9+i*3
 		var hand := _on(BONES[a+2])
-		_ball(J[a],Vector3(.08,.081,.079),HIDE,_on(BONES[a]))
-		_tube([J[a],J[a+1],J[a+2]],func(u,_v):return .075 if u<.35 else .063+.016*sin((u-.35)*PI/.65),func(u,_v):return HIDE if u<.29 else (BROWN if u<.36 else GREEN),_limb_w(a,.044),12,12,Vector2.ONE,Vector3.UP)
+		_ball(J[a],Vector3(.08,.081,.079),RED,_on(BONES[a]))
+		_tube([J[a],J[a+1],J[a+2]],func(u,_v):return .075 if u<.35 else .063+.016*sin((u-.35)*PI/.65),func(u,_v):return RED if u<.29 else (BROWN if u<.36 else GREEN),_limb_w(a,.044),12,12,Vector2.ONE,Vector3.UP)
 		var palm:Vector3 = J[a+2]+_palm(a)
 		_ball(palm,Vector3(.073,.078,.069),GREEN,hand)
 		_ball(palm+Vector3(0,.01,.045),Vector3(.03,.034,.028),GREEN,hand,Basis.IDENTITY,4)

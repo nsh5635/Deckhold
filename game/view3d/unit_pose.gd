@@ -127,8 +127,7 @@ func pose(key:String,tick:float)->Array:
 			roll = sin(u*PI*6)*.34*(1.-u)
 			down = smoothstep(.45,.94,u)
 		elif key == "getup":
-			down = 1.-smoothstep(.04,.66,u)
-			p.p.y += .28*sin(PI*clampf((u-.38)/.5,0.,1.))
+			down = 1.-smoothstep(0.,1.,u)
 		else:
 			down = smoothstep(.10,.7,u) if key=="knockback" else smoothstep(.32,.9,u)
 			p = mix(p,sample(key,u*clips[key].dur),.52*sin(PI*u))
@@ -144,7 +143,14 @@ func pose(key:String,tick:float)->Array:
 		p.q[0] = p.q[0].slerp(Quaternion(Vector3.RIGHT,-.32),down)
 		p.q[1] = p.q[1].slerp(Quaternion(Vector3.RIGHT,-1.17),down)
 		p.q[2] = p.q[2].slerp(Quaternion(Vector3.RIGHT,-1.78),down)
+	if key=="getup":
+		var fold := sin(PI*u)**2
+		p.q[1] = Quaternion(Vector3.RIGHT,.43*fold)*p.q[1]
+		for thigh in [9,12]:
+			p.q[thigh] = Quaternion(Vector3.RIGHT,-.53*fold)*p.q[thigh]
+			p.q[thigh+1] = Quaternion(Vector3.RIGHT,1.15*fold)*p.q[thigh+1]
 	var xf := _solve(p)
+	if key=="smash": _smash(xf,tick,t.hit_ticks[0])
 	if t.has("period"):
 		# Center the tool on the strike line at contact, preserving wrist-to-tip length.
 		var weight := 1. if key=="spin" else 1.-smoothstep(0.,2.,_nearest(tick,t.hit_ticks))
@@ -157,6 +163,26 @@ func pose(key:String,tick:float)->Array:
 	var turn := Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,roll)
 	for i in xf.size(): xf[i] = Transform3D(turn,Vector3.ZERO)*xf[i]
 	return xf
+
+# Both palms follow a common handle. The shield stays on the outside of the left wrist.
+func _smash(xf:Array,tick:float,hit:float):
+	var dt := tick-hit
+	var grip := smoothstep(0.,hit-3.,tick)*(1.-smoothstep(2.,8.,dt))
+	var swing := smoothstep(-2.8,.8,dt)
+	var dir := Vector3(-.16*(1.-swing),cos(swing*1.94),sin(swing*1.94)).normalized()
+	var base:Vector3 = xf[1].origin+Vector3(-.025,.257-.316*swing,.26)
+	var hammer := Basis(Quaternion(Vector3.UP,dir))*Basis(Vector3.UP,PI/2)
+	for i in [6,3]:
+		var hand := hammer if i==6 else Basis(Vector3.UP,1.35)
+		var goal := base+dir*(.048 if i==6 else -.06)-hand*model._palm(i)
+		var d:Vector3 = goal-xf[i].origin
+		var pole := Vector3(-1 if i==6 else 1,-.6,0).slide(d.normalized()).normalized()
+		var elbow:Vector3 = xf[i].origin+d*.5+pole*sqrt(maxf(0.,.144**2-d.length_squared()*.25))
+		for j in [i,i+1]:
+			var at:Vector3 = xf[i].origin if j==i else elbow
+			var end:Vector3 = elbow if j==i else goal
+			xf[j] = xf[j].interpolate_with(Transform3D(Basis(_point(j,end-at)),at),grip)
+		xf[i+2] = xf[i+2].interpolate_with(Transform3D(hand,goal),grip)
 
 func _nearest(tick:float,hits:Array)->float:
 	var d := INF
@@ -191,7 +217,13 @@ func _strike(p:Dictionary,key:String,tick:float,t:Dictionary):
 	var dir := Vector3(side*arc,-.8*arc,.96-.58*absf(arc))
 	if goblin:
 		dir = Vector3(-.03-.5*maxf(0,-arc),-arc,.98-maxf(0.,-arc)*(1.65 if heavy else 1.15))
-		if heavy: p.p.y += amount*(.16*maxf(-arc,0.)-.12*smoothstep(-.6,0.,arc))
+		if heavy:
+			var slam := smoothstep(-2.8,.35,dt)
+			var leap := sin(PI*smoothstep(-5.,0.,dt))
+			p.q[1] = Quaternion(Vector3.RIGHT,amount*lerpf(-.72,.72,slam))
+			p.q[2] = Quaternion(Vector3.RIGHT,amount*lerpf(-.63,.82,slam))
+			p.p.y += (.158*leap-.048*amount*slam)/S
+			p.p.z += amount*lerpf(-.065,.11,slam)/S
 	if goblin:
 		p.q[3] = p.q[3].slerp(_point(3,Vector3(.85,-1,-.25)),amount)
 		p.q[4] = p.q[4].slerp(_point(4,Vector3(.74,-.12,1)),amount)

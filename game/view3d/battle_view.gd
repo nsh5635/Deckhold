@@ -1,0 +1,289 @@
+extends Node2D
+const Meadow = preload("meadow.gd")
+const Unit = preload("unit_model.gd")
+const Anim = preload("res://game/view/unit_anim.gd")
+const Layout = preload("res://game/view/layout.gd")
+const COLORS = [Color("#2385ff"),Color("#ff4735")]
+const SCREEN = Vector2(440,672)
+const OFFSET = Vector2(0,Layout.ARENA_Y)
+const RES = 3
+var vp := SubViewport.new()
+var board := Meadow.new()
+var cam := Camera3D.new()
+var sim
+var clock
+var towers := {}
+var actors := {}
+var effects := []
+var ghost
+var selected := ""
+var low := false
+var debug_orbit := false
+var yaw := 1.24
+var shake_until := -1
+var shadow_mesh := PlaneMesh.new()
+var overlay := Node2D.new()
+var neutral := Color("#fff0b4")
+
+func setup(game,timer):
+	sim = game
+	clock = timer
+	vp.size = Vector2i(SCREEN*RES)
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	vp.add_child(board)
+	board.build(sim.arena)
+	vp.add_child(cam)
+	cam.far = 100
+	var display := Sprite2D.new()
+	display.centered = false
+	display.texture = vp.get_texture()
+	display.scale = Vector2.ONE/RES
+	display.position = OFFSET
+	display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(display)
+	add_child(overlay)
+	overlay.draw.connect(_overlay)
+	for i in sim.towers().size():
+		var e = sim.towers()[i]
+		towers[e.id] = {"e":e,"node":board.castles[i]}
+	shadow_mesh.size = Vector2(.99,.79)
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;render_mode unshaded,depth_draw_never;
+	void fragment(){vec2 d=(UV-.5)*2.;ALBEDO=vec3(.028,.038,.015);ALPHA=.84*pow(max(0.,1.-dot(d,d)),2.1);}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	shadow_mesh.material = mat
+	sim.tick_finished.connect(_tick)
+	debug_orbit = OS.is_debug_build() and "orbit" in OS.get_cmdline_user_args()
+	low = "low" in OS.get_cmdline_user_args()
+	_camera()
+
+func world(p:Vector2i)->Vector3:
+	return Vector3(p.x,0,p.y)/sim.arena.tile
+
+func project(p:Vector3)->Vector2:
+	return OFFSET+cam.unproject_position(p)/RES
+
+func screen_to_tile(point:Vector2)->Vector2i:
+	var bad := Vector2i(-1,-1)
+	if not Rect2(OFFSET,SCREEN).has_point(point): return bad
+	var uv := (point-OFFSET)*RES
+	var at = Plane(Vector3.UP,0.).intersects_ray(cam.project_ray_origin(uv),cam.project_ray_normal(uv))
+	if at==null: return bad
+	var cell := Vector2i(floori(at.x),floori(at.z))
+	return cell if sim.arena.tile_in_bounds(cell.x,cell.y) else bad
+
+func _camera():
+	var a = sim.arena
+	var center := Vector3(a.cols*.5,0,a.rows*.5)
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = maxf(a.cols+3.3,(a.rows+2.)*.85*SCREEN.x/SCREEN.y)*SCREEN.y/SCREEN.x
+	var eye := Vector3(0, .845,.535).normalized()
+	if low:
+		center = world(a.bridge_rect(0).get_center())+Vector3.UP*.87
+		eye = Vector3(sin(yaw),.48,cos(yaw)).normalized()
+		cam.size = 9.8
+	cam.position = center+eye*42.
+	cam.look_at_from_position(cam.position,center)
+
+func _unhandled_input(event):
+	if debug_orbit and event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+		low = true
+		yaw += event.relative.x*.008
+		_camera()
+
+func select(card:String):
+	selected = card
+	if ghost: ghost.queue_free()
+	ghost = null
+	if card!="":
+		ghost = Unit.new(card,true)
+		board.add_child(ghost)
+		ghost.scale = Vector3.ONE*2
+		ghost.rotation.y = PI
+		_ghost(ghost,true)
+		ghost.hide()
+
+func _ghost(model,active:bool):
+	var mesh = model.sk.get_child(0)
+	if active:
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(.53,.84,1.,.42)
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mesh.set_meta("normal",mesh.material_override)
+		mesh.material_override = mat
+	elif mesh.has_meta("normal"):
+		mesh.material_override = mesh.get_meta("normal")
+		mesh.remove_meta("normal")
+
+func _spawn(e):
+	var model := Unit.new(e.card_id,e.team==0)
+	board.add_child(model)
+	var shadow := MeshInstance3D.new()
+	shadow.mesh = shadow_mesh
+	shadow.position.y = .009
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(shadow)
+	model.scale = Vector3.ONE*2.
+	model.rotation.y = PI if e.team==0 else 0.
+	model.position = world(e.pos)
+	actors[e.id] = {"e":e,"node":model,"prev":model.position,"pos":model.position,
+		"freeze":-1,"hurt":-100,"dead":-1,"key":"idle","time":0.,"walk_start":model.position}
+	if not e.is_active(): _ghost(model,true)
+
+func _tick(tick:int,events:Array):
+	for e in sim.units():
+		if not actors.has(e.id): _spawn(e)
+		var a = actors[e.id]
+		a.prev = a.pos
+		a.pos = world(e.pos)
+		if e.walk_elapsed>0 and (e.walk_elapsed-1)%e.def.walk_step==0:
+			a.walk_start = a.prev
+		var target = sim.entity(e.target_id)
+		var dir:Vector3 = a.pos-a.prev
+		if target and (e.attack_name()!="" or dir.length_squared()<.0001):
+			dir = world(target.contact_point(e.pos))-a.pos
+		if dir.length_squared()>.00001 and e.status_name()=="none" and e.attack_name()!="spin":
+			a.node.rotation.y = atan2(dir.x,dir.z)
+	for ev in events:
+		match ev.type:
+			"deployed":
+				if actors.has(ev.id): _ghost(actors[ev.id].node,false)
+			"death":
+				if actors.has(ev.id): actors[ev.id].dead = tick
+			"tower_destroyed":
+				var node = towers[ev.id].node
+				node.get_child(0).hide()
+				node.get_child(1).show()
+				_fx("dust",node.position,tick)
+				shake_until = tick+7
+			"hit":
+				var target = actors.get(ev.target,towers.get(ev.target))
+				if target==null: continue
+				var at:Vector3 = world(target.e.pos)+Vector3.UP*.85
+				if actors.has(ev.target): target.hurt = tick
+				if towers.has(ev.attacker): _fx("shot",at,tick,towers[ev.attacker].node.position+Vector3.UP*2.7)
+				if actors.has(ev.attacker):
+					var attacker = actors[ev.attacker]
+					if ev.get("attack","")!="spin": attacker.freeze = tick
+					at = world(target.e.contact_point(attacker.e.pos))+Vector3.UP*.83
+					at += (attacker.pos-at).normalized()*.4
+				_fx("spark",at,tick)
+				if ev.get("heavy",false):
+					shake_until = tick+4
+					_fx("dust",Vector3(at.x,.1,at.z),tick)
+			"state_change":
+				if ev.state in ["fall","knockback"] and actors.has(ev.id):
+					_fx("dust",actors[ev.id].pos,tick+10)
+	effects = effects.filter(func(f):return tick-f.t<10)
+
+func _fx(kind:String,p:Vector3,t:int,from:=Vector3.ZERO):
+	effects.append({"kind":kind,"p":p,"t":t,"from":from})
+
+func _process(_delta):
+	frame_update()
+
+func frame_update():
+	var tick:int = clock.last_tick()
+	var alpha:float = clock.alpha
+	var now := tick+alpha
+	board.water.mesh.material.set_shader_parameter("seconds",now/20.)
+	for i in board.flags.size():
+		var owner:int = sim.bridge_owner(i)
+		board.flags[i].material_override.albedo_color = COLORS[owner] if owner in [0,1] else neutral
+	cam.h_offset = .028*maxf(0,shake_until-now)*sin(now*5.)
+	cam.v_offset = .017*maxf(0,shake_until-now)*cos(now*4.)
+	for id in actors.keys():
+		var a = actors[id]
+		var e = a.e
+		var m:Unit = a.node
+		var pose := Anim.pose(e,tick)
+		var key:String = e.attack_name() if pose.kind=="attack" else pose.name
+		var time:float = pose.t+alpha
+		m.position = a.pos
+		if a.dead>=0:
+			key = "death"
+			time = now-a.dead
+			if time>=m.rig.timing.death.total:
+				m.queue_free()
+				actors.erase(id)
+				continue
+			m.scale = Vector3.ONE*maxf(.01,2.*(1.-smoothstep(.74,1.,time/m.rig.timing.death.total)))
+		elif key=="walk":
+			var step:int = e.def.walk_step
+			var phase:float = ((e.walk_elapsed-1)%step+alpha)/step
+			m.position = a.walk_start.lerp(a.pos,phase)
+			time = maxf(0.,e.walk_elapsed-1+alpha)
+		elif key=="knockback": m.position = a.prev.lerp(a.pos,alpha)
+		elif key=="idle" and now-a.hurt<m.rig.timing.hit.total:
+			key = "hit"
+			time = now-a.hurt
+		elif a.freeze==tick: time = pose.t
+		if key in ["attack","special","smash"]:
+			m.position += m.basis.x.normalized()*.17
+		if a.dead<0 and key!="knockback" and now-a.hurt<3.:
+			m.position -= m.basis.z.normalized()*.115*sin(PI*(now-a.hurt)/3.)
+		a.key = key
+		a.time = time
+		m.show_pose(key,time)
+	if ghost:
+		var cell := screen_to_tile(get_global_mouse_position())
+		ghost.visible = sim.arena.is_deploy_tile(0,cell.x,cell.y)
+		if ghost.visible: ghost.position = world(sim.arena.tile_center(cell.x,cell.y))
+	overlay.queue_redraw()
+
+func _overlay():
+	if selected!="":
+		for x in sim.arena.cols:
+			for y in sim.arena.rows:
+				if sim.arena.is_deploy_tile(0,x,y):
+					var points := PackedVector2Array()
+					for q in [Vector3.ZERO,Vector3.RIGHT,Vector3(1,0,1),Vector3.BACK]:
+						points.append(project(Vector3(x,.03,y)+q))
+					overlay.draw_colored_polygon(points,Color(.13,.69,1.,.21))
+					overlay.draw_circle(project(Vector3(x+.5,.04,y+.5)),1.,Color(.77,.96,1.,.69))
+	for t in towers.values():
+		if t.e.hp>0:
+			_bar(t.e,t.node.position+Vector3.UP*(4.6 if t.e.tower_kind=="keep" else 3.75),33.)
+	for a in actors.values():
+		if a.dead>=0: continue
+		var m:Unit = a.node
+		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*2.14,22.)
+		if a.key in ["attack","special","smash","spin"]:
+			var hits:Array = m.rig.timing[a.key].hit_ticks
+			if a.key!="spin" and m.rig._nearest(a.time,hits)>2.2: continue
+			var last := Vector2.ZERO
+			for j in 7:
+				var xf = m.rig.pose(a.key,maxf(0,a.time-j*.24))[8]
+				var point := project(m.transform*(xf*(m.rig.blade_b-m.rig.J[8])))
+				if j>0: overlay.draw_line(last,point,Color(1.,.91,.56,.79-.117*j),4.-.53*j,true)
+				last = point
+	for f in effects:
+		var age:float = clock.last_tick()+clock.alpha-f.t
+		if age<0: continue
+		var p := project(f.p)
+		match f.kind:
+			"shot":
+				var q := project(f.from)
+				if age<3: overlay.draw_line(q.lerp(p,age/3.),p,Color(1.,.75,.24,1.-age/3.),2.5,true)
+			"spark":
+				if age>=4.: continue
+				for i in 8:
+					var d := Vector2.from_angle(i*TAU/8+.31)
+					overlay.draw_line(p+d*age*3.,p+d*(age*2.+9.+i%2*5.),Color(1.,.79,.22,1.-age/4.),2.,true)
+				overlay.draw_circle(p,6.*(1.-age/4.),Color("#fff8d9"))
+			"dust":
+				var fade := 1.-age/10.
+				overlay.draw_arc(p,5.+age*(6.5 if low else 3.5),0,TAU,32,Color(1.,.84,.52,fade),2.,true)
+				for i in 11:
+					var d := Vector2.from_angle(i*TAU/11)*Vector2(1.,.54)
+					overlay.draw_circle(p+d*(9.+age*(4.6 if low else 2.6))-Vector2(0,age),(6. if low else 3.)+age*.6,Color(.89,.75,.54,.68*fade))
+
+func _bar(e,at:Vector3,width:float):
+	if low: width *= 1.55
+	var p := project(at).round()-Vector2(width*.5,4)
+	overlay.draw_rect(Rect2(p-Vector2.ONE,Vector2(width+2,5)),Color("#352f2c"))
+	overlay.draw_rect(Rect2(p,Vector2(width*maxf(0,e.hp)/e.def.hp,3)),COLORS[e.team])

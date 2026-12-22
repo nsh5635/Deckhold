@@ -20,6 +20,7 @@ func _init(id:String, blue := false):
 		sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, J[i]))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
+	mi.layers = 3
 	if blue:
 		var team := mesh.surface_get_material(0).duplicate() as ShaderMaterial
 		team.set_shader_parameter("blue",true)

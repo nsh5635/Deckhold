@@ -1,4 +1,12 @@
-# Deckhold 인수인계 (2026-12-22 기준, GPT가 이어받는 판)
+# Deckhold 인수인계 (2026-12-23)
+
+## 3D 전투 검수 현황
+
+감독님이 3D 진행을 결정했다. A단계 검수 통과 후 팀 색, 고블린 강타와 일어나기를 보완했다. B단계 검수 씬은 `game/main3d.tscn`이다. 기존 2D 시작 씬과 규칙은 유지한다. 아래 도트 작업 순서는 이전 계획이며 3D 검수가 먼저다.
+
+- `game/view3d/`가 실제 sim 좌표와 상태를 읽는다. 440×956 HUD 안에 1320×2016 전장을 표시한다. 기본은 고정 카메라, 실행 인자 `-- low`는 낮은 각도, 디버그 `-- orbit`은 우클릭 드래그다.
+- 실행은 Git Bash에서 `bash ../3d_test/godot.sh 150 --log-file ../3d_test/out2/logs/play.log res://game/main3d.tscn`. 검사는 같은 실행기로 `--headless --script res://game/tests/view3d_checks.gd`를 사용한다.
+- `tools/record_battle3d.gd`의 game / low / bench / proof로 시연 프레임, 부하 측정, 배치와 승패 화면을 확인한다. 결과는 저장소 밖 `../3d_test/out2/`와 `REPORT_B.md`. 아이폰 실기 성능은 미확인이다. 12-23 검사 결과: view3d_checks 873, run_tests 733, view_smoke 134, view_checks 583, view_art 490 모두 통과.
 
 지금까지 Claude가 지휘했고, 이제 GPT(Codex CLI)가 이어받는다. 이 파일은 Claude와의 대화를 못 보는 사람이 이것만 읽고 이어갈 수 있게 썼다. 규칙은 `AGENTS.md`, 상태와 할 일은 이 파일이 기준이다.
 

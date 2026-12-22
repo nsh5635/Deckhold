@@ -1,0 +1,165 @@
+extends Node3D
+const Parts = preload("scenery.gd")
+const Ground = preload("meadow.gdshader")
+var water:MeshInstance3D
+var bridges := []
+var castles := []
+var flags := []
+var river:Rect2
+var rng := RandomNumberGenerator.new()
+
+func build(arena):
+	rng.seed = 20261221
+	var tile:float = arena.tile
+	var w:float = arena.cols
+	var h:float = arena.rows
+	var size := Vector2(w,h)
+	river = _rect(arena.river_rect(),tile)
+	var roads := PackedVector4Array()
+	var keeps := {}
+	for slot in arena.tower_slots():
+		if slot.kind=="keep": keeps[slot.team] = _rect(slot.rect,tile).get_center()
+	for slot in arena.tower_slots():
+		var r := _rect(slot.rect,tile)
+		var c := r.get_center()
+		if slot.kind=="side":
+			var keep:Vector2 = keeps[slot.team]
+			roads.append(Vector4(c.x,c.y,keep.x,keep.y))
+			roads.append(Vector4(c.x,c.y,arena.bridge_center_x(slot.lane)/tile,river.get_center().y))
+		_castle(c,slot)
+	var margin := 14.
+	_plane(Rect2(-margin,-margin,w+2*margin,river.position.y+margin),size,roads,false)
+	_plane(Rect2(-margin,river.end.y,w+2*margin,h-river.end.y+margin),size,roads,false)
+	water = _plane(river.grow_individual(margin,0,margin,0),size,roads,true)
+	var parts := Parts.new()
+	for i in arena.bridge_count():
+		var r := _rect(arena.bridge_rect(i),tile)
+		bridges.append(r)
+		parts.bridge(r)
+		var x := r.position.x-.22 if i==0 else r.end.x+.22
+		var pole := Vector3(x,.44,r.get_center().y)
+		parts.put("round",pole,Vector3(.075,1.23,.075),Color("#795335"))
+		var flag := MeshInstance3D.new()
+		flag.mesh = BoxMesh.new()
+		flag.scale = Vector3(.44,.33,.05)
+		flag.position = pole+Vector3(.22*(-1 if i==0 else 1),.42,0)
+		flag.material_override = StandardMaterial3D.new()
+		add_child(flag)
+		flags.append(flag)
+	_decorate(parts,w,h)
+	parts.flush(self)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-.97,-2.2,0)
+	sun.light_color = Color("#fff1d5")
+	sun.light_energy = .49
+	sun.shadow_enabled = true
+	sun.shadow_opacity = .55
+	sun.shadow_blur = 1.8
+	sun.directional_shadow_max_distance = 76.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	add_child(sun)
+	var sky := Environment.new()
+	sky.background_mode = Environment.BG_COLOR
+	sky.background_color = Color("#c7dfd3")
+	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	sky.ambient_light_color = Color("#dbe9ff")
+	sky.ambient_light_energy = .69
+	var skybox := Sky.new()
+	skybox.sky_material = ProceduralSkyMaterial.new()
+	sky.sky = skybox
+	sky.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	var fill := DirectionalLight3D.new()
+	fill.light_cull_mask = 2
+	fill.rotation = Vector3(-.52,.55,0)
+	fill.light_energy = .62
+	add_child(fill)
+	var env := WorldEnvironment.new()
+	env.environment = sky
+	add_child(env)
+
+func _rect(r:Rect2i,tile:float)->Rect2:
+	return Rect2(Vector2(r.position)/tile,Vector2(r.size)/tile)
+
+func _plane(r:Rect2,bounds:Vector2,roads:PackedVector4Array,wet:bool)->MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = r.size
+	var mat := ShaderMaterial.new()
+	mat.shader = Ground
+	mat.set_shader_parameter("water",wet)
+	mat.set_shader_parameter("bounds",bounds)
+	mat.set_shader_parameter("roads",roads)
+	plane.material = mat
+	node.mesh = plane
+	node.position = Vector3(r.get_center().x,-.042 if wet else 0.,r.get_center().y)
+	add_child(node)
+	return node
+
+func _castle(c:Vector2,slot:Dictionary):
+	var castle := Node3D.new()
+	castle.position = Vector3(c.x,0,c.y)
+	add_child(castle)
+	castles.append(castle)
+	var parts := Parts.new()
+	var keep:bool = slot.kind=="keep"
+	parts.spire(Vector3.ZERO,1.22 if keep else 1.,slot.team)
+	if keep:
+		for side in [-1,1]: parts.spire(Vector3(side*1.45,0,-.53),.78,slot.team)
+	var standing := Node3D.new()
+	castle.add_child(standing)
+	parts.flush(standing)
+	var ruins := Node3D.new()
+	castle.add_child(ruins)
+	for i in 44:
+		var p := Vector3(rng.randf_range(-1,1),.08,rng.randf_range(-1,1))
+		parts.put("box",p,Vector3(.48,rng.randf_range(.2,.78),.38),Color("#b09e83"),Vector3(rng.randf(),rng.randf()*6,rng.randf()))
+	parts.flush(ruins)
+	ruins.hide()
+
+func _decorate(parts,w:float,h:float):
+	for side in [-1,1]:
+		var z:float = river.get_center().y+side*river.size.y*.5
+		for j in 110:
+			var x := rng.randf_range(-4,w+4)
+			var clear := true
+			for b in bridges:
+				if x>b.position.x-.09 and x<b.end.x+.09: clear = false
+			if clear:
+				var s := rng.randf_range(.14,.64)
+				parts.put("rock",Vector3(x,0,z+side*rng.randf_range(.03,.42)),Vector3(1.,.69,.86)*s,Color("#6a6961").lerp(Color("#979288"),rng.randf()),Vector3(.1,x,.2))
+		for i in 57:
+			var x:float = (0 if side<0 else w)+side*rng.randf_range(.73,1.35)
+			var y := rng.randf_range(-8,h+9)
+			if absf(y-river.get_center().y)<river.size.y*.5+.55: continue
+			parts.put("cliff",Vector3(x,-.12,y),Vector3(1.6,rng.randf_range(1.4,3.45),1.95),Color("#867f6c").lightened(rng.randf()*.18),Vector3(.08,y,.1))
+			parts.pine(Vector3(x+side*.37,.53,y),rng.randf_range(1.5,3.6))
+			parts.put("rock",Vector3(x-side*.49,.45,y),Vector3(1.14,1.32,1.12),Color("#397039"))
+		for i in 28:
+			var x := rng.randf_range(-3,w+3)
+			var y:float = (0 if side<0 else h)+side*rng.randf_range(.8,1.7)
+			parts.put("cliff",Vector3(x,-.23,y),Vector3(1.84,rng.randf_range(.9,2.),1.62),Color("#766f61"),Vector3(.08,x,.07))
+			parts.put("rock",Vector3(x,.42,y),Vector3(1.47,.65,1.22),Color("#416c35"))
+			parts.pine(Vector3(x,.2,y+side*1.35),rng.randf_range(1.6,3.4))
+		for i in 48:
+			var x:float = (0 if side<0 else w)+side*rng.randf_range(2.5,12.)
+			var y := rng.randf_range(-3,h+3)
+			if absf(y-river.get_center().y)>river.size.y*.5+.7:
+				parts.pine(Vector3(x,.1,y),rng.randf_range(2.5,5.))
+		for i in 22:
+			var y:float = (0 if side<0 else h)+side*rng.randf_range(1.4 if side<0 else 2.85,4.7)
+			parts.pine(Vector3(i*w/21.,0,y),rng.randf_range(2.,3.5))
+		for i in 54:
+			var x := rng.randf_range(-5,w+5)
+			var y:float = (0 if side<0 else h)+side*rng.randf_range(2.4 if side>0 else .68,8.)
+			parts.pine(Vector3(x,0,y),rng.randf_range(1.9,4.))
+		for i in 45:
+			var x := rng.randf_range(0.,w)
+			var y:float = z+side*rng.randf_range(.6,2.1)
+			if absf(x-w*.5)<w*.23 or absf(absf(x-w*.5)-w*.36)<1.: continue
+			parts.put("rock",Vector3(x,0,y),Vector3(.39,.27,.36)*rng.randf_range(.4,1.4),Color("#9c9988"))
+		for i in 22:
+			var x:float = (0 if side<0 else w)-side*rng.randf_range(.08,1.45)
+			var y := rng.randf_range(0,h)
+			if absf(y-river.get_center().y)>2.: parts.flowers(Vector3(x,0,y))
+		for i in 16:
+			parts.flowers(Vector3(rng.randf_range(0,w),0,(0 if side<0 else h)-side*rng.randf_range(.05,2.5)))
