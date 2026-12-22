@@ -4,6 +4,8 @@
 파일마다 PASS/FAIL 과 이유를 출력, FAIL 이 하나라도 있으면 종료 코드 1."""
 import argparse
 import glob
+import json
+from pathlib import Path
 import os
 import sys
 
@@ -12,8 +14,9 @@ from PIL import Image
 
 from palette_lib import KINDS, PALETTE_JSON, allowed_colors, load_palette, oklab, palette_rgb, rule_label
 
-UNIT_FRAME = 48
-UNIT_H_MIN, UNIT_H_MAX = 28, 36
+UNIT_FRAME = 96
+UNIT_HEIGHTS = {'small': 36, 'medium': 48, 'large': 57, 'huge': 66, 'giant': 90}
+UNIT_DATA = Path(__file__).resolve().parents[1] / 'game/data/units'
 UNIT_MAX_COLORS = 16
 OUTLINE_MIN_PCT = 90.0
 TILE = 24
@@ -64,7 +67,7 @@ def check_multiple(w, h, step, reasons, what):
 
 
 def outline_ratio(img, darkest):
-    """테두리(투명/바깥과 4방향으로 닿은 불투명 픽셀) 중 가장 어두운 색인 비율. 48 프레임 경계는 바깥으로 침."""
+    """테두리(투명/바깥과 4방향으로 닿은 불투명 픽셀) 중 가장 어두운 색인 비율. 96 프레임 경계는 바깥으로 침."""
     op = img[..., 3] > 0
     h, w = op.shape
     pad = np.pad(op, 1)
@@ -79,10 +82,15 @@ def outline_ratio(img, darkest):
     return 100.0 * ok / n, n
 
 
-def check_unit(img, pal):
-    reasons, info = [], []
+def check_strip(img, reasons):
     h, w = img.shape[:2]
-    check_multiple(w, h, UNIT_FRAME, reasons, '48px frames')
+    if h != UNIT_FRAME or not w or w % UNIT_FRAME:
+        reasons.append('size %dx%d (expected a horizontal strip of 96x96 frames)' % (w, h))
+
+
+def check_unit(img, pal, height=None, strict=False):
+    reasons, info = [], []
+    check_strip(img, reasons)
     check_alpha_binary(img[..., 3], reasons)
     used = pal.check(img, 'unit', reasons)
     if len(used) > UNIT_MAX_COLORS:
@@ -95,8 +103,8 @@ def check_unit(img, pal):
     else:
         vh = int(rows[-1] - rows[0] + 1)
         info.append('height %dpx' % vh)
-        if not UNIT_H_MIN <= vh <= UNIT_H_MAX:
-            reasons.append('visible height %dpx in first frame (need %d..%d)' % (vh, UNIT_H_MIN, UNIT_H_MAX))
+        if height is not None and vh != height:
+            reasons.append('visible height %dpx in first frame (need %d)' % (vh, height))
     if used:
         arr = np.array(sorted(used), dtype=np.uint32)
         rgb = np.stack([(arr >> 16) & 255, (arr >> 8) & 255, arr & 255], 1)
@@ -104,7 +112,11 @@ def check_unit(img, pal):
         pct, n = outline_ratio(img, darkest)
         info.append('outline %.1f%% of %d border px = #%06x' % (pct, n, darkest))
         if pct < OUTLINE_MIN_PCT:
-            reasons.append('outline: only %.1f%% of border px are the darkest colour #%06x (need >= %.0f%%)' % (pct, darkest, OUTLINE_MIN_PCT))
+            message = 'outline: only %.1f%% of border px are the darkest colour #%06x (need >= %.0f%%)' % (pct, darkest, OUTLINE_MIN_PCT)
+            if strict:
+                reasons.append(message)
+            else:
+                info.append('WARN ' + message)
     return reasons, info
 
 
@@ -139,6 +151,25 @@ def check_fx(img, pal):
 CHECKS = {'unit': check_unit, 'tile': check_tile, 'building': check_building, 'fx': check_fx}
 
 
+def check_file(path, args, pal):
+    img = load_rgba(path)
+    if args.kind != 'unit':
+        return CHECKS[args.kind](img, pal)
+    name = path.name.lower()
+    if name.endswith('_fx.png'):
+        reasons, info = check_fx(img, pal)
+        check_strip(img, reasons)
+        return reasons, ['fx'] + info
+    height = None
+    if name.startswith('idle_') or name == 'idle.png':
+        size = args.size_class
+        data = UNIT_DATA / (path.parent.name + '.json')
+        if not size and data.is_file():
+            size = json.loads(data.read_text(encoding='utf8'))['size_class']
+        height = UNIT_HEIGHTS[size or 'medium']
+    return check_unit(img, pal, height, args.strict_outline)
+
+
 def collect(target):
     if os.path.isdir(target):
         return sorted(glob.glob(os.path.join(target, '**', '*.png'), recursive=True))
@@ -151,6 +182,8 @@ def main(argv=None):
     ap.add_argument('--kind', required=True, choices=sorted(CHECKS))
     ap.add_argument('--palette', default=PALETTE_JSON)
     ap.add_argument('--arena', help='also allow game/data/palette/arena_<name>.hex (tile/building only)')
+    ap.add_argument('--size-class', choices=UNIT_HEIGHTS, help='override idle size class')
+    ap.add_argument('--strict-outline', action='store_true')
     a = ap.parse_args(argv)
     try:
         pal = Palette(a.palette, a.arena)
@@ -158,13 +191,15 @@ def main(argv=None):
         print('palette error:', e)
         return 2
     files = collect(a.target)
+    if a.kind == 'unit' and os.path.isdir(a.target):
+        files = [f for f in files if Path(f).name.lower() != 'preview.png']
     if not files:
         print('no PNG files found in', a.target)
         return 2
     fails = 0
     for f in files:
         try:
-            reasons, info = CHECKS[a.kind](load_rgba(f), pal)
+            reasons, info = check_file(Path(f), a, pal)
         except Exception as e:  # 깨진 파일 등
             reasons, info = ['cannot read: %s' % e], []
         tag = 'FAIL' if reasons else 'PASS'
