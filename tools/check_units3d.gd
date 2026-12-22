@@ -1,0 +1,47 @@
+extends SceneTree
+const Pose = preload("res://game/view3d/unit_pose.gd")
+var errors := 0
+
+func _initialize():
+	for id in ["swordsman","goblin_warrior"]:
+		var rig := Pose.new(id)
+		var count := 0
+		var hits := 0
+		_check(rig.model.tris()<=8000,"triangle budget")
+		for action in rig.timing:
+			var t:Dictionary = rig.timing[action]
+			for i in range(t.total*4):
+				var sample := rig.pose(action,i*.25)
+				for joint in sample: _check(joint.is_finite(),action)
+				_check(sample==rig.pose(action,i*.25),"repeatability")
+				count += 1
+			for h in t.hit_ticks:
+				var tip := _tip(rig,action,h)
+				var angle:float = TAU*h/t.period if action=="spin" else 0.
+				var forward := Vector3.BACK.rotated(Vector3.UP,angle)
+				var offset := absf(tip.dot(forward.cross(Vector3.UP)))
+				print(action," @",h," ",tip)
+				_check(offset<.035 and tip.dot(forward)>.62 and tip.y>.27 and tip.y<.56,"contact")
+				hits += 1
+		var slip := 0.
+		for s in 2:
+			var origin := Vector3.ZERO
+			for step in 55:
+				var phase := step*.01-.05-.5*s
+				var foot:Transform3D = rig.pose("walk",phase*rig.timing.walk.total)[11+s*3]
+				var sole:Vector3 = foot*Vector3(0,-rig.J[11+s*3].y+(.0 if rig.goblin else .004),.04)
+				sole.z += phase*rig.stride
+				if step==0: origin = sole
+				slip = maxf(slip,origin.distance_to(sole)*Pose.PX_PER_UNIT)
+		_check(slip<.001,"planted foot")
+		print(id," samples=",count," contacts=",hits," slip_px=",slip," tris=",rig.model.tris())
+	print("failures=",errors)
+	quit(int(errors>0))
+
+func _tip(rig:Pose,key:String,tick:float)->Vector3:
+	return rig.pose(key,tick)[8]*(rig.blade_b-rig.J[8])
+
+func _check(ok:bool,reason:String):
+	if not ok:
+		errors += 1
+		if errors<10: push_error(reason)
