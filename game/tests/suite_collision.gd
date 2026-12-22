@@ -15,7 +15,7 @@ func run(p_h, run_one: Callable) -> void:
 	h = p_h
 	run_one.call("stacked units separate within %d ticks" % SETTLE_TICKS, _test_stack)
 	run_one.call("anchored attacker not pushed by allies", _test_anchor)
-	run_one.call("8 units funnel over a 2-tile bridge, no water", _test_funnel)
+	run_one.call("8 units funnel over a 3-tile bridge, no water", _test_funnel)
 	run_one.call("crowded replays identical x100", _test_crowd_determinism)
 	run_one.call("mirrored battle symmetric for both teams", _test_mirror)
 
@@ -76,7 +76,8 @@ func _test_anchor() -> void:
 
 
 func _test_funnel() -> void:
-	var walker: Dictionary = _sized(h.SWORDSMAN, "medium", {"hp": 100000, "damage": 1,
+	# Clear the far tower so its queue cannot block the 3-tile bridge.
+	var walker: Dictionary = _sized(h.SWORDSMAN, "medium", {"hp": 100000, "damage": 100,
 			"cost": 0, "spawn_delay_ticks": 1})
 	var cfg: Dictionary = h.cfg({"cards": {"w": walker}, "mana_start": 0})
 	var cmds: Array = []

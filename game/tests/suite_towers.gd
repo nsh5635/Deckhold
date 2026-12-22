@@ -36,8 +36,8 @@ func _test_layout() -> void:
 	var t: int = cfg["tile"]
 	h.check(a.rows == 28 and a.cols == 18, "arena should be 18x28, is %dx%d" % [a.cols, a.rows])
 	h.check(a.river_rect() == Rect2i(0, 13 * t, 18 * t, 2 * t), "river rect %s" % a.river_rect())
-	h.check(a.bridge_rect(0) == Rect2i(2 * t, 13 * t, 2 * t, 2 * t), "bridge 0 rect %s" % a.bridge_rect(0))
-	h.check(a.bridge_rect(1) == Rect2i(14 * t, 13 * t, 2 * t, 2 * t), "bridge 1 rect %s" % a.bridge_rect(1))
+	h.check(a.bridge_rect(0) == Rect2i(1 * t, 13 * t, 3 * t, 2 * t), "bridge 0 rect %s" % a.bridge_rect(0))
+	h.check(a.bridge_rect(1) == Rect2i(14 * t, 13 * t, 3 * t, 2 * t), "bridge 1 rect %s" % a.bridge_rect(1))
 	var slots: Array = a.tower_slots()
 	h.check(slots.size() == 6, "6 towers expected, got %d" % slots.size())
 	var kinds := []

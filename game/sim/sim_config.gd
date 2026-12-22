@@ -8,10 +8,10 @@ const TILE := 256
 
 ## Ground size classes: collision radius (fixed-point) and mass.
 const SIZE_CLASSES := {
-	"small": {"radius": 77, "mass": 1}, # 3/10 tile
-	"medium": {"radius": 128, "mass": 3}, # 1/2 tile
-	"large": {"radius": 192, "mass": 6}, # 3/4 tile
-	"huge": {"radius": 256, "mass": 18}, # 1 tile
+	"small": {"radius": 115, "mass": 1}, # 9/20 tile
+	"medium": {"radius": 192, "mass": 3}, # 3/4 tile (48-dot art)
+	"large": {"radius": 288, "mass": 6}, # 1 1/8 tiles
+	"huge": {"radius": 384, "mass": 18}, # 1 1/2 tiles
 }
 
 
@@ -23,7 +23,7 @@ static func defaults() -> Dictionary:
 		"arena_rows": 28,
 		# 1-based, inclusive (design-doc numbering). Middle two of 28 rows.
 		"river_rows": [14, 15],
-		"bridge_cols": [[3, 4], [15, 16]],
+		"bridge_cols": [[2, 4], [15, 17]], # 3 tiles wide
 		# Combat
 		"sight_range": 1408, # 5 1/2 tiles, centre to centre
 		"lock_margin": 256, # target kept until range + 1 tile

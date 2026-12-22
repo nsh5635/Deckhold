@@ -18,7 +18,7 @@
 			"clip": "spin",
 			"loops": 3,
 			"damage": 10,
-			"area_radius_px": 26,
+			"area_radius_px": 32,
 			"drift_px_per_tick": 1,
 			"armor": true,
 			"follow_up": [
