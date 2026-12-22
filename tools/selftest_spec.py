@@ -12,17 +12,17 @@ from PIL import Image
 from palette_lib import PALETTE_JSON, hex_to_rgb, load_palette, palette_rgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OLD_MAP = '/home/claude/realmblitz/art/maps_px/full_map_v5.png'
+OLD_MAP = os.environ.get('DECKHOLD_TEST_MAP', '/home/claude/realmblitz/art/maps_px/full_map_v5.png')
 
 
-def unit_sheet(pal, n_colors=6, frames=2):
-    """1px 외곽선(가장 어두운 색) + 몸통 색 여러 개, 높이 32px 캐릭터."""
+def unit_sheet(pal, n_colors=6, frames=2, height=48):
+    """1px 외곽선(가장 어두운 색) + 몸통 색 여러 개, 기본 높이 48px 캐릭터."""
     rgb = palette_rgb(pal)
     outline = rgb[39]                     # 000004 (가장 어두운 색)
     body = [rgb[i] for i in (46, 47, 40, 41, 43, 52, 48, 49, 12, 14, 3, 4, 5, 7, 8, 11, 13, 15, 0, 1)][:n_colors - 1]
-    img = np.zeros((48, 48 * frames, 4), np.uint8)
+    img = np.zeros((96, 96 * frames, 4), np.uint8)
     for f in range(frames):
-        x0, y0, w, h = 48 * f + 17, 8, 14, 32
+        x0, y0, w, h = 96 * f + 17, 3, 14, height
         img[y0:y0 + h, x0:x0 + w, :3] = outline
         img[y0:y0 + h, x0:x0 + w, 3] = 255
         inner = img[y0 + 1:y0 + h - 1, x0 + 1:x0 + w - 1]
@@ -47,7 +47,7 @@ def used_hex(path):
 
 
 def run(args):
-    p = subprocess.run([sys.executable, os.path.join(HERE, args[0])] + args[1:], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, os.path.join(HERE, args[0])] + args[1:], capture_output=True, text=True, encoding="utf8", env=dict(os.environ, PYTHONUTF8="1"))
     print('$ python3 tools/' + ' '.join(args))
     print(p.stdout.rstrip())
     if p.stderr.strip():
@@ -104,6 +104,34 @@ def main():
         results.append(rc == want)
     rc = run(['spec_check.py', ud, '--kind', 'unit'])
     results.append(rc == 1)
+
+    mixed = os.path.join(d, 'goblin_warrior')
+    os.makedirs(mixed)
+    idle = os.path.join(mixed, 'idle_ne_blue.png')
+    effect = os.path.join(mixed, 'spin_ne_fx.png')
+    Image.fromarray(ok).save(idle)
+    Image.fromarray(unit_sheet(pal, height=24)).save(os.path.join(mixed, 'fall_ne_blue.png'))
+    Image.fromarray(solid(96, 96, fire)).save(effect)
+    Image.fromarray(solid(10, 10, grass)).save(os.path.join(mixed, 'preview.png'))
+    results.append(run(['spec_check.py', mixed, '--kind', 'unit']) == 0)
+    Image.fromarray(solid(96, 96, grass)).save(effect)
+    results.append(run(['spec_check.py', effect, '--kind', 'unit']) == 1)
+    Image.fromarray(solid(48, 48, fire)).save(effect)
+    results.append(run(['spec_check.py', effect, '--kind', 'unit']) == 1)
+    args = ['spec_check.py', idle, '--kind', 'unit']
+    for size, height in [('small', 36), ('medium', 48), ('large', 57), ('huge', 66), ('giant', 90)]:
+        Image.fromarray(unit_sheet(pal, height=height)).save(idle)
+        results.append(run(args + ['--size-class', size]) == 0)
+    for height in (47, 49):
+        Image.fromarray(unit_sheet(pal, height=height)).save(idle)
+        results.append(run(args) == 1)
+    Image.fromarray(ok[:48, :48]).save(idle)
+    results.append(run(args) == 1)
+    light = ok.copy()
+    light[:, 17, :3] = palette_rgb(pal)[46]
+    Image.fromarray(light).save(idle)
+    results.append(run(args) == 0)
+    results.append(run(args + ['--strict-outline']) == 1)
 
     # --arena: 저장소에는 전장 파일을 만들지 않고, 임시 폴더에 palette.json 복사본 + arena_test.hex 를 둠
     ad = os.path.join(d, 'arena_pal')

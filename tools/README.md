@@ -24,10 +24,16 @@ python3 tools/spec_check.py <png 또는 폴더> --kind unit|tile|building|fx [--
 
 | 종류 | 규칙 |
 |---|---|
-| unit | 48×48 프레임(시트 가로·세로 48의 배수), master68 의 0~63번만(팀 색 가능, 64~67 이펙트 색 안 됨), 16색 이하(외곽선 포함), 투명도 0/255만, 첫 프레임 캐릭터 키 28~36px, 테두리 픽셀의 90% 이상이 그 그림에서 가장 어두운 색(1px 외곽선) |
+| unit | 96×96 가로 띠, master68 0~63번 중 외곽선 포함 최대 16색, 투명도 0/255. 대기 첫 장의 키는 체급 기준과 정확히 일치해야 함 |
 | tile | 24px 배수, 0~58번만(팀 색 59~63 안 됨, 64~67 안 됨), 투명도 0/255 |
 | building | 72×96 또는 96×128, 0~63번만(팀 색 가능, 64~67 안 됨), 투명도 0/255 |
 | fx | 32·48·96 정사각 프레임의 배수, fx16 16색만, 투명도 자유 |
+
+유닛 폴더는 `python tools/spec_check.py game/art/units --kind unit`으로 검사한다.
+- `idle.png`와 `idle_*.png`는 첫 프레임에서 불투명한 맨 위부터 맨 아래까지 장식 포함 높이를 잰다. 다른 동작은 키를 제한하지 않는다.
+- 상위 폴더 이름으로 `game/data/units/<id>.json`의 `size_class`를 읽는다. 데이터가 없으면 중형을 적용하며 `--size-class`로 지정할 수 있다. small 36, medium 48, large 57, huge 66, giant 90px. giant는 도구 전용이다.
+- 가장 어두운 색이 테두리의 90% 미만이면 WARN을 표시한다. `--strict-outline`을 붙이면 실패로 처리한다.
+- `*_fx.png`는 같은 96×96 가로 띠에 fx16 색과 자유 투명도를 적용한다. 폴더 검사에서만 합성 미리보기 `preview.png`를 제외한다.
 
 ## quantize_to_master.py — master68로 색 맞추기
 
@@ -48,7 +54,7 @@ OKLab 에서 가장 가까운 색으로 바꿈. 투명도 128 이상은 불투�
 
 ## selftest_spec.py — 도구 자체 시험
 
-`python3 tools/selftest_spec.py` : 가짜 그림과 예전 맵 조각으로 검사 결과가 맞는지 확인.
+`python3 tools/selftest_spec.py` : 가짜 그림과 예전 맵 조각(경로는 환경 변수 `DECKHOLD_TEST_MAP`으로 지정)으로 검사 결과가 맞는지 확인.
 - 유닛: 정상 / 팔레트 밖 색 / 17색 / 반투명 / `ff8a1e` 사용(FAIL)
 - 이펙트: 불꽃(`ff8a1e` 포함, PASS) / fx16 밖 풀색 섞임(FAIL)
 - 타일: 정상 / 팀 색 섞임(FAIL) · 건물: 팀 색(PASS) / `ff8a1e`(FAIL)
