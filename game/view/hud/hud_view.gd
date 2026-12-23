@@ -9,9 +9,13 @@ const C = preload("../view_colors.gd")
 const PixelFont = preload("pixel_font.gd")
 const BridgeFlagsView = preload("../bridge_flags_view.gd")
 const CardHandView = preload("card_hand_view.gd")
+const FanHandView = preload("fan_hand_view.gd")
 const ManaBarView = preload("mana_bar_view.gd")
 const ResultBanner = preload("result_banner.gd")
 
+const HandLayout = preload("hand_layout.gd")
+
+const FAN_MANA_Y := 764
 const ENEMY := 1
 const MILLI := 1000
 const TEXT_Y := Layout.SAFE_TOP + 4
@@ -46,7 +50,10 @@ func setup(p_sim, p_clock, deck = null, input = null, provider = null, p_local_t
 	mana_bar.setup(sim, local_team)
 	add_child(mana_bar)
 	if deck != null:
-		hand = CardHandView.new()
+		var fan: bool = "dial" in input # rotating fan: mana bar moves above the cards
+		if fan:
+			mana_bar.position.y = FAN_MANA_Y - HandLayout.mana_y()
+		hand = FanHandView.new() if fan else CardHandView.new()
 		hand.setup(sim, deck, input, provider, local_team)
 		add_child(hand)
 	banner = ResultBanner.new()

@@ -13,7 +13,7 @@ const BattleClock = preload("res://game/view/battle_clock.gd")
 const BattleView = preload("res://game/view3d/battle_view.gd")
 const HudView = preload("res://game/view/hud/hud_view.gd")
 const HandLayout = preload("res://game/view/hud/hand_layout.gd")
-const CardPlayInput = preload("res://game/input/card_play_input.gd")
+const CardPlayInput = preload("res://game/input/fan_play_input.gd")
 const DeckCycle = preload("res://game/match/deck_cycle.gd")
 const DemoUnits = preload("res://game/view/demo/demo_units.gd")
 const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
@@ -53,7 +53,7 @@ func _ready() -> void:
 	card_input = CardPlayInput.new()
 	card_input.name = "CardPlayInput"
 	card_input.setup(sim, deck, view.screen_to_tile, HandLayout.slot_at, LOCAL_TEAM)
-	card_input.selection_changed.connect(func(slot): view.select(deck.card_in(slot) if slot >= 0 else ""))
+	card_input.drag_changed.connect(func(slot): view.select(deck.card_in(slot) if slot >= 0 else ""))
 	add_child(card_input)
 	hud = HudView.new()
 	hud.name = "Hud"

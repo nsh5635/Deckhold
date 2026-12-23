@@ -1,6 +1,5 @@
 extends SceneTree
 const Main = preload("res://game/main3d.tscn")
-const Hand = preload("res://game/view/hud/hand_layout.gd")
 const Unit = preload("res://game/view3d/unit_model.gd")
 var out := ProjectSettings.globalize_path("res://../3d_test/out2/")
 var main
@@ -19,10 +18,16 @@ func _run():
 	if "trace" not in args: await RenderingServer.frame_post_draw
 	if "proof" in args:
 		var input = main.card_input
-		input.tap(Hand.card_rect(0).get_center())
+		input.show_slot(0)
+		input.press(Vector2(220,860))
+		input.move(Vector2(220,800))
+		var spot:Vector2 = view.project(view.world(main.sim.arena.tile_center(5,19)))
+		Input.warp_mouse(spot)
+		input.move(spot)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out+"deploy.png")
+		input.release(Vector2(220,860))
 		for i in 30: main.clock.step_once()
 		input.tap(view.project(view.world(main.sim.arena.tile_center(2,16))))
 		while main.sim.winner()==-1:
@@ -88,7 +93,7 @@ func _bench():
 	for n in [10,30]:
 		for j in range(models.size(),n):
 			var u := Unit.new("swordsman" if j%2 else "goblin_warrior",j%3==0)
-			u.scale = Vector3.ONE*2.
+			u.scale = Vector3.ONE*Unit.Pose.SCALE
 			u.position = Vector3(2.8+(j%5)*3.1,0,6+(j/5)*3)
 			main.view.board.add_child(u)
 			models.append(u)
@@ -104,12 +109,49 @@ func _bench():
 	for model in models: model.queue_free()
 	await RenderingServer.frame_post_draw
 
+var finger:Node2D
+var finger_at = null
+
+# Shows the hand in recordings: a swipe, taps and cards pulled onto the field.
+func _gestures(i:int):
+	var input = main.card_input
+	if not finger:
+		input.set_process(false) # recordings step at 20 fps, not in real time
+		finger = Node2D.new()
+		main.hud.add_child(finger)
+		finger.draw.connect(func():
+			if finger_at!=null:
+				finger.draw_circle(finger_at,15.,Color(1,1,1,.38))
+				finger.draw_arc(finger_at,15.,0,TAU,32,Color(1,1,1,.9),2.,true))
+	for s in [[62,72,Vector2(330,872),Vector2(150,868)],[84,94,Vector2(110,868),Vector2(290,872)],
+			[108,110,Vector2(330,880),Vector2(330,880)],[172,184,Vector2(340,872),Vector2(60,868)]]:
+		_stroke(i,s[0],s[1],s[2],s[3])
+	var drop:Vector2 = main.view.project(main.view.world(main.sim.arena.tile_center(2,16)))
+	for at in [145,240]:
+		if i==at-14: input.show_slot(maxi(0,main.deck.hand.find("goblin_warrior" if at==145 else "swordsman")))
+		_stroke(i,at-10,at,Vector2(220,868),drop)
+	input.advance(.05)
+	finger.queue_redraw()
+
+func _stroke(i:int,from:int,to:int,a:Vector2,b:Vector2):
+	if i<from or i>to: return
+	var input = main.card_input
+	finger_at = a.lerp(b,smoothstep(0.,1.,float(i-from)/(to-from)))
+	if i==from: input.press(finger_at)
+	elif i<to:
+		Input.warp_mouse(finger_at)
+		input.move(finger_at)
+	else:
+		input.release(finger_at)
+		finger_at = null
+
 func _play(i:int):
 	var view = main.view
-	if i in [30,145,240]:
-		var card := "goblin_warrior" if i==145 else "swordsman"
+	_gestures(i)
+	if i==30:
+		var card := "swordsman"
 		var slot:int = main.deck.hand.find(card)
 		if slot>=0 and main.card_input.can_afford(card):
-			main.card_input.tap(Hand.card_rect(slot).get_center())
+			main.card_input.show_slot(slot)
 			main.card_input.tap(view.project(view.world(main.sim.arena.tile_center(2,16))))
 	main.clock.step_once()

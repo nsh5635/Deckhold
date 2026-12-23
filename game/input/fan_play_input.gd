@@ -1,0 +1,142 @@
+extends "card_play_input.gd"
+## Rotating-fan input (3D battle): swipe the fan sideways to turn it, tap a
+## card to bring it to the middle, pull a card up and drop it on the field,
+## or tap the field to play the middle card. The hand itself is still the
+## DeckCycle's 4 slots; the 5th ring entry is the next card (view only).
+## Only mouse events are read: Godot turns the first touch into one, and
+## reading both would handle every touch twice.
+
+const CardDial = preload("card_dial.gd")
+const DeckCycle = preload("res://game/match/deck_cycle.gd")
+const Layout = preload("res://game/view/layout.gd")
+
+const DEAD_ZONE := 9.0
+const TICK_MS := 10
+
+signal drag_changed(slot: int) # -1 when no card is held
+signal rejected(text: String)
+
+var dial := CardDial.new(DeckCycle.HAND_SIZE + 1)
+var drag_slot := -1
+var drag_pos := Vector2.ZERO
+var _press = null # {"at", "i", "mode", "us"}
+
+
+func _ready() -> void:
+	_sync()
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+func advance(dt: float) -> void:
+	if dial.update(dt) > 0:
+		Input.vibrate_handheld(TICK_MS)
+	_sync()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var used := false
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		used = press(event.position) if event.pressed else release(event.position)
+	elif event is InputEventMouseMotion and _press != null:
+		used = move(event.position)
+	if used:
+		get_viewport().set_input_as_handled()
+
+
+func press(p: Vector2) -> bool:
+	if sim.winner() != -1 or p.y >= Layout.HOME_ZONE_Y:
+		return false
+	var i := dial.hit(p)
+	if i < 0 and p.y < Layout.hand_y():
+		return play_at(selected, p) if selected >= 0 else false
+	_press = {"at": p, "i": i, "mode": "", "us": Time.get_ticks_usec()}
+	dial.press(p.x)
+	return true
+
+
+func move(p: Vector2) -> bool:
+	if _press == null:
+		return false
+	var now := Time.get_ticks_usec()
+	var d: Vector2 = p - _press.at
+	if _press.mode == "" and d.length() >= DEAD_ZONE:
+		# The first direction decides: up pulls the card out, sideways turns.
+		if _press.i >= 0 and _press.i < deck.hand.size() and -d.y > absf(d.x) * 0.75:
+			_press.mode = "pull"
+			dial.stop()
+			_set_drag(_press.i)
+		else:
+			_press.mode = "turn"
+	if _press.mode == "turn":
+		dial.move(p.x, (now - _press.us) / 1e6)
+	drag_pos = p
+	_press.us = now
+	return true
+
+
+func release(p: Vector2) -> bool:
+	if _press == null:
+		return false
+	var was: Dictionary = _press
+	_press = null
+	if was.mode == "pull":
+		var slot := drag_slot
+		_set_drag(-1)
+		if p.y < Layout.hand_y():
+			play_at(slot, p)
+		return true
+	# A finger that rested before lifting does not throw the fan.
+	if Time.get_ticks_usec() - was.us > 80000:
+		dial.vel = 0.0
+	dial.release()
+	if was.mode == "" and was.i >= 0:
+		dial.focus(was.i)
+	return true
+
+
+## Whole tap at once (scripts and tests).
+func tap(screen_pos: Vector2) -> bool:
+	if not press(screen_pos):
+		return false
+	release(screen_pos)
+	return true
+
+
+## Turns straight to a hand slot (scripts and tests).
+func show_slot(slot: int) -> void:
+	dial.stop()
+	dial.focus(slot)
+	for i in 60:
+		dial.update(1.0 / 60.0)
+	_sync()
+
+
+func play_at(slot: int, screen_pos: Vector2) -> bool:
+	var t: Vector2i = _screen_to_tile.call(screen_pos)
+	if sim.winner() != -1 or t.x < 0:
+		return false
+	if not sim.arena.is_deploy_tile(team, t.x, t.y):
+		rejected.emit("우리 땅의 빈 곳에만 놓을 수 있어요")
+		return false
+	if not can_afford(deck.card_in(slot)):
+		rejected.emit("마나가 부족해요")
+		return false
+	_play(slot, t)
+	return true
+
+
+func _set_drag(slot: int) -> void:
+	drag_slot = slot
+	drag_changed.emit(slot)
+
+
+func _sync() -> void:
+	var c := dial.center()
+	if c >= deck.hand.size():
+		c = -1 # the next card cannot be played yet
+	if c != selected:
+		selected = c
+		selection_changed.emit(c)

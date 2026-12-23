@@ -5,8 +5,10 @@ const DATA = preload("res://game/art/units3d/motion.res")
 const FPS = 30.
 const HEAD_C = MeshBuilder.HEAD_C
 const PLUME = MeshBuilder.PLUME
-# One model unit spans two 24px tiles.
-const PX_PER_UNIT = 48.
+# Tiles per model unit on the battlefield. The walk stride follows it, so feet
+# stay planted at any size.
+const SCALE = 2.5
+const PX_PER_UNIT = 24.*SCALE
 var clips: Dictionary = DATA.get_meta("clips")
 var model: MeshBuilder
 var timing := {}
@@ -90,6 +92,19 @@ func _base() -> Dictionary:
 	return {"p":J[0]/S,"q":q}
 
 
+# Hips turn with the leading leg, chest and arms turn against them, weight
+# leans forward. Bob is left to _plant(). Left foot is mid-stance at phase .2.
+func _stride_body(p:Dictionary,phase:float):
+	var left := cos((phase+.05)*TAU) # +1: left foot in front
+	var twist := .13 if goblin else .17
+	p.q[0] = Quaternion(Vector3.UP,-twist*left)*p.q[0]
+	p.q[1] = Quaternion(Vector3.UP,twist*1.25*left)*Quaternion(Vector3.RIGHT,.13 if goblin else .09)*p.q[1]
+	var right_arm := (.20 if goblin else .42)*left
+	var left_arm := (.12 if goblin else .55)*left
+	for i in [6,7]: p.q[i] = Quaternion(Vector3.RIGHT,-right_arm)*p.q[i]
+	for i in [3,4]: p.q[i] = Quaternion(Vector3.RIGHT,left_arm)*p.q[i]
+	p.q[8] = Quaternion(Vector3.RIGHT,-right_arm*.35)*p.q[8]
+
 func _point(i:int,dir:Vector3)->Quaternion:
 	return Quaternion((J[i+1]-J[i]).normalized(),dir.normalized())
 
@@ -108,6 +123,7 @@ func pose(key:String,tick:float)->Array:
 		p = mix(p,walk,.42 if goblin else .65)
 		p.q[8] = _base().q[8]
 		if goblin: p.q[5] = _base().q[5]
+		_stride_body(p,phase)
 		p.merge({"phase":phase,"stride":stride,"ik":1.})
 	elif key == "spin":
 		yaw = PI/2+TAU*tick/t.period

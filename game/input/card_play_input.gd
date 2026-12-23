@@ -49,17 +49,21 @@ func tap(screen_pos: Vector2) -> bool:
 	var t: Vector2i = _screen_to_tile.call(screen_pos)
 	if t.x < 0 or not sim.arena.is_deploy_tile(team, t.x, t.y):
 		return false
-	var card: String = deck.card_in(selected)
-	if not can_afford(card):
+	if not can_afford(deck.card_in(selected)):
 		return false
+	var slot_played := selected
+	selected = -1
+	_play(slot_played, t)
+	return true
+
+
+func _play(slot: int, t: Vector2i) -> void:
+	var card: String = deck.card_in(slot)
 	var cmd := {"tick": sim.tick, "team": team, "card_id": card, "tile_x": t.x, "tile_y": t.y}
 	sim.queue_command(cmd)
-	var slot_played := selected
-	deck.play(slot_played)
-	selected = -1
+	deck.play(slot)
 	selection_changed.emit(selected)
-	card_played.emit(slot_played, cmd)
-	return true
+	card_played.emit(slot, cmd)
 
 
 func can_afford(card: String) -> bool:

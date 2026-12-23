@@ -2,6 +2,7 @@ extends Node3D
 const Pose = preload("unit_pose.gd")
 const BONES = Pose.MeshBuilder.BONES
 static var library := {}
+static var outlines := {}
 var rig: Pose
 var sk: Skeleton3D
 var xf := []
@@ -26,6 +27,8 @@ func _init(id:String, blue := false):
 		team.set_shader_parameter("blue",true)
 		mi.material_override = team
 	mi.skin = skin
+	mi.set_meta("team_outline",_outline(blue))
+	mi.material_overlay = mi.get_meta("team_outline")
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.custom_aabb = AABB(Vector3(-1,-.2,-1), Vector3(2,2.2,2))
@@ -44,6 +47,19 @@ func show_pose(key:String,tick:float):
 		stars.visible = key=="fall"
 		stars.position = xf[2].origin+Vector3.UP*.49
 		stars.rotation.y = tick*.34
+
+# Dark team-coloured rim that keeps overlapping units apart.
+static func _outline(blue:bool)->StandardMaterial3D:
+	var key := "blue" if blue else "red"
+	if not outlines.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_FRONT
+		m.albedo_color = Color("#06205c") if blue else Color("#5c0808")
+		m.grow = true
+		m.grow_amount = .0135
+		outlines[key] = m
+	return outlines[key]
 
 func _stars():
 	stars = Node3D.new()

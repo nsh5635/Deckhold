@@ -22,6 +22,7 @@ var debug_orbit := false
 var yaw := 1.24
 var shake_until := -1
 var shadow_mesh := PlaneMesh.new()
+var shadow_mats := []
 var overlay := Node2D.new()
 var neutral := Color("#fff0b4")
 
@@ -48,13 +49,19 @@ func setup(game,timer):
 	for i in sim.towers().size():
 		var e = sim.towers()[i]
 		towers[e.id] = {"e":e,"node":board.castles[i]}
-	shadow_mesh.size = Vector2(.99,.79)
+	shadow_mesh.size = Vector2(.99,.99)
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;render_mode unshaded,depth_draw_never;
-	void fragment(){vec2 d=(UV-.5)*2.;ALBEDO=vec3(.028,.038,.015);ALPHA=.84*pow(max(0.,1.-dot(d,d)),2.1);}"""
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	shadow_mesh.material = mat
+	uniform vec3 team:source_color;
+	void fragment(){vec2 d=(UV-.5)*2.;float r=length(d);
+	float dark=.84*pow(max(0.,1.-dot(d*vec2(1.,1.2),d*vec2(1.,1.2))),2.1);
+	float ring=smoothstep(.70,.76,r)*(1.-smoothstep(.86,.94,r))*.9;
+	ALBEDO=mix(vec3(.028,.038,.015),team,ring);ALPHA=max(dark,ring);}"""
+	for color in COLORS: # soft contact shadow inside a team ring
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("team",color)
+		shadow_mats.append(mat)
 	sim.tick_finished.connect(_tick)
 	debug_orbit = OS.is_debug_build() and "orbit" in OS.get_cmdline_user_args()
 	low = "low" in OS.get_cmdline_user_args()
@@ -101,7 +108,7 @@ func select(card:String):
 	if card!="":
 		ghost = Unit.new(card,true)
 		board.add_child(ghost)
-		ghost.scale = Vector3.ONE*2
+		ghost.scale = Vector3.ONE*Unit.Pose.SCALE
 		ghost.rotation.y = PI
 		_ghost(ghost,true)
 		ghost.hide()
@@ -115,23 +122,27 @@ func _ghost(model,active:bool):
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mesh.set_meta("normal",mesh.material_override)
 		mesh.material_override = mat
+		mesh.material_overlay = null
 	elif mesh.has_meta("normal"):
 		mesh.material_override = mesh.get_meta("normal")
 		mesh.remove_meta("normal")
+		mesh.material_overlay = mesh.get_meta("team_outline")
 
 func _spawn(e):
 	var model := Unit.new(e.card_id,e.team==0)
 	board.add_child(model)
 	var shadow := MeshInstance3D.new()
 	shadow.mesh = shadow_mesh
+	shadow.material_override = shadow_mats[e.team]
 	shadow.position.y = .009
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	model.add_child(shadow)
-	model.scale = Vector3.ONE*2.
+	model.scale = Vector3.ONE*Unit.Pose.SCALE
 	model.rotation.y = PI if e.team==0 else 0.
 	model.position = world(e.pos)
 	actors[e.id] = {"e":e,"node":model,"prev":model.position,"pos":model.position,
-		"freeze":-1,"hurt":-100,"dead":-1,"key":"idle","time":0.,"walk_start":model.position}
+		"freeze":-1,"hurt":-100,"dead":-1,"key":"idle","time":0.,"walk_start":model.position,
+		"yaw":model.rotation.y,"yaw_prev":model.rotation.y,"heading":Vector3.ZERO,"side":0.,"side_prev":0.}
 	if not e.is_active(): _ghost(model,true)
 
 func _tick(tick:int,events:Array):
@@ -142,12 +153,7 @@ func _tick(tick:int,events:Array):
 		a.pos = world(e.pos)
 		if e.walk_elapsed>0 and (e.walk_elapsed-1)%e.def.walk_step==0:
 			a.walk_start = a.prev
-		var target = sim.entity(e.target_id)
-		var dir:Vector3 = a.pos-a.prev
-		if target and (e.attack_name()!="" or dir.length_squared()<.0001):
-			dir = world(target.contact_point(e.pos))-a.pos
-		if dir.length_squared()>.00001 and e.status_name()=="none" and e.attack_name()!="spin":
-			a.node.rotation.y = atan2(dir.x,dir.z)
+		_face(a)
 	for ev in events:
 		match ev.type:
 			"deployed":
@@ -163,13 +169,13 @@ func _tick(tick:int,events:Array):
 			"hit":
 				var target = actors.get(ev.target,towers.get(ev.target))
 				if target==null: continue
-				var at:Vector3 = world(target.e.pos)+Vector3.UP*.85
+				var at:Vector3 = world(target.e.pos)+Vector3.UP*1.05
 				if actors.has(ev.target): target.hurt = tick
 				if towers.has(ev.attacker): _fx("shot",at,tick,towers[ev.attacker].node.position+Vector3.UP*2.7)
 				if actors.has(ev.attacker):
 					var attacker = actors[ev.attacker]
 					if ev.get("attack","")!="spin": attacker.freeze = tick
-					at = world(target.e.contact_point(attacker.e.pos))+Vector3.UP*.83
+					at = world(target.e.contact_point(attacker.e.pos))+Vector3.UP*1.05
 					at += (attacker.pos-at).normalized()*.4
 				_fx("spark",at,tick)
 				if ev.get("heavy",false):
@@ -179,6 +185,23 @@ func _tick(tick:int,events:Array):
 				if ev.state in ["fall","knockback"] and actors.has(ev.id):
 					_fx("dust",actors[ev.id].pos,tick+10)
 	effects = effects.filter(func(f):return tick-f.t<10)
+
+# Walkers move only every walk_step ticks, so the heading is averaged over steps.
+# Facing the target on the ticks in between made units shake left and right.
+func _face(a:Dictionary):
+	var e = a.e
+	var walking:bool = e.walk_elapsed>0
+	var attack:String = e.attack_name()
+	a.yaw_prev = a.yaw
+	a.side_prev = a.side
+	a.side = move_toward(a.side,.28 if attack in ["attack","special","smash"] else 0.,.07)
+	a.heading = a.heading*.8+(a.pos-a.prev) if walking else Vector3.ZERO
+	if e.status_name()!="none" or attack=="spin": return
+	var dir:Vector3 = a.heading
+	var target = sim.entity(e.target_id)
+	if not walking and target: dir = world(target.contact_point(e.pos))-a.pos
+	if dir.length_squared()>.0004:
+		a.yaw = lerp_angle(a.yaw,atan2(dir.x,dir.z),.3 if walking else .55)
 
 func _fx(kind:String,p:Vector3,t:int,from:=Vector3.ZERO):
 	effects.append({"kind":kind,"p":p,"t":t,"from":from})
@@ -204,6 +227,7 @@ func frame_update():
 		var key:String = e.attack_name() if pose.kind=="attack" else pose.name
 		var time:float = pose.t+alpha
 		m.position = a.pos
+		m.rotation.y = lerp_angle(a.yaw_prev,a.yaw,alpha)
 		if a.dead>=0:
 			key = "death"
 			time = now-a.dead
@@ -211,7 +235,7 @@ func frame_update():
 				m.queue_free()
 				actors.erase(id)
 				continue
-			m.scale = Vector3.ONE*maxf(.01,2.*(1.-smoothstep(.74,1.,time/m.rig.timing.death.total)))
+			m.scale = Vector3.ONE*maxf(.01,Unit.Pose.SCALE*(1.-smoothstep(.74,1.,time/m.rig.timing.death.total)))
 		elif key=="walk":
 			var step:int = e.def.walk_step
 			var phase:float = ((e.walk_elapsed-1)%step+alpha)/step
@@ -222,9 +246,8 @@ func frame_update():
 			key = "hit"
 			time = now-a.hurt
 		elif a.freeze==tick: time = pose.t
-		if key in ["attack","special","smash"]:
-			m.position += m.basis.x.normalized()*.17
-		if a.dead<0 and key!="knockback" and now-a.hurt<3.:
+		m.position += m.basis.x.normalized()*lerpf(a.side_prev,a.side,alpha)
+		if a.dead<0 and key not in ["knockback","walk"] and now-a.hurt<3.:
 			m.position -= m.basis.z.normalized()*.115*sin(PI*(now-a.hurt)/3.)
 		a.key = key
 		a.time = time
@@ -251,7 +274,7 @@ func _overlay():
 	for a in actors.values():
 		if a.dead>=0: continue
 		var m:Unit = a.node
-		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*2.14,22.)
+		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*2.62,24.)
 		if a.key in ["attack","special","smash","spin"]:
 			var hits:Array = m.rig.timing[a.key].hit_ticks
 			if a.key!="spin" and m.rig._nearest(a.time,hits)>2.2: continue

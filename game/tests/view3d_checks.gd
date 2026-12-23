@@ -4,7 +4,6 @@ const Sim = preload("res://game/sim/sim.gd")
 const Demo = preload("res://game/view/demo/demo_units.gd")
 const Opponent = preload("res://game/view/demo/demo_opponent.gd")
 const Unit = preload("res://game/view3d/unit_model.gd")
-const Hand = preload("res://game/view/hud/hand_layout.gd")
 var checks := 0
 var failures := 0
 
@@ -16,6 +15,46 @@ func check(ok:bool,message:String):
 	if not ok:
 		failures += 1
 		if failures<12: push_error(message)
+
+# Rotating fan: turning, tapping, pulling a card out and refusing bad drops.
+func _fan(main):
+	var input = main.card_input
+	var dial = input.dial
+	var plays:int = main.deck.plays
+	input.show_slot(1)
+	check(input.selected==1 and dial.layout()[-1].i==1,"fan middle")
+	check(dial.layout()[-1].at.is_equal_approx(Vector2(220,872)),"fan middle place")
+	for want in [2,3,-1,0,1]: # one full turn, the next card included
+		input.press(Vector2(300,860))
+		for x in [280,250,208]: input.move(Vector2(x,860))
+		dial.stop()
+		input.release(Vector2(208,860))
+		for i in 90: input.advance(1./60.)
+		check(input.selected==want,"fan turn to %d"%want)
+	input.show_slot(1)
+	for c in dial.layout():
+		if c.k>.5 and c.k<1.5:
+			check(input.tap(c.at+Vector2(45,-40)),"tap side card")
+			for i in 90: input.advance(1./60.)
+			check(input.selected==c.i,"tap brings card to the middle")
+			break
+	var notes := []
+	input.rejected.connect(func(text): notes.append(text))
+	var start:int = main.sim.mana_of(0)
+	var field:Vector2 = main.view.project(main.view.world(main.sim.arena.tile_center(2,16)))
+	var enemy_side:Vector2 = main.view.project(main.view.world(main.sim.arena.tile_center(2,4)))
+	for to in [enemy_side,Vector2(220,860)]:
+		input.press(Vector2(220,860))
+		input.move(Vector2(222,840))
+		input.move(to)
+		check(input.drag_slot==input.selected and main.view.selected!="","pull")
+		input.release(to)
+		check(input.drag_slot==-1 and main.view.selected=="","drop")
+	check(notes.size()==1 and main.deck.plays==plays,"bad drops play nothing")
+	main.sim.mana.mana[0] = 0
+	check(not input.play_at(0,field) and notes.size()==2,"no mana")
+	main.sim.mana.mana[0] = start
+	check(not input.press(Vector2(220,930)),"home zone")
 
 func _run():
 	var main = Main.instantiate()
@@ -56,10 +95,12 @@ func _run():
 				var axis := Vector3.BACK.rotated(Vector3.UP,TAU*h/t.period if key=="spin" else 0.)
 				check(tip.dot(axis)>.62 and absf(axis.cross(Vector3.UP).dot(tip))<.035,key+" contact")
 		model.free()
+	_fan(main)
 	var seen := {}
 	for i in 300:
 		if i==30:
-			check(main.card_input.tap(Hand.card_rect(0).get_center()),"select")
+			main.card_input.show_slot(0)
+			check(main.card_input.selected==0,"select")
 			check(main.card_input.tap(view.project(view.world(arena.tile_center(2,16)))),"play")
 			control.queue_command({"tick":i,"team":0,"card_id":"swordsman","tile_x":2,"tile_y":16})
 		enemy.before_step(i)
