@@ -22,8 +22,6 @@ func _build_body(_m:Dictionary):
 	_armor()
 	_weapons()
 
-const EYE = [Color("#fff6d8"),0.,.4]
-const PUPIL = [Color("#2a2027"),0.,.3]
 
 func _helm():
 	var c:Vector3 = J[2]
@@ -35,7 +33,7 @@ func _helm():
 	for s in [-1,1]:
 		var axis := Basis(Vector3.BACK,-s*PI/2)
 		_ring(c+Vector3(s*(R-.006),.17,0),[[-.01,.058],[.01,.062],[.024,.055],[.03,.043],[.038,.028],[.04,0]],SILVER,on,16,axis)
-	# Brow slit with eyes, and the breathing slit under it.
+	# Brow slit and the breathing slit under it. No eyes: the director took them out.
 	var top := .235
 	var low := .118
 	for rim in [true,false]:
@@ -54,14 +52,6 @@ func _helm():
 			var q:Vector2 = edge[i-1].lerp(edge[i],k/6.)
 			line.append(c+Vector3(q.x,q.y,Z*sqrt((R+.004)**2-q.x*q.x)+.012))
 		_tube(line,func(_u,_v):return .011,SILVER,on,6,6,Vector2(.99,1),Vector3.BACK)
-	for s in [-1,1]:
-		var x:float = s*.088
-		var e := c+Vector3(x,(top+low)/2.-.002,Z*sqrt(R*R-x*x)+.008)
-		var b := Basis(Vector3.UP,s*.33)
-		_ball(e,Vector3(.036,.044,.014),EYE,on,b,10)
-		_ball(e+b*Vector3(-s*.008,-.002,.011),Vector3(.019,.028,.008),PUPIL,on,b,8)
-		# A heavy brow reads as grim instead of surprised.
-		_ball(e+b*Vector3(0,.044,.012),Vector3(.056,.018,.016),SLOT,on,b*Basis(Vector3.BACK,s*.3),8)
 	# A team-coloured plume rises from the flat crown and falls behind.
 	var tail := []
 	for k in 12:
