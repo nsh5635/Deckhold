@@ -11,6 +11,15 @@ func _initialize():
 	call_deferred("_bake")
 
 func _bake():
+	if "bow" in OS.get_cmdline_user_args():
+		_read(root, INPUT+"UAL2.glb", {"notch":["Bow_Notch",-1.],"aim":["Bow_Aim_Neutral",-1.],"shoot":["Bow_Shoot",-1.],"rapid":["Bow_RapidShoot_Loop",-1.]})
+		for k in clips:
+			clips[k].loop = k=="rapid"
+			print(k," ",clips[k].dur)
+		var bow := Resource.new()
+		bow.set_meta("clips",clips)
+		quit(ResourceSaver.save(bow,"res://game/art/units3d/bow.res",ResourceSaver.FLAG_COMPRESS))
+		return
 	_read(root, INPUT+"UAL1_Standard.glb", {"walk":["Walk_Loop",-1.0],"attack":["Sword_Attack",1.3],"hit":["Hit_Chest",.33],"death":["Death01",1.35]})
 	_read(root, INPUT+"UAL2.glb", {"heavy":["Sword_Heavy_B",.5],"cross":["Sword_Heavy_D",2.3],"knockback":["Hit_Knockback",.75]})
 	var data := Resource.new()
@@ -51,4 +60,3 @@ func _read(host: Node, path: String, want: Dictionary) -> void:
 			frames.append({"q": q, "p": (base * sk.get_bone_global_pose(sk.find_bone("pelvis"))).origin})
 		clips[key] = {"dur": dur, "f": frames, "loop": want[key][1] < 0}
 	model.queue_free()
-

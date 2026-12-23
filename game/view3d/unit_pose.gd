@@ -17,12 +17,22 @@ var S: float
 var blade_a: Vector3
 var blade_b: Vector3
 var blade_width: Vector3
-var goblin: bool
+const ArcherMotion = preload("archer_motion.gd")
+const ArcherMesh = preload("archer_mesh.gd")
+const PROFILES = {
+	"swordsman":{"shoulder":.135,"upper":.125,"lower":.115,"hip":.082,"sole":.004,"stars":false,"bow":false,"twist":.17,"lean":.09,"swing":[.42,.55],"walk":.65},
+	"goblin_warrior":{"shoulder":.151,"upper":.145,"lower":.14,"hip":.102,"sole":0.,"stars":true,"bow":false,"twist":.13,"lean":.13,"swing":[.20,.12],"walk":.42},
+	"wall_archer":{"shoulder":.198,"upper":.152,"lower":.147,"hip":.123,"sole":0.,"stars":false,"bow":true,"twist":.12,"lean":.085,"swing":[.35,.18],"walk":.35}
+}
+var profile:Dictionary
+var goblin:bool
 var stride: float
 
 func _init(id:String):
-	goblin = id == "goblin_warrior"
-	model = MeshBuilder.new({"rest":DATA.get_meta("rest")},goblin)
+	profile = PROFILES[id]
+	goblin = id=="goblin_warrior"
+	var builder = ArcherMesh if profile.bow else MeshBuilder
+	model = builder.new({"rest":DATA.get_meta("rest")},profile)
 	J = model.J
 	S = model.S
 	blade_a = model.blade_a
@@ -31,6 +41,14 @@ func _init(id:String):
 	var art := Loader.read_json(Loader.art_path(id))
 	var data := Loader.read_json(Loader.DATA_DIR+id+".json")
 	var ctx := {"art":art,"data":data,"out":{"sources":{},"errors":[]}}
+	if profile.bow:
+		clips = clips.duplicate()
+		clips.merge(ArcherMotion.BOW.get_meta("clips"))
+		art = data.prototype
+		var shared := Loader.read_json(Loader.art_path("swordsman"))
+		for key in ["idle","hit","knockback","death"]:
+			timing[key] = Loader.clip_timing({"art":shared,"data":data,"out":ctx.out},key)
+		timing.knockback.total = int(data.states.knockback.fallback_ticks)
 	for key in art.clips:
 		timing[key] = Loader.clip_timing(ctx,key)
 	for key in data.attacks:
@@ -46,7 +64,7 @@ func _init(id:String):
 	if not timing.has("getup"):
 		ctx.art = Loader.read_json(Loader.art_path("goblin_warrior"))
 		timing.getup = Loader.clip_timing(ctx,"getup")
-	stride = art.walk_speed_px_per_s*timing.walk.total/art.ticks_per_second/PX_PER_UNIT
+	stride = art.walk_speed_px_per_s*timing.walk.total/art.get("ticks_per_second",20.)/PX_PER_UNIT
 
 func sample(key: String, t: float) -> Dictionary:
 	var c: Dictionary = clips[key]
@@ -76,6 +94,17 @@ func _base() -> Dictionary:
 		for j in 2:
 			q[l+j] = Quaternion((J[l+j+1]-J[l+j]).normalized(),Vector3(sign_x*(.14 if goblin else .26),-1,0).normalized())
 		q[l+2] = Quaternion(Vector3.UP,.27*sign_x)
+	if profile.bow:
+		for i in [9,10,12,13]:
+			q[i] = _point(i,Vector3.DOWN)
+		q[2] = Quaternion(Vector3.RIGHT,.36)
+		q[3] = _point(3,Vector3(.61,-1,.37))
+		q[4] = _point(4,Vector3(1,.43,.57))
+		q[5] = Quaternion(Vector3.UP,1.26)
+		q[6] = _point(6,Vector3(-.56,-1,0))
+		q[7] = _point(7,Vector3(-.16,-1,.26))
+		q[8] = q[7]
+		return {"p":J[0]/S,"q":q}
 	var axis := (blade_b-blade_a).normalized()
 	var aim := Vector3(-.54,-.45,.81).normalized()
 	var edge := Vector3(.60,-.78,.24).slide(aim).normalized()
@@ -96,11 +125,11 @@ func _base() -> Dictionary:
 # leans forward. Bob is left to _plant(). Left foot is mid-stance at phase .2.
 func _stride_body(p:Dictionary,phase:float):
 	var left := cos((phase+.05)*TAU) # +1: left foot in front
-	var twist := .13 if goblin else .17
+	var twist:float = profile.twist
 	p.q[0] = Quaternion(Vector3.UP,-twist*left)*p.q[0]
-	p.q[1] = Quaternion(Vector3.UP,twist*1.25*left)*Quaternion(Vector3.RIGHT,.13 if goblin else .09)*p.q[1]
-	var right_arm := (.20 if goblin else .42)*left
-	var left_arm := (.12 if goblin else .55)*left
+	p.q[1] = Quaternion(Vector3.UP,twist*1.25*left)*Quaternion(Vector3.RIGHT,profile.lean)*p.q[1]
+	var right_arm:float = profile.swing[0]*left
+	var left_arm:float = profile.swing[1]*left
 	for i in [6,7]: p.q[i] = Quaternion(Vector3.RIGHT,-right_arm)*p.q[i]
 	for i in [3,4]: p.q[i] = Quaternion(Vector3.RIGHT,left_arm)*p.q[i]
 	p.q[8] = Quaternion(Vector3.RIGHT,-right_arm*.35)*p.q[8]
@@ -120,11 +149,14 @@ func pose(key:String,tick:float)->Array:
 	elif key == "walk":
 		var phase:float = fposmod(tick/t.total,1.)
 		var walk := sample("walk",phase*clips.walk.dur)
-		p = mix(p,walk,.42 if goblin else .65)
+		p = mix(p,walk,profile.walk)
 		p.q[8] = _base().q[8]
-		if goblin: p.q[5] = _base().q[5]
+		if goblin or profile.bow: p.q[5] = _base().q[5]
 		_stride_body(p,phase)
+		if profile.bow: p.q[5] = Quaternion(Vector3.RIGHT,.14*cos(TAU*phase))*p.q[5]
 		p.merge({"phase":phase,"stride":stride,"ik":1.})
+	elif profile.bow and t.has("period"):
+		ArcherMotion.prepare(self,p,t,tick)
 	elif key == "spin":
 		yaw = PI/2+TAU*tick/t.period
 		for i in [6,7]: p.q[i] = _point(i,Vector3(-1,-.18,0))
@@ -153,8 +185,11 @@ func pose(key:String,tick:float)->Array:
 			p.q[i] = p.q[i].slerp(Quaternion(Vector3.RIGHT,-1.35),down)
 		for i in [3,4,6,7]:
 			p.q[i] = p.q[i].slerp(_point(i,Vector3(1 if i<6 else -1,-.16,.15)),down)
-		p.q[8] = p.q[8].slerp(_aim(Vector3(-1,.1,.18)),down)
-		p.q[5] = p.q[5].slerp(Quaternion.IDENTITY,down)
+		if profile.bow:
+			p.q[5] = p.q[5].slerp(Quaternion(Vector3.RIGHT,PI/2),down)
+		else:
+			p.q[8] = p.q[8].slerp(_aim(Vector3(-1,.1,.18)),down)
+			p.q[5] = p.q[5].slerp(Quaternion.IDENTITY,down)
 		p.p.y = lerpf(p.p.y,.157/S,down)
 		p.q[0] = p.q[0].slerp(Quaternion(Vector3.RIGHT,-.32),down)
 		p.q[1] = p.q[1].slerp(Quaternion(Vector3.RIGHT,-1.17),down)
@@ -167,7 +202,7 @@ func pose(key:String,tick:float)->Array:
 			p.q[thigh+1] = Quaternion(Vector3.RIGHT,1.15*fold)*p.q[thigh+1]
 	var xf := _solve(p)
 	if key=="smash": _smash(xf,tick,t.hit_ticks[0])
-	if t.has("period"):
+	if not profile.bow and t.has("period"):
 		# Center the tool on the strike line at contact, preserving wrist-to-tip length.
 		var weight := 1. if key=="spin" else 1.-smoothstep(0.,2.,_nearest(tick,t.hit_ticks))
 		var wrist:Transform3D = xf[8]
@@ -178,6 +213,7 @@ func pose(key:String,tick:float)->Array:
 		xf[8].basis = Basis(Quaternion.IDENTITY.slerp(correction,weight))*wrist.basis
 	var turn := Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,roll)
 	for i in xf.size(): xf[i] = Transform3D(turn,Vector3.ZERO)*xf[i]
+	if profile.bow: ArcherMotion.finish(self,xf,p)
 	return xf
 
 # Both palms follow a common handle. The shield stays on the outside of the left wrist.
@@ -273,8 +309,8 @@ func _solve(p:Dictionary)->Array:
 		var a := 3 + s * 3
 		pos[a] = pos[1] + R[1] * (J[a] - J[1])
 		_arm(a, pos, R)
-		_clear_head(a, pos, R, s == 1)
-		if s == 1:
+		if not profile.bow: _clear_head(a, pos, R, s == 1)
+		if s == 1 and not profile.bow:
 			# 검 끝이 땅속으로 들어가면 손목을 들어 준다
 			var arm: Vector3 = R[a+2] * (blade_b - J[a+2])
 			var need: float = (.192 if goblin else .02) - (pos[a+2].y + arm.y)
@@ -302,7 +338,7 @@ func _plant(p: Dictionary, pos: Array, R: Array) -> void:
 		var swing := clampf((phase-.54)/.41,0,1)
 		var lift := sin(PI*swing)**2 if swing > 0 and swing < 1 else 0.0
 		var z: float = p.stride*(.25-phase+smoothstep(0,1,swing))
-		var goal := Vector3(J[l].x, J[l+2].y-(0. if goblin else .004)+.068*lift, z)
+		var goal := Vector3(J[l].x, J[l+2].y-profile.sole+.068*lift, z)
 		targets.append(pos[l+2].lerp(goal,p.ik))
 		var reach: float = J[l].distance_to(J[l+1])+J[l+1].distance_to(J[l+2])-.001
 		var d: Vector3 = pos[l]-goal

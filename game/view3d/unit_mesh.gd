@@ -29,15 +29,15 @@ var IX := PackedInt32Array()
 
 var blade_width: Vector3
 
-var goblin: bool
+var profile: Dictionary
 
 func _palm(a: int) -> Vector3:
 	return (J[a+2] - J[a+1]).normalized() * .045
 
 
 # --- 메시 만들기 ---
-func _init(m: Dictionary, green: bool) -> void:
-	goblin = green
+func _init(m: Dictionary, spec: Dictionary) -> void:
+	profile = spec
 	var r: Dictionary = m.rest
 	S = .30 / r["thigh_l"].origin.y
 	J.resize(21)
@@ -48,20 +48,23 @@ func _init(m: Dictionary, green: bool) -> void:
 		var sd: String = ["_l","_r"][s]
 		var sx: float = 1.0 if s == 0 else -1.0
 		var a := 3 + s*3
-		J[a] = J[0] + Vector3((.151 if goblin else .135)*sx,.195,0)
-		J[a+1] = J[a] + (r["lowerarm"+sd].origin - r["upperarm"+sd].origin).normalized() * (.145 if goblin else .125)
-		J[a+2] = J[a+1] + (r["hand"+sd].origin - r["lowerarm"+sd].origin).normalized() * (.14 if goblin else .115)
+		J[a] = J[0] + Vector3(profile.shoulder*sx,.195,0)
+		J[a+1] = J[a] + (r["lowerarm"+sd].origin - r["upperarm"+sd].origin).normalized() * profile.upper
+		J[a+2] = J[a+1] + (r["hand"+sd].origin - r["lowerarm"+sd].origin).normalized() * profile.lower
 		var l := 9 + s*3
-		J[l] = Vector3((.102 if goblin else .082)*sx, .30, 0)
+		J[l] = Vector3(profile.hip*sx, .30, 0)
 		J[l+1] = J[l] + (r["calf"+sd].origin - r["thigh"+sd].origin) * S
 		J[l+2] = J[l+1] + (r["foot"+sd].origin - r["calf"+sd].origin) * S
 	J[15] = J[0]
 	for i in 5: J[16+i] = J[2] + PLUME[i]
-	if goblin:
+	_build_body(m)
+	_finish()
+
+func _build_body(m: Dictionary):
+	if profile.stars:
 		_goblin()
 	else:
 		_knight(m)
-	_finish()
 
 func _knight(m: Dictionary):
 	_torso()
@@ -142,7 +145,7 @@ func _on(b: String) -> Callable:
 	return func(_p): return [i, 1.0]
 
 func _ball(c: Vector3, r: Vector3, pt, w: Callable, bs := Basis.IDENTITY, n := 12) -> void:
-	_grid(mini(n,7) if goblin and n==7 else mini(n,5), 14 if goblin and n==7 else mini(n,5)*2, func(u,v):
+	_grid(mini(n,7) if (profile.stars or profile.bow) and n==7 else mini(n,5), 14 if (profile.stars or profile.bow) and n==7 else mini(n,5)*2, func(u,v):
 		var th: float = u*PI; var ph: float = v*TAU
 		return c + bs * (Vector3(sin(th)*sin(ph), cos(th), sin(th)*cos(ph)) * r), pt, w, c)
 

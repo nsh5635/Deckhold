@@ -3,7 +3,7 @@ const Pose = preload("res://game/view3d/unit_pose.gd")
 var errors := 0
 
 func _initialize():
-	for id in ["swordsman","goblin_warrior"]:
+	for id in Pose.PROFILES:
 		var rig := Pose.new(id)
 		var count := 0
 		var hits := 0
@@ -16,6 +16,13 @@ func _initialize():
 				_check(sample==rig.pose(action,i*.25),"repeatability")
 				count += 1
 			for h in t.hit_ticks:
+				if rig.profile.bow:
+					var release:float = h-Pose.ArcherMotion.FLIGHT
+					_check(Pose.ArcherMotion.loaded(t,release-.01) and not Pose.ArcherMotion.loaded(t,release),"release")
+					var drawn := rig.pose(action,release-.01)
+					_check(drawn[16].origin.distance_to(drawn[8].origin)<.001,"nock")
+					hits += 1
+					continue
 				var tip := _tip(rig,action,h)
 				var angle:float = TAU*h/t.period if action=="spin" else 0.
 				var forward := Vector3.BACK.rotated(Vector3.UP,angle)
@@ -29,7 +36,7 @@ func _initialize():
 			for step in 55:
 				var phase := step*.01-.05-.5*s
 				var foot:Transform3D = rig.pose("walk",phase*rig.timing.walk.total)[11+s*3]
-				var sole:Vector3 = foot*Vector3(0,-rig.J[11+s*3].y+(.0 if rig.goblin else .004),.04)
+				var sole:Vector3 = foot*Vector3(0,-rig.J[11+s*3].y+rig.profile.sole,.04)
 				sole.z += phase*rig.stride
 				if step==0: origin = sole
 				slip = maxf(slip,origin.distance_to(sole)*Pose.PX_PER_UNIT)

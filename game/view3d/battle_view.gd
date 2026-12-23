@@ -18,6 +18,8 @@ var towers := {}
 var actors := {}
 var posts := {} # buildings: id -> {"e","node","dead"}
 var effects := []
+const Flight = preload("arrow_flight.gd")
+var arrivals := []
 var ghost
 var selected := ""
 var low := false
@@ -174,6 +176,7 @@ func _tick(tick:int,events:Array):
 		if e.walk_elapsed>0 and (e.walk_elapsed-1)%e.def.walk_step==0:
 			a.walk_start = a.prev
 		_face(a)
+	_arrows(tick,events)
 	for t in towers.values():
 		var foe = sim.entity(t.e.target_id)
 		if t.wreck.damage(t.e.hp,t.e.def.hp,tick):
@@ -206,7 +209,7 @@ func _tick(tick:int,events:Array):
 					var attacker = actors[ev.attacker]
 					if ev.get("attack","")!="spin": attacker.freeze = tick
 					at = world(target.e.contact_point(attacker.e.pos))+Vector3.UP*1.05
-					at += (attacker.pos-at).normalized()*.4
+					if not attacker.node.rig.profile.bow: at += (attacker.pos-at).normalized()*.4
 				_fx("spark",at,tick)
 				if ev.get("heavy",false):
 					shake_until = tick+4
@@ -232,6 +235,44 @@ func _face(a:Dictionary):
 	if not walking and target: dir = world(target.contact_point(e.pos))-a.pos
 	if dir.length_squared()>.0004:
 		a.yaw = lerp_angle(a.yaw,atan2(dir.x,dir.z),.3 if walking else .55)
+
+# Resolve against the actual hit events before discarding a killed target.
+func _arrows(tick:int,events:Array):
+	arrivals.clear()
+	for f in effects.duplicate():
+		if f.kind!="arrow": continue
+		var flight = f.flight
+		var target = sim.entity(flight.target_id)
+		var source = sim.entity(flight.shooter)
+		var due:bool = tick==f.t+Flight.TICKS
+		if due:
+			for ev in events:
+				if ev.type=="hit" and ev.attacker==flight.shooter and ev.target==flight.target_id:
+					var victim = actors.get(ev.target,towers.get(ev.target,posts.get(ev.target)))
+					flight.aim(world(victim.e.contact_point(actors[ev.attacker].e.pos)))
+					flight.present(Flight.TICKS)
+					arrivals.append({"attacker":ev.attacker,"target":ev.target,"release":f.t,"tick":tick,"tip":flight.tip()})
+		if due or not target or not source or not flight.matches(source,tick-f.t):
+			effects.erase(f)
+			flight.hide()
+			flight.queue_free()
+		else:
+			flight.aim(world(target.contact_point(source.pos)))
+	for a in actors.values():
+		var e = a.e
+		if a.dead>=0 or not a.node.rig.profile.bow: continue
+		var key:String = e.attack_name()
+		var target = sim.entity(e.target_id)
+		if key=="" or not target: continue
+		if e.phase_elapsed+Flight.TICKS not in e.def.attacks[key].hit_ticks: continue
+		var angle:float = a.yaw_prev
+		var root_xf := Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*Unit.Pose.SCALE),a.pos)
+		root_xf.origin += root_xf.basis.x.normalized()*a.side_prev
+		var joints:Array = a.node.rig.pose(key,e.phase_elapsed-.001)
+		var flight := Flight.new()
+		board.add_child(flight)
+		flight.launch(e,root_xf*joints[5].origin,world(target.contact_point(e.pos)))
+		effects.append({"kind":"arrow","t":tick,"flight":flight})
 
 func _fx(kind:String,p:Vector3,t:int,from:=Vector3.ZERO):
 	effects.append({"kind":kind,"p":p,"t":t,"from":from})
@@ -291,6 +332,8 @@ func frame_update():
 		a.key = key
 		a.time = time
 		m.show_pose(key,time)
+	for effect in effects:
+		if effect.kind=="arrow": effect.flight.present(now-effect.t)
 	if ghost:
 		var cell := screen_to_tile(get_global_mouse_position())
 		ghost.visible = sim.play_problem(0,selected,cell.x,cell.y) in ["","no_mana"]
@@ -328,7 +371,7 @@ func _overlay():
 		if a.dead>=0: continue
 		var m:Unit = a.node
 		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*2.62,24.)
-		if a.key in ["attack","special","smash","spin"]:
+		if not m.rig.profile.bow and a.key in ["attack","special","smash","spin"]:
 			var hits:Array = m.rig.timing[a.key].hit_ticks
 			if a.key!="spin" and m.rig._nearest(a.time,hits)>2.2: continue
 			var last := Vector2.ZERO
@@ -340,6 +383,7 @@ func _overlay():
 	for f in effects:
 		var age:float = clock.last_tick()+clock.alpha+after-f.t
 		if age<0: continue
+		if f.kind=="arrow": continue
 		var p := project(f.p)
 		match f.kind:
 			"bolt": _bolt(f,p,age)

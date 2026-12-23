@@ -7,6 +7,8 @@ var rig: Pose
 var sk: Skeleton3D
 var xf := []
 var stars: Node3D
+var arrow: MeshInstance3D
+const Garrison = preload("garrison.gd")
 
 func _init(id:String, blue := false):
 	if not library.has(id): library[id] = Pose.new(id)
@@ -33,7 +35,13 @@ func _init(id:String, blue := false):
 	mi.skeleton = NodePath("..")
 	mi.custom_aabb = AABB(Vector3(-1,-.2,-1), Vector3(2,2.2,2))
 
-	if rig.goblin: _stars()
+	if rig.profile.stars: _stars()
+	if rig.profile.bow:
+		arrow = MeshInstance3D.new()
+		arrow.mesh = Garrison._mesh("arrow")
+		arrow.material_override = Garrison._material()
+		arrow.layers = 3
+		add_child(arrow)
 	show_pose("idle",0.)
 
 func show_pose(key:String,tick:float):
@@ -43,6 +51,11 @@ func show_pose(key:String,tick:float):
 		sk.set_bone_pose_rotation(i, xf[i].basis.get_rotation_quaternion())
 
 
+	if arrow:
+		arrow.visible = Pose.ArcherMotion.loaded(rig.timing[key],tick)
+		arrow.transform = xf[16]
+		if arrow.visible:
+			arrow.basis = Basis.looking_at((xf[5].origin-xf[16].origin).normalized(),Vector3.UP,true)
 	if stars:
 		stars.visible = key=="fall"
 		stars.position = xf[2].origin+Vector3.UP*.49

@@ -201,7 +201,90 @@ func _post_and_spell():
 	main.free()
 	await process_frame
 
+func _solo_archer():
+	var main = Main.instantiate()
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var slot:int = main.deck.hand.find("wall_archer")
+	check(main.card_input.play_at(slot,view.project(view.world(main.sim.arena.tile_center(2,15)))),"solo drop")
+	var launched := 0
+	var landed := 0
+	for i in 180:
+		main.clock.step_once()
+		view.frame_update()
+		landed += view.arrivals.size()
+		for f in view.effects:
+			if f.kind!="arrow": continue
+			if f.t==i: launched+=1
+			var shooter = main.sim.entity(f.flight.shooter)
+			check(shooter!=null and main.sim.entity(f.flight.target_id)!=null and f.flight.matches(shooter,i-f.t),"solo flight still valid")
+	check(launched>0 and not view.effects.any(func(f):return f.kind=="arrow"),"solo cleared")
+	print("solo launches ",launched," arrivals ",landed)
+	main.free()
+	await process_frame
+
+func _archer():
+	var main = Main.instantiate()
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var slot:int = main.deck.hand.find("wall_archer")
+	check(Main3d.READY.has("wall_archer") and main.card_input.is_ready(slot),"archer card")
+	var point:Vector2 = view.project(view.world(main.sim.arena.tile_center(2,17)))
+	check(main.card_input.play_at(main.deck.hand.find("goblin_warrior"),view.project(view.world(main.sim.arena.tile_center(2,15)))),"front line")
+	var control := Sim.new(main.sim.config,Demo.SEED)
+	var enemy := Opponent.new(control,main.opponent_period,MapPool.free_tiles(control.arena,1,main.opponent_pattern),main.opponent_cards,Main3d.DeckRing.new(Demo.DECK))
+	control.queue_command({"tick":0,"team":0,"card_id":"goblin_warrior","tile_x":2,"tile_y":15})
+	var model := Unit.new("wall_archer")
+	check(model.rig.model.tris()+model.arrow.mesh.get_faces().size()/3<=8000,"archer budget with arrow")
+	for key in ["attack","double"]:
+		var t:Dictionary = model.rig.timing[key]
+		var spec:Dictionary = main.sim.config.cards.wall_archer.attacks[key]
+		check(t.total==spec.total_ticks and t.hit_ticks==spec.hit_ticks,"archer timing "+key)
+		for hit in spec.hit_ticks:
+			var release:float = hit-Unit.Pose.ArcherMotion.FLIGHT
+			model.show_pose(key,release-.01)
+			check(model.arrow.visible and model.xf[16].origin.distance_to(model.xf[8].origin)<.001,"draw")
+			model.show_pose(key,release)
+			check(not model.arrow.visible,"released")
+	model.free()
+	var seen := {}
+	var launched := {}
+	for i in 260:
+		if i==20:
+			check(main.card_input.play_at(slot,point),"archer drop")
+			control.queue_command({"tick":i,"team":0,"card_id":"wall_archer","tile_x":2,"tile_y":17})
+		enemy.before_step(i)
+		control.step()
+		main.clock.step_once()
+		view.frame_update()
+		check(control.state_hash()==main.sim.state_hash(),"archer hash %d"%i)
+		for f in view.effects:
+			if f.kind!="arrow": continue
+			var shooter = main.sim.entity(f.flight.shooter)
+			check(shooter!=null and main.sim.entity(f.flight.target_id)!=null and i-f.t<4,"no orphan arrow")
+			if i==f.t: launched[i] = f.flight.target_id
+		for ev in main.sim.last_events:
+			if ev.type!="hit" or not view.actors.has(ev.attacker): continue
+			var a = view.actors[ev.attacker]
+			if a.e.card_id!="wall_archer": continue
+			check(view.arrivals.size()==1 and launched.get(i-4)==ev.target,"arrival at damage tick")
+			if view.arrivals.size()!=1: continue
+			var arr = view.arrivals[0]
+			var target = view.actors.get(ev.target,view.towers.get(ev.target))
+			var center:Vector3 = view.world(target.e.contact_point(a.e.pos))+Vector3.UP*1.05
+			check(arr.tick==i and arr.release==i-4 and center.distance_to(arr.tip)<.001,"arrow body contact")
+			check(int(a.time)==a.node.rig.timing[ev.attack].hit_ticks[ev.index],"archer hit pose")
+			seen[ev.attack+str(ev.index)] = i
+	print("archer arrivals ",seen)
+	for k in ["attack0","double0","double1"]: check(seen.has(k),k)
+	main.free()
+	await process_frame
+
 func _run():
+	await _archer()
+	await _solo_archer()
 	await _maps()
 	await _post_and_spell()
 	var main = Main.instantiate()
