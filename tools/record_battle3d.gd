@@ -35,6 +35,7 @@ func _run():
 			view.frame_update()
 			if main.sim.tick%120==0: await process_frame
 		print("end ",main.sim.tick," winner ",main.sim.winner())
+		for i in 40: view._process(.1)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out+"result.png")

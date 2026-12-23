@@ -22,6 +22,7 @@ var low := false
 var debug_orbit := false
 var yaw := 1.24
 var shake_until := -1
+var after := 0. # ticks shown since the match ended, so the last keep still falls
 var lens_y := 0. # keeps the arena in its place inside the full picture
 var shadow_mesh := PlaneMesh.new()
 var shadow_mats := []
@@ -49,7 +50,7 @@ func setup(game,timer):
 	overlay.draw.connect(_overlay)
 	for i in sim.towers().size():
 		var e = sim.towers()[i]
-		towers[e.id] = {"e":e,"node":board.castles[i],"guard":board.garrison[i]}
+		towers[e.id] = {"e":e,"node":board.castles[i],"guard":board.garrison[i],"wreck":board.wrecks[i]}
 	shadow_mesh.size = Vector2(.99,.99)
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;render_mode unshaded,depth_draw_never;
@@ -160,6 +161,9 @@ func _tick(tick:int,events:Array):
 		_face(a)
 	for t in towers.values():
 		var foe = sim.entity(t.e.target_id)
+		if t.wreck.damage(t.e.hp,t.e.def.hp,tick):
+			t.node.get_child(0).hide()
+			shake_until = maxi(shake_until,tick+3)
 		t.guard.follow(t.e,world(foe.pos)-t.node.position if foe else Vector3.ZERO)
 	for ev in events:
 		match ev.type:
@@ -168,11 +172,7 @@ func _tick(tick:int,events:Array):
 			"death":
 				if actors.has(ev.id): actors[ev.id].dead = tick
 			"tower_destroyed":
-				var node = towers[ev.id].node
-				node.get_child(0).hide()
-				node.get_child(1).show()
 				towers[ev.id].guard.leave(tick)
-				_fx("dust",node.position,tick)
 				shake_until = tick+7
 			"hit":
 				var target = actors.get(ev.target,towers.get(ev.target))
@@ -214,20 +214,23 @@ func _face(a:Dictionary):
 func _fx(kind:String,p:Vector3,t:int,from:=Vector3.ZERO):
 	effects.append({"kind":kind,"p":p,"t":t,"from":from})
 
-func _process(_delta):
+func _process(delta):
+	if sim.winner()!=-1: after += delta*20.
 	frame_update()
 
 func frame_update():
 	var tick:int = clock.last_tick()
 	var alpha:float = clock.alpha
-	var now := tick+alpha
+	var now := tick+alpha+after
 	board.water.mesh.material.set_shader_parameter("seconds",now/20.)
 	for i in board.flags.size():
 		var owner:int = sim.bridge_owner(i)
 		board.flags[i].material_override.albedo_color = COLORS[owner] if owner in [0,1] else neutral
 	cam.h_offset = .028*maxf(0,shake_until-now)*sin(now*5.)
 	cam.v_offset = lens_y+.017*maxf(0,shake_until-now)*cos(now*4.)
-	for t in towers.values(): t.guard.present(alpha,now)
+	for t in towers.values():
+		t.guard.present(alpha,now)
+		t.wreck.present(now)
 	for id in actors.keys():
 		var a = actors[id]
 		var e = a.e
@@ -294,7 +297,7 @@ func _overlay():
 				if j>0: overlay.draw_line(last,point,Color(1.,.91,.56,.79-.117*j),4.-.53*j,true)
 				last = point
 	for f in effects:
-		var age:float = clock.last_tick()+clock.alpha-f.t
+		var age:float = clock.last_tick()+clock.alpha+after-f.t
 		if age<0: continue
 		var p := project(f.p)
 		match f.kind:

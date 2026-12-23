@@ -1,10 +1,12 @@
 extends Node3D
 const Parts = preload("scenery.gd")
 const Garrison = preload("garrison.gd")
+const Wreck = preload("wreck.gd")
 const Ground = preload("meadow.gdshader")
 var water:MeshInstance3D
 var bridges := []
 var castles := []
+var wrecks := [] # breaking version of each castle, same order
 var garrison := [] # archer or king on each castle, same order
 var flags := []
 var river:Rect2
@@ -105,24 +107,21 @@ func _castle(c:Vector2,slot:Dictionary,w:float):
 	castles.append(castle)
 	var parts := Parts.new()
 	var keep:bool = slot.kind=="keep"
-	parts.spire(Vector3.ZERO,1.2 if keep else 1.,slot.team)
+	# [place, size, foot of its banner or null]
+	var spires := [[Vector3.ZERO,1.2 if keep else 1.,null]]
 	if keep:
-		for side in [-1,1]:
-			parts.spire(Vector3(side*1.5,0,-.4),.76,slot.team)
-			parts.banner(Vector3(side*1.5,1.52,-.4),slot.team)
+		for side in [-1,1]: spires.append([Vector3(side*1.5,0,-.4),.76,Vector3(side*1.5,1.52,-.4)])
+	for one in spires:
+		parts.spire(one[0],one[1],slot.team)
+		if one[2]: parts.banner(one[2],slot.team)
 	var standing := Node3D.new()
 	castle.add_child(standing)
 	parts.flush(standing)
-	var ruins := Node3D.new()
-	castle.add_child(ruins)
-	for i in 44:
-		var p := Vector3(rng.randf_range(-1,1),.08,rng.randf_range(-1,1))
-		parts.put("box",p,Vector3(.48,rng.randf_range(.2,.78),.38),Color("#b09e83"),Vector3(rng.randf(),rng.randf()*6,rng.randf()))
-	parts.stump(Vector3.ZERO,1.2 if keep else 1.,slot.team)
-	if keep:
-		for side in [-1,1]: parts.stump(Vector3(side*1.5,0,-.4),.76,slot.team)
-	parts.flush(ruins)
-	ruins.hide()
+	var wreck := Wreck.new() # takes over from the standing castle at the first damage stage
+	castle.add_child(wreck)
+	wreck.build(spires,slot.team)
+	wrecks.append(wreck)
+	for i in 44*6: rng.randf() # used by older rubble; keeps the forest where it was
 	# Everyone turns a little towards the middle, so faces and bows can be seen.
 	var turn := 0. if keep and slot.team==1 else (.5 if slot.team==1 else -.75)*(1. if c.x<w*.5 else -1.)
 	var home := turn if slot.team==1 else PI+turn

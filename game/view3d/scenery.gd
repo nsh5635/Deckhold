@@ -110,19 +110,6 @@ func banner(p:Vector3,team:int):
 	for i in 6:
 		put("box",p+Vector3(.08+.105*i,1.27+.025*sin(i),sin(i)*.051),Vector3(.115,.4,.047),TEAM[team].lightened(.04))
 
-# What is left of a tower: a jagged ring of wall, its band and torn cloth.
-func stump(p:Vector3,s:float,team:int):
-	var wall := Color("#b8a784")
-	put("round",p+Vector3.UP*.06*s,Vector3(1.8,.12,1.8)*s,Color("#6b5c49"))
-	for j in 18:
-		var a := TAU*j/18
-		var high := 1+int(2.6*absf(sin(j*1.7))+(1.2 if j in [9,10,11] else 0.))
-		for i in high:
-			put("box",p+Vector3(sin(a)*.925,.11+i*.216,cos(a)*.925)*s,Vector3(.33,.211,.16)*s,wall.darkened(rng.randf_range(0.,.12)),Vector3(0,a+rng.randf_range(-.06,.06),0))
-	for j in 4:
-		var a := j*1.7+.5
-		put("box",p+Vector3(sin(a)*1.02,.17+.12*(j%2),cos(a)*1.02)*s,Vector3(.5,.06,.3)*s,TEAM[team].darkened(.12),Vector3(.5,a,.25))
-
 func bridge(rect:Rect2):
 	var n := ceili(rect.size.y*5)
 	var mid := rect.get_center()

@@ -140,12 +140,19 @@ func _run():
 	for key in ["attack","smash","spin","special"]: check(seen.has(key),key)
 	var destroyed := 0
 	var shots := 0
+	var stages := {}
 	var limit:int = main.sim.config.match_ticks+main.sim.config.overtime_ticks
 	while main.sim.winner()==-1 and main.sim.tick<limit:
 		enemy.before_step(control.tick)
 		control.step()
 		main.clock.step_once()
 		view.frame_update()
+		for t in view.towers.values():
+			var hp:int = t.e.hp
+			var full:int = t.e.def.hp
+			var stage := 3 if hp<=0 else 2 if hp*3<=full else 1 if hp*3<=full*2 else 0
+			if t.wreck.level!=stage or t.node.get_child(0).visible!=(stage==0) or t.wreck.visible!=(stage>0): check(false,"damage stage")
+			stages[stage] = true
 		for ev in main.sim.last_events:
 			if ev.type=="hit" and view.towers.has(ev.attacker):
 				var guard = view.towers[ev.attacker].guard
@@ -159,6 +166,23 @@ func _run():
 				destroyed += 1
 		if main.sim.tick%100==0: await process_frame
 	check(shots>20,"tower shots")
+	check(stages.size()==4,"every damage stage seen")
+	for i in 60: view._process(.1) # the winning blow is shown to its end
+	for t in view.towers.values():
+		if t.e.hp<=0: check(t.wreck.settled and not t.guard.visible,"last keep falls after the match")
+	for t in view.towers.values():
+		var w = t.wreck
+		var end := 100000
+		if w.level<3: w.damage(0,1,end)
+		w.settled = false
+		for later in [0.,3.,9.,20.,47.,100.]:
+			w.present(w.began[3]+later)
+			var sound := true
+			for b in w.boxes.size():
+				var xf:Transform3D = w._box(w.boxes[b],w.began[3]+later,b)
+				sound = sound and xf.is_finite() and xf.origin.y>-.05 and (later<47. or w.boxes[b].crack>0 or w.boxes[b].stay or xf.origin.y<1.3)
+			check(sound,"bricks end on the ground")
+		check(w.settled,"wreck settles")
 	for t in view.towers.values():
 		view.frame_update()
 		check(t.guard.visible==(t.e.hp>0) or view.clock.last_tick()-t.guard.left_at<t.guard.LEAVE,"guard leaves the ruins")
