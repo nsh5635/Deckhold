@@ -89,12 +89,13 @@ func _test_attack(id: String, team: int, lane: int, open: Array) -> void:
 				tower.def = tower.def.duplicate()
 				tower.def["damage"] = 0
 			_fall(sim, 1 - team, lane)
+			sim.mana.mana[team] = 10000 # the match starts with too little for the ogre
 			sim.queue_command({"tick": sim.tick, "team": team, "card_id": card, "tile_x": t.x, "tile_y": t.y})
 			var hit := false
 			while not hit and sim.tick < 900:
 				sim.step()
 				for ev in sim.last_events:
-					h.check(not "reject" in ev["type"], "accepted")
+					h.check(not "reject" in ev["type"], "%s from %s accepted: %s" % [card, t, ev])
 					hit = hit or (ev["type"] == "hit" and sim.by_id.has(ev["target"]) \
 							and sim.by_id[ev["target"]].kind == sim.Entity.Kind.TOWER)
 				for u in sim.units():
