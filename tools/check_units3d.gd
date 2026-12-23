@@ -58,7 +58,7 @@ func _initialize():
 
 func _tip(rig:Pose,key:String,tick:float)->Vector3:
 	if rig.ogre: return rig.pose(key,tick)[16].origin
-	var hand := 5 if rig.mace else 8
+	var hand := 5 if rig.mace or rig.pike else 8
 	return rig.pose(key,tick)[hand]*(rig.blade_b-rig.J[hand])
 
 func _check(ok:bool,reason:String):

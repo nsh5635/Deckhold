@@ -456,6 +456,50 @@ func _knifer():
 	main.free()
 	await process_frame
 
+func _pike():
+	var main = Main.instantiate()
+	main.opponent_period = 55
+	main.opponent_pattern = [Vector2i(2,12),Vector2i(2,12)]
+	main.opponent_cards = ["swordsman","goblin_warrior"]
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var slot:int = main.deck.hand.find("pikeman")
+	var control := Sim.new(main.sim.config,Demo.SEED)
+	var enemy := Opponent.new(control,main.opponent_period,MapPool.free_tiles(control.arena,1,main.opponent_pattern),main.opponent_cards,Main3d.DeckRing.new(Demo.DECK))
+	var model := Unit.new("pikeman")
+	check(model.rig.model.tris()<=6500,"pike budget")
+	var timing:Dictionary = model.rig.timing.attack
+	var spec:Dictionary = main.sim.config.cards.pikeman.attacks.attack
+	check(timing.total==24 and timing.total==spec.total_ticks and timing.hit_ticks==[10] and timing.hit_ticks==spec.hit_ticks,"pike attack")
+	for action in model.rig.timing:
+		for i in range(model.rig.timing[action].total*4):
+			model.show_pose(action,i*.25)
+			var tip:Vector3 = model.xf[5]*(model.rig.blade_b-model.rig.J[5])
+			check(tip.y>-.02,"spear above ground "+action)
+	model.free()
+	var stabbed := {}
+	for i in 300:
+		if i==60:
+			check(main.card_input.play_at(slot,view.project(view.world(main.sim.arena.tile_center(2,15)))),"pike drop")
+			control.queue_command({"tick":i,"team":0,"card_id":"pikeman","tile_x":2,"tile_y":15})
+		enemy.before_step(i)
+		control.step()
+		main.clock.step_once()
+		view.frame_update()
+		check(control.state_hash()==main.sim.state_hash(),"pike hash %d"%i)
+		if i==62: check(view.actors.values().filter(func(a): return a.e.card_id=="pikeman").size()==1,"one card, one pikeman")
+		for ev in main.sim.last_events:
+			if ev.type!="hit" or not view.actors.has(ev.attacker): continue
+			var a = view.actors[ev.attacker]
+			if a.e.card_id!="pikeman": continue
+			check(a.key=="attack" and a.time==10,"pike contact")
+			stabbed[ev.attacker] = true
+	print("pike thrusters ",stabbed.size())
+	check(stabbed.size()>=1,"pike stabs")
+	main.free()
+	await process_frame
+
 # A fallen side tower opens its part of the enemy half, on screen as in the rules.
 func _open_ground():
 	var main = Main.instantiate()
@@ -537,6 +581,7 @@ func _run():
 	await _intro()
 	await _open_ground()
 	await _knifer()
+	await _pike()
 	await _ogre()
 	await _mace()
 	await _archer()

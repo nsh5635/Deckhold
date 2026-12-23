@@ -13,13 +13,13 @@ const COST_AT := Vector2(40.9, -65.4) # from the card centre; x flips to the lef
 const COST_SIZE := 39.5
 ## card id -> face file (small card) and full card file.
 const FACES := {
-	"swordsman": "W1", "wall_archer": "W2", "mace_knight": "W3", "watch_post": "W7",
+	"swordsman": "W1", "wall_archer": "W2", "mace_knight": "W3", "pikeman": "W4", "watch_post": "W7",
 	"goblin_knifer": "R1", "goblin_warrior": "R2", "bone_ogre": "R3", "firestorm": "R6",
 }
 ## Mana, attack, health as printed on the full cards (a tenth of the sim's
 ## numbers). Spells and buildings have no attack and health.
 const NUMBERS := {
-	"swordsman": [3, 8, 60], "wall_archer": [3, 6, 30], "mace_knight": [5, 10, 105], "watch_post": [4],
+	"swordsman": [3, 8, 60], "wall_archer": [3, 6, 30], "mace_knight": [5, 10, 105], "pikeman": [2, 6, 34], "watch_post": [4],
 	"goblin_knifer": [2, 4, 16], "goblin_warrior": [2, 6, 36], "bone_ogre": [6, 24, 116], "firestorm": [2],
 }
 const BADGE_AT := Vector2(41.8, 38.9) # health; attack is mirrored in x

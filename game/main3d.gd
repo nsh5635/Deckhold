@@ -29,9 +29,9 @@ const NEXT_AFTER := 1.5 # seconds the result is shown before a tap goes on
 ## The deck. Those in READY can be played; the hand marks the others as
 ## not ready until their 3D unit exists.
 const DECK := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
-		"mace_knight", "bone_ogre", "firestorm"]
+		"mace_knight", "bone_ogre", "firestorm", "pikeman"]
 const READY := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
-		"mace_knight", "bone_ogre", "firestorm"]
+		"mace_knight", "bone_ogre", "firestorm", "pikeman"]
 ## The watch post (watch_post) is out of the game since 2026-12-23. Its rules, 3D
 ## model and pictures are kept: naming it in both lists brings it back.
 

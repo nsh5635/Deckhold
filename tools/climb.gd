@@ -1,5 +1,5 @@
 extends SceneTree
-# 아레나별 승률: 감독님과 같은 카드 7장을 든 기준 상대(보통, 좋은 솜씨)가 아래쪽에서 얼마나 이기는지.
+# 아레나별 승률: 감독님과 같은 카드 8장을 든 기준 상대(보통, 좋은 솜씨)가 아래쪽에서 얼마나 이기는지.
 # 사용: godot --headless --path . --script res://tools/climb.gd -- <초> [시작 아레나]
 const Sim = preload("res://game/sim/sim.gd")
 const Ladder = preload("res://game/match/ladder.gd")
@@ -7,7 +7,7 @@ const Foe = preload("res://game/match/arena_opponent.gd")
 const Pool = preload("res://game/match/map_pool.gd")
 const Demo = preload("res://game/view/demo/demo_units.gd")
 const Defs = preload("res://game/data/cards/card_def_loader.gd")
-const D = ["swordsman","goblin_warrior","wall_archer","goblin_knifer","mace_knight","bone_ogre","firestorm"]
+const D = ["swordsman","goblin_warrior","wall_archer","goblin_knifer","mace_knight","bone_ogre","firestorm","pikeman"]
 const ME := [{"pause":120,"save":0,"guard":true,"aim":false,"deck":D},{"pause":60,"save":0,"guard":true,"aim":true,"deck":D}]
 func _initialize():
 	var a := OS.get_cmdline_user_args(); var secs := int(a[0]); var from := int(a[1]) if a.size()>1 else 1
