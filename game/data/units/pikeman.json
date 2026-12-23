@@ -1,0 +1,26 @@
+{
+	"id": "pikeman",
+	"art": "pikeman",
+	"name_ko": "밀집 장창병",
+	"note": "Health and damage are the approved card numbers x10 (2026-12-23). Attack timing, walk speed and size are provisional: the 'prototype' block holds them until the unit has animation.",
+	"hp": 340,
+	"range": 128,
+	"size_class": "medium",
+	"spawn_delay_ticks": 20,
+	"speed": 0,
+	"attack_cycle": ["attack"],
+	"attacks": {
+		"attack": {"clip": "attack", "damage": 60}
+	},
+	"states": {"knockback": {"clip": "knockback", "fallback_ticks": 10, "then": []}},
+	"walk": {"clip": "walk"},
+	"prototype": {
+		"source": "provisional timing, no animation yet",
+		"walk_speed_px_per_s": 24,
+		"walk_step_every_ticks": 2,
+		"clips": {
+			"walk": {"durations_ticks": [2, 2, 2, 2, 2, 2, 2, 2], "hit_frames": [], "loop": true},
+			"attack": {"durations_ticks": [10, 14], "hit_frames": [1], "loop": false}
+		}
+	}
+}

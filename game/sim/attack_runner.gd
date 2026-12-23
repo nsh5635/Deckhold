@@ -70,7 +70,7 @@ func _resolve(u, entities: Array, by_id: Dictionary, tick: int, hits: Array) -> 
 		var i: int = u.hits_done
 		var dmg: int = a["damage"][i]
 		if dmg > 0:
-			dmg += CardEffects.aura_damage(u, entities)
+			dmg += CardEffects.aura_damage(u, entities) + CardEffects.formation_damage(u, entities)
 		var hit := {"tick": tick, "attacker": u.id, "damage": dmg, "index": i,
 				"heavy": i in a["heavy_hits"], "attack": u.def["attack_cycle"][u.attack_idx]}
 		if a["area_radius"] > 0:

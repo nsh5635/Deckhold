@@ -50,6 +50,18 @@ static func aura_damage(u, entities: Array) -> int:
 	return best
 
 
+## Extra damage per hit `u` gets from standing with another ally of its
+## formation's tribe.
+static func formation_damage(u, entities: Array) -> int:
+	var f: Dictionary = u.def.get("formation", {})
+	if f.is_empty():
+		return 0
+	for e in entities:
+		if e != u and _is_ally(e, u, f["tribe"]) and _within(e, u, f["radius"]):
+			return f["damage"]
+	return 0
+
+
 ## Enemy of `attacker` that takes the damage left over from killing `victim`:
 ## the nearest one behind it (seen from the attacker), 0 = none.
 static func pierce_target(attacker, victim, entities: Array) -> int:

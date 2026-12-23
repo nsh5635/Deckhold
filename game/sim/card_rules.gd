@@ -12,22 +12,27 @@ extends RefCounted
 ##       "haste"   deploys in HASTE_DELAY ticks
 ##       "pierce"  damage left over from a kill hits the nearest enemy behind
 ##                 the victim, at most PIERCE_GAP from its body (once per hit)
+##       "anti_air" may hit flying units; no effect until flying exists
 ##   "count": int          bodies per card, side by side
 ##   "life_ticks": int     dies this long after it became active (0 = never)
 ##   "rally": {tribe, count, radius, skip}  while `count` other allies of the
 ##       tribe are within radius, attack_cycle[skip] is left out
 ##   "aura": {tribe, radius, damage}  allies of the tribe within radius deal
 ##       that much more per hit; several auras do not add up (highest counts)
+##   "formation": {tribe, radius, damage}  deals that much more per hit while at
+##       least one other ally of the tribe is within radius when the hit lands;
+##       more allies add nothing, an aura still adds on top
 ##   "spell": {radius, damage}  hits every enemy unit touching the circle
 ##       at once; castles and buildings are not hit
 ## Distances between bodies' centres, except spell and pierce (to the body).
 
 const KINDS := ["unit", "building", "spell"]
-const KEYWORDS := ["taunt", "haste", "pierce"]
+const KEYWORDS := ["taunt", "haste", "pierce", "anti_air"]
 const TAUNT_RANGE := 768 # 3 tiles
 const PIERCE_GAP := 256 # 1 tile
 const HASTE_DELAY := 6
 const EFFECT_KEYS := {"rally": ["count", "radius", "skip"], "aura": ["radius", "damage"],
+		"formation": ["radius", "damage"],
 		"spell": ["radius", "damage"]}
 
 
