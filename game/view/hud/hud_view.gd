@@ -31,6 +31,7 @@ var _clock_label: Label
 var _tick_label: Label
 var _enemy_label: Label
 var _last_draw_key := ""
+var _fan := false # 3D battle: the map shows behind the HUD
 
 
 ## `deck`/`input` may be null (no hand drawn, e.g. in sim-only tests).
@@ -50,10 +51,10 @@ func setup(p_sim, p_clock, deck = null, input = null, provider = null, p_local_t
 	mana_bar.setup(sim, local_team)
 	add_child(mana_bar)
 	if deck != null:
-		var fan: bool = "dial" in input # rotating fan: mana bar moves above the cards
-		if fan:
+		_fan = "dial" in input # rotating fan: mana bar moves above the cards
+		if _fan:
 			mana_bar.position.y = FAN_MANA_Y - HandLayout.mana_y()
-		hand = FanHandView.new() if fan else CardHandView.new()
+		hand = FanHandView.new() if _fan else CardHandView.new()
 		hand.setup(sim, deck, input, provider, local_team)
 		add_child(hand)
 	banner = ResultBanner.new()
@@ -98,10 +99,28 @@ func refresh() -> void:
 
 func _draw_canvas() -> void:
 	var hy := Layout.hand_y()
+	if _fan:
+		_shade(0, Layout.ARENA_Y + 14, 0.62, 0.0)
+		_shade(hy - 26, hy + 14, 0.0, 0.34)
+		_shade(hy + 14, Layout.SCREEN_H, 0.34, 0.5)
+		_draw_bridges()
+		return
 	_canvas.draw_rect(Rect2(0, 0, Layout.SCREEN_W, Layout.ARENA_Y), C.HUD_BG)
 	_canvas.draw_rect(Rect2(0, Layout.ARENA_Y - 1, Layout.SCREEN_W, 1), C.HUD_LINE)
 	_canvas.draw_rect(Rect2(0, hy, Layout.SCREEN_W, Layout.SCREEN_H - hy), C.HUD_BG)
 	_canvas.draw_rect(Rect2(0, hy, Layout.SCREEN_W, 1), C.HUD_LINE)
+	_draw_bridges()
+
+
+## Soft dark band over the map so cards and text stay readable.
+func _shade(y0: float, y1: float, a0: float, a1: float) -> void:
+	var top := Color(0.03, 0.04, 0.08, a0)
+	var low := Color(0.03, 0.04, 0.08, a1)
+	var w := float(Layout.SCREEN_W)
+	_canvas.draw_polygon([Vector2(0, y0), Vector2(w, y0), Vector2(w, y1), Vector2(0, y1)], [top, top, low, low])
+
+
+func _draw_bridges() -> void:
 	if sim == null:
 		return
 	for i in sim.arena.bridge_count():

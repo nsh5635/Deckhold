@@ -46,7 +46,7 @@ func _run():
 			quit()
 			return
 	if "map" in args or "game" in args:
-		var img:Image = view.vp.get_texture().get_image()
+		var img:Image = view.vp.get_texture().get_image().get_region(Rect2i(Vector2i(view.OFFSET*view.RES),Vector2i(view.SCREEN*view.RES)))
 		img.save_png(out+"meadow_game.png")
 		var ref := Image.load_from_file(out+"../input/Meadow.png")
 		ref.convert(Image.FORMAT_RGB8)

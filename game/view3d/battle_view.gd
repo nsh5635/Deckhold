@@ -4,7 +4,8 @@ const Unit = preload("unit_model.gd")
 const Anim = preload("res://game/view/unit_anim.gd")
 const Layout = preload("res://game/view/layout.gd")
 const COLORS = [Color("#2385ff"),Color("#ff4735")]
-const SCREEN = Vector2(440,672)
+const SCREEN = Vector2(440,672) # the arena on screen
+const FULL = Vector2(Layout.SCREEN_W,Layout.SCREEN_H) # the map runs on behind the hand and status bar
 const OFFSET = Vector2(0,Layout.ARENA_Y)
 const RES = 3
 var vp := SubViewport.new()
@@ -21,6 +22,7 @@ var low := false
 var debug_orbit := false
 var yaw := 1.24
 var shake_until := -1
+var lens_y := 0. # keeps the arena in its place inside the full picture
 var shadow_mesh := PlaneMesh.new()
 var shadow_mats := []
 var overlay := Node2D.new()
@@ -29,7 +31,7 @@ var neutral := Color("#fff0b4")
 func setup(game,timer):
 	sim = game
 	clock = timer
-	vp.size = Vector2i(SCREEN*RES)
+	vp.size = Vector2i(FULL*RES)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
@@ -41,7 +43,6 @@ func setup(game,timer):
 	display.centered = false
 	display.texture = vp.get_texture()
 	display.scale = Vector2.ONE/RES
-	display.position = OFFSET
 	display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(display)
 	add_child(overlay)
@@ -71,12 +72,12 @@ func world(p:Vector2i)->Vector3:
 	return Vector3(p.x,0,p.y)/sim.arena.tile
 
 func project(p:Vector3)->Vector2:
-	return OFFSET+cam.unproject_position(p)/RES
+	return cam.unproject_position(p)/RES
 
 func screen_to_tile(point:Vector2)->Vector2i:
 	var bad := Vector2i(-1,-1)
 	if not Rect2(OFFSET,SCREEN).has_point(point): return bad
-	var uv := (point-OFFSET)*RES
+	var uv := point*RES
 	var at = Plane(Vector3.UP,0.).intersects_ray(cam.project_ray_origin(uv),cam.project_ray_normal(uv))
 	if at==null: return bad
 	var cell := Vector2i(floori(at.x),floori(at.z))
@@ -92,6 +93,9 @@ func _camera():
 		center = world(a.bridge_rect(0).get_center())+Vector3.UP*.87
 		eye = Vector3(sin(yaw),.48,cos(yaw)).normalized()
 		cam.size = 9.8
+	lens_y = (OFFSET.y+SCREEN.y*.5-FULL.y*.5)*cam.size/SCREEN.y
+	cam.size *= FULL.y/SCREEN.y
+	cam.v_offset = lens_y
 	cam.position = center+eye*42.
 	cam.look_at_from_position(cam.position,center)
 
@@ -218,7 +222,7 @@ func frame_update():
 		var owner:int = sim.bridge_owner(i)
 		board.flags[i].material_override.albedo_color = COLORS[owner] if owner in [0,1] else neutral
 	cam.h_offset = .028*maxf(0,shake_until-now)*sin(now*5.)
-	cam.v_offset = .017*maxf(0,shake_until-now)*cos(now*4.)
+	cam.v_offset = lens_y+.017*maxf(0,shake_until-now)*cos(now*4.)
 	for id in actors.keys():
 		var a = actors[id]
 		var e = a.e

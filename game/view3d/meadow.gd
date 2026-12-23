@@ -27,7 +27,7 @@ func build(arena):
 			roads.append(Vector4(c.x,c.y,keep.x,keep.y))
 			roads.append(Vector4(c.x,c.y,arena.bridge_center_x(slot.lane)/tile,river.get_center().y))
 		_castle(c,slot)
-	var margin := 14.
+	var margin := 22.
 	_plane(Rect2(-margin,-margin,w+2*margin,river.position.y+margin),size,roads,false)
 	_plane(Rect2(-margin,river.end.y,w+2*margin,h-river.end.y+margin),size,roads,false)
 	water = _plane(river.grow_individual(margin,0,margin,0),size,roads,true)
@@ -47,6 +47,7 @@ func build(arena):
 		add_child(flag)
 		flags.append(flag)
 	_decorate(parts,w,h)
+	_outskirts(parts,w,h)
 	parts.flush(self)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-.97,-2.2,0)
@@ -115,6 +116,20 @@ func _castle(c:Vector2,slot:Dictionary):
 		parts.put("box",p,Vector3(.48,rng.randf_range(.2,.78),.38),Color("#b09e83"),Vector3(rng.randf(),rng.randf()*6,rng.randf()))
 	parts.flush(ruins)
 	ruins.hide()
+
+# Forest behind the hand and the status bar, outside the arena. Own random
+# numbers, so the arena's surroundings stay as they were.
+func _outskirts(parts,w:float,h:float):
+	var own := RandomNumberGenerator.new()
+	own.seed = 7
+	for row in 10:
+		for i in 13:
+			var at := Vector3(-3.+(i+own.randf_range(-.35,.35)+.5*(row%2))*2.,0,h+5.6+row*1.35+own.randf_range(-.4,.4))
+			parts.pine(at,own.randf_range(2.2,3.9))
+	for row in 5:
+		for i in 13:
+			var at := Vector3(-3.+(i+own.randf_range(-.35,.35)+.5*(row%2))*2.,0,-5.4-row*1.4+own.randf_range(-.4,.4))
+			parts.pine(at,own.randf_range(2.2,3.7))
 
 func _decorate(parts,w:float,h:float):
 	for side in [-1,1]:
