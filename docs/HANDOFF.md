@@ -2,6 +2,8 @@
 
 ## 3D 전투 검수 현황
 
+2026-12-23 감독님이 직접 해 보고 정한 것. **run_tests와 난이도는 아직 확인 전이다.** (1) 상대 방어탑이 무너지면 그 탑 쪽 적 땅에도 유닛을 놓는다(강에서 6줄까지, `arena.gd`의 `opened_by`, `commands.gd`의 `open_lane`, 두 편 모두, 컴퓨터 상대도 쓴다). 그렇게 놓은 유닛은 무너진 쪽 길로 본성에 간다. 테스트는 `suite_ground.gd`. (2) 경계 초소를 플레이어와 상대 덱에서 뺐다. 코드와 그림은 남아 있고 지금 덱은 7장이다. (3) 불벼락 반지름 1칸에서 2칸, 피해는 그대로. (4) 전투 시작 연출: 우리 진영 뒤에서 적 쪽을 보다가 3.2초 동안 세로 화면으로 선다(`battle_view.gd`의 `intro`, `main3d.gd`의 `play_intro`). 그동안 시간과 마나는 멈추고, 화면을 누르면 건너뛴다. (5) 카드 소환(감독님 B안, `game/view3d/summon.gd`): 카드가 바닥에 눕고 유닛이 그림에서 일어선다. 원래 있던 등장 대기 시간 안에서 그리므로 규칙은 그대로다. (6) 밀집 장창병 모델(`pike_mesh.gd`, `pike_motion.gd`)은 쓰기만 했고 화면 확인과 연결은 전이다. view3d_checks 4342, 실패 0. 아레나별 승률은 `tools/climb.gd`로 잰다.
+
 2026-12-23 고블린 칼잡이(`goblin_knifer`)를 넣어 덱 8장을 모두 낼 수 있다. Claude가 직접 만들었다(6078 삼각형). `knifer_mesh.gd`가 외형(팀 색은 목도리와 두건 띠), `knifer_motion.gd`가 거꾸로 쥔 단검의 찌르기를 정한다. 18틱 중 6틱에 명중하고, 카드 한 장에 나온 두 마리는 발이 엇갈리게 걷는다. 오우거는 한 손 휘두르기(`ogre_motion.gd`의 `sweep`)와 두 손 내려치기를 번갈아 한다. 규칙에서는 둘 다 같은 `attack`이라 속도와 피해가 같고, 순서는 화면(`battle_view.gd`의 `_pair`)만 센다. 10틱 넘게 쉬면 휘두르기부터 다시 시작한다. 준비 안 된 카드 시험은 칼잡이를 잠시 빼고 그대로 한다. 기존 네 유닛 자세 차이 0건. view3d_checks 3688, check_units3d 실패 0. 녹화는 ../3d_test/out2/knifer_record.gd, combo_record.gd.
 
 2026-12-23 뼈몽둥이 오우거(`bone_ogre`)를 3D 손패에서 쓸 수 있다. `ogre_mesh.gd`가 외형(눈은 튀어나오지 않게 납작하게, 팀 색은 멜빵과 허리띠)을, `ogre_motion.gd`가 양손과 뼈의 위치를 정한다. 40틱 중 16틱에 명중한다. `battle_view.gd`는 같은 틱에 관통 이벤트가 있을 때만 두 적 사이에 궤적을 그린다. 기존 네 유닛 자세 차이 0건. view3d_checks 2872, run_tests 6535, view_smoke 134, view_checks 588, view_art 490 모두 통과. 검수 기록은 ../3d_test/REPORT_OGRE.md, 녹화 스크립트는 ../3d_test/out2/ogre_record.gd에 있다.

@@ -3,6 +3,7 @@ const Parts = preload("scenery.gd")
 const Garrison = preload("garrison.gd")
 const Wreck = preload("wreck.gd")
 const Ground = preload("meadow.gdshader")
+const SHADOW_FAR := 76.
 var water:MeshInstance3D
 var bridges := []
 var castles := []
@@ -11,6 +12,7 @@ var garrison := [] # archer or king on each castle, same order
 var flags := []
 var river:Rect2
 var roads := PackedVector4Array()
+var sun := DirectionalLight3D.new()
 var dry := false # no river at all: the crossings cover the whole width
 var rng := RandomNumberGenerator.new()
 
@@ -60,14 +62,13 @@ func build(arena):
 	_decorate(parts,w,h)
 	_outskirts(parts,w,h)
 	parts.flush(self)
-	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-.97,-2.2,0)
 	sun.light_color = Color("#fff1d5")
 	sun.light_energy = .49
 	sun.shadow_enabled = true
 	sun.shadow_opacity = .55
 	sun.shadow_blur = 1.8
-	sun.directional_shadow_max_distance = 76.
+	sun.directional_shadow_max_distance = SHADOW_FAR
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 	var sky := Environment.new()

@@ -19,6 +19,9 @@ var actors := {}
 var posts := {} # buildings: id -> {"e","node","dead"}
 var effects := []
 const SlamWave = preload("slam_wave.gd")
+const Summon = preload("summon.gd")
+var arrival := true # units rise from their card (summon.gd) instead of a see-through ghost
+var summons := []
 const Flight = preload("arrow_flight.gd")
 var arrivals := []
 var ghost
@@ -93,6 +96,9 @@ func _camera():
 	var a = sim.arena
 	var center := Vector3(a.cols*.5,0,a.rows*.5)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.near = .05
+	cam.far = 100
+	board.sun.directional_shadow_max_distance = Meadow.SHADOW_FAR
 	cam.size = maxf(a.cols+3.3,(a.rows+2.)*.85*SCREEN.x/SCREEN.y)*SCREEN.y/SCREEN.x
 	var eye := Vector3(0, .845,.535).normalized()
 	if low:
@@ -104,6 +110,28 @@ func _camera():
 	cam.v_offset = lens_y
 	cam.position = center+eye*42.
 	cam.look_at_from_position(cam.position,center)
+
+# Opening shot, t = 0..1: from low behind our keep, over the field, up to the
+# battle camera. The lens narrows while the camera backs off, so the perspective
+# picture ends as the flat one and the switch at t = 1 is not seen.
+func intro(t:float):
+	_camera()
+	if t>=1.: return
+	var a = sim.arena
+	var size := cam.size
+	var offset := lens_y/size
+	var pitch := lerpf(deg_to_rad(19.),atan2(.845,.535),smoothstep(.2,1.,t))
+	var focus := Vector3(a.cols*.5,1.4,a.rows-6.).lerp(Vector3(a.cols*.5,0,a.rows*.5),smoothstep(0.,.72,t))
+	size = lerpf(14.5,size,smoothstep(.12,1.,t))
+	var away := 15.*pow(2000./15.,smoothstep(.3,1.,t))
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = rad_to_deg(2.*atan(size*.5/away))
+	cam.near = maxf(.1,away-60.)
+	cam.far = away+140.
+	board.sun.directional_shadow_max_distance = away+Meadow.SHADOW_FAR
+	lens_y = offset*size
+	cam.v_offset = lens_y
+	cam.look_at_from_position(focus+Vector3(0,sin(pitch),cos(pitch))*away,focus)
 
 func _unhandled_input(event):
 	if debug_orbit and event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
@@ -160,7 +188,16 @@ func _spawn(e):
 		"freeze":-1,"hurt":-100,"dead":-1,"key":"idle","time":0.,"walk_start":model.position,
 		"yaw":model.rotation.y,"yaw_prev":model.rotation.y,"heading":Vector3.ZERO,"side":0.,"side_prev":0.,
 		"blow":0,"blow_at":-100,"blow_time":0}
-	if not e.is_active(): _ghost(model,true)
+	if e.is_active(): return
+	if not arrival:
+		_ghost(model,true)
+		return
+	var show := Summon.new(e,COLORS[e.team])
+	board.add_child(show)
+	show.position = model.position
+	actors[e.id].show = show
+	actors[e.id].born = sim.tick
+	summons.append({"node":show,"born":sim.tick})
 
 func _tick(tick:int,events:Array):
 	for e in sim.units():
@@ -335,6 +372,8 @@ func frame_update():
 		if key=="attack" and m.rig.ogre and a.blow==0: key = "sweep"
 		var time:float = pose.t+alpha
 		m.position = a.pos
+		m.rotation.x = 0.
+		if a.dead<0: m.scale = Vector3.ONE*Unit.Pose.SCALE
 		m.rotation.y = lerp_angle(a.yaw_prev,a.yaw,alpha)
 		if a.dead>=0:
 			key = "death"
@@ -358,9 +397,21 @@ func frame_update():
 		m.position += m.basis.x.normalized()*lerpf(a.side_prev,a.side,alpha)
 		if a.dead<0 and key not in ["knockback","walk"] and now-a.hurt<3.:
 			m.position -= m.basis.z.normalized()*.115*sin(PI*(now-a.hurt)/3.)
+		if a.has("show"):
+			if e.is_active(): a.erase("show")
+			else:
+				var at:Array = a.show.pose(now-a.born)
+				m.position.y += at[0]
+				m.scale = Vector3.ONE*at[1]*Unit.Pose.SCALE
+				m.rotation.x = at[2]*(-1. if e.team==0 else 1.) # head towards the top of the picture
 		a.key = key
 		a.time = time
 		m.show_pose(key,time)
+	for s in summons.duplicate():
+		s.node.present(now-s.born)
+		if s.node.over(now-s.born):
+			s.node.queue_free()
+			summons.erase(s)
 	for effect in effects:
 		if effect.kind=="arrow": effect.flight.present(now-effect.t)
 		if effect.kind=="slam": effect.wave.present(now-effect.t)
@@ -471,18 +522,19 @@ func _bolt(f:Dictionary,p:Vector2,age:float):
 	var ring := _circle(f.p,f.from.x*(.45+.55*minf(1.,age/3.)))
 	overlay.draw_colored_polygon(ring,Color(1.,.36,.08,.5*burn))
 	overlay.draw_polyline(ring,Color(1.,.78,.3,burn),2.5,true)
-	for i in 12:
+	for i in int(12*f.from.x):
 		var a := i*2.4
 		var up := fmod(age*.09+i*.29,1.)
 		var at := project(f.p+Vector3(sin(a),0,cos(a))*f.from.x*(.25+.7*fmod(i*.37,1.)))
 		overlay.draw_circle(at-Vector2(0,up*26.),(1.-up)*4.5*burn+.3,Color(1.,.55+.35*fmod(i*.23,1.),.18,(1.-up)*burn))
 	if age>=7.: return
 	var glow := 1.-age/7.
-	for k in 2:
-		var line := PackedVector2Array([p])
+	for k in 4: # two bolts in the middle, one on each side
+		var foot := p if k<2 else project(f.p+Vector3((k*2-5)*.62,0,(5-k*2)*.3)*f.from.x)
+		var line := PackedVector2Array([foot])
 		for i in range(1,10):
 			var sway := 17.*sin(i*4.7+k*2.1+floorf(age*.7)*1.9)*(1. if i<9 else .3)
-			line.append(p+Vector2(sway+i*(3. if k==0 else -4.),-i*36.))
+			line.append(foot+Vector2(sway+i*(3. if k==0 else -4.),-i*36.))
 		overlay.draw_polyline(line,Color(1.,.42,.1,.55*glow),13. if k==0 else 6.,true)
 		overlay.draw_polyline(line,Color(1.,.95,.7,glow),5. if k==0 else 2.,true)
-	overlay.draw_circle(p,30.*glow,Color(1.,.93,.66,.8*glow))
+	overlay.draw_circle(p,(18.+12.*f.from.x)*glow,Color(1.,.93,.66,.8*glow))

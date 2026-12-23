@@ -33,9 +33,13 @@ func setup(p_sim, p_deck, p_input, _provider, p_team: int = 0) -> void:
 	team = p_team
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_seen_plays = deck.plays
-	input.rejected.connect(func(text):
-		_note = text
-		_note_left = NOTE_FRAMES)
+	input.rejected.connect(say)
+
+
+## Shows a short line above the hand.
+func say(text: String) -> void:
+	_note = text
+	_note_left = NOTE_FRAMES
 
 
 func refresh() -> void:

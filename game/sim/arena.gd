@@ -6,6 +6,7 @@ extends RefCounted
 const SIDE_TOP := 0
 const SIDE_RIVER := 1
 const SIDE_BOTTOM := 2
+const OPEN_ROWS := 6 # depth of the ground a fallen side tower opens, from the river
 
 var tile: int
 var cols: int
@@ -125,6 +126,33 @@ func is_deploy_tile(team: int, tx: int, ty: int) -> bool:
 		if t["rect"].has_point(c):
 			return false
 	return true
+
+
+## Lane of the enemy side tower whose fall lets `team` put units on this tile
+## of the enemy half, or -1. Every column belongs to the nearest side tower
+## (ties -> lower lane). The rubble itself is free, other towers are not.
+func opened_by(team: int, tx: int, ty: int) -> int:
+	if not tile_in_bounds(tx, ty):
+		return -1
+	var c := tile_center(tx, ty)
+	if side_of(c.y) != (SIDE_TOP if team == 0 else SIDE_BOTTOM):
+		return -1
+	if (river_top - c.y if team == 0 else c.y - river_bottom) > OPEN_ROWS * tile:
+		return -1
+	var lane := -1
+	var best := 0
+	for t in _towers:
+		if t["team"] == team or t["kind"] != "side":
+			continue
+		var r: Rect2i = t["rect"]
+		var d := absi(r.position.x + r.size.x / 2 - c.x)
+		if lane < 0 or d < best or (d == best and t["lane"] < lane):
+			lane = t["lane"]
+			best = d
+	for t in _towers:
+		if t["rect"].has_point(c) and not (t["team"] != team and t["lane"] == lane):
+			return -1
+	return lane
 
 
 ## Lane = index of the bridge whose centre is closest in x (ties -> lower).

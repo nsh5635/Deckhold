@@ -15,6 +15,6 @@
 		"bone_ogre": {"no": "R3", "name_ko": "뼈몽둥이 오우거", "kind": "unit", "tribe": "ogre", "cost": 6000, "unit": "bone_ogre",
 			"keywords": ["pierce"]},
 		"firestorm": {"no": "R6", "name_ko": "불벼락", "kind": "spell", "cost": 2000,
-			"spell": {"radius_tiles": 1, "damage": 100}}
+			"spell": {"radius_tiles": 2, "damage": 100}}
 	}
 }

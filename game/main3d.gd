@@ -23,13 +23,17 @@ const DemoUnits = preload("res://game/view/demo/demo_units.gd")
 const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
 
 const LOCAL_TEAM := 0
+const INTRO := 3.2 # seconds of the opening camera shot
+const HUD_IN := .35 # seconds the hand takes to slide in after it
 const NEXT_AFTER := 1.5 # seconds the result is shown before a tap goes on
-## The first 8 cards. Those in READY can be played; the hand marks the others as
+## The deck. Those in READY can be played; the hand marks the others as
 ## not ready until their 3D unit exists.
 const DECK := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
-		"mace_knight", "bone_ogre", "watch_post", "firestorm"]
+		"mace_knight", "bone_ogre", "firestorm"]
 const READY := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
-		"mace_knight", "bone_ogre", "watch_post", "firestorm"]
+		"mace_knight", "bone_ogre", "firestorm"]
+## The watch post (watch_post) is out of the game since 2026-12-23. Its rules, 3D
+## model and pictures are kept: naming it in both lists brings it back.
 
 var config_overrides: Dictionary = {}
 ## A MapPool id for tests and recordings ("" = "classic", or the arena's map).
@@ -39,6 +43,10 @@ var map_id := ""
 ## `-- arena=5` plays that arena without saving.
 var arena := 0
 var saves := false
+## Opening shot before the match. On when the game itself is started.
+var intro := false
+var _shot := -1.0 # seconds since the shot began, -1 = not playing
+var _hidden: Array = []
 var opponent_period: int = DemoOpponent.PERIOD
 var opponent_pattern: Array = DemoOpponent.PATTERN
 var opponent_cards: Array = DemoOpponent.CARDS
@@ -89,9 +97,58 @@ func _ready() -> void:
 	hud.name = "Hud"
 	hud.setup(sim, clock, deck, card_input, provider, LOCAL_TEAM)
 	add_child(hud)
+	sim.tick_finished.connect(_on_ground)
 	if arena > 0:
 		hud.show_arena(arena, Ladder.title(arena))
 		sim.tick_finished.connect(_on_tick)
+	if intro:
+		_start_intro()
+
+
+func _start_intro() -> void:
+	_shot = 0.0
+	clock.running = false
+	for part in hud.get_children():
+		if part != hud.title and part.visible:
+			part.hide()
+			_hidden.append(part)
+	view.intro(0.0)
+
+
+## Camera first, then the hand slides in and the match starts to run.
+func play_intro(delta: float) -> void:
+	if _shot < 0.0:
+		return
+	_shot += delta
+	view.intro(_shot / INTRO)
+	if _shot < INTRO:
+		return
+	for part in _hidden:
+		part.show()
+	_hidden.clear()
+	var low := 230.0 * pow(maxf(0.0, 1.0 - (_shot - INTRO) / HUD_IN), 2)
+	hud.hand.position.y = low
+	hud.mana_bar.position.y = hud.FAN_MANA_Y - HandLayout.mana_y() + low
+	if low == 0.0:
+		_shot = -1.0
+		clock.running = true
+
+
+func _process(delta: float) -> void:
+	play_intro(minf(delta, 0.1))
+
+
+func _input(event: InputEvent) -> void:
+	if _shot >= 0.0 and event is InputEventMouse: # a tap skips the shot
+		if event is InputEventMouseButton and event.pressed and _shot < INTRO:
+			_shot = INTRO
+		get_viewport().set_input_as_handled()
+
+
+func _on_ground(_tick: int, events: Array) -> void:
+	for ev in events:
+		if ev["type"] == "tower_destroyed" and ev["kind"] == "side" and ev["team"] != LOCAL_TEAM:
+			hud.hand.say("무너진 탑 쪽 적 땅에도 놓을 수 있어요")
 
 
 static func ready_cards() -> Dictionary:
@@ -105,6 +162,7 @@ static func ready_cards() -> Dictionary:
 func _pick_arena() -> void:
 	if get_tree().current_scene != self:
 		return
+	intro = true
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("arena="):
 			arena = clampi(arg.substr(6).to_int(), 1, Ladder.top())

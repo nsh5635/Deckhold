@@ -39,13 +39,25 @@ func problem(team: int, card_id: String, tx: int, ty: int, entities: Array) -> S
 	if def["kind"] == "spell":
 		if not arena.tile_in_bounds(tx, ty):
 			return "bad_tile"
-	elif not arena.is_deploy_tile(team, tx, ty):
+	elif not arena.is_deploy_tile(team, tx, ty) \
+			and not (def["kind"] == "unit" and open_lane(team, tx, ty, entities) >= 0):
 		return "bad_tile"
 	if def["kind"] == "building" and _blocks_bridge(arena.tile_center(tx, ty), def["radius"]):
 		return "bridge"
 	if def["kind"] == "building" and _building_in_the_way(arena.tile_center(tx, ty), def["radius"], entities):
 		return "occupied"
 	return "" if mana.can_spend(team, def.get("cost", 0)) else "no_mana"
+
+
+## Lane of the fallen enemy side tower that opened this tile of the enemy half to
+## the units of `team`, or -1 while that tower stands. Buildings stay at home.
+func open_lane(team: int, tx: int, ty: int, entities: Array) -> int:
+	var lane: int = arena.opened_by(team, tx, ty)
+	for e in entities:
+		if lane >= 0 and e.kind == Entity.Kind.TOWER and e.team != team and e.lane == lane \
+				and e.tower_kind == "side" and e.hp > 0:
+			return -1
+	return lane
 
 
 ## Plays one command: returns the new units (mana already spent, empty when
@@ -65,11 +77,14 @@ func play(c: Dictionary, next_id: int, entities: Array, tick: int, hits: Array, 
 		hits.append_array(CardEffects.spell_hits(def["spell"], team, at, entities, tick))
 		return []
 	var delay: int = def.get("spawn_delay_ticks", config["default_spawn_delay_ticks"])
+	var lane := open_lane(team, c["tile_x"], c["tile_y"], entities)
+	if lane < 0:
+		lane = arena.lane_of(at.x)
 	var out: Array = []
 	for i in def["count"]:
 		# Two bodies stand side by side (mirror-safe: x only).
 		var pos := at + Vector2i((2 * i - def["count"] + 1) * def["radius"], 0)
-		var u = Entity.make_unit(next_id + i, team, c["card_id"], def, pos, arena.lane_of(at.x), delay)
+		var u = Entity.make_unit(next_id + i, team, c["card_id"], def, pos, lane, delay)
 		events.append({"type": "spawn", "tick": tick, "id": u.id, "team": team,
 				"card_id": u.card_id, "x": pos.x, "y": pos.y})
 		out.append(u)

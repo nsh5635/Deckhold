@@ -28,8 +28,11 @@ func _fan(main):
 	input.show_slot(1)
 	check(input.selected==1 and dial.layout()[-1].i==1,"fan middle")
 	check(dial.layout()[-1].at.is_equal_approx(Vector2(220,872)),"fan middle place")
-	check(dial.n==8 and dial.layout().size()==7,"8 cards turn, 7 show")
-	for want in [2,3,4,5,6,7,0,1]: # one full turn
+	var n:int = Main3d.DECK.size()
+	check(dial.n==n and dial.layout().size()==mini(n,7),"every card turns, at most 7 show")
+	check(not "watch_post" in Main3d.DECK and not "watch_post" in Main3d.READY,"no watch post")
+	for step in n: # one full turn
+		var want := (step+2)%n
 		input.press(Vector2(300,860))
 		for x in [280,250,208]: input.move(Vector2(x,860))
 		dial.stop()
@@ -65,10 +68,10 @@ func _fan(main):
 	deck.play(1,main.sim.tick,3000)
 	check(not input.play_at(1,field) and notes.size()==3 and deck.plays==plays+1,"resting card")
 	deck._ready_at[1] = 0
-	for slot in 8: check(input.is_ready(slot),"all 8 cards can be played")
+	for slot in n: check(input.is_ready(slot),"every card can be played")
 	var hidden:Dictionary = main.sim.config.cards.goblin_knifer
 	main.sim.config.cards.erase("goblin_knifer") # as if its unit did not exist yet
-	for slot in 8: # cards without a 3D unit are shown but never played
+	for slot in n: # cards without a 3D unit are shown but never played
 		var ready:bool = main.deck.card_in(slot)!="goblin_knifer"
 		check(input.is_ready(slot)==ready and ResourceLoader.exists("res://game/art/cards/face/%s.png"%CardFace.FACES[deck.card_in(slot)]),"card %d"%slot)
 		if ready: continue
@@ -95,7 +98,7 @@ func _peek(main):
 	var input = main.card_input
 	var dial = input.dial
 	var plays:int = main.deck.plays
-	for slot in 8:
+	for slot in main.deck.hand.size():
 		check(ResourceLoader.exists("res://game/art/cards/full/%s.webp"%CardFace.FACES[main.deck.card_in(slot)]),"full card")
 	input.show_slot(1)
 	var side:Dictionary = dial.layout().filter(func(c): return c.k>.5 and c.k<1.5)[0]
@@ -161,16 +164,20 @@ func _maps():
 		main.free()
 		await process_frame
 
-# A watch post stands, shoots and falls after its time; the spell strikes anywhere.
+# Out of the deck, but kept working: a watch post stands, shoots and falls after its time; the spell strikes anywhere.
 func _post_and_spell():
 	var main = Main.instantiate()
+	var cards := Main3d.ready_cards()
+	cards.watch_post = CardDefs.load_all(256,24).watch_post
+	main.config_overrides = {"cards":cards}
 	root.add_child(main)
 	main.clock.running = false
 	var view = main.view
 	var input = main.card_input
 	var deck = main.deck
 	var spot := func(x,y): return view.project(view.world(main.sim.arena.tile_center(x,y)))
-	var post:int = deck.hand.find("watch_post")
+	deck.hand[0] = "watch_post"
+	var post := 0
 	var storm:int = deck.hand.find("firestorm")
 	main.sim.mana.mana[0] = 10000
 	check(not input.play_at(post,spot.call(4,4)),"no post on enemy ground")
@@ -191,7 +198,7 @@ func _post_and_spell():
 					var foe = u
 					check(input.play_at(storm,view.project(view.world(u.pos))),"spell on enemy ground")
 					main.clock.step_once()
-					struck = foe.hp<=hp-100 and view.effects.any(func(f): return f.kind=="bolt")
+					struck = foe.hp<=hp-100 and view.effects.any(func(f): return f.kind=="bolt" and f.from.x==2.)
 					check(struck,"spell strikes")
 		main.clock.step_once()
 		for ev in main.sim.last_events:
@@ -449,7 +456,86 @@ func _knifer():
 	main.free()
 	await process_frame
 
+# A fallen side tower opens its part of the enemy half, on screen as in the rules.
+func _open_ground():
+	var main = Main.instantiate()
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var slot:int = main.deck.hand.find("swordsman")
+	var at:Vector2 = view.project(view.world(main.sim.arena.tile_center(3,9)))
+	check(not main.card_input.play_at(slot,at),"closed ground")
+	for t in main.sim.towers():
+		if t.team==1 and t.tower_kind=="side" and t.lane==0: t.hp = 0
+	main.clock.step_once()
+	view.frame_update()
+	check(main.hud.hand._note!="" and main.hud.hand._note_left>0,"ground notice")
+	view.select("swordsman")
+	view.frame_update()
+	view.select("")
+	check(not main.card_input.play_at(slot,view.project(view.world(main.sim.arena.tile_center(14,9)))),"other side stays closed")
+	check(main.card_input.play_at(slot,at),"open ground")
+	main.clock.step_once()
+	view.frame_update()
+	check(view.actors.values().any(func(a): return a.e.team==0 and a.pos.is_equal_approx(view.world(main.sim.arena.tile_center(3,9)))),"stands on enemy ground")
+	main.free()
+	await process_frame
+
+# The opening shot: time stands still, the camera lands on the battle view
+# without a jump, nothing blocks the lens, and a tap skips it.
+func _intro():
+	for id in MapPool.IDS:
+		var main = Main.instantiate()
+		main.map_id = id
+		main.intro = true
+		root.add_child(main)
+		main.set_process(false)
+		main.clock.set_process(false)
+		var view = main.view
+		check(not main.clock.running and not main.hud.hand.visible,"waits "+id)
+		var trees := []
+		for node in view.board.get_children():
+			if node is MultiMeshInstance3D and node.multimesh.mesh is CylinderMesh: trees.append(node.multimesh)
+		var points := []
+		for x in [0.,9.,18.]:
+			for z in [0.,14.,28.]: points.append(Vector3(x,0,z))
+		var last := []
+		var blocked := false
+		for i in 97: # every 1/30 s
+			view.intro(i/96.)
+			var eye:Vector3 = view.cam.global_position+view.cam.global_basis.y*view.cam.v_offset
+			if view.cam.projection==Camera3D.PROJECTION_PERSPECTIVE and eye.y<8.:
+				for mm in trees:
+					for k in mm.instance_count:
+						var at:Transform3D = mm.get_instance_transform(k)
+						var size := at.basis.get_scale()
+						blocked = blocked or not (eye.y>at.origin.y+size.y*.5+.1 or Vector2(eye.x-at.origin.x,eye.z-at.origin.z).length()>size.x*.5+.25)
+			for keep in main.sim.towers():
+				if keep.tower_kind=="keep" and i<40:
+					check(not view.cam.is_position_behind(view.world(keep.pos)) or keep.team==0,"enemy keep in front "+id)
+		check(not blocked,"lens in a tree "+id)
+		view.intro(.999999)
+		last = points.map(func(p): return view.project(p))
+		view.intro(1.)
+		for k in points.size(): check(last[k].distance_to(view.project(points[k]))<2.5,"lands without a jump "+id)
+		if id=="classic": print("landing ",range(points.size()).map(func(k): return snappedf(last[k].distance_to(view.project(points[k])),.01)))
+		for i in 200: main.play_intro(1./60.)
+		check(main.sim.tick==0 and main.hud.hand.visible,"no time passes "+id)
+		if id=="classic": # a second run, skipped by a tap
+			main._start_intro()
+			var tap := InputEventMouseButton.new()
+			tap.button_index = MOUSE_BUTTON_LEFT
+			tap.pressed = true
+			main._input(tap)
+			check(main._shot==main.INTRO,"tap skips")
+		for i in 60: main.play_intro(1./60.)
+		check(main.clock.running and main.hud.hand.position.y==0. and main._shot<0.,"match starts "+id)
+		main.free()
+		await process_frame
+
 func _run():
+	await _intro()
+	await _open_ground()
 	await _knifer()
 	await _ogre()
 	await _mace()

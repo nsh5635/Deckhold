@@ -293,11 +293,12 @@ func _test_firestorm() -> void:
 	var sim = h.Sim.new(c, 1)
 	var n: int = c["towers"].size()
 	# Enemy half: on the circle, inside, too far; an enemy post; an own unit is far away.
-	sim.queue_commands([h.cmd(0, 1, "dummy", 9, 9), h.cmd(0, 1, "dummy", 10, 9), h.cmd(0, 1, "dummy", 12, 9),
+	sim.queue_commands([h.cmd(0, 1, "dummy", 9, 8), h.cmd(0, 1, "dummy", 10, 9), h.cmd(0, 1, "dummy", 12, 9),
 			h.cmd(0, 1, "watch_post", 9, 11), h.cmd(30, 0, "firestorm", 9, 10)])
 	for i in 31:
 		sim.step()
 		log.append_array(sim.last_events)
+	h.check(sim.config["cards"]["firestorm"]["spell"]["radius"] == 2 * SimConfig.TILE, "two tiles wide each way")
 	var struck: Array = _hits(log, 0)
 	h.check(struck.map(func(e): return e["target"] - n) == [1, 2], "struck %s" % [struck])
 	h.check(struck.all(func(e): return e["damage"] == 100 and e["tick"] == 30), "damage %s" % [struck])

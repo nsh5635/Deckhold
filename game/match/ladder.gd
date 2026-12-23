@@ -14,16 +14,15 @@ const FILE := "user://ladder.cfg"
 const S := "swordsman"
 const G := "goblin_warrior"
 const A := "wall_archer"
-const POST := "watch_post"
 const FIRE := "firestorm"
 const ARENAS := [
 	{"map": "classic", "pause": 320, "save": 0, "guard": false, "aim": false, "deck": [S, G]},
 	{"map": "one_bridge", "pause": 240, "save": 0, "guard": false, "aim": false, "deck": [S, G, A]},
 	{"map": "open_field", "pause": 180, "save": 0, "guard": false, "aim": false, "deck": [S, G, A]},
-	{"map": "diagonal", "pause": 165, "save": 0, "guard": true, "aim": false, "deck": [S, G, A, POST]},
-	{"map": "wide_narrow", "pause": 140, "save": 0, "guard": true, "aim": false, "deck": [S, G, A, POST]},
-	{"map": "front_keep", "pause": 125, "save": 0, "guard": true, "aim": false, "deck": [S, G, A, POST, FIRE]},
-	{"map": "three_roads", "pause": 120, "save": 0, "guard": true, "aim": true, "deck": [S, G, A, POST, FIRE]},
+	{"map": "diagonal", "pause": 165, "save": 0, "guard": true, "aim": false, "deck": [S, G, A]},
+	{"map": "wide_narrow", "pause": 140, "save": 0, "guard": true, "aim": false, "deck": [S, G, A]},
+	{"map": "front_keep", "pause": 125, "save": 0, "guard": true, "aim": false, "deck": [S, G, A, FIRE]},
+	{"map": "three_roads", "pause": 120, "save": 0, "guard": true, "aim": true, "deck": [S, G, A, FIRE]},
 ]
 
 

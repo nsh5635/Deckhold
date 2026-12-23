@@ -146,7 +146,7 @@ func play_at(slot: int, screen_pos: Vector2) -> bool:
 	if problem != "" and problem != "no_mana":
 		rejected.emit("건물끼리 겹쳐 놓을 수 없어요" if problem == "occupied" else
 				"좁은 다리 앞에는 세울 수 없어요" if problem == "bridge" else
-				"우리 땅의 빈 곳에만 놓을 수 있어요")
+				"밝게 보이는 땅에만 놓을 수 있어요")
 		return false
 	if deck.rest_left(slot, sim.tick) > 0:
 		rejected.emit("이 카드는 잠시 뒤에 다시 쓸 수 있어요")

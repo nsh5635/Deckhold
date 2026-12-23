@@ -11,6 +11,7 @@ const FIRST_TICK := 40
 const MILLI := 1000
 const FRONT_ROW := 2 # rows behind the river where attacks start
 const BACK_ROW := 4 # shooters and buildings stand further back
+const DEEP_ROW := 4 # rows past the river on ground that a fallen tower opened
 const STORM_WORTH := 2 # units a spell must hit, unless it kills one
 
 var team: int
@@ -45,7 +46,9 @@ func before_step(tick: int) -> void:
 	if card == "":
 		return
 	var lane := threat if threat >= 0 else _attack_lane()
-	var spot := _spot(card, lane)
+	var spot := _open_spot(card, lane) if threat < 0 else Vector2i(-1, -1)
+	if spot.x < 0:
+		spot = _spot(card, lane)
 	if spot.x >= 0:
 		_play(card, spot, tick)
 
@@ -79,6 +82,25 @@ func _fits(card: String, tick: int, defending: bool) -> bool:
 		return false
 	var kind: String = _sim.config["cards"][card]["kind"]
 	return kind == "unit" or (kind == "building" and defending)
+
+
+## Attackers start behind the river once the side tower of their road has fallen.
+func _open_spot(card: String, lane: int) -> Vector2i:
+	var arena = _sim.arena
+	for t in _sim.towers():
+		if t.team != team and t.tower_kind == "side" and t.lane == lane:
+			return Vector2i(-1, -1)
+	for slot in arena.tower_slots():
+		if slot["team"] == team or slot["kind"] != "side" or slot["lane"] != lane:
+			continue
+		var r: Rect2i = slot["rect"]
+		var y: int = arena.river_top / arena.tile - DEEP_ROW
+		if team == 1:
+			y = arena.rows - 1 - y
+		var x: int = (r.position.x + r.size.x / 2) / arena.tile + _rng.randi_range(-1, 1)
+		if _sim.play_problem(team, card, x, y) == "":
+			return Vector2i(x, y)
+	return Vector2i(-1, -1)
 
 
 ## Free tile on the road, shooters and buildings behind the others. (-1, -1)
