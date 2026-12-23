@@ -1,5 +1,5 @@
 extends RefCounted
-## The first 8 cards: data against the approved numbers (docs/cards_draft.md)
+## The cards in the game: data against the approved numbers (docs/cards_draft.md)
 ## and every card rule of card_rules.gd in a running sim. Fights use an empty
 ## field without castles; the maps differ in bridges, never in card rules.
 
@@ -14,7 +14,7 @@ const UnitDefLoader = preload("res://game/data/units/unit_def_loader.gd")
 const APPROVED := {"swordsman": [3000, 600, 80], "wall_archer": [3000, 300, 60],
 		"mace_knight": [5000, 1050, 100], "goblin_knifer": [2000, 160, 40],
 		"goblin_warrior": [2000, 360, 60], "bone_ogre": [6000, 1160, 240],
-		"watch_post": [4000, 0, 0], "firestorm": [2000, 0, 0]} # 0 = not printed
+		"watch_post": [4000, 0, 0], "firestorm": [2000, 0, 0], "pikeman": [2000, 340, 60]} # 0 = not printed
 
 var h
 var cards: Dictionary
@@ -38,10 +38,11 @@ func run(p_h, run_one: Callable) -> void:
 	run_one.call("ogre: damage left over hits the enemy behind", _test_pierce)
 	run_one.call("post: stands still, shoots, gone after 35 s", _test_post)
 	run_one.call("post: +20 for humans within 2 tiles only", _test_aura)
+	run_one.call("pikeman: +30 next to another human", _test_formation)
 	run_one.call("post: walked around, not stacked", _test_post_obstacle)
 	run_one.call("firestorm: enemy units only, anywhere", _test_firestorm)
 	run_one.call("card battle mirrored for both teams, same seed same result", _test_mirror)
-	run_one.call("all 8 cards work on every map", _test_maps)
+	run_one.call("all cards work on every map", _test_maps)
 	run_one.call("own units cross past any post at a bridge", _test_post_at_bridge)
 
 
@@ -100,7 +101,8 @@ func _test_data() -> void:
 func _test_bad_data() -> void:
 	var bad := {"kind": {"kind": "trap"}, "keyword": {"keywords": ["flying"]}, "count": {"count": 3},
 			"aura": {"aura": {"tribe": "human", "radius": 512}}, "tribe": {"aura": {"radius": 1, "damage": 1}},
-			"rally": {"rally": {"tribe": "human", "count": 2, "radius": 512, "skip": 9}}, "spell": {"kind": "spell"}}
+			"rally": {"rally": {"tribe": "human", "count": 2, "radius": 512, "skip": 9}},
+			"formation": {"formation": {"tribe": "human", "radius": 512}}, "no one": {"formation": {"radius": 1, "damage": 1}}, "spell": {"kind": "spell"}}
 	for name in bad:
 		var log: Array = []
 		var sim = h.run_sim(_cfg({"bad": _with("swordsman", bad[name])}), 1, [h.cmd(0, 0, "bad", 3, 20)], 2, h.collect(log))
@@ -263,6 +265,32 @@ func _test_aura() -> void:
 	_fight({"sword": sword, "foe": foe}, [[0, "watch_post", 7, 24], [0, "sword", 5, 24], [1, "foe", 5, 22.1],
 			[0, "watch_post", 3, 24]], 40, log2)
 	h.check(_hits(log2, 2)[0]["damage"] == 100, "two posts add up")
+
+
+## The bonus needs another own human within 2 tiles at the moment of the hit.
+func _test_formation() -> void:
+	var u := {"pike": _still("pikeman"), "mate": _with("swordsman", {"speed": 0, "step_fx": 0, "range": 0}),
+			"gob": _still("goblin_knifer"), "foe": _dummy("large")}
+	# neighbour: team, card, x; damage of every hit
+	for case in [[[], 60], [[[0, "mate", 7]], 90], [[[0, "mate", 7.1]], 60], [[[0, "pike", 7]], 90],
+			[[[0, "mate", 7], [0, "mate", 3]], 90], [[[0, "gob", 7]], 60], [[[1, "mate", 7]], 60],
+			[[[0, "watch_post", 3]], 80], [[[0, "watch_post", 3], [0, "mate", 7]], 110]]:
+		var log: Array = []
+		var units: Array = [[0, "pike", 5, 24], [1, "foe", 5, 22.1]]
+		for n in case[0]:
+			units.append(n + [24])
+		_fight(u, units, 80, log)
+		var got: Array = _hits(log, 1).map(func(e): return e["damage"])
+		h.check(got.size() >= 2 and got.all(func(d): return d == case[1]), "%s: %s" % [case, got])
+	# The neighbour falls: the bonus ends with it.
+	u["mate"] = _with("swordsman", {"speed": 0, "step_fx": 0, "range": 0, "hp": 100})
+	var log2: Array = []
+	_fight(u, [[0, "pike", 5, 24], [1, "foe", 5, 22.1], [0, "mate", 7, 24], [1, "bone_ogre", 7, 22]], 120, log2)
+	var fell: Array = h.of_type(log2, "death").filter(func(e): return e["id"] == 3)
+	var hits := _hits(log2, 1)
+	h.check(fell.size() == 1 and hits.any(func(e): return e["tick"] > fell[0]["tick"]), "the neighbour falls mid-fight")
+	for e in hits:
+		h.check(e["damage"] == (90 if fell.is_empty() or e["tick"] <= fell[0]["tick"] else 60), "hit %s, neighbour fell %s" % [e, fell])
 
 
 func _test_post_obstacle() -> void:

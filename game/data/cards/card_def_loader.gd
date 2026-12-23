@@ -35,7 +35,7 @@ static func load_card(id: String, fx_per_tile: int, px_per_tile: int) -> Diction
 		d["count"] = int(card["count"])
 	if card.has("life_seconds"):
 		d["life_ticks"] = int(card["life_seconds"]) * TICKS_PER_SECOND
-	for key in ["rally", "aura", "spell"]:
+	for key in ["rally", "aura", "formation", "spell"]:
 		if card.has(key):
 			d[key] = _effect(card[key], fx_per_tile)
 	return out
