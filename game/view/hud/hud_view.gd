@@ -21,6 +21,7 @@ const ENEMY := 1
 const MILLI := 1000
 const TEXT_Y := Layout.SAFE_TOP + 4
 
+var _bridge_x := 300
 var sim
 var clock
 var local_team := 0
@@ -48,7 +49,9 @@ func setup(p_sim, p_clock, deck = null, input = null, provider = null, p_local_t
 	_canvas.draw.connect(_draw_canvas)
 	_clock_label = _add(PixelFont.label("", C.HUD_TEXT, Vector2(8, TEXT_Y)))
 	_enemy_label = _add(PixelFont.label("", C.TEAM[ENEMY], Vector2(132, TEXT_Y)))
-	_add(PixelFont.label("다리", C.HUD_DIM, Vector2(300, TEXT_Y)))
+	# Three markers need more room before the label on the right.
+	_bridge_x = 300 if sim.arena.bridge_count() < 3 else 288
+	_add(PixelFont.label("다리", C.HUD_DIM, Vector2(_bridge_x, TEXT_Y)))
 	_tick_label = _add(PixelFont.label("", C.HUD_DIMMER, Vector2(372, TEXT_Y)))
 	mana_bar = ManaBarView.new()
 	mana_bar.setup(sim, local_team)
@@ -143,6 +146,6 @@ func _draw_bridges() -> void:
 	if sim == null:
 		return
 	for i in sim.arena.bridge_count():
-		var x: int = 330 + i * (18 if sim.arena.bridge_count() < 3 else 14)
+		var x: int = _bridge_x + 30 + i * (18 if sim.arena.bridge_count() < 3 else 14)
 		_canvas.draw_rect(Rect2(x, TEXT_Y + 3, 12, 11), C.OUTLINE)
 		_canvas.draw_rect(Rect2(x + 1, TEXT_Y + 4, 10, 9), BridgeFlagsView.team_color(sim.bridge_owner(i)))
