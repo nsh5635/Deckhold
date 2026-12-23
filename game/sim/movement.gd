@@ -32,14 +32,22 @@ func move(u, by_id: Dictionary, entities: Array, towers: Array) -> void:
 		return
 	var forward: int = Arena.SIDE_TOP if u.team == 0 else Arena.SIDE_BOTTOM
 	var wp: Vector2i = arena.next_waypoint(u.pos, goal_e.pos, u.lane, forward)
-	wp = TowerAvoidance.detour(u.pos, wp, u.radius, towers, goal_e.id,
-			arena.width(), arena.height())
+	wp = TowerAvoidance.detour(u.pos, wp, u.radius, towers, goal_e.id, arena)
 	var n: int = u.def.get("walk_step", 1)
 	if n <= 1:
-		u.pos = Arena.step_toward(u.pos, wp, u.def["speed"])
+		u.pos = _dry(u.pos, Arena.step_toward(u.pos, wp, u.def["speed"]))
 	elif u.walk_elapsed % n == 0:
-		u.pos = Arena.step_toward(u.pos, wp, u.def["step_fx"])
+		u.pos = _dry(u.pos, Arena.step_toward(u.pos, wp, u.def["step_fx"]))
 	u.walk_elapsed += 1
+
+
+## A detour may lead across the corner between bridge and bank: go along the
+## edge instead of through the water.
+func _dry(from: Vector2i, to: Vector2i) -> Vector2i:
+	for p in [to, Vector2i(from.x, to.y), Vector2i(to.x, from.y)]:
+		if arena.is_walkable(p.x, p.y):
+			return p
+	return from
 
 
 ## Enemy side tower on the unit's lane, else the enemy keep, else null.

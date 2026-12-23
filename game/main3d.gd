@@ -15,6 +15,7 @@ const HudView = preload("res://game/view/hud/hud_view.gd")
 const HandLayout = preload("res://game/view/hud/hand_layout.gd")
 const CardPlayInput = preload("res://game/input/fan_play_input.gd")
 const MapPool = preload("res://game/match/map_pool.gd")
+const CardDefLoader = preload("res://game/data/cards/card_def_loader.gd")
 const Ladder = preload("res://game/match/ladder.gd")
 const ArenaOpponent = preload("res://game/match/arena_opponent.gd")
 const DeckRing = preload("res://game/match/deck_ring.gd")
@@ -23,10 +24,11 @@ const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
 
 const LOCAL_TEAM := 0
 const NEXT_AFTER := 1.5 # seconds the result is shown before a tap goes on
-## The first 8 cards with art. Only swordsman and goblin_warrior have a 3D unit
-## so far; the hand marks the others as not ready.
+## The first 8 cards. Those in READY can be played; the hand marks the others as
+## not ready until their 3D unit exists.
 const DECK := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
 		"mace_knight", "bone_ogre", "watch_post", "firestorm"]
+const READY := ["swordsman", "goblin_warrior", "watch_post", "firestorm"]
 
 var config_overrides: Dictionary = {}
 ## A MapPool id for tests and recordings ("" = "classic", or the arena's map).
@@ -56,6 +58,7 @@ func _ready() -> void:
 	if map_id == "":
 		map_id = Ladder.info(arena)["map"] if arena > 0 else "classic"
 	var overrides := MapPool.overrides(map_id)
+	overrides["cards"] = ready_cards()
 	overrides.merge(config_overrides, true)
 	sim = Sim.new(DemoUnits.config(overrides), DemoUnits.SEED)
 	Layout.configure(sim.config)
@@ -88,6 +91,14 @@ func _ready() -> void:
 	if arena > 0:
 		hud.show_arena(arena, Ladder.title(arena))
 		sim.tick_finished.connect(_on_tick)
+
+
+static func ready_cards() -> Dictionary:
+	var out := {}
+	var all := CardDefLoader.load_all(SimConfig.TILE, Layout.TILE_PX)
+	for id in READY:
+		out[id] = all[id]
+	return out
 
 
 func _pick_arena() -> void:

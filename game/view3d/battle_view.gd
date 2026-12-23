@@ -1,6 +1,7 @@
 extends Node2D
 const Meadow = preload("meadow.gd")
 const Unit = preload("unit_model.gd")
+const Post = preload("post_model.gd")
 const Anim = preload("res://game/view/unit_anim.gd")
 const Layout = preload("res://game/view/layout.gd")
 const COLORS = [Color("#2385ff"),Color("#ff4735")]
@@ -15,6 +16,7 @@ var sim
 var clock
 var towers := {}
 var actors := {}
+var posts := {} # buildings: id -> {"e","node","dead"}
 var effects := []
 var ghost
 var selected := ""
@@ -110,7 +112,13 @@ func select(card:String):
 	selected = card
 	if ghost: ghost.queue_free()
 	ghost = null
-	if card!="":
+	if card=="": return
+	var kind:String = sim.config.cards[card].kind
+	if kind=="building":
+		ghost = Post.new(0)
+		board.add_child(ghost)
+		ghost.hide()
+	elif kind=="unit":
 		ghost = Unit.new(card,true)
 		board.add_child(ghost)
 		ghost.scale = Vector3.ONE*Unit.Pose.SCALE
@@ -152,6 +160,13 @@ func _spawn(e):
 
 func _tick(tick:int,events:Array):
 	for e in sim.units():
+		if e.building:
+			if not posts.has(e.id):
+				var post := Post.new(e.team)
+				board.add_child(post)
+				post.position = world(e.pos)
+				posts[e.id] = {"e":e,"node":post,"born":tick,"dead":-1}
+			continue
 		if not actors.has(e.id): _spawn(e)
 		var a = actors[e.id]
 		a.prev = a.pos
@@ -171,15 +186,22 @@ func _tick(tick:int,events:Array):
 				if actors.has(ev.id): _ghost(actors[ev.id].node,false)
 			"death":
 				if actors.has(ev.id): actors[ev.id].dead = tick
+				if posts.has(ev.id): _fall(posts[ev.id],tick)
+			"expired":
+				if posts.has(ev.id): _fall(posts[ev.id],tick)
+			"spell":
+				_fx("bolt",world(Vector2i(ev.x,ev.y)),tick,Vector3(float(ev.radius)/sim.arena.tile,0,0))
+				shake_until = tick+6
 			"tower_destroyed":
 				towers[ev.id].guard.leave(tick)
 				shake_until = tick+7
 			"hit":
-				var target = actors.get(ev.target,towers.get(ev.target))
+				var target = actors.get(ev.target,towers.get(ev.target,posts.get(ev.target)))
 				if target==null: continue
 				var at:Vector3 = world(target.e.pos)+Vector3.UP*1.05
 				if actors.has(ev.target): target.hurt = tick
 				if towers.has(ev.attacker): _fx("shot",at,tick,towers[ev.attacker].guard.muzzle())
+				if posts.has(ev.attacker): _fx("shot",at,tick,posts[ev.attacker].node.muzzle())
 				if actors.has(ev.attacker):
 					var attacker = actors[ev.attacker]
 					if ev.get("attack","")!="spin": attacker.freeze = tick
@@ -192,7 +214,7 @@ func _tick(tick:int,events:Array):
 			"state_change":
 				if ev.state in ["fall","knockback"] and actors.has(ev.id):
 					_fx("dust",actors[ev.id].pos,tick+10)
-	effects = effects.filter(func(f):return tick-f.t<10)
+	effects = effects.filter(func(f):return tick-f.t<(18 if f.kind=="bolt" else 10))
 
 # Walkers move only every walk_step ticks, so the heading is averaged over steps.
 # Facing the target on the ticks in between made units shake left and right.
@@ -231,6 +253,11 @@ func frame_update():
 	for t in towers.values():
 		t.guard.present(alpha,now)
 		t.wreck.present(now)
+	for id in posts.keys():
+		var p = posts[id]
+		if not p.node.present(now-p.born,float(p.e.def.spawn_delay_ticks),now-p.dead if p.dead>=0 else -1.,now):
+			p.node.queue_free()
+			posts.erase(id)
 	for id in actors.keys():
 		var a = actors[id]
 		var e = a.e
@@ -266,12 +293,19 @@ func frame_update():
 		m.show_pose(key,time)
 	if ghost:
 		var cell := screen_to_tile(get_global_mouse_position())
-		ghost.visible = sim.arena.is_deploy_tile(0,cell.x,cell.y)
+		ghost.visible = sim.play_problem(0,selected,cell.x,cell.y) in ["","no_mana"]
 		if ghost.visible: ghost.position = world(sim.arena.tile_center(cell.x,cell.y))
 	overlay.queue_redraw()
 
 func _overlay():
-	if selected!="":
+	var spell:Dictionary = sim.config.cards.get(selected,{}).get("spell",{})
+	if not spell.is_empty(): # where it will strike
+		var cell := screen_to_tile(get_global_mouse_position())
+		if cell.x>=0:
+			var c := world(sim.arena.tile_center(cell.x,cell.y))
+			overlay.draw_colored_polygon(_circle(c,float(spell.radius)/sim.arena.tile),Color(1.,.55,.16,.36))
+			overlay.draw_polyline(_circle(c,float(spell.radius)/sim.arena.tile),Color(1.,.85,.45,.95),2.,true)
+	elif selected!="":
 		for x in sim.arena.cols:
 			for y in sim.arena.rows:
 				if sim.arena.is_deploy_tile(0,x,y):
@@ -283,6 +317,13 @@ func _overlay():
 	for t in towers.values():
 		if t.e.hp>0:
 			_bar(t.e,t.node.position+Vector3.UP*(5.55 if t.e.tower_kind=="keep" else 4.4),33.)
+	for p in posts.values():
+		if p.dead>=0 or not p.e.is_active(): continue
+		var at:Vector3 = p.node.position+Vector3.UP*4.6
+		_bar(p.e,at,28.)
+		var q := project(at).round()+Vector2(-14,2) # time it still stands
+		overlay.draw_rect(Rect2(q-Vector2.ONE,Vector2(30,4)),Color("#352f2c"))
+		overlay.draw_rect(Rect2(q,Vector2(28.*p.e.life_left/p.e.def.life_ticks,2)),Color("#ffe08a"))
 	for a in actors.values():
 		if a.dead>=0: continue
 		var m:Unit = a.node
@@ -301,6 +342,7 @@ func _overlay():
 		if age<0: continue
 		var p := project(f.p)
 		match f.kind:
+			"bolt": _bolt(f,p,age)
 			"shot":
 				var q := project(f.from)
 				if age<3: overlay.draw_line(q.lerp(p,age/3.),p,Color(1.,.75,.24,1.-age/3.),2.5,true)
@@ -322,3 +364,37 @@ func _bar(e,at:Vector3,width:float):
 	var p := project(at).round()-Vector2(width*.5,4)
 	overlay.draw_rect(Rect2(p-Vector2.ONE,Vector2(width+2,5)),Color("#352f2c"))
 	overlay.draw_rect(Rect2(p,Vector2(width*maxf(0,e.hp)/e.def.hp,3)),COLORS[e.team])
+
+func _fall(post:Dictionary,tick:int):
+	if post.dead>=0: return
+	post.dead = tick
+	_fx("dust",post.node.position,tick)
+
+# A ground circle as it looks on screen.
+func _circle(c:Vector3,r:float)->PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 33:
+		out.append(project(c+Vector3(sin(i*TAU/32),.05,cos(i*TAU/32))*Vector3(r,1.,r)))
+	return out
+
+# Fire lightning: a jagged strike from the sky, a flash and a burning circle.
+func _bolt(f:Dictionary,p:Vector2,age:float):
+	var burn := 1.-clampf(age/18.,0.,1.)
+	var ring := _circle(f.p,f.from.x*(.45+.55*minf(1.,age/3.)))
+	overlay.draw_colored_polygon(ring,Color(1.,.36,.08,.5*burn))
+	overlay.draw_polyline(ring,Color(1.,.78,.3,burn),2.5,true)
+	for i in 12:
+		var a := i*2.4
+		var up := fmod(age*.09+i*.29,1.)
+		var at := project(f.p+Vector3(sin(a),0,cos(a))*f.from.x*(.25+.7*fmod(i*.37,1.)))
+		overlay.draw_circle(at-Vector2(0,up*26.),(1.-up)*4.5*burn+.3,Color(1.,.55+.35*fmod(i*.23,1.),.18,(1.-up)*burn))
+	if age>=7.: return
+	var glow := 1.-age/7.
+	for k in 2:
+		var line := PackedVector2Array([p])
+		for i in range(1,10):
+			var sway := 17.*sin(i*4.7+k*2.1+floorf(age*.7)*1.9)*(1. if i<9 else .3)
+			line.append(p+Vector2(sway+i*(3. if k==0 else -4.),-i*36.))
+		overlay.draw_polyline(line,Color(1.,.42,.1,.55*glow),13. if k==0 else 6.,true)
+		overlay.draw_polyline(line,Color(1.,.95,.7,glow),5. if k==0 else 2.,true)
+	overlay.draw_circle(p,30.*glow,Color(1.,.93,.66,.8*glow))

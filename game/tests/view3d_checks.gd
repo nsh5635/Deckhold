@@ -5,6 +5,8 @@ const Demo = preload("res://game/view/demo/demo_units.gd")
 const Opponent = preload("res://game/view/demo/demo_opponent.gd")
 const Unit = preload("res://game/view3d/unit_model.gd")
 const MapPool = preload("res://game/match/map_pool.gd")
+const Main3d = preload("res://game/main3d.gd")
+const CardDefs = preload("res://game/data/cards/card_def_loader.gd")
 const CardFace = preload("res://game/view/hud/card_face.gd")
 var checks := 0
 var failures := 0
@@ -64,7 +66,7 @@ func _fan(main):
 	check(not input.play_at(1,field) and notes.size()==3 and deck.plays==plays+1,"resting card")
 	deck._ready_at[1] = 0
 	for slot in 8: # cards without a 3D unit are shown but never played
-		var ready:bool = main.deck.card_in(slot) in Demo.UNIT_IDS
+		var ready:bool = main.deck.card_in(slot) in Main3d.READY
 		check(input.is_ready(slot)==ready and ResourceLoader.exists("res://game/art/cards/face/%s.png"%CardFace.FACES[deck.card_in(slot)]),"card %d"%slot)
 		if ready: continue
 		input.show_slot(slot)
@@ -76,9 +78,12 @@ func _fan(main):
 		check(input.drag_slot==-1 and main.view.selected=="" and notes.size()==told+2,"unready pull")
 		input.release(field)
 	check(deck.plays==plays+1,"unready cards play nothing")
-	for id in Demo.UNIT_IDS: # the printed numbers are the real ones
-		var def:Dictionary = main.sim.config.cards[id]
-		check(CardFace.NUMBERS[id]==[def.cost/1000,def.attacks.attack.damage[0]/10,def.hp/10],id+" numbers")
+	var all := CardDefs.load_all(256,24)
+	for id in all: # the printed numbers are the real ones
+		var def:Dictionary = all[id]
+		var printed := [def.cost/1000]
+		if def.kind=="unit": printed.append_array([def.attacks.attack.damage[0]/10,def.hp/10])
+		check(CardFace.NUMBERS[id]==printed,id+" numbers")
 	_peek(main)
 
 # Holding a card shows its full version and never plays, turns or picks it.
@@ -152,8 +157,53 @@ func _maps():
 		main.free()
 		await process_frame
 
+# A watch post stands, shoots and falls after its time; the spell strikes anywhere.
+func _post_and_spell():
+	var main = Main.instantiate()
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var input = main.card_input
+	var deck = main.deck
+	var spot := func(x,y): return view.project(view.world(main.sim.arena.tile_center(x,y)))
+	var post:int = deck.hand.find("watch_post")
+	var storm:int = deck.hand.find("firestorm")
+	main.sim.mana.mana[0] = 10000
+	check(not input.play_at(post,spot.call(4,4)),"no post on enemy ground")
+	check(input.play_at(post,spot.call(6,17)),"post placed")
+	main.clock.step_once()
+	view.frame_update()
+	check(view.posts.size()==1 and view.actors.is_empty(),"post is drawn as a building")
+	deck._ready_at[post] = 0
+	main.sim.mana.mana[0] = 10000
+	check(not input.play_at(post,spot.call(6,17)),"no post on a post")
+	var shots := 0
+	var struck := false
+	while view.posts.size()>0 and main.sim.tick<900 and main.sim.winner()==-1:
+		if not struck:
+			for u in main.sim.units():
+				if u.team==1 and u.is_active() and not struck:
+					var hp:int = u.hp
+					var foe = u
+					check(input.play_at(storm,view.project(view.world(u.pos))),"spell on enemy ground")
+					main.clock.step_once()
+					struck = foe.hp<=hp-100 and view.effects.any(func(f): return f.kind=="bolt")
+					check(struck,"spell strikes")
+		main.clock.step_once()
+		for ev in main.sim.last_events:
+			shots += int(ev.type=="hit" and view.posts.has(ev.attacker))
+		view.frame_update()
+	check(struck and shots>0 and view.posts.is_empty(),"post shoots and falls")
+	for card in Main3d.READY:
+		view.select(card)
+		view.frame_update()
+	view.select("")
+	main.free()
+	await process_frame
+
 func _run():
 	await _maps()
+	await _post_and_spell()
 	var main = Main.instantiate()
 	root.add_child(main)
 	main.clock.running = false

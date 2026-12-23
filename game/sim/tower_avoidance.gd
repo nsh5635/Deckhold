@@ -14,7 +14,9 @@ const CLEARANCE := 24
 
 ## Returns `wp` or a detour corner. `towers` = living tower entities.
 static func detour(pos: Vector2i, wp: Vector2i, radius: int, towers: Array,
-		ignore_id: int, arena_w: int, arena_h: int) -> Vector2i:
+		ignore_id: int, arena) -> Vector2i:
+	var arena_w: int = arena.width()
+	var arena_h: int = arena.height()
 	for t in towers:
 		if t.id == ignore_id:
 			continue
@@ -31,6 +33,8 @@ static func detour(pos: Vector2i, wp: Vector2i, radius: int, towers: Array,
 		var best_cost := -1
 		for c in _face_corners(pos, t.rect, r):
 			var cc := Vector2i(clampi(c.x, radius, arena_w - radius), clampi(c.y, radius, arena_h - radius))
+			if not arena.is_walkable(cc.x, cc.y): # a building may stand right at the river
+				cc.y = arena.river_top if t.pos.y <= arena.river_top else arena.river_bottom
 			if cc == pos:
 				continue
 			var cost := Arena.isqrt(Arena.dist2(pos, cc)) + Arena.isqrt(Arena.dist2(cc, wp))

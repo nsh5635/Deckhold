@@ -42,6 +42,7 @@ func run(p_h, run_one: Callable) -> void:
 	run_one.call("firestorm: enemy units only, anywhere", _test_firestorm)
 	run_one.call("card battle mirrored for both teams, same seed same result", _test_mirror)
 	run_one.call("all 8 cards work on every map", _test_maps)
+	run_one.call("a post at a bridge sends nobody into the river", _test_post_at_bridge)
 
 
 func _cfg(extra: Dictionary = {}, over: Dictionary = {}) -> Dictionary:
@@ -375,3 +376,27 @@ func _test_maps() -> void:
 			hashes.append(sim.state_hash())
 			h.check(refused <= 1, "%s: %d plays refused" % [map, refused])
 		h.check(hashes[0] == hashes[1], "%s: same seed, different result" % map)
+
+
+## An own watch post right at the bridge. (On a bridge 3 tiles wide it blocks the
+## way while it stands; only the water is checked here.)
+func _test_post_at_bridge() -> void:
+	for map in MapPool.IDS:
+		var o: Dictionary = MapPool.overrides(map)
+		o["cards"] = cards
+		o["mana_regen_per_tick"] = 10000
+		var c: Dictionary = h.cfg(o)
+		for lane in c["bridge_cols"].size():
+			for id in ["swordsman", "bone_ogre"]:
+				var sim = h.Sim.new(c, 9)
+				var x: int = sim.arena.bridge_center_x(lane) / sim.arena.tile
+				var row: int = sim.arena.river_bottom / sim.arena.tile
+				sim.queue_command(h.cmd(0, 0, "watch_post", x, row))
+				sim.queue_command(h.cmd(1, 0, id, x + 2 if x < 9 else x - 2, row + 1))
+				for t in 500:
+					sim.step()
+					for u in sim.units():
+						if u.card_id == id:
+							if not sim.arena.is_walkable(u.pos.x, u.pos.y):
+								h.check(false, "%s: %s in the river" % [map, id])
+				h.check(sim.tick == 500 or sim.winner() != -1, "ran")
