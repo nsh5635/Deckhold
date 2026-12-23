@@ -4,7 +4,7 @@ extends RefCounted
 ## cost before it can be played again. Pure data, deterministic, no Node.
 ## Replaces DeckCycle (hand of 4 + next) in the 3D battle.
 
-const TICKS_PER_MANA := 24 # 1.2 s, the value of the first game
+const TICKS_PER_MANA := 60 # 3 s; the only place to tune it (the first game used 1.2 s)
 const MILLI := 1000
 
 var hand: Array[String] = []

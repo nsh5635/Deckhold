@@ -21,14 +21,14 @@ func _test_ring() -> void:
 	h.check(Array(d.hand) == DECK, "all 8 cards in hand")
 	h.check(d.play(2, 100, 3000) == "c", "slot 2 holds c")
 	h.check(Array(d.hand) == DECK, "a played card keeps its place")
-	h.check(d.rest_left(2, 100) == 72 and d.rest_part(2, 100) == 1.0, "3 mana rests 72 ticks (3.6 s)")
-	h.check(d.rest_part(2, 136) == 0.5, "half way")
-	h.check(d.play(2, 171, 3000) == "" and d.plays == 1, "resting card cannot be played")
+	h.check(d.rest_left(2, 100) == 180 and d.rest_part(2, 100) == 1.0, "3 mana rests 180 ticks (9 s)")
+	h.check(d.rest_part(2, 190) == 0.5, "half way")
+	h.check(d.play(2, 279, 3000) == "" and d.plays == 1, "resting card cannot be played")
 	h.check(d.rest_left(1, 100) == 0 and d.play(1, 100, 2000) == "b", "other cards are free")
-	h.check(d.rest_left(1, 147) == 1 and d.rest_left(1, 148) == 0, "2 mana rests 48 ticks")
-	h.check(d.play(2, 172, 3000) == "c" and d.plays == 3 and d.last_slot == 2, "ready again after the rest")
+	h.check(d.rest_left(1, 219) == 1 and d.rest_left(1, 220) == 0, "2 mana rests 120 ticks")
+	h.check(d.play(2, 280, 3000) == "c" and d.plays == 3 and d.last_slot == 2, "ready again after the rest")
 	h.check(d.play(8, 0, 1000) == "" and d.play(-1, 0, 1000) == "" and d.plays == 3, "bad slots are ignored")
-	h.check(d.ready_slot("c", 173) == -1 and d.ready_slot("a", 173) == 0, "ready_slot")
+	h.check(d.ready_slot("c", 281) == -1 and d.ready_slot("a", 281) == 0, "ready_slot")
 
 
 class FakeSim:
@@ -42,14 +42,14 @@ class FakeSim:
 func _test_opponent() -> void:
 	var sim := FakeSim.new()
 	var foe = DemoOpponent.new(sim, 20, DemoOpponent.PATTERN, ["a"], DeckRing.new(["a"]))
-	for t in 200:
+	for t in 300:
 		foe.before_step(t)
-	h.check(sim.queued == [40, 100, 160], "one card, 48-tick rest, tried every 20: %s" % [sim.queued])
+	h.check(sim.queued == [40, 160, 280], "one card, 120-tick rest, tried every 20: %s" % [sim.queued])
 	sim.queued.clear()
 	sim.mana = 0
-	for t in range(220, 280):
+	for t in range(400, 460):
 		foe.before_step(t)
-	h.check(sim.queued == [220, 240, 260], "refused commands start no rest: %s" % [sim.queued])
+	h.check(sim.queued == [400, 420, 440], "refused commands start no rest: %s" % [sim.queued])
 
 
 func _test_cycle() -> void:
