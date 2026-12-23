@@ -77,7 +77,7 @@ func tick(u, p_tick: int, events: Array) -> void:
 ## in an attack flagged "armor" (e.g. the goblin's spin).
 func knock(t, attacker, tick: int, events: Array) -> void:
 	var kb: Dictionary = attacker.def.get("knockback", {})
-	if t.kind != Entity.Kind.UNIT or t.status != Entity.Status.NONE \
+	if t.kind != Entity.Kind.UNIT or t.building or t.status != Entity.Status.NONE \
 			or t.radius > attacker.radius or kb.get("distance", 0) <= 0:
 		return
 	if t.phase != Entity.Phase.NONE and AttackRunner.attack_def(t).get("armor", false):

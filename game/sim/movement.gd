@@ -20,7 +20,7 @@ func _init(p_arena) -> void:
 	arena = p_arena
 
 
-## `towers` = living towers (obstacles to walk around).
+## `towers` = living towers and buildings (obstacles to walk around).
 func move(u, by_id: Dictionary, entities: Array, towers: Array) -> void:
 	var goal_e = null
 	if u.target_id != 0 and by_id.has(u.target_id):

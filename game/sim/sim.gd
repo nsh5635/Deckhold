@@ -6,8 +6,8 @@ extends RefCounted
 ## Commands: {tick, team, card_id, tile_x, tile_y} with 0-based tile indices.
 ## A command is applied at the start of its tick, in the order it was queued.
 ##
-## Tick order: deploy timers -> commands -> mana regen -> entities act in id
-## order (towers attack; units: forced state, else fight, else walk) ->
+## Tick order: deploy timers, lifetimes -> commands (a spell queues its hits)
+## -> mana regen -> entities act in id order (towers attack; units: forced state, else fight, else walk) ->
 ## separation (collision) -> queued hits applied (damage x the target's
 ## damage_taken_pct; heavy hits knock back) -> deaths -> bridges -> rules.
 ## Unit defs are normalised once here (attack_patterns.gd).
@@ -74,6 +74,11 @@ func queue_command(cmd: Dictionary) -> void:
 	_pending.append(cmd.duplicate())
 
 
+## Why `team` cannot play this card on this tile now ("" = it can).
+func play_problem(team: int, card_id: String, tile_x: int, tile_y: int) -> String:
+	return commands.problem(team, card_id, tile_x, tile_y, entities)
+
+
 func queue_commands(cmds: Array) -> void:
 	for c in cmds:
 		queue_command(c)
@@ -84,22 +89,24 @@ func step() -> void:
 		return
 	var events: Array = []
 	_tick_deploys(events) # before commands: a unit spawned on tick T acts on T + delay
-	_apply_commands(events)
+	var hits: Array = []
+	_apply_commands(hits, events)
 	for team in 2:
 		mana.regen_tick(team, bridges.owned_count(team))
-	var hits: Array = []
 	var tw := towers()
 	separation.set_towers(tw)
+	var obstacles := tw + entities.filter(func(e): return e.building)
 	for e in entities.duplicate():
 		if e.kind == Entity.Kind.TOWER:
 			tower_combat.tick_tower(e, entities, by_id, tick, hits, events)
 		elif e.is_active():
 			if combat.tick_unit(e, entities, by_id, tick, hits, events):
-				movement.move(e, by_id, entities, tw)
+				if not e.building:
+					movement.move(e, by_id, entities, obstacles)
 			else:
 				e.walk_elapsed = 0
 	separation.resolve(units(), tw)
-	combat.apply_hits(hits, by_id, tick, events)
+	combat.apply_hits(hits, entities, by_id, tick, events)
 	var keeps_lost := _remove_dead(events)
 	bridges.update(_bridge_presence(), tick, events)
 	rules.update(tick, towers(), keeps_lost, events)
@@ -173,7 +180,7 @@ func state_hash() -> int:
 
 # --- tick phases --------------------------------------------------------------
 
-func _apply_commands(events: Array) -> void:
+func _apply_commands(hits: Array, events: Array) -> void:
 	var keep: Array = []
 	for c in _pending:
 		if c["tick"] > tick:
@@ -181,14 +188,18 @@ func _apply_commands(events: Array) -> void:
 		elif c["tick"] < tick:
 			commands.reject_late(c, tick, events)
 		else:
-			var u = commands.try_spawn(c, next_id, tick, events)
-			if u != null:
+			for u in commands.play(c, next_id, entities, tick, hits, events):
 				_add(u)
 	_pending = keep
 
 
 func _tick_deploys(events: Array) -> void:
 	for e in entities:
+		if e.life_left > 0 and e.state == Entity.State.ACTIVE:
+			e.life_left -= 1
+			if e.life_left == 0:
+				e.hp = 0 # removed at the end of this tick
+				events.append({"type": "expired", "tick": tick, "id": e.id})
 		if e.state == Entity.State.DEPLOYING:
 			e.deploy_left -= 1
 			if e.deploy_left <= 0:

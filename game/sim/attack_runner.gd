@@ -7,11 +7,13 @@ extends RefCounted
 ## reaches total_ticks, after that tick's hits (legacy defs may hit on it);
 ## a new attack may start on that same tick.
 ## The attack used is def.attack_cycle[cycle_pos]; cycle_pos advances by
-## one (wrapping) every time an attack starts. No randomness.
+## one (wrapping) every time an attack starts; a rally may leave one out
+## (card_effects.gd). No randomness.
 ## Hits are only queued here; sim.gd applies them after all units acted.
 
 const Entity = preload("sim_entity.gd")
 const Arena = preload("arena.gd")
+const CardEffects = preload("card_effects.gd")
 
 var combat # combat.gd: reach rules
 var status # unit_status.gd: follow-up states
@@ -30,8 +32,8 @@ static func attack_def(u) -> Dictionary:
 
 func start(u, entities: Array, by_id: Dictionary, tick: int, hits: Array, events: Array) -> void:
 	var cyc: Array = u.def["attack_cycle"]
-	u.attack_idx = u.cycle_pos
-	u.cycle_pos = (u.cycle_pos + 1) % cyc.size()
+	u.attack_idx = CardEffects.next_attack(u, entities)
+	u.cycle_pos = (u.attack_idx + 1) % cyc.size()
 	u.phase = Entity.Phase.WINDUP
 	u.phase_elapsed = 0
 	u.hits_done = 0
@@ -66,7 +68,10 @@ func _resolve(u, entities: Array, by_id: Dictionary, tick: int, hits: Array) -> 
 	var ticks: Array = a["hit_ticks"]
 	while u.hits_done < ticks.size() and ticks[u.hits_done] == u.phase_elapsed:
 		var i: int = u.hits_done
-		var hit := {"tick": tick, "attacker": u.id, "damage": a["damage"][i], "index": i,
+		var dmg: int = a["damage"][i]
+		if dmg > 0:
+			dmg += CardEffects.aura_damage(u, entities)
+		var hit := {"tick": tick, "attacker": u.id, "damage": dmg, "index": i,
 				"heavy": i in a["heavy_hits"], "attack": u.def["attack_cycle"][u.attack_idx]}
 		if a["area_radius"] > 0:
 			_area_hits(u, a["area_radius"], entities, hit, hits)

@@ -1,11 +1,15 @@
 extends RefCounted
-## Validates one player command and builds the unit it deploys.
+## Validates one player command and builds the units it deploys. A spell
+## deploys nothing: its hits are queued at once.
 ## Command: {tick, team, card_id, tile_x, tile_y} with 0-based tile indices.
 ## Rejections are reported as `command_rejected` events with a reason.
 
 const SimConfig = preload("sim_config.gd")
 const Entity = preload("sim_entity.gd")
+const Arena = preload("arena.gd")
 const AttackPatterns = preload("attack_patterns.gd")
+const CardRules = preload("card_rules.gd")
+const CardEffects = preload("card_effects.gd")
 
 var config: Dictionary
 var arena
@@ -18,30 +22,68 @@ func _init(cfg: Dictionary, p_arena, p_mana) -> void:
 	mana = p_mana
 
 
-## Returns the new unit (mana already spent) or null when rejected.
-func try_spawn(c: Dictionary, id: int, tick: int, events: Array):
-	var team: int = c["team"]
+## Why `team` cannot play the card on this tile now ("" = it can). The UI may
+## ask before it queues a command. `entities` = everything on the field.
+func problem(team: int, card_id: String, tx: int, ty: int, entities: Array) -> String:
 	var cards: Dictionary = config["cards"]
-	if team < 0 or team > 1 or not cards.has(c["card_id"]):
-		return _reject(c, tick, "unknown_card_or_team", events)
-	var def: Dictionary = cards[c["card_id"]]
-	var problem: String = SimConfig.validate_unit_def(def)
-	if problem == "":
-		problem = AttackPatterns.validate(def)
-	if problem != "":
-		return _reject(c, tick, problem, events)
-	if not arena.is_deploy_tile(team, c["tile_x"], c["tile_y"]):
-		return _reject(c, tick, "bad_tile", events)
-	var cost: int = def.get("cost", 0)
-	if not mana.can_spend(team, cost):
-		return _reject(c, tick, "no_mana", events)
-	mana.spend(team, cost)
-	var pos: Vector2i = arena.tile_center(c["tile_x"], c["tile_y"])
+	if team < 0 or team > 1 or not cards.has(card_id):
+		return "unknown_card_or_team"
+	var def: Dictionary = cards[card_id]
+	var bad := _def_problem(def)
+	if bad != "":
+		return bad
+	if def["kind"] == "spell":
+		if not arena.tile_in_bounds(tx, ty):
+			return "bad_tile"
+	elif not arena.is_deploy_tile(team, tx, ty):
+		return "bad_tile"
+	if def["kind"] == "building" and _building_in_the_way(arena.tile_center(tx, ty), def["radius"], entities):
+		return "occupied"
+	return "" if mana.can_spend(team, def.get("cost", 0)) else "no_mana"
+
+
+## Plays one command: returns the new units (mana already spent, empty when
+## rejected or for a spell, whose hits go to `hits`).
+func play(c: Dictionary, next_id: int, entities: Array, tick: int, hits: Array, events: Array) -> Array:
+	var team: int = c["team"]
+	var reason := problem(team, c["card_id"], c["tile_x"], c["tile_y"], entities)
+	if reason != "":
+		_reject(c, tick, reason, events)
+		return []
+	var def: Dictionary = config["cards"][c["card_id"]]
+	mana.spend(team, def.get("cost", 0))
+	var at: Vector2i = arena.tile_center(c["tile_x"], c["tile_y"])
+	if def["kind"] == "spell":
+		events.append({"type": "spell", "tick": tick, "team": team, "card_id": c["card_id"],
+				"x": at.x, "y": at.y, "radius": def["spell"]["radius"]})
+		hits.append_array(CardEffects.spell_hits(def["spell"], team, at, entities, tick))
+		return []
 	var delay: int = def.get("spawn_delay_ticks", config["default_spawn_delay_ticks"])
-	var u = Entity.make_unit(id, team, c["card_id"], def, pos, arena.lane_of(pos.x), delay)
-	events.append({"type": "spawn", "tick": tick, "id": u.id, "team": team,
-			"card_id": u.card_id, "x": pos.x, "y": pos.y})
-	return u
+	var out: Array = []
+	for i in def["count"]:
+		# Two bodies stand side by side (mirror-safe: x only).
+		var pos := at + Vector2i((2 * i - def["count"] + 1) * def["radius"], 0)
+		var u = Entity.make_unit(next_id + i, team, c["card_id"], def, pos, arena.lane_of(at.x), delay)
+		events.append({"type": "spawn", "tick": tick, "id": u.id, "team": team,
+				"card_id": u.card_id, "x": pos.x, "y": pos.y})
+		out.append(u)
+	return out
+
+
+static func _def_problem(def: Dictionary) -> String:
+	var bad := ""
+	if def["kind"] != "spell":
+		bad = SimConfig.validate_unit_def(def)
+		if bad == "":
+			bad = AttackPatterns.validate(def)
+	return bad if bad != "" else CardRules.validate(def)
+
+
+static func _building_in_the_way(at: Vector2i, radius: int, entities: Array) -> bool:
+	for e in entities:
+		if e.building and e.hp > 0 and Arena.dist2(e.pos, at) < (e.radius + radius) * (e.radius + radius):
+			return true
+	return false
 
 
 func reject_late(c: Dictionary, tick: int, events: Array) -> void:

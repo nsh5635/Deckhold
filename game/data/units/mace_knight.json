@@ -1,0 +1,28 @@
+{
+	"id": "mace_knight",
+	"art": "mace_knight",
+	"name_ko": "철퇴 기사",
+	"note": "Health and damage are the approved card numbers x10 (2026-12-23). Attack timing, walk speed and size are provisional: the 'prototype' block holds them until the unit has animation. area_radius_px 42 = one tile (24 px) beyond the knight's own body (18 px).",
+	"hp": 1050,
+	"range": 128,
+	"size_class": "medium",
+	"spawn_delay_ticks": 20,
+	"speed": 0,
+	"attack_cycle": ["attack", "attack", "slam"],
+	"attacks": {
+		"attack": {"clip": "attack", "damage": 100},
+		"slam": {"clip": "slam", "damage": 100, "area_radius_px": 42}
+	},
+	"states": {"knockback": {"clip": "knockback", "fallback_ticks": 10, "then": []}},
+	"walk": {"clip": "walk"},
+	"prototype": {
+		"source": "provisional timing, no animation yet",
+		"walk_speed_px_per_s": 18,
+		"walk_step_every_ticks": 2,
+		"clips": {
+			"walk": {"durations_ticks": [2, 2, 2, 2, 2, 2, 2, 2], "hit_frames": [], "loop": true},
+			"attack": {"durations_ticks": [12, 18], "hit_frames": [1], "loop": false},
+			"slam": {"durations_ticks": [14, 20], "hit_frames": [1], "loop": false}
+		}
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"id": "bone_ogre",
+	"art": "bone_ogre",
+	"name_ko": "뼈몽둥이 오우거",
+	"note": "Health and damage are the approved card numbers x10 (2026-12-23). Attack timing, walk speed and size are provisional: the 'prototype' block holds them until the unit has animation.",
+	"hp": 1160,
+	"range": 160,
+	"size_class": "large",
+	"spawn_delay_ticks": 20,
+	"speed": 0,
+	"attack_cycle": ["attack"],
+	"attacks": {
+		"attack": {"clip": "attack", "damage": 240}
+	},
+	"states": {"knockback": {"clip": "knockback", "fallback_ticks": 10, "then": []}},
+	"walk": {"clip": "walk"},
+	"prototype": {
+		"source": "provisional timing, no animation yet",
+		"walk_speed_px_per_s": 18,
+		"walk_step_every_ticks": 2,
+		"clips": {
+			"walk": {"durations_ticks": [2, 2, 2, 2, 2, 2, 2, 2], "hit_frames": [], "loop": true},
+			"attack": {"durations_ticks": [16, 24], "hit_frames": [1], "loop": false}
+		}
+	}
+}

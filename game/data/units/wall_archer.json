@@ -1,0 +1,28 @@
+{
+	"id": "wall_archer",
+	"art": "wall_archer",
+	"name_ko": "성벽 궁수",
+	"note": "Health and damage are the approved card numbers x10 (2026-12-23). Attack timing, walk speed and size are provisional: the 'prototype' block holds them until the unit has animation. Same values as 3d_test/BRIEF_ARCHER.md.",
+	"hp": 300,
+	"range": 1280,
+	"size_class": "medium",
+	"spawn_delay_ticks": 20,
+	"speed": 0,
+	"attack_cycle": ["attack", "attack", "double"],
+	"attacks": {
+		"attack": {"clip": "attack", "damage": 60},
+		"double": {"clip": "double", "damage": [60, 60]}
+	},
+	"states": {"knockback": {"clip": "knockback", "fallback_ticks": 10, "then": []}},
+	"walk": {"clip": "walk"},
+	"prototype": {
+		"source": "provisional timing, no animation yet",
+		"walk_speed_px_per_s": 24,
+		"walk_step_every_ticks": 2,
+		"clips": {
+			"walk": {"durations_ticks": [2, 2, 2, 2, 2, 2, 2, 2], "hit_frames": [], "loop": true},
+			"attack": {"durations_ticks": [14, 10], "hit_frames": [1], "loop": false},
+			"double": {"durations_ticks": [14, 8, 10], "hit_frames": [1, 2], "loop": false}
+		}
+	}
+}

@@ -18,7 +18,7 @@ var pos := Vector2i.ZERO
 var hp: int = 0
 var radius: int = 0 # units: collision circle; towers: 0 (they use `rect`)
 var mass: int = 1
-var rect := Rect2i() # towers only: static footprint (fixed-point)
+var rect := Rect2i() # towers and buildings: static footprint (fixed-point)
 var tower_kind: String = "" # towers only: "side" or "keep"
 var state: int = State.DEPLOYING
 var deploy_left: int = 0
@@ -37,8 +37,12 @@ var status_elapsed: int = 0 # ticks since the current status started
 var push := Vector2i.ZERO # knockback displacement per tick
 var push_left: int = 0
 var walk_elapsed: int = 0 # consecutive walking ticks (0 = not walking)
+var life_left: int = 0 # ticks an active entity still has (0 = no limit)
+# Card fields of the def read every tick (card_rules.gd); never change.
+var building: bool = false # a unit that stands still and is not pushed
+var taunts: bool = false
+var has_aura: bool = false
 # TODO(flying): ground/air layer flag; all units are ground for now.
-# TODO(keywords): keyword list hook (e.g. splash, charge) — not implemented.
 
 
 static func make_unit(p_id: int, p_team: int, p_card_id: String, p_def: Dictionary,
@@ -56,6 +60,12 @@ static func make_unit(p_id: int, p_team: int, p_card_id: String, p_def: Dictiona
 	e.lane = p_lane
 	e.deploy_left = spawn_delay
 	e.state = State.DEPLOYING if spawn_delay > 0 else State.ACTIVE
+	e.life_left = p_def.get("life_ticks", 0)
+	e.building = p_def.get("kind", "unit") == "building"
+	e.taunts = "taunt" in p_def.get("keywords", [])
+	e.has_aura = p_def.has("aura")
+	if e.building:
+		e.rect = Rect2i(p_pos - Vector2i(e.radius, e.radius), Vector2i(e.radius, e.radius) * 2)
 	return e
 
 
@@ -114,4 +124,4 @@ func hash_words() -> Array[int]:
 	return [id, kind, team, pos.x, pos.y, hp, radius, mass, state, deploy_left, lane,
 			target_id, int(locked), phase, phase_elapsed, attack_idx, cycle_pos, hits_done,
 			status, status_src, status_idx, status_elapsed, push.x, push.y, push_left,
-			walk_elapsed]
+			walk_elapsed, life_left]
