@@ -8,7 +8,6 @@ const C = preload("../view_colors.gd")
 const Layout = preload("../layout.gd")
 const CardFace = preload("card_face.gd")
 const PixelFont = preload("pixel_font.gd")
-const Dither = preload("../art/dither.gd")
 
 const MILLI := 1000
 const TICKS_PER_SECOND := 20.0
@@ -18,22 +17,19 @@ const NOTE_FRAMES := 80
 var sim
 var deck
 var input # FanPlayInput
-var provider
 var team := 0
-var _art := {}
 var _seen_plays := 0
 var _rise := 0
 var _note := ""
 var _note_left := 0
 
 
-func setup(p_sim, p_deck, p_input, p_provider, p_team: int = 0) -> void:
+func setup(p_sim, p_deck, p_input, _provider, p_team: int = 0) -> void:
 	sim = p_sim
 	deck = p_deck
 	input = p_input
-	provider = p_provider
 	team = p_team
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_seen_plays = deck.plays
 	input.rejected.connect(func(text):
 		_note = text
@@ -80,12 +76,9 @@ func _draw() -> void:
 
 func _card(slot: int, at: Vector2, ang: float, zoom: float, front: bool, cost_right: bool) -> void:
 	var card: String = deck.card_in(slot)
-	if not _art.has(card):
-		var p: Dictionary = provider.portrait(card, team)
-		_art[card] = {"tex": p["tex"], "dim": Dither.dimmed(p["tex"]), "src": p["src"]}
 	var cost: int = sim.config["cards"].get(card, {}).get("cost", 0)
 	draw_set_transform(at, ang, Vector2.ONE * zoom)
-	CardFace.paint(self, {"card": card, "art": _art[card], "cost": cost / MILLI,
+	CardFace.paint(self, {"card": card, "cost": cost / MILLI, "ready": input.is_ready(slot),
 			"ok": sim.mana_of(team) >= cost, "front": front, "cost_right": cost_right})
 	var left: int = deck.rest_left(slot, sim.tick)
 	if left > 0:

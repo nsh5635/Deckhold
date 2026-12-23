@@ -3,7 +3,7 @@ extends RefCounted
 ## deck_dial.lua): position, inertia, snapping to a card, fan layout and hit
 ## test. No drawing, no input events, no rules. Entry i is deck slot i.
 
-const STEP := 16.0 # degrees between neighbours
+const STEP := 13.0 # degrees between neighbours
 const SHOW := 3.0 # cards visible on each side of the middle
 const PX_PER_CARD := 92.0 # sideways finger travel for one card
 const FRICTION := 6.0

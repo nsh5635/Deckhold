@@ -117,6 +117,7 @@ func _gestures(i:int):
 	var input = main.card_input
 	if not finger:
 		input.set_process(false) # recordings step at 20 fps, not in real time
+		input.set_process_unhandled_input(false) # the real mouse must not join in
 		finger = Node2D.new()
 		main.hud.add_child(finger)
 		finger.draw.connect(func():

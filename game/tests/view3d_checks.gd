@@ -4,6 +4,7 @@ const Sim = preload("res://game/sim/sim.gd")
 const Demo = preload("res://game/view/demo/demo_units.gd")
 const Opponent = preload("res://game/view/demo/demo_opponent.gd")
 const Unit = preload("res://game/view3d/unit_model.gd")
+const CardFace = preload("res://game/view/hud/card_face.gd")
 var checks := 0
 var failures := 0
 
@@ -39,6 +40,7 @@ func _fan(main):
 			for i in 90: input.advance(1./60.)
 			check(input.selected==c.i,"tap brings card to the middle")
 			break
+	input.show_slot(1)
 	var notes := []
 	input.rejected.connect(func(text): notes.append(text))
 	var start:int = main.sim.mana_of(0)
@@ -60,6 +62,19 @@ func _fan(main):
 	deck.play(1,main.sim.tick,3000)
 	check(not input.play_at(1,field) and notes.size()==3 and deck.plays==plays+1,"resting card")
 	deck._ready_at[1] = 0
+	for slot in 8: # cards without a 3D unit are shown but never played
+		var ready:bool = main.deck.card_in(slot) in Demo.UNIT_IDS
+		check(input.is_ready(slot)==ready and ResourceLoader.exists("res://game/art/cards/face/%s.png"%CardFace.FACES[deck.card_in(slot)]),"card %d"%slot)
+		if ready: continue
+		input.show_slot(slot)
+		var told:int = notes.size()
+		check(not input.play_at(slot,field) and notes.size()==told+1,"unready tap")
+		input.press(Vector2(220,860))
+		input.move(Vector2(222,820))
+		input.move(field)
+		check(input.drag_slot==-1 and main.view.selected=="" and notes.size()==told+2,"unready pull")
+		input.release(field)
+	check(deck.plays==plays+1,"unready cards play nothing")
 
 func _run():
 	var main = Main.instantiate()

@@ -11,6 +11,7 @@ const Layout = preload("res://game/view/layout.gd")
 
 const DEAD_ZONE := 9.0
 const TICK_MS := 10
+const NOT_READY := "아직 준비 중인 카드예요"
 
 signal drag_changed(slot: int) # -1 when no card is held
 signal rejected(text: String)
@@ -69,9 +70,13 @@ func move(p: Vector2) -> bool:
 	if _press.mode == "" and d.length() >= DEAD_ZONE:
 		# The first direction decides: up pulls the card out, sideways turns.
 		if _press.i >= 0 and -d.y > absf(d.x) * 0.75:
-			_press.mode = "pull"
 			dial.stop()
-			_set_drag(_press.i)
+			if is_ready(_press.i):
+				_press.mode = "pull"
+				_set_drag(_press.i)
+			else:
+				_press.mode = "refused"
+				rejected.emit(NOT_READY)
 		else:
 			_press.mode = "turn"
 	if _press.mode == "turn":
@@ -122,6 +127,9 @@ func play_at(slot: int, screen_pos: Vector2) -> bool:
 	var t: Vector2i = _screen_to_tile.call(screen_pos)
 	if sim.winner() != -1 or t.x < 0:
 		return false
+	if not is_ready(slot):
+		rejected.emit(NOT_READY)
+		return false
 	if not sim.arena.is_deploy_tile(team, t.x, t.y):
 		rejected.emit("우리 땅의 빈 곳에만 놓을 수 있어요")
 		return false
@@ -133,6 +141,11 @@ func play_at(slot: int, screen_pos: Vector2) -> bool:
 		return false
 	_play(slot, t)
 	return true
+
+
+## False for cards whose unit is not in the game yet: shown, not playable.
+func is_ready(slot: int) -> bool:
+	return sim.config["cards"].has(deck.card_in(slot))
 
 
 func _take(slot: int, card: String) -> void:

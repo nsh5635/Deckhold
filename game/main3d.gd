@@ -19,6 +19,10 @@ const DemoUnits = preload("res://game/view/demo/demo_units.gd")
 const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
 
 const LOCAL_TEAM := 0
+## The first 8 cards with art. Only swordsman and goblin_warrior have a 3D unit
+## so far; the hand marks the others as not ready.
+const DECK := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
+		"mace_knight", "bone_ogre", "watch_post", "firestorm"]
 
 var config_overrides: Dictionary = {}
 var opponent_period: int = DemoOpponent.PERIOD
@@ -50,7 +54,7 @@ func _ready() -> void:
 	view.name = "BattleView"
 	view.setup(sim, clock)
 	add_child(view)
-	deck = DeckRing.new(DemoUnits.DECK)
+	deck = DeckRing.new(DECK)
 	card_input = CardPlayInput.new()
 	card_input.name = "CardPlayInput"
 	card_input.setup(sim, deck, view.screen_to_tile, HandLayout.slot_at, LOCAL_TEAM)

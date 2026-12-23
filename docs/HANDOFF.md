@@ -4,7 +4,7 @@
 
 감독님이 3D 진행을 결정했다. A단계 검수 통과 후 팀 색, 고블린 강타와 일어나기를 보완했다. B단계 검수 씬은 `game/main3d.tscn`이다. 기존 2D 시작 씬과 규칙은 유지한다. 아래 도트 작업 순서는 이전 계획이며 3D 검수가 먼저다.
 
-2026-12-23 추가: 걷는 방향 떨림과 피격 밀림 제거(`battle_view.gd`의 `_face`), 걸을 때 허리와 팔 움직임(`unit_pose.gd`의 `_stride_body`), 유닛 크기 2.0에서 2.5로(`SCALE`), 팀 색 테두리와 발밑 고리. 손패는 돌아가는 부채꼴이다: 상태와 배치 `game/input/card_dial.gd`, 조작 `game/input/fan_play_input.gd`, 그리기 `game/view/hud/fan_hand_view.gd`, 카드 앞면 `game/view/hud/card_face.gd`(카드 디자인이 정해지면 이 파일만 교체), 규칙 `game/match/deck_ring.gd`. 시연 상대도 같은 덱과 쉬는 시간을 따른다. 테스트: view3d_checks 894, run_tests 746, view_smoke 134, view_checks 587, view_art 490, 실패 0. 휴대폰 실기 터치는 확인하지 않았다.
+2026-12-23 추가: 걷는 방향 떨림과 피격 밀림 제거(`battle_view.gd`의 `_face`), 걸을 때 허리와 팔 움직임(`unit_pose.gd`의 `_stride_body`), 유닛 크기 2.0에서 2.5로(`SCALE`), 팀 색 테두리와 발밑 고리. 손패는 돌아가는 부채꼴이다: 상태와 배치 `game/input/card_dial.gd`, 조작 `game/input/fan_play_input.gd`, 그리기 `game/view/hud/fan_hand_view.gd`, 카드 앞면 `game/view/hud/card_face.gd`(카드 디자인이 정해지면 이 파일만 교체), 규칙 `game/match/deck_ring.gd`. 시연 상대도 같은 덱과 쉬는 시간을 따른다. 테스트: view3d_checks 894, run_tests 746, view_smoke 134, view_checks 587, view_art 490, 실패 0. 휴대폰 실기 터치는 확인하지 않았다. 카드 앞면은 새 그림 8장(`game/art/cards/`, 밉맵 설정이 든 `.import`도 함께 커밋)이고, 3D 유닛이 없는 6장은 "준비 중"으로 보이며 낼 수 없다. 유닛이 생겨 sim 설정의 `cards`에 들어가면 자동으로 풀린다. 플레이어 덱은 `main3d.gd`의 `DECK`. 부채꼴 간격은 13도. 이때 view3d_checks 915, 실패 0.
 
 - `game/view3d/`가 실제 sim 좌표와 상태를 읽는다. 440×956 HUD 안에 1320×2016 전장을 표시한다. 기본은 고정 카메라, 실행 인자 `-- low`는 낮은 각도, 디버그 `-- orbit`은 우클릭 드래그다.
 - 실행은 Git Bash에서 `bash ../3d_test/godot.sh 150 --log-file ../3d_test/out2/logs/play.log res://game/main3d.tscn`. 검사는 같은 실행기로 `--headless --script res://game/tests/view3d_checks.gd`를 사용한다.
