@@ -24,7 +24,8 @@ func _fan(main):
 	input.show_slot(1)
 	check(input.selected==1 and dial.layout()[-1].i==1,"fan middle")
 	check(dial.layout()[-1].at.is_equal_approx(Vector2(220,872)),"fan middle place")
-	for want in [2,3,-1,0,1]: # one full turn, the next card included
+	check(dial.n==8 and dial.layout().size()==7,"8 cards turn, 7 show")
+	for want in [2,3,4,5,6,7,0,1]: # one full turn
 		input.press(Vector2(300,860))
 		for x in [280,250,208]: input.move(Vector2(x,860))
 		dial.stop()
@@ -55,6 +56,10 @@ func _fan(main):
 	check(not input.play_at(0,field) and notes.size()==2,"no mana")
 	main.sim.mana.mana[0] = start
 	check(not input.press(Vector2(220,930)),"home zone")
+	var deck = main.deck # a resting card cannot be played, other cards can
+	deck.play(1,main.sim.tick,3000)
+	check(not input.play_at(1,field) and notes.size()==3 and deck.plays==plays+1,"resting card")
+	deck._ready_at[1] = 0
 
 func _run():
 	var main = Main.instantiate()

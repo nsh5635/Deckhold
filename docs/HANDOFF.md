@@ -4,6 +4,8 @@
 
 감독님이 3D 진행을 결정했다. A단계 검수 통과 후 팀 색, 고블린 강타와 일어나기를 보완했다. B단계 검수 씬은 `game/main3d.tscn`이다. 기존 2D 시작 씬과 규칙은 유지한다. 아래 도트 작업 순서는 이전 계획이며 3D 검수가 먼저다.
 
+2026-12-23 추가: 걷는 방향 떨림과 피격 밀림 제거(`battle_view.gd`의 `_face`), 걸을 때 허리와 팔 움직임(`unit_pose.gd`의 `_stride_body`), 유닛 크기 2.0에서 2.5로(`SCALE`), 팀 색 테두리와 발밑 고리. 손패는 돌아가는 부채꼴이다: 상태와 배치 `game/input/card_dial.gd`, 조작 `game/input/fan_play_input.gd`, 그리기 `game/view/hud/fan_hand_view.gd`, 카드 앞면 `game/view/hud/card_face.gd`(카드 디자인이 정해지면 이 파일만 교체), 규칙 `game/match/deck_ring.gd`. 시연 상대도 같은 덱과 쉬는 시간을 따른다. 테스트: view3d_checks 894, run_tests 746, view_smoke 134, view_checks 587, view_art 490, 실패 0. 휴대폰 실기 터치는 확인하지 않았다.
+
 - `game/view3d/`가 실제 sim 좌표와 상태를 읽는다. 440×956 HUD 안에 1320×2016 전장을 표시한다. 기본은 고정 카메라, 실행 인자 `-- low`는 낮은 각도, 디버그 `-- orbit`은 우클릭 드래그다.
 - 실행은 Git Bash에서 `bash ../3d_test/godot.sh 150 --log-file ../3d_test/out2/logs/play.log res://game/main3d.tscn`. 검사는 같은 실행기로 `--headless --script res://game/tests/view3d_checks.gd`를 사용한다.
 - `tools/record_battle3d.gd`의 game / low / bench / proof로 시연 프레임, 부하 측정, 배치와 승패 화면을 확인한다. 결과는 저장소 밖 `../3d_test/out2/`와 `REPORT_B.md`. 아이폰 실기 성능은 미확인이다. 12-23 검사 결과: view3d_checks 873, run_tests 733, view_smoke 134, view_checks 583, view_art 490 모두 통과.
@@ -53,7 +55,7 @@
 ## 3. 확정된 것
 
 **게임**
-- 도트 실시간 카드 대전. 8장 덱, 손패 4장 + 다음 1장, 마나 최대 10.
+- 도트 실시간 카드 대전. 8장 덱, 덱 8장이 모두 손에 있고 돌아간다. 낸 카드는 자리를 지키며 비용 1당 1.2초(24틱) 쉰 뒤 다시 쓴다(12-23 감독님 결정), 마나 최대 10. 3D 전투에만 적용했고, 예전 2D 시작 화면(`game/main.tscn`)은 손패 4장 + 다음 1장 그대로다.
 - 서버 없는 AI 대전으로 첫 출시. 엔진은 Godot 4.7.2 네이티브 GDScript, Lua 없음.
 - 전장: 18×28칸, 칸 24도트, 강 가운데 2줄, 다리 2개(폭 2칸, PR 1이 합쳐지면 3칸), 팀당 옆 성 2 + 본성 1. 다리를 점령하면 마나가 빨리 참(안 B, 클래시 로얄과의 차별화).
 - 5색 진영과 키워드 8개(설계 문서 5-9).

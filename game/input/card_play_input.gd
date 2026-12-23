@@ -61,9 +61,14 @@ func _play(slot: int, t: Vector2i) -> void:
 	var card: String = deck.card_in(slot)
 	var cmd := {"tick": sim.tick, "team": team, "card_id": card, "tile_x": t.x, "tile_y": t.y}
 	sim.queue_command(cmd)
-	deck.play(slot)
+	_take(slot, card)
 	selection_changed.emit(selected)
 	card_played.emit(slot, cmd)
+
+
+## Takes the played card out of the hand (each hand rule does it its own way).
+func _take(slot: int, _card: String) -> void:
+	deck.play(slot)
 
 
 func can_afford(card: String) -> bool:

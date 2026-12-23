@@ -1,10 +1,10 @@
 extends RefCounted
 ## State and geometry of the rotating card fan (ported from the first game's
 ## deck_dial.lua): position, inertia, snapping to a card, fan layout and hit
-## test. No drawing, no input events, no rules. Entries are ring positions:
-## 0..3 are the hand slots, 4 is the "next" card.
+## test. No drawing, no input events, no rules. Entry i is deck slot i.
 
-const STEP := 20.0 # degrees between neighbours
+const STEP := 16.0 # degrees between neighbours
+const SHOW := 3.0 # cards visible on each side of the middle
 const PX_PER_CARD := 92.0 # sideways finger travel for one card
 const FRICTION := 6.0
 const SNAP := 14.0
@@ -14,7 +14,7 @@ const AXIS := Vector2(220, 1079) # where the hand holds the fan
 const CARD := Vector2(124, 173)
 
 var n: int
-var pos := 1.0
+var pos := 0.0
 var vel := 0.0
 var _target = null
 var _grab = null # [finger x, pos] while a finger holds the fan
@@ -84,14 +84,16 @@ func update(dt: float) -> int:
 	return absi(roundi(pos) - before)
 
 
-## Cards back to front: {"i", "k", "ang", "at"} (at = card centre). Cards at
+## Visible cards back to front: {"i", "k", "ang", "at"} (at = card centre). Cards at
 ## the ends sink out of the fan, so the wrap to the other side is not seen.
 func layout() -> Array:
 	var out := []
 	for i in n:
 		var k := offset(i)
+		if absf(k) >= SHOW + 0.6:
+			continue
 		var ang := deg_to_rad(k * STEP)
-		var r := RADIUS - 190.0 * smoothstep(n * 0.5 - 0.5, n * 0.5, absf(k))
+		var r := RADIUS - 190.0 * smoothstep(SHOW, SHOW + 0.6, absf(k))
 		out.append({"i": i, "k": k, "ang": ang, "at": AXIS + Vector2(sin(ang), -cos(ang)) * r})
 	out.sort_custom(func(a, b): return absf(a.k) > absf(b.k))
 	return out

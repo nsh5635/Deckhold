@@ -16,3 +16,5 @@ ui -> view -> sim -> data
 | 파일 | 책임 |
 |---|---|
 | `card_play_input.gd` | 카드 칸 탭 → 선택(다시 탭하면 취소), 내 진영 칸 탭 → 다음 틱 소환 명령 + 덱 순환(`game/match/deck_cycle.gd`). 마나가 모자라면 아무것도 안 함. 화면 좌표 변환(`screen_to_tile`, `slot_at`)은 주입받음 |
+| `card_dial.gd` | 부채꼴 카드의 회전 위치, 관성, 배치, 터치 판정 (순수 계산) |
+| `fan_play_input.gd` | 3D 전투 조작: 옆으로 밀면 회전, 톡 누르면 가운데로, 위로 끌어 놓으면 소환, 땅을 누르면 가운데 카드 소환 |

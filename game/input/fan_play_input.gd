@@ -1,13 +1,12 @@
 extends "card_play_input.gd"
 ## Rotating-fan input (3D battle): swipe the fan sideways to turn it, tap a
 ## card to bring it to the middle, pull a card up and drop it on the field,
-## or tap the field to play the middle card. The hand itself is still the
-## DeckCycle's 4 slots; the 5th ring entry is the next card (view only).
+## or tap the field to play the middle card. `deck` is a DeckRing: all 8 cards
+## turn, and a played card rests before it can be played again.
 ## Only mouse events are read: Godot turns the first touch into one, and
 ## reading both would handle every touch twice.
 
 const CardDial = preload("card_dial.gd")
-const DeckCycle = preload("res://game/match/deck_cycle.gd")
 const Layout = preload("res://game/view/layout.gd")
 
 const DEAD_ZONE := 9.0
@@ -16,10 +15,15 @@ const TICK_MS := 10
 signal drag_changed(slot: int) # -1 when no card is held
 signal rejected(text: String)
 
-var dial := CardDial.new(DeckCycle.HAND_SIZE + 1)
+var dial: CardDial
 var drag_slot := -1
 var drag_pos := Vector2.ZERO
 var _press = null # {"at", "i", "mode", "us"}
+
+
+func setup(p_sim, p_deck, screen_to_tile: Callable, slot_at: Callable, p_team: int = 0) -> void:
+	super(p_sim, p_deck, screen_to_tile, slot_at, p_team)
+	dial = CardDial.new(deck.hand.size())
 
 
 func _ready() -> void:
@@ -64,7 +68,7 @@ func move(p: Vector2) -> bool:
 	var d: Vector2 = p - _press.at
 	if _press.mode == "" and d.length() >= DEAD_ZONE:
 		# The first direction decides: up pulls the card out, sideways turns.
-		if _press.i >= 0 and _press.i < deck.hand.size() and -d.y > absf(d.x) * 0.75:
+		if _press.i >= 0 and -d.y > absf(d.x) * 0.75:
 			_press.mode = "pull"
 			dial.stop()
 			_set_drag(_press.i)
@@ -121,11 +125,18 @@ func play_at(slot: int, screen_pos: Vector2) -> bool:
 	if not sim.arena.is_deploy_tile(team, t.x, t.y):
 		rejected.emit("우리 땅의 빈 곳에만 놓을 수 있어요")
 		return false
+	if deck.rest_left(slot, sim.tick) > 0:
+		rejected.emit("이 카드는 잠시 뒤에 다시 쓸 수 있어요")
+		return false
 	if not can_afford(deck.card_in(slot)):
 		rejected.emit("마나가 부족해요")
 		return false
 	_play(slot, t)
 	return true
+
+
+func _take(slot: int, card: String) -> void:
+	deck.play(slot, sim.tick, sim.config["cards"][card].get("cost", 0))
 
 
 func _set_drag(slot: int) -> void:
@@ -135,8 +146,6 @@ func _set_drag(slot: int) -> void:
 
 func _sync() -> void:
 	var c := dial.center()
-	if c >= deck.hand.size():
-		c = -1 # the next card cannot be played yet
 	if c != selected:
 		selected = c
 		selection_changed.emit(c)

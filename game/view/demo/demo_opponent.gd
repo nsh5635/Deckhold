@@ -16,11 +16,15 @@ var _sim
 var _period := PERIOD
 var _pattern: Array = PATTERN
 var _cards: Array = CARDS
+var _deck # DeckRing: same card rules as the player; null = no limit (2D demo)
 
 
 ## `period` = ticks between units; `pattern` = tiles to cycle through;
 ## `cards` = units to cycle through (the demo recordings use their own).
-func _init(p_sim, period: int = PERIOD, pattern: Array = PATTERN, cards: Array = CARDS) -> void:
+## `deck` = its DeckRing; a card that is still resting there is skipped.
+func _init(p_sim, period: int = PERIOD, pattern: Array = PATTERN, cards: Array = CARDS,
+		deck = null) -> void:
+	_deck = deck
 	_sim = p_sim
 	_period = period
 	_pattern = pattern
@@ -29,6 +33,13 @@ func _init(p_sim, period: int = PERIOD, pattern: Array = PATTERN, cards: Array =
 
 func before_step(next_tick: int) -> void:
 	var cmd = command_for(next_tick, _period, _pattern, _cards)
+	if cmd != null and _deck != null:
+		var slot: int = _deck.ready_slot(cmd.card_id, next_tick)
+		if slot < 0:
+			return
+		var cost: int = _sim.config["cards"][cmd.card_id].get("cost", 0)
+		if _sim.mana_of(TEAM) >= cost: # a refused command does not use the card
+			_deck.play(slot, next_tick, cost)
 	if cmd != null:
 		_sim.queue_command(cmd)
 

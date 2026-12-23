@@ -14,7 +14,7 @@ const BattleView = preload("res://game/view3d/battle_view.gd")
 const HudView = preload("res://game/view/hud/hud_view.gd")
 const HandLayout = preload("res://game/view/hud/hand_layout.gd")
 const CardPlayInput = preload("res://game/input/fan_play_input.gd")
-const DeckCycle = preload("res://game/match/deck_cycle.gd")
+const DeckRing = preload("res://game/match/deck_ring.gd")
 const DemoUnits = preload("res://game/view/demo/demo_units.gd")
 const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
 
@@ -42,14 +42,15 @@ func _ready() -> void:
 	clock.name = "BattleClock"
 	clock.setup(sim)
 	add_child(clock)
-	demo_opponent = DemoOpponent.new(sim, opponent_period, opponent_pattern, opponent_cards)
+	demo_opponent = DemoOpponent.new(sim, opponent_period, opponent_pattern, opponent_cards,
+			DeckRing.new(DemoUnits.DECK))
 	clock.before_step.connect(demo_opponent.before_step)
 	var provider = DemoUnits.sprite_provider()
 	view = BattleView.new()
 	view.name = "BattleView"
 	view.setup(sim, clock)
 	add_child(view)
-	deck = DeckCycle.new(DemoUnits.DECK)
+	deck = DeckRing.new(DemoUnits.DECK)
 	card_input = CardPlayInput.new()
 	card_input.name = "CardPlayInput"
 	card_input.setup(sim, deck, view.screen_to_tile, HandLayout.slot_at, LOCAL_TEAM)

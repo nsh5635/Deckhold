@@ -36,6 +36,18 @@ static func shade(on: CanvasItem, amount: float) -> void:
 	on.draw_style_box(_box(Color(0.04, 0.02, 0.08, snappedf(amount, 0.02)), 9), Rect2(-SIZE * 0.5, SIZE))
 
 
+## Cover of a resting card: `part` of the face from the top, plus seconds.
+static func rest(on: CanvasItem, part: float, seconds: int) -> void:
+	var r := Rect2(-SIZE * 0.5, SIZE).grow(-4.5)
+	r.size.y *= part
+	on.draw_rect(r, Color(0.02, 0.01, 0.05, 0.78))
+	on.draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), C.TEAM_LIGHT)
+	on.draw_circle(Vector2(0, -8), 25, Color(0.02, 0.01, 0.05, 0.85), true, -1, true)
+	on.draw_arc(Vector2(0, -8), 25, -PI / 2, -PI / 2 + TAU * part, 40, C.TEAM_LIGHT, 3.0, true)
+	on.draw_string(PixelFont.get_font(), Vector2(-30, 5), str(seconds), HORIZONTAL_ALIGNMENT_CENTER,
+			60, PixelFont.SIZE * 3, C.HUD_TEXT)
+
+
 static func _box(color: Color, radius: int) -> StyleBoxFlat:
 	var key := [color, radius]
 	if not _boxes.has(key):

@@ -1,7 +1,9 @@
 extends RefCounted
-## DeckCycle (game/match): hand of 4, next card, 8-card cycle.
+## game/match: DeckCycle (hand of 4, next card) and DeckRing (all 8 turn, rest).
 
 const DeckCycle = preload("res://game/match/deck_cycle.gd")
+const DeckRing = preload("res://game/match/deck_ring.gd")
+const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
 const DECK := ["a", "b", "c", "d", "e", "f", "g", "h"]
 
 var h
@@ -10,6 +12,44 @@ var h
 func run(p_h, run_one: Callable) -> void:
 	h = p_h
 	run_one.call("deck cycle: hand, next, play order", _test_cycle)
+	run_one.call("deck ring: all cards in hand, rest after a play", _test_ring)
+	run_one.call("deck ring: opponent follows the same rest", _test_opponent)
+
+
+func _test_ring() -> void:
+	var d = DeckRing.new(DECK)
+	h.check(Array(d.hand) == DECK, "all 8 cards in hand")
+	h.check(d.play(2, 100, 3000) == "c", "slot 2 holds c")
+	h.check(Array(d.hand) == DECK, "a played card keeps its place")
+	h.check(d.rest_left(2, 100) == 72 and d.rest_part(2, 100) == 1.0, "3 mana rests 72 ticks (3.6 s)")
+	h.check(d.rest_part(2, 136) == 0.5, "half way")
+	h.check(d.play(2, 171, 3000) == "" and d.plays == 1, "resting card cannot be played")
+	h.check(d.rest_left(1, 100) == 0 and d.play(1, 100, 2000) == "b", "other cards are free")
+	h.check(d.rest_left(1, 147) == 1 and d.rest_left(1, 148) == 0, "2 mana rests 48 ticks")
+	h.check(d.play(2, 172, 3000) == "c" and d.plays == 3 and d.last_slot == 2, "ready again after the rest")
+	h.check(d.play(8, 0, 1000) == "" and d.play(-1, 0, 1000) == "" and d.plays == 3, "bad slots are ignored")
+	h.check(d.ready_slot("c", 173) == -1 and d.ready_slot("a", 173) == 0, "ready_slot")
+
+
+class FakeSim:
+	var config := {"cards": {"a": {"cost": 2000}}}
+	var mana := 9000
+	var queued: Array[int] = []
+	func mana_of(_team: int) -> int: return mana
+	func queue_command(cmd: Dictionary) -> void: queued.append(cmd.tick)
+
+
+func _test_opponent() -> void:
+	var sim := FakeSim.new()
+	var foe = DemoOpponent.new(sim, 20, DemoOpponent.PATTERN, ["a"], DeckRing.new(["a"]))
+	for t in 200:
+		foe.before_step(t)
+	h.check(sim.queued == [40, 100, 160], "one card, 48-tick rest, tried every 20: %s" % [sim.queued])
+	sim.queued.clear()
+	sim.mana = 0
+	for t in range(220, 280):
+		foe.before_step(t)
+	h.check(sim.queued == [220, 240, 260], "refused commands start no rest: %s" % [sim.queued])
 
 
 func _test_cycle() -> void:

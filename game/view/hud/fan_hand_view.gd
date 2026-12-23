@@ -1,7 +1,8 @@
 extends Node2D
-## Draws the hand as a fan that turns (FanPlayInput holds its state): the 4
-## hand cards plus the next card, darker and marked. A pulled card follows
-## the finger and shrinks over the field. Card faces come from card_face.gd.
+## Draws the deck as a fan that turns (FanPlayInput holds its state). A resting
+## card is covered, clears from the bottom up and shows the seconds left. A
+## pulled card follows the finger and shrinks over the field. Card faces come
+## from card_face.gd.
 
 const C = preload("../view_colors.gd")
 const Layout = preload("../layout.gd")
@@ -10,6 +11,7 @@ const PixelFont = preload("pixel_font.gd")
 const Dither = preload("../art/dither.gd")
 
 const MILLI := 1000
+const TICKS_PER_SECOND := 20.0
 const RISE_FRAMES := 12
 const NOTE_FRAMES := 80
 
@@ -50,28 +52,23 @@ func refresh() -> void:
 func _draw() -> void:
 	if deck == null:
 		return
-	var hand: int = deck.hand.size()
 	for c in input.dial.layout():
 		if c.i == input.drag_slot:
 			continue
-		var next: bool = c.i == hand
 		var front: bool = c.i == input.selected and absf(c.k) < 0.3
 		var at: Vector2 = c.at
-		if _rise > 0 and c.i == deck.last_slot: # refilled slot comes up from below
+		if _rise > 0 and c.i == deck.last_slot: # played card comes up from below
 			at.y += 150.0 * pow(float(_rise) / RISE_FRAMES, 2)
-		_card(deck.next_card() if next else deck.card_in(c.i), at, c.ang,
+		_card(c.i, at, c.ang,
 				(1.0 if front else 0.94), front, c.k > 0.3)
-		var dark := minf(0.34, absf(c.k) * 0.13) + (0.3 if next else 0.0)
+		var dark := minf(0.34, absf(c.k) * 0.13)
 		if dark > 0.04:
 			CardFace.shade(self, dark)
-		if next:
-			draw_string(PixelFont.get_font(), Vector2(-62, -50), "다음",
-					HORIZONTAL_ALIGNMENT_CENTER, 124, PixelFont.SIZE, C.HUD_TEXT)
 	draw_set_transform(Vector2.ZERO)
 	if input.drag_slot >= 0:
 		var p: Vector2 = input.drag_pos
 		var over: bool = p.y < Layout.hand_y()
-		_card(deck.card_in(input.drag_slot), p + Vector2(0, -92 if over else -30), 0.0,
+		_card(input.drag_slot, p + Vector2(0, -92 if over else -30), 0.0,
 				0.5 if over else 0.95, true, false)
 	draw_set_transform(Vector2.ZERO)
 	if _note_left > 0:
@@ -81,7 +78,8 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x, PixelFont.SIZE, C.HUD_TEXT)
 
 
-func _card(card: String, at: Vector2, ang: float, zoom: float, front: bool, cost_right: bool) -> void:
+func _card(slot: int, at: Vector2, ang: float, zoom: float, front: bool, cost_right: bool) -> void:
+	var card: String = deck.card_in(slot)
 	if not _art.has(card):
 		var p: Dictionary = provider.portrait(card, team)
 		_art[card] = {"tex": p["tex"], "dim": Dither.dimmed(p["tex"]), "src": p["src"]}
@@ -89,3 +87,6 @@ func _card(card: String, at: Vector2, ang: float, zoom: float, front: bool, cost
 	draw_set_transform(at, ang, Vector2.ONE * zoom)
 	CardFace.paint(self, {"card": card, "art": _art[card], "cost": cost / MILLI,
 			"ok": sim.mana_of(team) >= cost, "front": front, "cost_right": cost_right})
+	var left: int = deck.rest_left(slot, sim.tick)
+	if left > 0:
+		CardFace.rest(self, deck.rest_part(slot, sim.tick), ceili(left / TICKS_PER_SECOND))
