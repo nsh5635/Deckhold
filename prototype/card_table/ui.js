@@ -1,0 +1,255 @@
+// Drawing and touch input of the card-table prototype. Rules: sim.js.
+{
+  const {CARDS, NODES, EDGES, TABLES, TPS} = Sim, W = 440, H = 860;
+  const $ = id => document.getElementById(id), cv = $('c'), cx = cv.getContext('2d');
+  const TEAM = ['#49b48f', '#d9703f'], TEAM_DARK = ['#1f5f4b', '#7d3518'], CREAM = '#eadcb8', INK = '#241a2b', GOLD = '#d8b45a';
+  const LAND = {wheat: '#a98d45', forest: '#3f6b50', canyon: '#9a5340', ice: '#6f9db0', swamp: '#665482'};
+  const TRIBE = {human: '#cfd6dc', goblin: '#a9c46a', ogre: '#c59a72', spell: '#e8a13c'};
+  const FONT = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let g = null, bot = null, tableNo = 0, running = false, speed = 1, scale = 1, last = 0, debt = 0;
+  let dial = 0, dialTo = 0, press = null, note = {text: '', t: 0}, fx = [];
+
+  const size = () => {
+    const b = $('game').getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+    scale = Math.min(b.width / W, b.height / H);
+    cv.style.width = W * scale + 'px'; cv.style.height = H * scale + 'px';
+    cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+    cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  };
+  new ResizeObserver(size).observe($('game'));
+
+  function start(n) {
+    tableNo = n;
+    g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0);
+    bot = Sim.bot(g, 1, TABLES[n].ai);
+    dial = dialTo = 0; fx = []; press = null; note.t = 0; debt = 0; running = true;
+    for (const id of ['start', 'end', 'pause']) $(id).hidden = true;
+  }
+  function menu() {
+    running = false; g = null;
+    $('end').hidden = $('pause').hidden = true; $('start').hidden = false;
+  }
+  function finish() {
+    running = false;
+    $('result').textContent = ['이겼습니다', '졌습니다', '비겼습니다'][g.winner];
+    const hp = d => Math.ceil(Math.max(0, d.hp) / 10);
+    const how = g.why === 'deck' ? '덱을 무너뜨려 끝났습니다.' : g.why === 'time' ? '3분이 지나 덱 체력으로 정했습니다.' : '3분이 지나 차지한 땅 수로 정했습니다.';
+    $('detail').textContent = `${how} 걸린 시간 ${clock(g.tick)}, 남은 덱 체력 ${hp(g.decks[0])} 대 ${hp(g.decks[1])}, 땅 주인이 ${g.stats.captures}번 바뀌었습니다.`;
+    $('end').hidden = false;
+  }
+  $('tables').innerHTML = TABLES.map((t, i) => `<button data-n="${i}">${t.name}<small>${['쉬움', '보통', '어려움'][i]} · ${[...new Set(t.lands)].map(k => Sim.LANDS[k].name).join(', ')}</small></button>`).join('');
+  $('tables').onclick = e => { const b = e.target.closest('button'); if (b) start(+b.dataset.n); };
+  $('again').onclick = () => start(tableNo);
+  $('other').onclick = $('quit').onclick = menu;
+  $('resume').onclick = () => { $('pause').hidden = true; running = true; };
+  const showSpeed = () => { $('speed').textContent = speed === 1 ? '속도: 보통 (누르면 2배)' : '속도: 2배 (누르면 보통)'; };
+  $('speed').onclick = () => { speed = 3 - speed; showSpeed(); };
+  showSpeed();
+  const pause = () => { if (running) { running = false; press = null; $('pause').hidden = false; } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+  // ---- the hand: all cards on a wheel, the middle one is the chosen one
+  const count = () => g.hands[0].length;
+  const turn = i => { const n = count(); let d = ((i - dial) % n + n) % n; return d > n / 2 ? d - n : d; };
+  const spot = i => { const d = turn(i), a = Math.abs(d); return {d, x: 220 + d * 66, y: 780 + a * a * 5, a: d * 0.11, k: 1 + Math.max(0, 1 - a) * 0.3}; };
+  const middle = () => { const n = count(); return ((Math.round(dialTo) % n) + n) % n; };
+  function cardAt(x, y) {
+    if (y < 700) return -1;
+    let best = -1, bd = 48;
+    for (let i = 0; i < count(); i++) { const s = spot(i), d = Math.abs(x - s.x) / s.k; if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  const say = text => { note = {text, t: 1.6}; };
+  function drop(i, x, y) {
+    const why = g.play(0, i, x, y);
+    if (why) say(why); else navigator.vibrate?.(10);
+  }
+
+  const at = e => { const b = cv.getBoundingClientRect(); return {x: (e.clientX - b.left) / scale, y: (e.clientY - b.top) / scale}; };
+  $('game').onpointerdown = e => {
+    if (!running || press) return;
+    const p = at(e);
+    if (p.x < 60 && p.y < 56) { pause(); return; }
+    press = {id: e.pointerId, ...p, x0: p.x, y0: p.y, card: cardAt(p.x, p.y), dial0: dialTo, mode: ''};
+    try { $('game').setPointerCapture(e.pointerId); } catch {}
+  };
+  $('game').onpointermove = e => {
+    if (!press || e.pointerId !== press.id) return;
+    const p = at(e), dx = p.x - press.x0, dy = p.y - press.y0;
+    press.x = p.x; press.y = p.y;
+    if (!press.mode && Math.hypot(dx, dy) > 9) press.mode = press.y0 < 700 ? 'none' : press.card >= 0 && -dy > Math.abs(dx) ? 'card' : 'turn';
+    if (press.mode === 'turn' && -dy > 60 && press.card >= 0) press.mode = 'card';
+    if (press.mode === 'turn') dial = dialTo = press.dial0 - dx / 66;
+  };
+  $('game').onpointerup = e => {
+    if (!press || e.pointerId !== press.id) return;
+    const p = press; press = null;
+    if (!running) return;
+    if (p.mode === 'card') { if (p.y < 690) drop(p.card, p.x, p.y - 26); }
+    else if (p.mode === 'turn') dialTo = Math.round(dialTo);
+    else if (!p.mode && p.card >= 0) dialTo = dialTo + turn(p.card);
+    else if (!p.mode && p.y < 660) drop(middle(), p.x, p.y);
+    dialTo = Math.round(dialTo);
+  };
+  $('game').onpointercancel = () => { press = null; dialTo = Math.round(dialTo); };
+
+  // ---- drawing
+  const box = (x, y, w, h, r) => { cx.beginPath(); cx.roundRect(x, y, w, h, r); };
+  const text = (s, x, y, px, color, align = 'center', weight = 700) => {
+    cx.font = `${weight} ${px}px ${FONT}`; cx.textAlign = align; cx.textBaseline = 'middle'; cx.fillStyle = color; cx.fillText(s, x, y);
+  };
+  const clock = t => { const s = Math.floor(t / TPS); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
+
+  function drawPaths() {
+    for (const [a, b, via] of EDGES) {
+      const A = NODES[a], B = NODES[b];
+      cx.strokeStyle = GOLD; cx.lineWidth = via ? 3 : 4; cx.setLineDash(via ? [3, 8] : []); cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(via || A.x, A.y); cx.lineTo(via || B.x, B.y); cx.stroke();
+    }
+    cx.setLineDash([]);
+  }
+
+  function drawLand(l, lit) {
+    const N = NODES[l.n], x = N.x - N.w / 2, y = N.y - N.h / 2;
+    box(x, y, N.w, N.h, 10); cx.fillStyle = CREAM; cx.fill();
+    box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = LAND[l.kind]; cx.fill();
+    cx.lineWidth = l.owner === null ? 0 : 5;
+    if (l.owner !== null) { box(x + 2.5, y + 2.5, N.w - 5, N.h - 5, 8); cx.strokeStyle = TEAM[l.owner]; cx.stroke(); }
+    if (lit) { box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = '#ffffff38'; cx.fill(); }
+    text(l.name, x + 14, y + 20, 13, '#fffaf0', 'left');
+    text(l.text, x + 14, y + N.h - 18, 12, '#fffaf0d9', 'left', 500);
+    if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + 20, 12, '#fffaf0', 'right');
+    if (l.by !== null) {
+      cx.beginPath(); cx.arc(N.x, N.y, 34, -Math.PI / 2, -Math.PI / 2 + l.hold / Sim.CAPTURE * Math.PI * 2);
+      cx.strokeStyle = TEAM[l.by]; cx.lineWidth = 8; cx.stroke();
+    }
+  }
+
+  function drawDeck(d, lit) {
+    const N = NODES[Sim.home(d.team)], x = N.x - N.w / 2, y = N.y - N.h / 2, part = Math.max(0, d.hp / d.max);
+    const layers = Math.ceil(part * 6); // the pile gets thinner as it takes damage
+    for (let i = 0; i < layers; i++) {
+      box(x, y + 12 - i * 3, N.w, N.h - 14, 8); cx.fillStyle = i % 2 ? TEAM_DARK[d.team] : CREAM; cx.fill();
+    }
+    const top = y + 12 - Math.max(0, layers - 1) * 3;
+    box(x + 3, top + 3, N.w - 6, N.h - 20, 6); cx.fillStyle = TEAM[d.team]; cx.fill();
+    if (lit) { cx.fillStyle = '#ffffff50'; cx.fill(); }
+    text(d.team ? '상대 덱' : '우리 덱', N.x, top + 16, 13, '#fffaf0');
+    text(Math.ceil(Math.max(0, d.hp) / 10), N.x, top + 35, 20, '#fffaf0');
+  }
+
+  function drawUnit(u) {
+    cx.globalAlpha = u.spawn > 0 ? 0.45 : 1;
+    cx.beginPath(); cx.arc(u.x, u.y, u.r, 0, 7); cx.fillStyle = u.flash > 0 ? '#ffffff' : TRIBE[u.tribe]; cx.fill();
+    cx.lineWidth = 4; cx.strokeStyle = TEAM[u.team]; cx.stroke();
+    cx.lineWidth = 1.5; cx.strokeStyle = INK; cx.beginPath(); cx.arc(u.x, u.y, u.r + 2.5, 0, 7); cx.stroke();
+    text(u.c.mark, u.x, u.y + 1, u.r + 2, u.down > 0 ? '#7a7280' : INK);
+    if (u.atk && u.target && !u.c.ranged) { // a short stroke toward the target around the hit
+      const h = u.atk.hits.find(h => Math.abs(u.t - h[0]) <= 2), a = Math.atan2(u.target.y - u.y, u.target.x - u.x);
+      if (h) { cx.beginPath(); cx.arc(u.x, u.y, u.r + 8, a - 0.7, a + 0.7); cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.stroke(); }
+    }
+    const w = u.r * 2;
+    cx.fillStyle = INK; cx.fillRect(u.x - u.r - 1, u.y - u.r - 12, w + 2, 6);
+    cx.fillStyle = TEAM[u.team]; cx.fillRect(u.x - u.r, u.y - u.r - 11, w * u.hp / u.max, 4);
+    cx.globalAlpha = 1;
+  }
+
+  function drawFx(dt) {
+    for (const f of fx) {
+      f.t += dt; const k = f.t / f.len;
+      cx.globalAlpha = Math.max(0, 1 - k);
+      if (f.type === 'arrow') {
+        cx.strokeStyle = '#fff4d0'; cx.lineWidth = 3; cx.beginPath();
+        const p = Math.min(1, k * 1.6), q = Math.max(0, p - 0.3);
+        cx.moveTo(f.x + (f.tx - f.x) * q, f.y + (f.ty - f.y) * q); cx.lineTo(f.x + (f.tx - f.x) * p, f.y + (f.ty - f.y) * p); cx.stroke();
+      } else if (f.type === 'capture') {
+        const N = NODES[f.n]; box(N.x - N.w / 2 - k * 8, N.y - N.h / 2 - k * 8, N.w + k * 16, N.h + k * 16, 12);
+        cx.strokeStyle = TEAM[f.team]; cx.lineWidth = 6; cx.stroke();
+      } else {
+        const r = f.type === 'fire' ? f.r : f.type === 'area' ? f.r * Math.min(1, 0.5 + k) : f.type === 'summon' ? 10 + k * 26 : f.r * (1 + k);
+        cx.beginPath(); cx.arc(f.x, f.y, r, 0, 7);
+        if (f.type === 'fire') { cx.fillStyle = '#f08a2c'; cx.fill(); }
+        cx.strokeStyle = f.type === 'fire' ? '#ffe08a' : f.type === 'death' ? '#f3e9d2' : TEAM[f.team]; cx.lineWidth = 3; cx.stroke();
+      }
+    }
+    cx.globalAlpha = 1; fx = fx.filter(f => f.t < f.len);
+  }
+
+  function drawCard(i, x, y, a, k) {
+    const h = g.hands[0][i], c = CARDS[h.card], w = 84, t = 116, rest = Math.max(0, h.ready - g.tick), poor = g.mana[0] < c.cost;
+    cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k);
+    box(-w / 2 - 2, -t / 2 - 2, w + 4, t + 4, 9); cx.fillStyle = INK; cx.fill();
+    box(-w / 2, -t / 2, w, t, 8); cx.fillStyle = CREAM; cx.fill();
+    box(-w / 2 + 5, -t / 2 + 5, w - 10, 76, 5); cx.fillStyle = c.spell ? '#6a3a2a' : '#4a5560'; cx.fill();
+    cx.beginPath(); cx.arc(0, -t / 2 + 40, c.spell ? 20 : 10 + c.r * 0.7, 0, 7); cx.fillStyle = TRIBE[c.tribe || 'spell']; cx.fill();
+    text(c.mark, 0, -t / 2 + 41, 20, INK);
+    text(c.name, 0, t / 2 - 24, c.name.length > 6 ? 11 : 13, INK);
+    cx.beginPath(); cx.arc(-w / 2 + 14, -t / 2 + 14, 12, 0, 7); cx.fillStyle = '#2f5f9e'; cx.fill();
+    text(c.cost, -w / 2 + 14, -t / 2 + 15, 15, '#fff');
+    text('공 ' + c.show / 10, c.spell ? 0 : -20, t / 2 - 9, 11, '#7d3518');
+    if (!c.spell) text('체 ' + c.hp / 10, 20, t / 2 - 9, 11, '#1f5f4b');
+    if (poor || rest) { box(-w / 2, -t / 2, w, t, 8); cx.fillStyle = rest ? '#241a2bb0' : '#241a2b70'; cx.fill(); }
+    if (rest) {
+      cx.beginPath(); cx.moveTo(0, -18); cx.arc(0, -18, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rest / h.rest); cx.closePath(); cx.fillStyle = INK; cx.fill();
+      text(Math.ceil(rest / TPS), 0, -17, 20, '#fff');
+    }
+    cx.restore();
+  }
+
+  function draw(dt) {
+    cx.fillStyle = '#35253f'; cx.fillRect(0, 0, W, H);
+    if (!g) return;
+    const held = press && press.mode === 'card' ? press.card : -1, aim = held >= 0 ? {x: press.x, y: press.y - 26} : null;
+    const heldCard = held >= 0 ? CARDS[g.hands[0][held].card] : null, lit = n => !!heldCard && !heldCard.spell && g.mayPlace(0, n);
+    drawPaths();
+    for (const l of g.lands) if (l) drawLand(l, lit(l.n));
+    drawDeck(g.decks[1], false); drawDeck(g.decks[0], lit(0));
+    for (const u of [...g.units].sort((a, b) => a.y - b.y)) drawUnit(u);
+    drawFx(dt);
+    // time and pause, in the empty corner beside the opponent's deck
+    box(12, 12, 40, 40, 8); cx.fillStyle = '#4a3a54'; cx.fill();
+    cx.fillStyle = '#f3e9d2'; cx.fillRect(25, 23, 5, 18); cx.fillRect(34, 23, 5, 18);
+    text(clock(Sim.MATCH - g.tick), 64, 33, 24, g.tick > Sim.MATCH - 30 * TPS ? '#ff9b7a' : '#f3e9d2', 'left');
+    // mana, in the empty corner beside our deck
+    text(`마나 ${Math.floor(g.mana[0])}`, 180, 588, 15, '#f3e9d2', 'left');
+    for (let i = 0; i < 10; i++) {
+      const x = 180 + i * 24.5, part = Math.max(0, Math.min(1, g.mana[0] - i));
+      box(x, 604, 21, 16, 4); cx.fillStyle = '#1a1220'; cx.fill();
+      if (part > 0) { box(x, 604, 21 * part, 16, 4); cx.fillStyle = part === 1 ? '#6cb4ee' : '#3f6f99'; cx.fill(); }
+    }
+    // the chosen card's rule, then the fan
+    const info = CARDS[g.hands[0][held >= 0 ? held : middle()].card];
+    cx.fillStyle = '#241a2b'; cx.fillRect(0, 652, W, H - 652);
+    text(note.t > 0 ? note.text : info.text, 220, 672, 13, note.t > 0 ? '#ff9b7a' : '#eadcb8', 'center', note.t > 0 ? 700 : 500);
+    const order = g.hands[0].map((_, i) => i).filter(i => i !== held).sort((a, b) => Math.abs(turn(b)) - Math.abs(turn(a)));
+    for (const i of order) { const s = spot(i); if (Math.abs(s.d) < 3.9) drawCard(i, s.x, s.y, s.a, s.k); }
+    if (aim) {
+      const ok = !g.problem(0, held, aim.x, aim.y);
+      if (aim.y < 660) {
+        cx.beginPath(); cx.arc(aim.x, aim.y, heldCard.spell ? heldCard.radius : heldCard.r + 5, 0, 7);
+        cx.fillStyle = ok ? '#6fd0ae70' : '#ff7a5a70'; cx.fill(); cx.strokeStyle = ok ? '#d8ffef' : '#ffd0c4'; cx.lineWidth = 3; cx.stroke();
+        text(heldCard.name, aim.x, aim.y - (heldCard.spell ? 60 : 38), 14, '#fff');
+      } else drawCard(held, press.x, press.y - 30, 0, 1);
+    }
+  }
+
+  const LEN = {arrow: 0.28, fire: 0.6, area: 0.3, summon: 0.4, death: 0.35, capture: 0.7};
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+    if (running && g) {
+      for (debt += dt * TPS * speed; debt >= 1 && running; debt--) {
+        bot(); g.step();
+        for (const e of g.events) fx.push({...e, t: 0, len: LEN[e.type]});
+        g.events.length = 0;
+        if (g.winner !== null) finish();
+      }
+    }
+    dial += (dialTo - dial) * (calm ? 1 : Math.min(1, dt * 14));
+    note.t = Math.max(0, note.t - dt);
+    draw(dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.proto = {get g() { return g; }, spot, start}; // for the screen check
+}

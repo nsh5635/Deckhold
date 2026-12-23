@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>덱홀드 카드 탁자 시험판</title>
+<meta name="claude:search" content="Playable grey-box prototype of a real-time card battle. The player drops cards from a turning fan onto five land cards, captures lands and breaks the opponent's deck. Units are plain circles on a dark table; portrait phone layout, in Korean.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#241a2b;color:#f3e9d2;font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow:hidden;overscroll-behavior:none}
+#game{position:fixed;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block;touch-action:none}
+.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#1a1220d9;overflow-y:auto}
+.sheet[hidden]{display:none}
+.box{width:min(400px,100%);display:grid;gap:14px}
+h1{margin:0;font-size:32px;line-height:1.1}
+h2{margin:0;font-size:32px;line-height:1.1}
+p,ol{margin:0}
+ol{padding-left:1.3em}
+button{font:inherit;font-weight:700;min-height:52px;padding:8px 16px;border:0;border-radius:10px;background:#e6d5ab;color:#241a2b;text-align:left;cursor:pointer}
+button small{display:block;font-size:13px;font-weight:400}
+button:focus-visible{outline:3px solid #6fd0ae;outline-offset:2px}
+.quiet{background:#4a3a54;color:#f3e9d2}
+.note{font-size:13px;color:#c9bba0}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="c" role="img" aria-label="카드 탁자 전장"></canvas></div>
+<div class="sheet" id="start"><div class="box">
+  <h1>카드 탁자 시험판</h1>
+  <ol>
+    <li>아래 카드를 옆으로 밀어 돌리고, 위로 끌어 초록 테두리 땅에 놓습니다.</li>
+    <li>적이 없는 땅에 3초 머물면 차지합니다.</li>
+    <li>상대 쪽 땅을 하나라도 차지하면 유닛이 상대 덱을 공격합니다.</li>
+  </ol>
+  <div class="box" id="tables"></div>
+  <p class="note">그림 없이 재미만 보는 판입니다. 카드 8장의 비용과 수치는 지금 게임과 같습니다.</p>
+</div></div>
+<div class="sheet" id="end" hidden><div class="box">
+  <h2 id="result"></h2>
+  <p id="detail"></p>
+  <button id="again">같은 탁자 다시 하기</button>
+  <button id="other" class="quiet">다른 탁자 고르기</button>
+</div></div>
+<div class="sheet" id="pause" hidden><div class="box">
+  <h2>잠시 멈춤</h2>
+  <button id="resume">계속하기</button>
+  <button id="speed" class="quiet"></button>
+  <button id="quit" class="quiet">탁자 고르기로 나가기</button>
+</div></div>
+<script src="sim.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
