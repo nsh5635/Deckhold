@@ -282,7 +282,58 @@ func _archer():
 	main.free()
 	await process_frame
 
+func _mace():
+	var main = Main.instantiate()
+	main.opponent_period = 10
+	main.opponent_pattern = [Vector2i(2,12),Vector2i(3,12)]
+	main.opponent_cards = ["swordsman","goblin_warrior"]
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var slot:int = main.deck.hand.find("mace_knight")
+	check(Main3d.READY.has("mace_knight") and main.card_input.is_ready(slot),"mace card")
+	var control := Sim.new(main.sim.config,Demo.SEED)
+	var enemy := Opponent.new(control,main.opponent_period,MapPool.free_tiles(control.arena,1,main.opponent_pattern),main.opponent_cards,Main3d.DeckRing.new(Demo.DECK))
+	var point:Vector2 = view.project(view.world(main.sim.arena.tile_center(2,16)))
+	check(main.card_input.play_at(slot,point),"mace drop")
+	control.queue_command({"tick":0,"team":0,"card_id":"mace_knight","tile_x":2,"tile_y":16})
+	var model := Unit.new("mace_knight")
+	check(model.rig.model.tris()<=8000,"mace budget")
+	for k in ["attack","slam"]:
+		var t:Dictionary = model.rig.timing[k]
+		var spec:Dictionary = main.sim.config.cards.mace_knight.attacks[k]
+		check(t.total==spec.total_ticks and t.hit_ticks==spec.hit_ticks,"mace timing "+k)
+	model.free()
+	var normal := false
+	var multi := false
+	for i in 260:
+		enemy.before_step(i)
+		control.step()
+		main.clock.step_once()
+		view.frame_update()
+		check(control.state_hash()==main.sim.state_hash(),"mace hash %d"%i)
+		var victims := {}
+		for ev in main.sim.last_events:
+			if ev.type!="hit" or not view.actors.has(ev.attacker): continue
+			var a = view.actors[ev.attacker]
+			if a.e.card_id!="mace_knight": continue
+			check(a.key==ev.attack and int(a.time)==a.e.def.attacks[ev.attack].hit_ticks[0],"mace hit pose")
+			if ev.attack=="attack": normal = true
+			if ev.attack=="slam": victims[ev.target] = true
+		var waves := 0
+		for f in view.effects:
+			if f.kind!="slam" or f.t!=i: continue
+			waves += 1
+			check(is_equal_approx(f.wave.radius,42./24.) and is_equal_approx(f.wave.mesh.size.x,3.5),"slam radius")
+		check(waves==(1 if victims.size()>0 else 0),"one wave at damage tick %d"%i)
+		if waves: print("slam ",i," targets ",victims.keys())
+		if victims.size()>=2: multi = true
+	check(normal and multi,"attack and multi-target slam")
+	main.free()
+	await process_frame
+
 func _run():
+	await _mace()
 	await _archer()
 	await _solo_archer()
 	await _maps()

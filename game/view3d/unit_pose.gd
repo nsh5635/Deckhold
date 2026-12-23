@@ -19,19 +19,24 @@ var blade_b: Vector3
 var blade_width: Vector3
 const ArcherMotion = preload("archer_motion.gd")
 const ArcherMesh = preload("archer_mesh.gd")
+const MaceMotion = preload("mace_motion.gd")
+const MaceMesh = preload("mace_mesh.gd")
 const PROFILES = {
+	"mace_knight":{"shoulder":.257,"upper":.173,"lower":.161,"hip":.14,"sole":0.,"stars":false,"bow":false,"twist":.11,"lean":.07,"swing":[.11,.23],"walk":.24},
 	"swordsman":{"shoulder":.135,"upper":.125,"lower":.115,"hip":.082,"sole":.004,"stars":false,"bow":false,"twist":.17,"lean":.09,"swing":[.42,.55],"walk":.65},
 	"goblin_warrior":{"shoulder":.151,"upper":.145,"lower":.14,"hip":.102,"sole":0.,"stars":true,"bow":false,"twist":.13,"lean":.13,"swing":[.20,.12],"walk":.42},
 	"wall_archer":{"shoulder":.198,"upper":.152,"lower":.147,"hip":.123,"sole":0.,"stars":false,"bow":true,"twist":.12,"lean":.085,"swing":[.35,.18],"walk":.35}
 }
 var profile:Dictionary
+var mace:bool
 var goblin:bool
 var stride: float
 
 func _init(id:String):
 	profile = PROFILES[id]
 	goblin = id=="goblin_warrior"
-	var builder = ArcherMesh if profile.bow else MeshBuilder
+	mace = id=="mace_knight"
+	var builder = ArcherMesh if profile.bow else (MaceMesh if mace else MeshBuilder)
 	model = builder.new({"rest":DATA.get_meta("rest")},profile)
 	J = model.J
 	S = model.S
@@ -44,6 +49,7 @@ func _init(id:String):
 	if profile.bow:
 		clips = clips.duplicate()
 		clips.merge(ArcherMotion.BOW.get_meta("clips"))
+	if profile.bow or mace:
 		art = data.prototype
 		var shared := Loader.read_json(Loader.art_path("swordsman"))
 		for key in ["idle","hit","knockback","death"]:
@@ -94,6 +100,16 @@ func _base() -> Dictionary:
 		for j in 2:
 			q[l+j] = Quaternion((J[l+j+1]-J[l+j]).normalized(),Vector3(sign_x*(.14 if goblin else .26),-1,0).normalized())
 		q[l+2] = Quaternion(Vector3.UP,.27*sign_x)
+	if mace:
+		for i in [9,10,12,13]: q[i] = _point(i,Vector3.DOWN)
+		q[2] = Quaternion(Vector3.RIGHT,.364)
+		q[3] = _point(3,Vector3(.53,-1,.12))
+		q[4] = _point(4,Vector3(.14,-1,.58))
+		q[5] = Quaternion(Vector3.UP,Vector3(.62,-.59,.68).normalized())
+		q[6] = _point(6,Vector3(-.39,-1,-.60))
+		q[7] = _point(7,Vector3(.12,-.55,1))
+		q[8] = Quaternion(Vector3.UP,-1.06)
+		return {"p":J[0]/S,"q":q}
 	if profile.bow:
 		for i in [9,10,12,13]:
 			q[i] = _point(i,Vector3.DOWN)
@@ -151,10 +167,12 @@ func pose(key:String,tick:float)->Array:
 		var walk := sample("walk",phase*clips.walk.dur)
 		p = mix(p,walk,profile.walk)
 		p.q[8] = _base().q[8]
-		if goblin or profile.bow: p.q[5] = _base().q[5]
+		if goblin or profile.bow or mace: p.q[5] = _base().q[5]
 		_stride_body(p,phase)
 		if profile.bow: p.q[5] = Quaternion(Vector3.RIGHT,.14*cos(TAU*phase))*p.q[5]
 		p.merge({"phase":phase,"stride":stride,"ik":1.})
+	elif mace and t.has("period"):
+		MaceMotion.strike(self,p,tick,t,key=="slam")
 	elif profile.bow and t.has("period"):
 		ArcherMotion.prepare(self,p,t,tick)
 	elif key == "spin":
@@ -185,7 +203,10 @@ func pose(key:String,tick:float)->Array:
 			p.q[i] = p.q[i].slerp(Quaternion(Vector3.RIGHT,-1.35),down)
 		for i in [3,4,6,7]:
 			p.q[i] = p.q[i].slerp(_point(i,Vector3(1 if i<6 else -1,-.16,.15)),down)
-		if profile.bow:
+		if mace:
+			p.q[5] = p.q[5].slerp(Quaternion(Vector3.UP,Vector3.RIGHT),down)
+			p.q[8] = p.q[8].slerp(Quaternion(Vector3.RIGHT,-PI/2),down)
+		elif profile.bow:
 			p.q[5] = p.q[5].slerp(Quaternion(Vector3.RIGHT,PI/2),down)
 		else:
 			p.q[8] = p.q[8].slerp(_aim(Vector3(-1,.1,.18)),down)
@@ -202,7 +223,9 @@ func pose(key:String,tick:float)->Array:
 			p.q[thigh+1] = Quaternion(Vector3.RIGHT,1.15*fold)*p.q[thigh+1]
 	var xf := _solve(p)
 	if key=="smash": _smash(xf,tick,t.hit_ticks[0])
-	if not profile.bow and t.has("period"):
+	if mace and t.has("period"):
+		MaceMotion.contact(xf,tick,t.hit_ticks[0],key=="slam",blade_a.distance_to(blade_b))
+	elif not profile.bow and t.has("period"):
 		# Center the tool on the strike line at contact, preserving wrist-to-tip length.
 		var weight := 1. if key=="spin" else 1.-smoothstep(0.,2.,_nearest(tick,t.hit_ticks))
 		var wrist:Transform3D = xf[8]
@@ -309,8 +332,8 @@ func _solve(p:Dictionary)->Array:
 		var a := 3 + s * 3
 		pos[a] = pos[1] + R[1] * (J[a] - J[1])
 		_arm(a, pos, R)
-		if not profile.bow: _clear_head(a, pos, R, s == 1)
-		if s == 1 and not profile.bow:
+		if not profile.bow and not mace: _clear_head(a, pos, R, s == 1)
+		if s == 1 and not profile.bow and not mace:
 			# 검 끝이 땅속으로 들어가면 손목을 들어 준다
 			var arm: Vector3 = R[a+2] * (blade_b - J[a+2])
 			var need: float = (.192 if goblin else .02) - (pos[a+2].y + arm.y)

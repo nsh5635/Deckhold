@@ -28,7 +28,10 @@ func _initialize():
 				var forward := Vector3.BACK.rotated(Vector3.UP,angle)
 				var offset := absf(tip.dot(forward.cross(Vector3.UP)))
 				print(action," @",h," ",tip)
-				_check(offset<.035 and tip.dot(forward)>.62 and tip.y>.27 and tip.y<.56,"contact")
+				if rig.mace and action=="slam":
+					_check(offset<.035 and tip.z>.62 and absf(tip.y-.173)<.04,"spike touches ground")
+				else:
+					_check(offset<.035 and tip.dot(forward)>.62 and tip.y>.27 and tip.y<.56,"contact")
 				hits += 1
 		var slip := 0.
 		for s in 2:
@@ -46,7 +49,8 @@ func _initialize():
 	quit(int(errors>0))
 
 func _tip(rig:Pose,key:String,tick:float)->Vector3:
-	return rig.pose(key,tick)[8]*(rig.blade_b-rig.J[8])
+	var hand := 5 if rig.mace else 8
+	return rig.pose(key,tick)[hand]*(rig.blade_b-rig.J[hand])
 
 func _check(ok:bool,reason:String):
 	if not ok:

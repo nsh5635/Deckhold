@@ -2,6 +2,8 @@
 
 ## 3D 전투 검수 현황
 
+2026-12-23 철퇴 기사(`mace_knight`)를 3D 손패에서 쓸 수 있다. 외형은 검수 전이며 `mace_mesh.gd`에서 수정한다. `mace_motion.gd`는 왼손 일반 공격 12틱, 내리치기 14틱에 맞춘다. `battle_view.gd`는 `attack_name()`이 slam인 명중 틱에 `slam_wave.gd`로 반지름 42px의 충격파를 한 번 그린다. 검사·고블린·궁수의 기존 자세 차이 0건. view3d_checks 2250, run_tests 6535, view_smoke 134, view_checks 588, view_art 490 모두 통과. 검수 자료는 ../3d_test/REPORT_MACE.md에 있다.
+
 2026-12-23 성벽 궁수(`wall_archer`)를 3D 손패에서 쓸 수 있다. `archer_mesh.gd`, `archer_motion.gd`, `arrow_flight.gd`가 외형, 사격, 화살을 맡는다. `tools/bake_units3d.gd -- bow`로 활 동작을 다시 굽는다. 기존 데이터대로 14틱에 명중하고 세 번째 공격은 22틱에도 명중한다. 화살은 4틱 전부터 화면에서만 날아간다. 검사·고블린의 기존 자세 차이 0건. view3d_checks 1720, run_tests 1482, view_smoke 134, view_checks 588, view_art 490 모두 통과. 아레나 저장 2건은 쓰기 가능한 APPDATA에서 재검사했다. 검수 자료는 ../3d_test/REPORT_ARCHER.md에 있다.
 
 감독님이 3D 진행을 결정했다. A단계 검수 통과 후 팀 색, 고블린 강타와 일어나기를 보완했다. B단계 검수 씬은 `game/main3d.tscn`이다. 기존 2D 시작 씬과 규칙은 유지한다. 아래 도트 작업 순서는 이전 계획이며 3D 검수가 먼저다.

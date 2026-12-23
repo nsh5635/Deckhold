@@ -18,6 +18,7 @@ var towers := {}
 var actors := {}
 var posts := {} # buildings: id -> {"e","node","dead"}
 var effects := []
+const SlamWave = preload("slam_wave.gd")
 const Flight = preload("arrow_flight.gd")
 var arrivals := []
 var ghost
@@ -176,6 +177,12 @@ func _tick(tick:int,events:Array):
 		if e.walk_elapsed>0 and (e.walk_elapsed-1)%e.def.walk_step==0:
 			a.walk_start = a.prev
 		_face(a)
+		if e.attack_name()=="slam" and e.phase_elapsed in e.def.attacks.slam.hit_ticks:
+			var wave := SlamWave.new(float(e.def.attacks.slam.area_radius)/sim.arena.tile)
+			board.add_child(wave)
+			wave.position = a.pos+Vector3.UP*.06
+			effects.append({"kind":"slam","t":tick,"p":wave.position,"wave":wave})
+			shake_until = maxi(shake_until,tick+4)
 	_arrows(tick,events)
 	for t in towers.values():
 		var foe = sim.entity(t.e.target_id)
@@ -217,6 +224,8 @@ func _tick(tick:int,events:Array):
 			"state_change":
 				if ev.state in ["fall","knockback"] and actors.has(ev.id):
 					_fx("dust",actors[ev.id].pos,tick+10)
+	for f in effects:
+		if f.kind=="slam" and tick-f.t>=10: f.wave.queue_free()
 	effects = effects.filter(func(f):return tick-f.t<(18 if f.kind=="bolt" else 10))
 
 # Walkers move only every walk_step ticks, so the heading is averaged over steps.
@@ -334,6 +343,7 @@ func frame_update():
 		m.show_pose(key,time)
 	for effect in effects:
 		if effect.kind=="arrow": effect.flight.present(now-effect.t)
+		if effect.kind=="slam": effect.wave.present(now-effect.t)
 	if ghost:
 		var cell := screen_to_tile(get_global_mouse_position())
 		ghost.visible = sim.play_problem(0,selected,cell.x,cell.y) in ["","no_mana"]
@@ -370,14 +380,15 @@ func _overlay():
 	for a in actors.values():
 		if a.dead>=0: continue
 		var m:Unit = a.node
-		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*2.62,24.)
-		if not m.rig.profile.bow and a.key in ["attack","special","smash","spin"]:
+		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*(3.53 if m.rig.mace else 2.62),24.)
+		if not m.rig.profile.bow and a.key in ["attack","special","smash","spin","slam"]:
 			var hits:Array = m.rig.timing[a.key].hit_ticks
 			if a.key!="spin" and m.rig._nearest(a.time,hits)>2.2: continue
 			var last := Vector2.ZERO
 			for j in 7:
-				var xf = m.rig.pose(a.key,maxf(0,a.time-j*.24))[8]
-				var point := project(m.transform*(xf*(m.rig.blade_b-m.rig.J[8])))
+				var hand := 5 if m.rig.mace else 8
+				var xf = m.rig.pose(a.key,maxf(0,a.time-j*.24))[hand]
+				var point := project(m.transform*(xf*(m.rig.blade_b-m.rig.J[hand])))
 				if j>0: overlay.draw_line(last,point,Color(1.,.91,.56,.79-.117*j),4.-.53*j,true)
 				last = point
 	for f in effects:
@@ -386,6 +397,12 @@ func _overlay():
 		if f.kind=="arrow": continue
 		var p := project(f.p)
 		match f.kind:
+			"slam":
+				var u := age/10.
+				for i in 16:
+					var d := Vector3.BACK.rotated(Vector3.UP,i*TAU/16.)
+					var pos := project(f.p+d*f.wave.radius*(.52+.45*u)+Vector3.UP*u*(.3+i%3*.15))
+					overlay.draw_circle(pos,(7. if low else 3.)*(.6+u+i%3*.22),Color(.91,.74,.5,.83*(1.-u)))
 			"bolt": _bolt(f,p,age)
 			"shot":
 				var q := project(f.from)
