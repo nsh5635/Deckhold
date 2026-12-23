@@ -1,9 +1,11 @@
 extends Node3D
 const Parts = preload("scenery.gd")
+const Garrison = preload("garrison.gd")
 const Ground = preload("meadow.gdshader")
 var water:MeshInstance3D
 var bridges := []
 var castles := []
+var garrison := [] # archer or king on each castle, same order
 var flags := []
 var river:Rect2
 var rng := RandomNumberGenerator.new()
@@ -26,7 +28,7 @@ func build(arena):
 			var keep:Vector2 = keeps[slot.team]
 			roads.append(Vector4(c.x,c.y,keep.x,keep.y))
 			roads.append(Vector4(c.x,c.y,arena.bridge_center_x(slot.lane)/tile,river.get_center().y))
-		_castle(c,slot)
+		_castle(c,slot,w)
 	var margin := 22.
 	_plane(Rect2(-margin,-margin,w+2*margin,river.position.y+margin),size,roads,false)
 	_plane(Rect2(-margin,river.end.y,w+2*margin,h-river.end.y+margin),size,roads,false)
@@ -96,16 +98,18 @@ func _plane(r:Rect2,bounds:Vector2,roads:PackedVector4Array,wet:bool)->MeshInsta
 	add_child(node)
 	return node
 
-func _castle(c:Vector2,slot:Dictionary):
+func _castle(c:Vector2,slot:Dictionary,w:float):
 	var castle := Node3D.new()
 	castle.position = Vector3(c.x,0,c.y)
 	add_child(castle)
 	castles.append(castle)
 	var parts := Parts.new()
 	var keep:bool = slot.kind=="keep"
-	parts.spire(Vector3.ZERO,1.22 if keep else 1.,slot.team)
+	parts.spire(Vector3.ZERO,1.2 if keep else 1.,slot.team)
 	if keep:
-		for side in [-1,1]: parts.spire(Vector3(side*1.45,0,-.53),.78,slot.team)
+		for side in [-1,1]:
+			parts.spire(Vector3(side*1.5,0,-.4),.76,slot.team)
+			parts.banner(Vector3(side*1.5,1.52,-.4),slot.team)
 	var standing := Node3D.new()
 	castle.add_child(standing)
 	parts.flush(standing)
@@ -114,8 +118,18 @@ func _castle(c:Vector2,slot:Dictionary):
 	for i in 44:
 		var p := Vector3(rng.randf_range(-1,1),.08,rng.randf_range(-1,1))
 		parts.put("box",p,Vector3(.48,rng.randf_range(.2,.78),.38),Color("#b09e83"),Vector3(rng.randf(),rng.randf()*6,rng.randf()))
+	parts.stump(Vector3.ZERO,1.2 if keep else 1.,slot.team)
+	if keep:
+		for side in [-1,1]: parts.stump(Vector3(side*1.5,0,-.4),.76,slot.team)
 	parts.flush(ruins)
 	ruins.hide()
+	# Everyone turns a little towards the middle, so faces and bows can be seen.
+	var turn := 0. if keep and slot.team==1 else (.5 if slot.team==1 else -.75)*(1. if c.x<w*.5 else -1.)
+	var home := turn if slot.team==1 else PI+turn
+	var guard := Garrison.new(slot.kind,slot.team,home)
+	guard.position.y = 2.42 if keep else 2.02
+	castle.add_child(guard)
+	garrison.append(guard)
 
 # Forest behind the hand and the status bar, outside the arena. Own random
 # numbers, so the arena's surroundings stay as they were.

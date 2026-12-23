@@ -49,7 +49,7 @@ func setup(game,timer):
 	overlay.draw.connect(_overlay)
 	for i in sim.towers().size():
 		var e = sim.towers()[i]
-		towers[e.id] = {"e":e,"node":board.castles[i]}
+		towers[e.id] = {"e":e,"node":board.castles[i],"guard":board.garrison[i]}
 	shadow_mesh.size = Vector2(.99,.99)
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;render_mode unshaded,depth_draw_never;
@@ -158,6 +158,9 @@ func _tick(tick:int,events:Array):
 		if e.walk_elapsed>0 and (e.walk_elapsed-1)%e.def.walk_step==0:
 			a.walk_start = a.prev
 		_face(a)
+	for t in towers.values():
+		var foe = sim.entity(t.e.target_id)
+		t.guard.follow(t.e,world(foe.pos)-t.node.position if foe else Vector3.ZERO)
 	for ev in events:
 		match ev.type:
 			"deployed":
@@ -168,6 +171,7 @@ func _tick(tick:int,events:Array):
 				var node = towers[ev.id].node
 				node.get_child(0).hide()
 				node.get_child(1).show()
+				towers[ev.id].guard.leave(tick)
 				_fx("dust",node.position,tick)
 				shake_until = tick+7
 			"hit":
@@ -175,7 +179,7 @@ func _tick(tick:int,events:Array):
 				if target==null: continue
 				var at:Vector3 = world(target.e.pos)+Vector3.UP*1.05
 				if actors.has(ev.target): target.hurt = tick
-				if towers.has(ev.attacker): _fx("shot",at,tick,towers[ev.attacker].node.position+Vector3.UP*2.7)
+				if towers.has(ev.attacker): _fx("shot",at,tick,towers[ev.attacker].guard.muzzle())
 				if actors.has(ev.attacker):
 					var attacker = actors[ev.attacker]
 					if ev.get("attack","")!="spin": attacker.freeze = tick
@@ -223,6 +227,7 @@ func frame_update():
 		board.flags[i].material_override.albedo_color = COLORS[owner] if owner in [0,1] else neutral
 	cam.h_offset = .028*maxf(0,shake_until-now)*sin(now*5.)
 	cam.v_offset = lens_y+.017*maxf(0,shake_until-now)*cos(now*4.)
+	for t in towers.values(): t.guard.present(alpha,now)
 	for id in actors.keys():
 		var a = actors[id]
 		var e = a.e
@@ -274,7 +279,7 @@ func _overlay():
 					overlay.draw_circle(project(Vector3(x+.5,.04,y+.5)),1.,Color(.77,.96,1.,.69))
 	for t in towers.values():
 		if t.e.hp>0:
-			_bar(t.e,t.node.position+Vector3.UP*(4.6 if t.e.tower_kind=="keep" else 3.75),33.)
+			_bar(t.e,t.node.position+Vector3.UP*(5.55 if t.e.tower_kind=="keep" else 4.4),33.)
 	for a in actors.values():
 		if a.dead>=0: continue
 		var m:Unit = a.node

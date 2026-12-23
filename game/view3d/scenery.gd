@@ -3,6 +3,7 @@ extends RefCounted
 var groups := {}
 var rng := RandomNumberGenerator.new()
 static var shapes := {}
+const TEAM = [Color("#2f78e0"),Color("#d8443a")]
 
 func _init(seed_value:=17):
 	rng.seed = seed_value
@@ -42,9 +43,6 @@ static func shape_mesh(key:String)->Mesh:
 			mesh.radial_segments = 7 if key in ["fir","cliff"] else 32
 			mesh.bottom_radius = .5
 			mesh.top_radius = {"fir":.018,"cliff":.42}.get(key,.5)
-			if key.begins_with("roof"):
-				var level := float(key.right(1))
-				mesh.top_radius = .5*(level-1.)/level
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
@@ -75,7 +73,7 @@ func flowers(p:Vector3):
 
 func spire(p:Vector3,s:float,team:int):
 	var wall := Color("#d4c39d")
-	var roof := Color("#386dc2") if team==0 else Color("#c54b3f")
+	var cloth:Color = TEAM[team]
 	var wood := Color("#73482d")
 	put("round",p+Vector3.UP*s*.87,Vector3(1.92,1.74,1.92)*s,wall.darkened(.24))
 	for i in 8:
@@ -83,14 +81,16 @@ func spire(p:Vector3,s:float,team:int):
 			var a := TAU*(j+.5*(i%2))/18
 			var q := Vector3(sin(a)*.925,.11+i*.216,cos(a)*.925)
 			put("box",p+q*s,Vector3(.33,.211,.104)*s,wall.darkened(rng.randf_range(0.,.08)),Vector3(0,a,0))
-	for j in 12:
-		var a := TAU*j/12
-		put("box",p+Vector3(sin(a)*.89,1.8,cos(a)*.89)*s,Vector3(.26,.24,.2)*s,wall,Vector3(0,a,0))
-	for j in 7:
-		var y := 1.94+j*.154
-		var w := 2.23*(1.-j/7.)
-		put("roof"+str(7-j),p+Vector3.UP*(y+.078)*s,Vector3(w,.156,w)*s,roof.lightened(.012*j))
-		put("round",p+Vector3.UP*y*s,Vector3(w+.014,.027,w+.014)*s,roof.darkened(.24))
+	# Open top: team band, floor boards and battlements around whoever stands there.
+	put("round",p+Vector3.UP*1.76*s,Vector3(2.06,.13,2.06)*s,wall.darkened(.12))
+	put("round",p+Vector3.UP*1.88*s,Vector3(2.2,.16,2.2)*s,cloth)
+	put("round",p+Vector3.UP*1.975*s,Vector3(2.16,.05,2.16)*s,wall)
+	put("round",p+Vector3.UP*2.005*s,Vector3(1.72,.02,1.72)*s,Color("#8d7c62"))
+	for i in 5:
+		put("box",p+Vector3(-.62+i*.31,2.018,0)*s,Vector3(.018,.01,1.3*(1.-.12*absf(i-2)))*s,Color("#6f604b"))
+	for i in 11:
+		var a := TAU*(i+.5)/11
+		put("box",p+Vector3(sin(a)*.96,2.13,cos(a)*.96)*s,Vector3(.33,.3,.21)*s,wall.lightened(.03*(i%2)),Vector3(0,a,0))
 	for side in [-1,1]:
 		for k in 2:
 			var r := .67-k*.16
@@ -101,10 +101,27 @@ func spire(p:Vector3,s:float,team:int):
 		put("box",p+Vector3(0,.062,1.12*side)*s,Vector3(.78,.124,.38)*s,wall)
 		for j in [-1,1]:
 			put("box",p+Vector3(.66*j,1.34,.74*side)*s,Vector3(.126,.32,.105)*s,Color("#58463b"),Vector3(0,j*side*.73,0))
-	put("round",p+Vector3.UP*3.3*s,Vector3(.052,.87,.052)*s,Color("#a77132"))
-	put("ball",p+Vector3.UP*3.75*s,Vector3.ONE*.103*s,Color("#ffca6a"))
+		put("box",p+Vector3(0,1.35,1.03*side)*s,Vector3(.42,.72,.05)*s,cloth)
+		put("box",p+Vector3(0,1.35,1.04*side)*s,Vector3(.16,.16,.06)*s,Color("#ffd873"),Vector3(0,0,PI/4))
+
+func banner(p:Vector3,team:int):
+	put("round",p+Vector3.UP*.75,Vector3(.06,1.5,.06),Color("#a77132"))
+	put("ball",p+Vector3.UP*1.53,Vector3.ONE*.12,Color("#ffca6a"))
 	for i in 6:
-		put("box",p+Vector3(.06+.102*i,3.54+.025*sin(i),sin(i)*.051)*s,Vector3(.112,.304,.047)*s,roof.lightened(.08))
+		put("box",p+Vector3(.08+.105*i,1.27+.025*sin(i),sin(i)*.051),Vector3(.115,.4,.047),TEAM[team].lightened(.04))
+
+# What is left of a tower: a jagged ring of wall, its band and torn cloth.
+func stump(p:Vector3,s:float,team:int):
+	var wall := Color("#b8a784")
+	put("round",p+Vector3.UP*.06*s,Vector3(1.8,.12,1.8)*s,Color("#6b5c49"))
+	for j in 18:
+		var a := TAU*j/18
+		var high := 1+int(2.6*absf(sin(j*1.7))+(1.2 if j in [9,10,11] else 0.))
+		for i in high:
+			put("box",p+Vector3(sin(a)*.925,.11+i*.216,cos(a)*.925)*s,Vector3(.33,.211,.16)*s,wall.darkened(rng.randf_range(0.,.12)),Vector3(0,a+rng.randf_range(-.06,.06),0))
+	for j in 4:
+		var a := j*1.7+.5
+		put("box",p+Vector3(sin(a)*1.02,.17+.12*(j%2),cos(a)*1.02)*s,Vector3(.5,.06,.3)*s,TEAM[team].darkened(.12),Vector3(.5,a,.25))
 
 func bridge(rect:Rect2):
 	var n := ceili(rect.size.y*5)

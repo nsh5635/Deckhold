@@ -100,6 +100,8 @@ func _run():
 		var tower = view.board.castles[i]
 		check(tower.position==view.world(arena.tower_slot(i).rect.get_center()),"tower")
 		check(tower.get_child(0).visible and not tower.get_child(1).visible,"ruins")
+		var guard = view.board.garrison[i]
+		check(guard.get_parent()==tower and guard.visible and guard.keep==(arena.tower_slot(i).kind=="keep") and guard.team==arena.tower_slot(i).team,"guard")
 	for id in Demo.UNIT_IDS:
 		var model := Unit.new(id)
 		var rig = model.rig
@@ -137,6 +139,7 @@ func _run():
 	print("observed hits ",seen.keys())
 	for key in ["attack","smash","spin","special"]: check(seen.has(key),key)
 	var destroyed := 0
+	var shots := 0
 	var limit:int = main.sim.config.match_ticks+main.sim.config.overtime_ticks
 	while main.sim.winner()==-1 and main.sim.tick<limit:
 		enemy.before_step(control.tick)
@@ -144,11 +147,21 @@ func _run():
 		main.clock.step_once()
 		view.frame_update()
 		for ev in main.sim.last_events:
+			if ev.type=="hit" and view.towers.has(ev.attacker):
+				var guard = view.towers[ev.attacker].guard
+				var dir:Vector3 = view.world(main.sim.entity(ev.target).pos)-guard.get_parent().position if main.sim.entity(ev.target) else Vector3.ZERO
+				if dir!=Vector3.ZERO: check(absf(angle_difference(guard.yaw,atan2(dir.x,dir.z)))<.45,"guard aims")
+				check(guard.pull_prev>.95 and guard.pull<.1 and not guard.loaded,"guard shoots on the hit tick")
+				shots += 1
 			if ev.type=="tower_destroyed":
 				var node = view.towers[ev.id].node
 				check(not node.get_child(0).visible and node.get_child(1).visible,"rubble")
 				destroyed += 1
 		if main.sim.tick%100==0: await process_frame
+	check(shots>20,"tower shots")
+	for t in view.towers.values():
+		view.frame_update()
+		check(t.guard.visible==(t.e.hp>0) or view.clock.last_tick()-t.guard.left_at<t.guard.LEAVE,"guard leaves the ruins")
 	check(control.state_hash()==main.sim.state_hash(),"final hash")
 	check(main.sim.winner()!=-1 and main.sim.winner()==control.winner(),"winner")
 	print("finished tick=",main.sim.tick," winner=",main.sim.winner()," destroyed=",destroyed)
