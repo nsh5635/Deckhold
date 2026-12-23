@@ -158,7 +158,8 @@ func _spawn(e):
 	model.position = world(e.pos)
 	actors[e.id] = {"e":e,"node":model,"prev":model.position,"pos":model.position,
 		"freeze":-1,"hurt":-100,"dead":-1,"key":"idle","time":0.,"walk_start":model.position,
-		"yaw":model.rotation.y,"yaw_prev":model.rotation.y,"heading":Vector3.ZERO,"side":0.,"side_prev":0.}
+		"yaw":model.rotation.y,"yaw_prev":model.rotation.y,"heading":Vector3.ZERO,"side":0.,"side_prev":0.,
+		"blow":0,"blow_at":-100,"blow_time":0}
 	if not e.is_active(): _ghost(model,true)
 
 func _tick(tick:int,events:Array):
@@ -177,6 +178,7 @@ func _tick(tick:int,events:Array):
 		if e.walk_elapsed>0 and (e.walk_elapsed-1)%e.def.walk_step==0:
 			a.walk_start = a.prev
 		_face(a)
+		if a.node.rig.ogre: _pair(a,tick)
 		if e.attack_name()=="slam" and e.phase_elapsed in e.def.attacks.slam.hit_ticks:
 			var wave := SlamWave.new(float(e.def.attacks.slam.area_radius)/sim.arena.tile)
 			board.add_child(wave)
@@ -234,6 +236,15 @@ func _tick(tick:int,events:Array):
 	for f in effects:
 		if f.kind=="slam" and tick-f.t>=10: f.wave.queue_free()
 	effects = effects.filter(func(f):return tick-f.t<(18 if f.kind=="bolt" else 10))
+
+# The ogre alternates a one-handed sweep and the two-handed slam. Only the look
+# differs: both are the same attack to the rules. After a pause it sweeps first.
+func _pair(a:Dictionary,tick:int):
+	if a.e.attack_name()=="": return
+	if tick-a.blow_at>10: a.blow = 0
+	elif tick-a.blow_at>1 or a.e.phase_elapsed<a.blow_time: a.blow = 1-a.blow
+	a.blow_at = tick
+	a.blow_time = a.e.phase_elapsed
 
 # Walkers move only every walk_step ticks, so the heading is averaged over steps.
 # Facing the target on the ticks in between made units shake left and right.
@@ -321,6 +332,7 @@ func frame_update():
 		var m:Unit = a.node
 		var pose := Anim.pose(e,tick)
 		var key:String = e.attack_name() if pose.kind=="attack" else pose.name
+		if key=="attack" and m.rig.ogre and a.blow==0: key = "sweep"
 		var time:float = pose.t+alpha
 		m.position = a.pos
 		m.rotation.y = lerp_angle(a.yaw_prev,a.yaw,alpha)
@@ -337,6 +349,7 @@ func frame_update():
 			var phase:float = ((e.walk_elapsed-1)%step+alpha)/step
 			m.position = a.walk_start.lerp(a.pos,phase)
 			time = maxf(0.,e.walk_elapsed-1+alpha)
+			if m.rig.knifer: time += e.id%2*m.rig.timing.walk.total*.5 # a pair runs out of step
 		elif key=="knockback": m.position = a.prev.lerp(a.pos,alpha)
 		elif key=="idle" and now-a.hurt<m.rig.timing.hit.total:
 			key = "hit"
@@ -388,14 +401,14 @@ func _overlay():
 		if a.dead>=0: continue
 		var m:Unit = a.node
 		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*(4.82 if m.rig.ogre else (3.8 if m.rig.mace else 2.62)),24.)
-		if not m.rig.profile.bow and a.key in ["attack","special","smash","spin","slam"]:
+		if not m.rig.profile.bow and a.key in ["attack","sweep","special","smash","spin","slam"]:
 			var hits:Array = m.rig.timing[a.key].hit_ticks
 			if a.key!="spin" and m.rig._nearest(a.time,hits)>2.2: continue
 			var last := Vector2.ZERO
 			for j in 7:
 				var hand := 16 if m.rig.ogre else (5 if m.rig.mace else 8)
 				var xf = m.rig.pose(a.key,maxf(0,a.time-j*.24))[hand]
-				var tip:Vector3 = xf.origin if m.rig.ogre else xf*(m.rig.blade_b-m.rig.J[hand])
+				var tip:Vector3 = xf*(Vector3.RIGHT*(.6 if a.key=="sweep" else 0.)) if m.rig.ogre else xf*(m.rig.blade_b-m.rig.J[hand])
 				var point := project(m.transform*tip)
 				if j>0: overlay.draw_line(last,point,Color(1.,.91,.56,.79-.117*j),4.-.53*j,true)
 				last = point

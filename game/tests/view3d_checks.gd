@@ -65,8 +65,11 @@ func _fan(main):
 	deck.play(1,main.sim.tick,3000)
 	check(not input.play_at(1,field) and notes.size()==3 and deck.plays==plays+1,"resting card")
 	deck._ready_at[1] = 0
+	for slot in 8: check(input.is_ready(slot),"all 8 cards can be played")
+	var hidden:Dictionary = main.sim.config.cards.goblin_knifer
+	main.sim.config.cards.erase("goblin_knifer") # as if its unit did not exist yet
 	for slot in 8: # cards without a 3D unit are shown but never played
-		var ready:bool = main.deck.card_in(slot) in Main3d.READY
+		var ready:bool = main.deck.card_in(slot)!="goblin_knifer"
 		check(input.is_ready(slot)==ready and ResourceLoader.exists("res://game/art/cards/face/%s.png"%CardFace.FACES[deck.card_in(slot)]),"card %d"%slot)
 		if ready: continue
 		input.show_slot(slot)
@@ -78,6 +81,7 @@ func _fan(main):
 		check(input.drag_slot==-1 and main.view.selected=="" and notes.size()==told+2,"unready pull")
 		input.release(field)
 	check(deck.plays==plays+1,"unready cards play nothing")
+	main.sim.config.cards.goblin_knifer = hidden
 	var all := CardDefs.load_all(256,24)
 	for id in all: # the printed numbers are the real ones
 		var def:Dictionary = all[id]
@@ -353,11 +357,16 @@ func _ogre():
 		var error := 0.
 		for i in range(model.rig.timing[action].total*4):
 			model.show_pose(action,i*.25)
-			for hand in [5,8]:
+			var free:bool = action=="sweep" and i>0 and i*.25<Unit.Pose.OgreMotion.CATCH[1]
+			if action=="sweep" and i*.25>=8. and i*.25<=20.: # truly one-handed
+				check(model.xf[5].origin.distance_to(model.xf[16]*(Vector3.RIGHT*model.rig.model.GRIP))>.25,"open left hand")
+			for hand in ([8] if free else [5,8]):
 				var fixed:Vector3 = model.xf[16]*(Vector3.RIGHT*model.rig.model.GRIP*(1 if hand==5 else -1))
 				error = maxf(error,model.xf[hand].origin.distance_to(fixed))
-		check(error<.00001,"two-handed grip "+action)
+		check(error<.00001,"grip "+action)
+	check(model.rig.timing.sweep==timing,"sweep keeps the attack timing")
 	model.free()
+	var blows := []
 	var pierced := false
 	var normal := false
 	for i in 300:
@@ -375,7 +384,8 @@ func _ogre():
 			if ev.type!="hit" or not view.actors.has(ev.attacker): continue
 			var a = view.actors[ev.attacker]
 			if a.e.card_id!="bone_ogre": continue
-			check(a.key=="attack" and a.time==16,"ogre contact")
+			check(a.key in ["attack","sweep"] and a.time==16,"ogre contact")
+			if not ev.get("pierce",false): blows.append(a.key)
 			var target = view.actors.get(ev.target,view.towers.get(ev.target))
 			if ev.get("pierce",false): pierced = true
 			else: normal = true
@@ -388,10 +398,59 @@ func _ogre():
 				print("ogre pierce ",i)
 		check(trails==(1 if hits.size()==2 else 0),"pierce only on second hit %d"%i)
 	check(normal and pierced,"ogre normal and pierce")
+	print("ogre blows ",blows)
+	check(blows.size()>=3 and blows[0]=="sweep","ogre opens with the sweep")
+	for i in range(1,blows.size()): check(blows[i]!=blows[i-1],"sweep and slam take turns")
+	main.free()
+	await process_frame
+
+# One card, two goblins; both stab at tick 6 and the rules run as without a view.
+func _knifer():
+	var main = Main.instantiate()
+	main.opponent_period = 55
+	main.opponent_pattern = [Vector2i(2,12),Vector2i(2,12)]
+	main.opponent_cards = ["swordsman","goblin_warrior"]
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var slot:int = main.deck.hand.find("goblin_knifer")
+	var control := Sim.new(main.sim.config,Demo.SEED)
+	var enemy := Opponent.new(control,main.opponent_period,MapPool.free_tiles(control.arena,1,main.opponent_pattern),main.opponent_cards,Main3d.DeckRing.new(Demo.DECK))
+	var model := Unit.new("goblin_knifer")
+	check(model.rig.model.tris()<=6500,"knifer budget")
+	var timing:Dictionary = model.rig.timing.attack
+	var spec:Dictionary = main.sim.config.cards.goblin_knifer.attacks.attack
+	check(timing.total==18 and timing.total==spec.total_ticks and timing.hit_ticks==[6] and timing.hit_ticks==spec.hit_ticks,"knifer attack")
+	for action in model.rig.timing:
+		for i in range(model.rig.timing[action].total*4):
+			model.show_pose(action,i*.25)
+			var tip:Vector3 = model.xf[8]*(model.rig.blade_b-model.rig.J[8])
+			check(tip.y>-.02,"dagger above ground "+action)
+	model.free()
+	var stabbed := {}
+	for i in 300:
+		if i==60:
+			check(main.card_input.play_at(slot,view.project(view.world(main.sim.arena.tile_center(2,15)))),"knifer drop")
+			control.queue_command({"tick":i,"team":0,"card_id":"goblin_knifer","tile_x":2,"tile_y":15})
+		enemy.before_step(i)
+		control.step()
+		main.clock.step_once()
+		view.frame_update()
+		check(control.state_hash()==main.sim.state_hash(),"knifer hash %d"%i)
+		if i==62: check(view.actors.values().filter(func(a): return a.e.card_id=="goblin_knifer").size()==2,"one card, two goblins")
+		for ev in main.sim.last_events:
+			if ev.type!="hit" or not view.actors.has(ev.attacker): continue
+			var a = view.actors[ev.attacker]
+			if a.e.card_id!="goblin_knifer": continue
+			check(a.key=="attack" and a.time==6,"knifer contact")
+			stabbed[ev.attacker] = true
+	print("knifer stabbers ",stabbed.size())
+	check(stabbed.size()>=1,"knifer stabs")
 	main.free()
 	await process_frame
 
 func _run():
+	await _knifer()
 	await _ogre()
 	await _mace()
 	await _archer()

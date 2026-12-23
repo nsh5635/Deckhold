@@ -16,7 +16,8 @@ func _initialize():
 				for joint in sample: _check(joint.is_finite(),action)
 				_check(sample==rig.pose(action,i*.25),"repeatability")
 				if rig.ogre:
-					for hand in [5,8]:
+					var free:bool = action=="sweep" and i*.25>0. and i*.25<Pose.OgreMotion.CATCH[1]
+					for hand in ([8] if free else [5,8]): # the sweep holds the bone in the right hand
 						var anchor:Vector3 = sample[16]*(Vector3.RIGHT*rig.model.GRIP*(1 if hand==5 else -1))
 						grip_error = maxf(grip_error,anchor.distance_to(sample[hand].origin))
 						_check(grip_error<.00001,"ogre grip "+action)

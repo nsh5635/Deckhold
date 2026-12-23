@@ -28,7 +28,8 @@ const NEXT_AFTER := 1.5 # seconds the result is shown before a tap goes on
 ## not ready until their 3D unit exists.
 const DECK := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
 		"mace_knight", "bone_ogre", "watch_post", "firestorm"]
-const READY := ["swordsman", "goblin_warrior", "wall_archer", "mace_knight", "bone_ogre", "watch_post", "firestorm"]
+const READY := ["swordsman", "goblin_warrior", "wall_archer", "goblin_knifer",
+		"mace_knight", "bone_ogre", "watch_post", "firestorm"]
 
 var config_overrides: Dictionary = {}
 ## A MapPool id for tests and recordings ("" = "classic", or the arena's map).
