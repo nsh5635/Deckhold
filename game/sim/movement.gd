@@ -30,14 +30,12 @@ func move(u, by_id: Dictionary, entities: Array, towers: Array) -> void:
 	if goal_e == null:
 		u.walk_elapsed = 0
 		return
-	var forward: int = Arena.SIDE_TOP if u.team == 0 else Arena.SIDE_BOTTOM
-	var wp: Vector2i = arena.next_waypoint(u.pos, goal_e.pos, u.lane, forward)
-	wp = TowerAvoidance.detour(u.pos, wp, u.radius, towers, goal_e.id, arena)
 	var n: int = u.def.get("walk_step", 1)
-	if n <= 1:
-		u.pos = _dry(u.pos, Arena.step_toward(u.pos, wp, u.def["speed"]))
-	elif u.walk_elapsed % n == 0:
-		u.pos = _dry(u.pos, Arena.step_toward(u.pos, wp, u.def["step_fx"]))
+	if n <= 1 or u.walk_elapsed % n == 0:
+		var forward: int = Arena.SIDE_TOP if u.team == 0 else Arena.SIDE_BOTTOM
+		var wp: Vector2i = arena.next_waypoint(u.pos, goal_e.pos, u.lane, forward)
+		wp = TowerAvoidance.detour(u.pos, wp, u.radius, towers, goal_e.id, arena)
+		u.pos = _dry(u.pos, Arena.step_toward(u.pos, wp, u.def["speed"] if n <= 1 else u.def["step_fx"]))
 	u.walk_elapsed += 1
 
 

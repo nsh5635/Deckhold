@@ -145,6 +145,7 @@ func play_at(slot: int, screen_pos: Vector2) -> bool:
 	var problem: String = sim.play_problem(team, deck.card_in(slot), t.x, t.y)
 	if problem != "" and problem != "no_mana":
 		rejected.emit("건물끼리 겹쳐 놓을 수 없어요" if problem == "occupied" else
+				"좁은 다리 앞에는 세울 수 없어요" if problem == "bridge" else
 				"우리 땅의 빈 곳에만 놓을 수 있어요")
 		return false
 	if deck.rest_left(slot, sim.tick) > 0:

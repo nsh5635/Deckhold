@@ -11,6 +11,10 @@ const AttackPatterns = preload("attack_patterns.gd")
 const CardRules = preload("card_rules.gd")
 const CardEffects = preload("card_effects.gd")
 
+## No building within BRIDGE_MOUTH tiles in front of a bridge up to NARROW_BRIDGE wide.
+const NARROW_BRIDGE := 3
+const BRIDGE_MOUTH := 2
+
 var config: Dictionary
 var arena
 var mana
@@ -37,6 +41,8 @@ func problem(team: int, card_id: String, tx: int, ty: int, entities: Array) -> S
 			return "bad_tile"
 	elif not arena.is_deploy_tile(team, tx, ty):
 		return "bad_tile"
+	if def["kind"] == "building" and _blocks_bridge(arena.tile_center(tx, ty), def["radius"]):
+		return "bridge"
 	if def["kind"] == "building" and _building_in_the_way(arena.tile_center(tx, ty), def["radius"], entities):
 		return "occupied"
 	return "" if mana.can_spend(team, def.get("cost", 0)) else "no_mana"
@@ -77,6 +83,18 @@ static func _def_problem(def: Dictionary) -> String:
 		if bad == "":
 			bad = AttackPatterns.validate(def)
 	return bad if bad != "" else CardRules.validate(def)
+
+
+## True when a building here would close a narrow bridge for its own team too.
+func _blocks_bridge(at: Vector2i, radius: int) -> bool:
+	for i in arena.bridge_count():
+		var b: Rect2i = arena.bridge_rect(i)
+		if b.size.x > NARROW_BRIDGE * arena.tile:
+			continue
+		var mouth := b.grow_individual(0, BRIDGE_MOUTH * arena.tile, 0, BRIDGE_MOUTH * arena.tile)
+		if mouth.intersects(Rect2i(at - Vector2i(radius, radius), Vector2i(radius, radius) * 2)):
+			return true
+	return false
 
 
 static func _building_in_the_way(at: Vector2i, radius: int, entities: Array) -> bool:

@@ -308,7 +308,7 @@ func _overlay():
 	elif selected!="":
 		for x in sim.arena.cols:
 			for y in sim.arena.rows:
-				if sim.arena.is_deploy_tile(0,x,y):
+				if sim.play_problem(0,selected,x,y) in ["","no_mana"]:
 					var points := PackedVector2Array()
 					for q in [Vector3.ZERO,Vector3.RIGHT,Vector3(1,0,1),Vector3.BACK]:
 						points.append(project(Vector3(x,.03,y)+q))

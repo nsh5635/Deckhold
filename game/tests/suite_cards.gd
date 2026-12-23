@@ -42,7 +42,7 @@ func run(p_h, run_one: Callable) -> void:
 	run_one.call("firestorm: enemy units only, anywhere", _test_firestorm)
 	run_one.call("card battle mirrored for both teams, same seed same result", _test_mirror)
 	run_one.call("all 8 cards work on every map", _test_maps)
-	run_one.call("a post at a bridge sends nobody into the river", _test_post_at_bridge)
+	run_one.call("own units cross past any post at a bridge", _test_post_at_bridge)
 
 
 func _cfg(extra: Dictionary = {}, over: Dictionary = {}) -> Dictionary:
@@ -279,7 +279,7 @@ func _test_post_obstacle() -> void:
 	var c: Dictionary = h.cfg({"cards": cards, "mana_start": 10000, "mana_regen_per_tick": 10000})
 	sim = h.Sim.new(c, 1)
 	var x: int = sim.arena.bridge_center_x(0) / SimConfig.TILE
-	sim.queue_commands([h.cmd(0, 0, "watch_post", x, 17), h.cmd(0, 0, "swordsman", x, 19)])
+	sim.queue_commands([h.cmd(0, 0, "watch_post", x, 19), h.cmd(0, 0, "swordsman", x, 21)])
 	for i in 400:
 		sim.step()
 		log.append_array(sim.last_events)
@@ -323,7 +323,7 @@ func _test_mirror() -> void:
 		var ids: Array = APPROVED.keys()
 		for i in ids.size():
 			var spell: bool = ids[i] == "firestorm"
-			mine.append(h.cmd(i * 25, 0, ids[i], 2 + (i * 5) % 14, 10 if spell else 15 + i % 4))
+			mine.append(h.cmd(i * 25, 0, ids[i], 2 + (i * 5) % 14, 10 if spell else 19 if ids[i] == "watch_post" else 15 + i % 4))
 		var hashes: Array = []
 		var results: Array = []
 		for swap in [false, false, true]:
@@ -365,6 +365,10 @@ func _test_maps() -> void:
 						var at: Vector2i = spots[team][(t * 7 + team * 31) % spots[team].size()]
 						if id == "firestorm":
 							at = spots[1 - team][(t * 5) % spots[1 - team].size()]
+						for k2 in spots[team].size(): # not in front of a narrow bridge
+							if sim.play_problem(team, id, at.x, at.y) != "bridge":
+								break
+							at = spots[team][(spots[team].find(at) + 1) % spots[team].size()]
 						if sim.play_problem(team, id, at.x, at.y) == "":
 							sim.queue_command(h.cmd(t, team, id, at.x, at.y))
 						elif sim.winner() == -1:
@@ -378,25 +382,89 @@ func _test_maps() -> void:
 		h.check(hashes[0] == hashes[1], "%s: same seed, different result" % map)
 
 
-## An own watch post right at the bridge. (On a bridge 3 tiles wide it blocks the
-## way while it stands; only the water is checked here.)
+## Wherever a post may stand near a bridge, its own units still cross, dry.
 func _test_post_at_bridge() -> void:
 	for map in MapPool.IDS:
 		var o: Dictionary = MapPool.overrides(map)
 		o["cards"] = cards
 		o["mana_regen_per_tick"] = 10000
 		var c: Dictionary = h.cfg(o)
-		for lane in c["bridge_cols"].size():
-			for id in ["swordsman", "bone_ogre"]:
-				var sim = h.Sim.new(c, 9)
-				var x: int = sim.arena.bridge_center_x(lane) / sim.arena.tile
-				var row: int = sim.arena.river_bottom / sim.arena.tile
-				sim.queue_command(h.cmd(0, 0, "watch_post", x, row))
-				sim.queue_command(h.cmd(1, 0, id, x + 2 if x < 9 else x - 2, row + 1))
-				for t in 500:
-					sim.step()
-					for u in sim.units():
-						if u.card_id == id:
-							if not sim.arena.is_walkable(u.pos.x, u.pos.y):
-								h.check(false, "%s: %s in the river" % [map, id])
-				h.check(sim.tick == 500 or sim.winner() != -1, "ran")
+		var arena = h.Sim.new(c, 9).arena
+		var row: int = arena.river_bottom / arena.tile
+		for lane in arena.bridge_count():
+			var x: int = arena.bridge_center_x(lane) / arena.tile
+			if arena.bridge_rect(lane).size.x <= 3 * arena.tile:
+				h.check(h.Sim.new(c, 9).play_problem(0, "watch_post", x, row) == "bridge", "%s: bridge %d kept free" % [map, lane])
+			for dx in [-2, -1, 0, 1, 2]:
+				for y in [row, row + 1, row + 2]:
+					for id in ["swordsman", "bone_ogre"]:
+						_cross(c, map, lane, Vector2i(x + dx, y), id)
+
+
+func _cross(c: Dictionary, map: String, lane: int, post: Vector2i, id: String) -> void:
+	var sim = h.Sim.new(c, 9)
+	if sim.play_problem(0, "watch_post", post.x, post.y) != "":
+		return
+	var start := Vector2i(-1, -1) # nearest free tile further back on the same road
+	for y in range(post.y + 2, sim.arena.rows):
+		if start.x < 0 and sim.arena.is_deploy_tile(0, post.x, y):
+			start = Vector2i(post.x, y)
+	if start.x < 0 or sim.arena.lane_of(sim.arena.tile_center(start.x, 0).x) != lane:
+		return
+	sim.queue_command(h.cmd(0, 0, "watch_post", post.x, post.y))
+	sim.queue_command(h.cmd(1, 0, id, start.x, start.y))
+	var top: int = sim.arena.height()
+	for t in 600:
+		sim.step()
+		for u in sim.units():
+			if u.card_id == id:
+				top = mini(top, u.pos.y)
+				if not sim.arena.is_walkable(u.pos.x, u.pos.y):
+					h.check(false, "%s: %s in the river" % [map, id])
+		if top <= sim.arena.river_top:
+			break
+	if top > sim.arena.river_top and not _way_exists(c, lane, post, start, id):
+		return # shut in between post, tower and arena edge: too wide a body for any gap
+	h.check(top <= sim.arena.river_top, "%s: %s from %s crosses bridge %d past a post at %s (got to %d)" % [map, id, start, lane, post, top])
+
+
+## Flood fill on a 32-unit grid: can a body of this size get across
+## on the bridge of its own lane at all?
+func _way_exists(c: Dictionary, lane: int, post: Vector2i, start: Vector2i, id: String) -> bool:
+	var sim = h.Sim.new(c, 9)
+	sim.queue_command(h.cmd(0, 0, "watch_post", post.x, post.y))
+	sim.step()
+	var radius: int = sim.config["cards"][id]["radius"]
+	var zones: Array = []
+	for e in sim.entities:
+		if e.is_tower() or e.building:
+			zones.append(e.rect.grow(radius - 1))
+	var from: Vector2i = sim.arena.tile_center(start.x, start.y)
+	var seen := {}
+	var open: Array = []
+	# A wide body is placed partly inside a wall and pushed out first: begin at
+	# the free spots nearest to its tile.
+	for ring in range(0, 13):
+		for dx in range(-ring, ring + 1):
+			for dy in range(-ring, ring + 1):
+				var q := from + Vector2i(dx, dy) * 32
+				if maxi(absi(dx), absi(dy)) == ring and q.x >= radius and q.x <= sim.arena.width() - radius \
+						and sim.arena.is_walkable(q.x, q.y) and not zones.any(func(z): return z.has_point(q)):
+					seen[q] = true
+					open.append(q)
+		if not open.is_empty():
+			break
+	while not open.is_empty():
+		var p: Vector2i = open.pop_back()
+		if p.y <= sim.arena.river_top:
+			return true
+		for d in [Vector2i(0, -32), Vector2i(32, 0), Vector2i(-32, 0), Vector2i(0, 32)]:
+			var q: Vector2i = p + d
+			if seen.has(q) or q.x < radius or q.x > sim.arena.width() - radius \
+					or q.y > sim.arena.height() - radius or not sim.arena.is_walkable(q.x, q.y) \
+					or not sim.arena.bridge_at(q.x, q.y) in [-1, lane]:
+				continue
+			seen[q] = true
+			if not zones.any(func(z): return z.has_point(q)):
+				open.append(q)
+	return false
