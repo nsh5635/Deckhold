@@ -380,7 +380,7 @@ func _overlay():
 	for a in actors.values():
 		if a.dead>=0: continue
 		var m:Unit = a.node
-		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*(3.53 if m.rig.mace else 2.62),24.)
+		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*(3.8 if m.rig.mace else 2.62),24.)
 		if not m.rig.profile.bow and a.key in ["attack","special","smash","spin","slam"]:
 			var hits:Array = m.rig.timing[a.key].hit_ticks
 			if a.key!="spin" and m.rig._nearest(a.time,hits)>2.2: continue
