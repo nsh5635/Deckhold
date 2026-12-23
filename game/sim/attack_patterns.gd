@@ -21,8 +21,10 @@ extends RefCounted
 ##   "states": {"knockback": {"ticks": int, "then": [{state, ticks}]}}
 ## A legacy def (damage / windup_ticks / cycle_ticks only) becomes one
 ## attack "attack" with one hit at windup_ticks; behaviour is unchanged.
+## Card fields (kind, keywords, effects) are handled by card_rules.gd.
 
 const SimConfig = preload("sim_config.gd")
+const CardRules = preload("card_rules.gd")
 
 const STATES := ["fall", "getup", "knockback"]
 const DEFAULT_KNOCKBACK_TICKS := 10
@@ -30,7 +32,9 @@ const DEFAULT_KNOCKBACK_TICKS := 10
 
 ## Copy of `def` with every pattern field present (see header).
 static func normalized(def: Dictionary) -> Dictionary:
-	var d := def.duplicate(true)
+	var d := CardRules.normalized(def.duplicate(true))
+	if d["kind"] == "spell":
+		return d # no body, no attacks
 	if not d.has("radius") and d.has("size_class") and SimConfig.SIZE_CLASSES.has(d["size_class"]):
 		d["radius"] = SimConfig.SIZE_CLASSES[d["size_class"]]["radius"]
 		d["mass"] = SimConfig.SIZE_CLASSES[d["size_class"]]["mass"]

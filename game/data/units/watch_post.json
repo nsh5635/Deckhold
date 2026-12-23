@@ -1,0 +1,22 @@
+{
+	"id": "watch_post",
+	"art": "watch_post",
+	"name_ko": "경계 초소",
+	"note": "A building. Its card prints no health or damage: 700 and 50 (one shot a second) are provisional.",
+	"hp": 700,
+	"range": 1280,
+	"size_class": "medium",
+	"spawn_delay_ticks": 20,
+	"speed": 0,
+	"attack_cycle": ["attack"],
+	"attacks": {
+		"attack": {"clip": "attack", "damage": 50}
+	},
+	"states": {"knockback": {"clip": "knockback", "fallback_ticks": 10, "then": []}},
+	"prototype": {
+		"source": "provisional timing, no animation yet",
+		"clips": {
+			"attack": {"durations_ticks": [5, 15], "hit_frames": [1], "loop": false}
+		}
+	}
+}

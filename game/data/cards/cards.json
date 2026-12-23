@@ -1,0 +1,20 @@
+{
+	"note": "Rules of the first 8 cards (approved 2026-12-23, docs/cards_draft.md). Body and attacks: game/data/units/<unit>.json. *_tiles are tiles, cost is milli-mana, life_seconds is seconds. Loaded by card_def_loader.gd, meaning of each rule: game/sim/card_rules.gd.",
+	"cards": {
+		"swordsman": {"no": "W1", "name_ko": "검사", "kind": "unit", "tribe": "human", "cost": 3000, "unit": "swordsman"},
+		"wall_archer": {"no": "W2", "name_ko": "성벽 궁수", "kind": "unit", "tribe": "human", "cost": 3000, "unit": "wall_archer"},
+		"mace_knight": {"no": "W3", "name_ko": "철퇴 기사", "kind": "unit", "tribe": "human", "cost": 5000, "unit": "mace_knight",
+			"keywords": ["taunt"],
+			"rally": {"tribe": "human", "count": 2, "radius_tiles": 2, "skip": 1}},
+		"watch_post": {"no": "W7", "name_ko": "경계 초소", "kind": "building", "cost": 4000, "unit": "watch_post",
+			"life_seconds": 35,
+			"aura": {"tribe": "human", "radius_tiles": 2, "damage": 20}},
+		"goblin_knifer": {"no": "R1", "name_ko": "고블린 칼잡이", "kind": "unit", "tribe": "goblin", "cost": 2000, "unit": "goblin_knifer",
+			"keywords": ["haste"], "count": 2},
+		"goblin_warrior": {"no": "R2", "name_ko": "고블린 전사", "kind": "unit", "tribe": "goblin", "cost": 2000, "unit": "goblin_warrior"},
+		"bone_ogre": {"no": "R3", "name_ko": "뼈몽둥이 오우거", "kind": "unit", "tribe": "ogre", "cost": 6000, "unit": "bone_ogre",
+			"keywords": ["pierce"]},
+		"firestorm": {"no": "R6", "name_ko": "불벼락", "kind": "spell", "cost": 2000,
+			"spell": {"radius_tiles": 1, "damage": 100}}
+	}
+}

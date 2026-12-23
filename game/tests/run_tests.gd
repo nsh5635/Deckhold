@@ -11,6 +11,7 @@ const SUITES := [
 	preload("suite_maps.gd"),
 	preload("suite_ladder.gd"),
 	preload("suite_patterns.gd"),
+	preload("suite_cards.gd"),
 	preload("suite_unit_data.gd"),
 ]
 

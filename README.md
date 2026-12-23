@@ -12,7 +12,7 @@
 |---|---|
 | `game/main.tscn`, `main.gd` | 진입 씬 (현재는 18x32 격자 점검 화면) |
 | `game/sim/` | 순수 게임 규칙·시뮬레이션 (Node/렌더링/오디오 금지) |
-| `game/data/` | 카드·유닛·맵 등 정적 데이터 정의 (`data/units/<id>.json` + `unit_def_loader.gd`: 타이밍은 그림의 `unit.json`에서) |
+| `game/data/` | 카드·유닛·맵 등 정적 데이터 정의 (`data/units/<id>.json` + `unit_def_loader.gd`: 타이밍은 그림의 `unit.json`에서. 카드의 비용·종류·종족·키워드·효과는 `data/cards/cards.json` + `card_def_loader.gd`) |
 | `game/view/` | sim 상태를 화면으로 그리기 |
 | `game/input/` | 입력 → 명령 데이터 변환 |
 | `game/ai/` | 적 AI (명령 결정) |

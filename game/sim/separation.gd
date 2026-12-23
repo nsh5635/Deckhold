@@ -6,7 +6,8 @@ extends RefCounted
 ## Push split: each unit of an overlapping pair moves by the overlap times
 ## the OTHER unit's share of the total mass (heavier moves less). A unit in
 ## the windup or recovery of an attack is not pushed by allies (infinite
-## mass against them) but still separates from enemies.
+## mass against them) but still separates from enemies. A building is never
+## pushed by anyone.
 ## A push never moves a unit off the arena or into non-bridge river; on a
 ## bridge it is kept `radius` (capped) inside the rails. A blocked push
 ## keeps whichever axis is legal, else the unit stays put.
@@ -51,6 +52,8 @@ func resolve(units: Array, towers: Array) -> void:
 				if _separate_pair(a, b):
 					moved = true
 		for u in units:
+			if u.building:
+				continue
 			var ur: int = u.radius
 			for t in towers:
 				var tr: Rect2i = t.rect
@@ -87,8 +90,8 @@ func _separate_pair(a, b) -> bool:
 	if min_d <= 0 or d2 >= min_d * min_d:
 		return false
 	var allies: bool = a.team == b.team
-	var a_fixed := allies and anchored(a)
-	var b_fixed := allies and anchored(b)
+	var a_fixed: bool = a.building or (allies and anchored(a))
+	var b_fixed: bool = b.building or (allies and anchored(b))
 	if a_fixed and b_fixed:
 		return false
 	var d := Arena.isqrt(d2)

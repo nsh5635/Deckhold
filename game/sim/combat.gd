@@ -3,7 +3,8 @@ extends RefCounted
 ## Distances to towers are measured to the nearest point of their footprint.
 ## Targeting: while chasing, a unit re-picks the nearest enemy in sight every
 ## tick. Once an attack starts the target is locked until it dies or moves
-## beyond attack reach + lock_margin.
+## beyond attack reach + lock_margin. A taunting enemy nearby goes first: a
+## chasing unit picks it at once, a fighting one when its attack has ended.
 ## Attacks are data-driven (attack_patterns.gd) and run by attack_runner.gd:
 ## WINDUP until the first hit, RECOVERY after it. A unit in a forced state
 ## (unit_status.gd: fall / getup / knockback) does nothing else.
@@ -13,6 +14,7 @@ const Entity = preload("sim_entity.gd")
 const Arena = preload("arena.gd")
 const AttackRunner = preload("attack_runner.gd")
 const UnitStatus = preload("unit_status.gd")
+const CardEffects = preload("card_effects.gd")
 
 var sight_range: int
 var lock_margin: int
@@ -42,6 +44,10 @@ func tick_unit(u, entities: Array, by_id: Dictionary, tick: int,
 		runner.advance(u, entities, by_id, tick, hits, events)
 		if u.status != Entity.Status.NONE:
 			return false # the attack ended in a forced follow-up state
+	if u.locked and u.phase == Entity.Phase.NONE:
+		_yield_to_taunt(u, entities, by_id)
+	if u.target_id == 0:
+		u.target_id = CardEffects.taunter(u, entities)
 	if u.target_id == 0:
 		u.target_id = acquire_target(u, entities)
 	if u.phase != Entity.Phase.NONE:
@@ -107,15 +113,27 @@ func _validate_target(u, by_id: Dictionary, tick: int, events: Array) -> void:
 	u.locked = false
 
 
+## Drops the target of a unit between two attacks when an enemy taunts it,
+## unless it is fighting a taunting enemy already.
+func _yield_to_taunt(u, entities: Array, by_id: Dictionary) -> void:
+	var t = by_id.get(u.target_id)
+	if (t == null or not t.taunts) and CardEffects.taunter(u, entities) != 0:
+		u.target_id = 0
+		u.locked = false
+
 
 ## Applies queued hits in order: damage x the target's damage_taken_pct,
-## a hit event each, and knockback for heavy hits on survivors.
-func apply_hits(hits: Array, by_id: Dictionary, tick: int, events: Array) -> void:
-	for h in hits:
+## a hit event each, and knockback for heavy hits on survivors. A kill by a
+## piercing unit adds one more hit ("pierce": true) with the damage left.
+func apply_hits(hits: Array, entities: Array, by_id: Dictionary, tick: int, events: Array) -> void:
+	var queue := hits.duplicate()
+	while not queue.is_empty():
+		var h: Dictionary = queue.pop_front()
 		var t = by_id.get(h["target"])
 		if t == null or not t.is_alive():
 			continue
 		var dmg: int = h["damage"] * status.taken_pct(t) / 100
+		var hp_before: int = t.hp
 		t.hp -= dmg
 		var ev := {"type": "hit", "tick": tick, "attacker": h["attacker"],
 				"target": h["target"], "damage": dmg, "hp_left": t.hp}
@@ -123,6 +141,26 @@ func apply_hits(hits: Array, by_id: Dictionary, tick: int, events: Array) -> voi
 			ev["attack"] = h["attack"]
 			ev["index"] = h["index"]
 			ev["heavy"] = h["heavy"]
+		if h.has("pierce"):
+			ev["pierce"] = true
 		events.append(ev)
+		if hp_before > 0 and t.hp < 0 and not h.has("pierce"):
+			_pierce(h, t, entities, by_id, queue)
 		if h.get("heavy", false) and t.hp > 0 and by_id.has(h["attacker"]):
 			status.knock(t, by_id[h["attacker"]], tick, events)
+
+
+## Queues the damage left over from `h` killing `victim` as the next hit.
+func _pierce(h: Dictionary, victim, entities: Array, by_id: Dictionary, queue: Array) -> void:
+	var a = by_id.get(h["attacker"])
+	if a == null or not "pierce" in a.def.get("keywords", []):
+		return
+	var id := CardEffects.pierce_target(a, victim, entities)
+	if id == 0:
+		return
+	var rest := h.duplicate()
+	rest["target"] = id
+	rest["damage"] = -victim.hp
+	rest["heavy"] = false
+	rest["pierce"] = true
+	queue.push_front(rest)
