@@ -10,7 +10,7 @@
 - 데이터: 카드의 비용·종류·종족·키워드·효과는 `game/data/cards/cards.json`, 몸과 공격은 `game/data/units/<id>.json`. `card_def_loader.gd`의 `load_card(id, ...)`가 둘을 합친다. 규칙은 `game/sim/card_rules.gd`(필드와 검사), `card_effects.gd`(도발, 대열, 오라, 관통, 주문).
 - 임시 값: 새 유닛 다섯의 공격 시간, 걷는 속도, 크기와 경계 초소의 체력 700, 피해 50. 모션이 생기면 `prototype` 대신 그림의 시간을 쓴다.
 - 읽는 기준: "곁"은 2칸. 싸우던 적은 하던 공격을 마친 뒤 도발에 끌린다. 성은 도발에 끌리지 않는다. 초소가 둘이어도 공격 +2는 한 번만 붙는다. 비행은 아직 규칙에 없다.
-- 화면 연결: `DemoUnits.cards()`에서 `CardDefLoader.load_card`를 쓴다. 카드를 놓을 수 있는지는 `arena.is_deploy_tile` 대신 `sim.play_problem(team, card_id, x, y)`로 묻는다(주문은 어디든, 건물은 다른 건물과 겹치면 `occupied`). 새 이벤트는 `spell`(x, y, radius), `expired`(초소 수명 끝), 관통으로 넘어간 `hit`의 `pierce`. 주문의 `hit`은 `attacker`가 0이다. 칼잡이는 `spawn`이 두 번 온다. 건물은 `entity.building`이다.
+- 화면 연결: `DemoUnits.cards()`에서 `CardDefLoader.load_card`를 쓴다. 카드를 놓을 수 있는지는 `arena.is_deploy_tile` 대신 `sim.play_problem(team, card_id, x, y)`로 묻는다(주문은 어디든, 건물은 다른 건물과 겹치면 `occupied`). 새 이벤트는 `spell`(x, y, radius), `expired`(초소 수명 끝), 관통으로 넘어간 `hit`의 `pierce`. 주문의 `hit`은 `attacker`가 0이다. 칼잡이는 `spawn`이 두 번 온다. 건물은 `entity.building`이다. 테스트(맵 4종 위에서): run_tests 1147(새 묶음 `suite_cards.gd`), view_smoke 134, view_checks 587, view_art 490, view3d_checks 1289, 실패 0. 검사와 고블린 전사만 싸운 6판은 바꾸기 전과 이벤트까지 같다.
 
 - `game/view3d/`가 실제 sim 좌표와 상태를 읽는다. 440×956 HUD 안에 1320×2016 전장을 표시한다. 기본은 고정 카메라, 실행 인자 `-- low`는 낮은 각도, 디버그 `-- orbit`은 우클릭 드래그다.
 - 실행은 Git Bash에서 `bash ../3d_test/godot.sh 150 --log-file ../3d_test/out2/logs/play.log res://game/main3d.tscn`. 검사는 같은 실행기로 `--headless --script res://game/tests/view3d_checks.gd`를 사용한다.

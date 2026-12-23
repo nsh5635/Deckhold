@@ -7,6 +7,7 @@ const Entity = preload("res://game/sim/sim_entity.gd")
 const SimConfig = preload("res://game/sim/sim_config.gd")
 const Layout = preload("res://game/view/layout.gd")
 const CardDefLoader = preload("res://game/data/cards/card_def_loader.gd")
+const MapPool = preload("res://game/match/map_pool.gd")
 const UnitDefLoader = preload("res://game/data/units/unit_def_loader.gd")
 
 ## id: [cost, health, damage of the first attack]; approved 2026-12-23.
@@ -40,6 +41,7 @@ func run(p_h, run_one: Callable) -> void:
 	run_one.call("post: walked around, not stacked", _test_post_obstacle)
 	run_one.call("firestorm: enemy units only, anywhere", _test_firestorm)
 	run_one.call("card battle mirrored for both teams, same seed same result", _test_mirror)
+	run_one.call("all 8 cards work on every map", _test_maps)
 
 
 func _cfg(extra: Dictionary = {}, over: Dictionary = {}) -> Dictionary:
@@ -336,3 +338,40 @@ func _test_mirror() -> void:
 		h.check(hashes[0] == hashes[1], "%d bridges: same seed, different result" % bridges.size())
 		h.check(results[0] == results[2] and results[0].size() > 20, "%d bridges: not mirrored (%d, %d events)" % [
 				bridges.size(), results[0].size(), results[2].size()])
+
+
+## Both teams keep playing the whole deck on each map of the game.
+func _test_maps() -> void:
+	for map in MapPool.IDS:
+		var o: Dictionary = MapPool.overrides(map)
+		o["cards"] = cards
+		o["mana_regen_per_tick"] = 10000
+		var c: Dictionary = h.cfg(o)
+		var hashes: Array = []
+		for k in 2:
+			var sim = h.Sim.new(c, 9)
+			var spots: Array = [[], []]
+			for team in 2:
+				for ty in c["arena_rows"]:
+					for tx in c["arena_cols"]:
+						if sim.arena.is_deploy_tile(team, tx, ty):
+							spots[team].append(Vector2i(tx, ty))
+			var refused := 0
+			for t in 1200:
+				if t % 40 == 0:
+					for team in 2:
+						var id: String = APPROVED.keys()[(t / 40 + team * 3) % APPROVED.size()]
+						var at: Vector2i = spots[team][(t * 7 + team * 31) % spots[team].size()]
+						if id == "firestorm":
+							at = spots[1 - team][(t * 5) % spots[1 - team].size()]
+						if sim.play_problem(team, id, at.x, at.y) == "":
+							sim.queue_command(h.cmd(t, team, id, at.x, at.y))
+						elif sim.winner() == -1:
+							refused += 1
+				sim.step()
+				for u in sim.units():
+					if not sim.arena.is_walkable(u.pos.x, u.pos.y):
+						h.check(false, "%s: %s in the river at tick %d" % [map, u.card_id, t])
+			hashes.append(sim.state_hash())
+			h.check(refused <= 1, "%s: %d plays refused" % [map, refused])
+		h.check(hashes[0] == hashes[1], "%s: same seed, different result" % map)
