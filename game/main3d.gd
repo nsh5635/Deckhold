@@ -21,6 +21,7 @@ const ArenaOpponent = preload("res://game/match/arena_opponent.gd")
 const DeckRing = preload("res://game/match/deck_ring.gd")
 const DemoUnits = preload("res://game/view/demo/demo_units.gd")
 const DemoOpponent = preload("res://game/view/demo/demo_opponent.gd")
+const PerfMeter = preload("res://game/view/debug/perf_meter.gd")
 
 const LOCAL_TEAM := 0
 const INTRO := 3.2 # seconds of the opening camera shot
@@ -62,6 +63,8 @@ var _can_go_on := false
 
 func _ready() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	if OS.has_feature("web"): # a browser window is shorter than the full screen
+		get_window().content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	RenderingServer.set_default_clear_color(ViewColors.HUD_BG)
 	_pick_arena()
 	if map_id == "":
@@ -101,6 +104,10 @@ func _ready() -> void:
 	if arena > 0:
 		hud.show_arena(arena, Ladder.title(arena))
 		sim.tick_finished.connect(_on_tick)
+	if get_tree().current_scene == self and PerfMeter.wanted():
+		var meter := PerfMeter.new()
+		add_child(meter)
+		meter.setup(view.vp)
 	if intro:
 		_start_intro()
 
