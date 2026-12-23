@@ -1,6 +1,7 @@
 extends "card_play_input.gd"
 ## Rotating-fan input (3D battle): swipe the fan sideways to turn it, tap a
 ## card to bring it to the middle, pull a card up and drop it on the field,
+## hold a card still to see its full version until the finger lifts or moves on,
 ## or tap the field to play the middle card. `deck` is a DeckRing: all 8 cards
 ## turn, and a played card rests before it can be played again.
 ## Only mouse events are read: Godot turns the first touch into one, and
@@ -10,6 +11,8 @@ const CardDial = preload("card_dial.gd")
 const Layout = preload("res://game/view/layout.gd")
 
 const DEAD_ZONE := 9.0
+const HOLD := 0.35 # seconds
+const PEEK_DEAD_ZONE := 18.0 # a finger that holds a card may tremble
 const TICK_MS := 10
 const NOT_READY := "아직 준비 중인 카드예요"
 
@@ -18,6 +21,7 @@ signal rejected(text: String)
 
 var dial: CardDial
 var drag_slot := -1
+var peek_slot := -1 # card shown in full, -1 = none
 var drag_pos := Vector2.ZERO
 var _press = null # {"at", "i", "mode", "us"}
 
@@ -38,6 +42,11 @@ func _process(delta: float) -> void:
 func advance(dt: float) -> void:
 	if dial.update(dt) > 0:
 		Input.vibrate_handheld(TICK_MS)
+	if _press != null and _press.mode == "" and _press.i >= 0 and peek_slot < 0:
+		_press.held += dt
+		if _press.held >= HOLD:
+			peek_slot = _press.i
+			Input.vibrate_handheld(TICK_MS)
 	_sync()
 
 
@@ -57,7 +66,7 @@ func press(p: Vector2) -> bool:
 	var i := dial.hit(p)
 	if i < 0 and p.y < Layout.hand_y():
 		return play_at(selected, p) if selected >= 0 else false
-	_press = {"at": p, "i": i, "mode": "", "us": Time.get_ticks_usec()}
+	_press = {"at": p, "i": i, "mode": "", "held": 0.0, "us": Time.get_ticks_usec()}
 	dial.press(p.x)
 	return true
 
@@ -67,7 +76,8 @@ func move(p: Vector2) -> bool:
 		return false
 	var now := Time.get_ticks_usec()
 	var d: Vector2 = p - _press.at
-	if _press.mode == "" and d.length() >= DEAD_ZONE:
+	if _press.mode == "" and d.length() >= (DEAD_ZONE if peek_slot < 0 else PEEK_DEAD_ZONE):
+		peek_slot = -1
 		# The first direction decides: up pulls the card out, sideways turns.
 		if _press.i >= 0 and -d.y > absf(d.x) * 0.75:
 			dial.stop()
@@ -91,6 +101,8 @@ func release(p: Vector2) -> bool:
 		return false
 	var was: Dictionary = _press
 	_press = null
+	var peeked := peek_slot >= 0
+	peek_slot = -1
 	if was.mode == "pull":
 		var slot := drag_slot
 		_set_drag(-1)
@@ -101,7 +113,7 @@ func release(p: Vector2) -> bool:
 	if Time.get_ticks_usec() - was.us > 80000:
 		dial.vel = 0.0
 	dial.release()
-	if was.mode == "" and was.i >= 0:
+	if was.mode == "" and was.i >= 0 and not peeked:
 		dial.focus(was.i)
 	return true
 

@@ -43,10 +43,16 @@ func _test_layout(id: String) -> void:
 		for lane in arena.bridge_count():
 			h.check(slots.filter(func(s): return s["team"] == team and s["lane"] == lane).size() == 1, "a tower per bridge")
 		h.check(slots.filter(func(s): return s["team"] == team and s["kind"] == "keep").size() == 1, "one keep")
-	for i in arena.bridge_count():
+	for i in arena.bridge_count() if turn else 0: # a mirrored half shares its bridges anyway
 		var a: Rect2i = arena.bridge_rect(i)
 		var b: Rect2i = arena.bridge_rect(arena.bridge_count() - 1 - i)
 		h.check(a.position.x == size.x - b.end.x, "bridges mirrored")
+	var uneven := 0
+	for y in arena.rows:
+		for x in arena.cols:
+			uneven += int(arena.is_deploy_tile(0, x, y) != arena.is_deploy_tile(1,
+					arena.cols - 1 - x if turn else x, arena.rows - 1 - y))
+	h.check(uneven == 0, "both teams may use the same tiles")
 	for t in MapPool.free_tiles(arena, 1, DemoOpponent.PATTERN):
 		h.check(arena.is_deploy_tile(1, t.x, t.y), "opponent tile is free")
 	if id == "classic":

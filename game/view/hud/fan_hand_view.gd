@@ -9,10 +9,11 @@ const Layout = preload("../layout.gd")
 const CardFace = preload("card_face.gd")
 const PixelFont = preload("pixel_font.gd")
 
-const MILLI := 1000
 const TICKS_PER_SECOND := 20.0
 const RISE_FRAMES := 12
 const NOTE_FRAMES := 80
+const PEEK_AT := Vector2(220, 420)
+const PEEK_FRAMES := 7.0
 
 var sim
 var deck
@@ -20,6 +21,7 @@ var input # FanPlayInput
 var team := 0
 var _seen_plays := 0
 var _rise := 0
+var _peek := 0
 var _note := ""
 var _note_left := 0
 
@@ -39,6 +41,7 @@ func setup(p_sim, p_deck, p_input, _provider, p_team: int = 0) -> void:
 func refresh() -> void:
 	_rise = maxi(0, _rise - 1)
 	_note_left = maxi(0, _note_left - 1)
+	_peek = mini(_peek + 1, int(PEEK_FRAMES)) if input.peek_slot >= 0 else 0
 	if deck.plays != _seen_plays:
 		_seen_plays = deck.plays
 		_rise = RISE_FRAMES
@@ -73,12 +76,17 @@ func _draw() -> void:
 		draw_string(PixelFont.get_font(), r.position + Vector2(0, 18), _note,
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x, PixelFont.SIZE, C.HUD_TEXT)
 
+	if input.peek_slot >= 0: # held card: its full version over a dimmed battle
+		var part := _peek / PEEK_FRAMES
+		draw_rect(Rect2(0, 0, Layout.SCREEN_W, Layout.hand_y()), Color(0.02, 0.02, 0.05, 0.45 * part))
+		CardFace.paint_full(self, deck.card_in(input.peek_slot), PEEK_AT, lerpf(0.8, 1.0, part))
+
 
 func _card(slot: int, at: Vector2, ang: float, zoom: float, front: bool, cost_right: bool) -> void:
 	var card: String = deck.card_in(slot)
 	var cost: int = sim.config["cards"].get(card, {}).get("cost", 0)
 	draw_set_transform(at, ang, Vector2.ONE * zoom)
-	CardFace.paint(self, {"card": card, "cost": cost / MILLI, "ready": input.is_ready(slot),
+	CardFace.paint(self, {"card": card, "ready": input.is_ready(slot),
 			"ok": sim.mana_of(team) >= cost, "front": front, "cost_right": cost_right})
 	var left: int = deck.rest_left(slot, sim.tick)
 	if left > 0:

@@ -222,7 +222,7 @@ func frame_update():
 	var tick:int = clock.last_tick()
 	var alpha:float = clock.alpha
 	var now := tick+alpha+after
-	board.water.mesh.material.set_shader_parameter("seconds",now/20.)
+	if not board.dry: board.water.mesh.material.set_shader_parameter("seconds",now/20.)
 	for i in board.flags.size():
 		var owner:int = sim.bridge_owner(i)
 		board.flags[i].material_override.albedo_color = COLORS[owner] if owner in [0,1] else neutral

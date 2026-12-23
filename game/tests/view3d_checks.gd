@@ -76,6 +76,51 @@ func _fan(main):
 		check(input.drag_slot==-1 and main.view.selected=="" and notes.size()==told+2,"unready pull")
 		input.release(field)
 	check(deck.plays==plays+1,"unready cards play nothing")
+	for id in Demo.UNIT_IDS: # the printed numbers are the real ones
+		var def:Dictionary = main.sim.config.cards[id]
+		check(CardFace.NUMBERS[id]==[def.cost/1000,def.attacks.attack.damage[0]/10,def.hp/10],id+" numbers")
+	_peek(main)
+
+# Holding a card shows its full version and never plays, turns or picks it.
+func _peek(main):
+	var input = main.card_input
+	var dial = input.dial
+	var plays:int = main.deck.plays
+	for slot in 8:
+		check(ResourceLoader.exists("res://game/art/cards/full/%s.webp"%CardFace.FACES[main.deck.card_in(slot)]),"full card")
+	input.show_slot(1)
+	var side:Dictionary = dial.layout().filter(func(c): return c.k>.5 and c.k<1.5)[0]
+	for at in [Vector2(220,860),side.at+Vector2(45,-40)]:
+		input.press(at)
+		for i in 15: input.advance(1./60.)
+		check(input.peek_slot==-1,"short hold")
+		for i in 10: input.advance(1./60.)
+		check(input.peek_slot==(1 if at.x==220. else side.i),"hold shows the card")
+		input.move(at+Vector2(8,8))
+		check(input.peek_slot>=0 and input.drag_slot==-1,"trembling finger")
+		main.hud.hand.refresh()
+		input.release(at)
+		for i in 90: input.advance(1./60.)
+		check(input.peek_slot==-1 and input.selected==1 and main.deck.plays==plays,"letting go only closes it")
+	input.press(Vector2(220,860)) # hold, then pull out
+	for i in 30: input.advance(1./60.)
+	input.move(Vector2(222,820))
+	check(input.peek_slot==-1 and input.drag_slot==1,"pull after hold")
+	input.move(Vector2(220,860))
+	input.release(Vector2(220,860))
+	input.press(Vector2(300,860)) # hold, then turn
+	for i in 30: input.advance(1./60.)
+	for x in [270,240,208]: input.move(Vector2(x,860))
+	check(input.peek_slot==-1 and input.drag_slot==-1,"turn after hold")
+	dial.stop()
+	input.release(Vector2(208,860))
+	for i in 90: input.advance(1./60.)
+	check(input.selected==2,"fan turned")
+	input.press(Vector2(220,860)) # turning at once never opens it
+	input.move(Vector2(190,860))
+	for i in 40: input.advance(1./60.)
+	check(input.peek_slot==-1,"no peek while turning")
+	input.release(Vector2(190,860))
 
 # Every other map is drawn where the rules put it.
 func _maps():
@@ -87,7 +132,8 @@ func _maps():
 		var view = main.view
 		var arena = main.sim.arena
 		check(view.board.castles.size()==arena.tower_count() and view.board.bridges.size()==arena.bridge_count() and view.board.flags.size()==arena.bridge_count(),id+" pieces")
-		check(view.board.roads.size()==4*arena.bridge_count(),id+" roads")
+		check(view.board.roads.size()==4*arena.bridge_count()+int(view.board.dry),id+" roads")
+		check(view.board.dry==(id=="open_field"),id+" river")
 		for i in arena.tower_count():
 			var c:Vector3 = view.board.castles[i].position
 			check(c==view.world(arena.tower_slot(i).rect.get_center()),id+" tower")

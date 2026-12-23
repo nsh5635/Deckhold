@@ -8,21 +8,28 @@ extends RefCounted
 
 const SimConfig = preload("res://game/sim/sim_config.gd")
 
-const IDS := ["classic", "diagonal", "front_keep", "three_roads"]
+## Towers stand so that no tile centre lies on the edge of a footprint: the edge
+## counts on one side only and would give the two teams different tiles.
+const IDS := ["classic", "open_field", "diagonal", "front_keep", "wide_narrow", "three_roads",
+		"one_bridge"]
 const NAMES := {"classic": "기본", "diagonal": "대각선", "front_keep": "앞에 선 본성",
-		"three_roads": "세 갈래 길"}
+		"three_roads": "세 갈래 길", "open_field": "강 없는 들판",
+		"wide_narrow": "큰 다리 작은 다리", "one_bridge": "외다리"}
 const PLANS := {
-	"diagonal": {"bridges": [[4, 6], [13, 15]], "turn": true, "keep": Vector2(3.5, 24),
-			"sides": [Vector2(7.5, 18.5), Vector2(15, 22)]},
-	"front_keep": {"bridges": [[2, 4], [15, 17]], "turn": false, "keep": Vector2(9, 19.5),
-			"sides": [Vector2(3, 24), Vector2(15, 24)]},
+	"diagonal": {"bridges": [[4, 6], [13, 15]], "turn": true, "keep": Vector2(4, 24),
+			"sides": [Vector2(7.5, 18.5), Vector2(14.5, 22.5)]},
+	"front_keep": {"bridges": [[2, 4], [15, 17]], "turn": false, "keep": Vector2(9, 20),
+			"sides": [Vector2(3, 24.5), Vector2(15, 24.5)]},
 	"three_roads": {"bridges": [[2, 4], [8, 11], [15, 17]], "turn": false, "keep": Vector2(9, 25),
 			"sides": [Vector2(3, 21.5), Vector2(9, 18.5), Vector2(15, 21.5)]},
+	# Two crossings side by side cover the whole river: open ground, no water.
+	"open_field": {"bridges": [[1, 9], [10, 18]], "turn": false, "keep": Vector2(9, 25),
+			"sides": [Vector2(4.5, 19.5), Vector2(13.5, 19.5)]},
+	"wide_narrow": {"bridges": [[2, 3], [10, 15]], "turn": false, "keep": Vector2(7, 25),
+			"sides": [Vector2(2.5, 20.5), Vector2(12.5, 19.5)]},
+	"one_bridge": {"bridges": [[7, 12]], "turn": false, "keep": Vector2(9, 25),
+			"sides": [Vector2(9, 19.5)]},
 }
-
-
-static func random_id() -> String:
-	return IDS[randi() % IDS.size()]
 
 
 ## Sim config overrides for a map ({} for "classic").

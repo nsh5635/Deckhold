@@ -13,6 +13,7 @@ const FanHandView = preload("fan_hand_view.gd")
 const ManaBarView = preload("mana_bar_view.gd")
 const ResultBanner = preload("result_banner.gd")
 
+const ArenaTitle = preload("arena_title.gd")
 const HandLayout = preload("hand_layout.gd")
 
 const FAN_MANA_Y := 764
@@ -31,6 +32,8 @@ var _clock_label: Label
 var _tick_label: Label
 var _enemy_label: Label
 var _last_draw_key := ""
+var arena := 0 # ladder arena shown at the top; 0 = tick counter instead
+var title: Node2D
 var _fan := false # 3D battle: the map shows behind the HUD
 
 
@@ -59,8 +62,21 @@ func setup(p_sim, p_clock, deck = null, input = null, provider = null, p_local_t
 		add_child(hand)
 	banner = ResultBanner.new()
 	add_child(banner)
+	title = ArenaTitle.new()
+	add_child(title)
 	sim.tick_finished.connect(_on_tick)
 	refresh()
+
+
+func show_arena(number: int, text: String) -> void:
+	arena = number
+	_tick_label.text = "아레나 %d" % number
+	_tick_label.add_theme_color_override("font_color", C.HUD_TEXT)
+	title.show_title(text)
+
+
+func show_next(text: String) -> void:
+	title.show_hint(text)
 
 
 func _add(node: Node) -> Node:
@@ -87,7 +103,8 @@ func refresh() -> void:
 	_clock_label.add_theme_color_override("font_color",
 			C.TEAM[ENEMY] if sim.is_overtime() or secs <= 10 else C.HUD_TEXT)
 	_enemy_label.text = "적 마나 %d" % (sim.mana_of(ENEMY) / MILLI)
-	_tick_label.text = "틱%05d" % sim.tick # debug readout
+	if arena == 0:
+		_tick_label.text = "틱%05d" % sim.tick # debug readout
 	mana_bar.refresh()
 	if hand != null:
 		hand.refresh()

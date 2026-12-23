@@ -11,6 +11,7 @@ var garrison := [] # archer or king on each castle, same order
 var flags := []
 var river:Rect2
 var roads := PackedVector4Array()
+var dry := false # no river at all: the crossings cover the whole width
 var rng := RandomNumberGenerator.new()
 
 func build(arena):
@@ -32,15 +33,20 @@ func build(arena):
 			roads.append(Vector4(c.x,c.y,keep.x,keep.y))
 			roads.append(Vector4(c.x,c.y,arena.bridge_center_x(slot.lane)/tile,river.get_center().y))
 		_castle(c,slot,w)
+	var crossing := 0.
+	for i in arena.bridge_count(): crossing += arena.bridge_rect(i).size.x/tile
+	dry = crossing>=w
+	if dry: # a road along the border instead of water
+		roads.append(Vector4(-3.,river.get_center().y,w+3.,river.get_center().y))
 	var margin := 22.
 	_plane(Rect2(-margin,-margin,w+2*margin,river.position.y+margin),size,roads,false)
 	_plane(Rect2(-margin,river.end.y,w+2*margin,h-river.end.y+margin),size,roads,false)
-	water = _plane(river.grow_individual(margin,0,margin,0),size,roads,true)
+	water = _plane(river.grow_individual(margin,0,margin,0),size,roads,not dry)
 	var parts := Parts.new()
 	for i in arena.bridge_count():
 		var r := _rect(arena.bridge_rect(i),tile)
 		bridges.append(r)
-		parts.bridge(r)
+		if not dry: parts.bridge(r)
 		var x := r.position.x-.22 if i==0 else r.end.x+.22
 		var pole := Vector3(x,.44,r.get_center().y)
 		parts.put("round",pole,Vector3(.075,1.23,.075),Color("#795335"))
@@ -160,7 +166,7 @@ func _decorate(parts,w:float,h:float):
 		for i in 57:
 			var x:float = (0 if side<0 else w)+side*rng.randf_range(.73,1.35)
 			var y := rng.randf_range(-8,h+9)
-			if absf(y-river.get_center().y)<river.size.y*.5+.55: continue
+			if absf(y-river.get_center().y)<river.size.y*.5+.55 and not dry: continue
 			parts.put("cliff",Vector3(x,-.12,y),Vector3(1.6,rng.randf_range(1.4,3.45),1.95),Color("#867f6c").lightened(rng.randf()*.18),Vector3(.08,y,.1))
 			parts.pine(Vector3(x+side*.37,.53,y),rng.randf_range(1.5,3.6))
 			parts.put("rock",Vector3(x-side*.49,.45,y),Vector3(1.14,1.32,1.12),Color("#397039"))
