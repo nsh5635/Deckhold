@@ -1,5 +1,6 @@
 shader_type spatial;
-uniform vec4 roads[8];
+uniform vec4 roads[16];
+uniform int road_count;
 uniform vec2 bounds;
 uniform bool water;
 uniform float seconds;
@@ -29,7 +30,7 @@ void fragment(){
 		ROUGHNESS=.43;
 	}else{
 		float d=100.;
-		for(int i=0;i<8;i++){d=min(d,segment(p,roads[i]));}
+		for(int i=0;i<road_count;i++){d=min(d,segment(p,roads[i]));}
 		vec2 edge=min(p,bounds-p);
 		float fade=smoothstep(-1.,2.,min(edge.x,edge.y));
 		vec3 grass=mix(vec3(.228,.348,.143),vec3(.317,.455,.163),n)*(.8+.2*fade);

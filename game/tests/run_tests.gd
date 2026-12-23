@@ -8,6 +8,7 @@ const SUITES := [
 	preload("suite_collision.gd"),
 	preload("suite_towers.gd"),
 	preload("suite_deck.gd"),
+	preload("suite_maps.gd"),
 	preload("suite_patterns.gd"),
 	preload("suite_unit_data.gd"),
 ]

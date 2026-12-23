@@ -4,6 +4,7 @@ const Sim = preload("res://game/sim/sim.gd")
 const Demo = preload("res://game/view/demo/demo_units.gd")
 const Opponent = preload("res://game/view/demo/demo_opponent.gd")
 const Unit = preload("res://game/view3d/unit_model.gd")
+const MapPool = preload("res://game/match/map_pool.gd")
 const CardFace = preload("res://game/view/hud/card_face.gd")
 var checks := 0
 var failures := 0
@@ -76,7 +77,37 @@ func _fan(main):
 		input.release(field)
 	check(deck.plays==plays+1,"unready cards play nothing")
 
+# Every other map is drawn where the rules put it.
+func _maps():
+	for id in MapPool.IDS:
+		var main = Main.instantiate()
+		main.map_id = id
+		root.add_child(main)
+		main.clock.running = false
+		var view = main.view
+		var arena = main.sim.arena
+		check(view.board.castles.size()==arena.tower_count() and view.board.bridges.size()==arena.bridge_count() and view.board.flags.size()==arena.bridge_count(),id+" pieces")
+		check(view.board.roads.size()==4*arena.bridge_count(),id+" roads")
+		for i in arena.tower_count():
+			var c:Vector3 = view.board.castles[i].position
+			check(c==view.world(arena.tower_slot(i).rect.get_center()),id+" tower")
+			var head:Vector2 = view.project(c+Vector3.UP*5.)
+			check(Rect2(8,86,424,672).has_point(head) and Rect2(8,86,424,672).has_point(view.project(c)),id+" tower on screen")
+		for i in arena.bridge_count():
+			var b:Rect2 = view.board.bridges[i]
+			check(b.position*arena.tile==Vector2(arena.bridge_rect(i).position),id+" bridge")
+		var spot:Vector2i = MapPool.free_tiles(arena,0,[Vector2i(3,20)])[0]
+		main.card_input.show_slot(0)
+		check(main.card_input.tap(view.project(view.world(arena.tile_center(spot.x,spot.y)))),id+" card can be played")
+		for i in 400:
+			main.clock.step_once()
+			if i%5==0: view.frame_update()
+		check(view.actors.size()>0,id+" runs")
+		main.free()
+		await process_frame
+
 func _run():
+	await _maps()
 	var main = Main.instantiate()
 	root.add_child(main)
 	main.clock.running = false

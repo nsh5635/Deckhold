@@ -91,7 +91,9 @@ func refresh() -> void:
 	mana_bar.refresh()
 	if hand != null:
 		hand.refresh()
-	var key := "%d|%d" % [sim.bridge_owner(0), sim.bridge_owner(sim.arena.bridge_count() - 1)]
+	var key := ""
+	for i in sim.arena.bridge_count():
+		key += "%d|" % sim.bridge_owner(i)
 	if key != _last_draw_key:
 		_last_draw_key = key
 		_canvas.queue_redraw()
@@ -124,6 +126,6 @@ func _draw_bridges() -> void:
 	if sim == null:
 		return
 	for i in sim.arena.bridge_count():
-		var x: int = 330 + i * 18
+		var x: int = 330 + i * (18 if sim.arena.bridge_count() < 3 else 14)
 		_canvas.draw_rect(Rect2(x, TEXT_Y + 3, 12, 11), C.OUTLINE)
 		_canvas.draw_rect(Rect2(x + 1, TEXT_Y + 4, 10, 9), BridgeFlagsView.team_color(sim.bridge_owner(i)))

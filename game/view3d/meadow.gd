@@ -10,6 +10,7 @@ var wrecks := [] # breaking version of each castle, same order
 var garrison := [] # archer or king on each castle, same order
 var flags := []
 var river:Rect2
+var roads := PackedVector4Array()
 var rng := RandomNumberGenerator.new()
 
 func build(arena):
@@ -19,7 +20,7 @@ func build(arena):
 	var h:float = arena.rows
 	var size := Vector2(w,h)
 	river = _rect(arena.river_rect(),tile)
-	var roads := PackedVector4Array()
+	roads.clear()
 	var keeps := {}
 	for slot in arena.tower_slots():
 		if slot.kind=="keep": keeps[slot.team] = _rect(slot.rect,tile).get_center()
@@ -85,7 +86,7 @@ func build(arena):
 func _rect(r:Rect2i,tile:float)->Rect2:
 	return Rect2(Vector2(r.position)/tile,Vector2(r.size)/tile)
 
-func _plane(r:Rect2,bounds:Vector2,roads:PackedVector4Array,wet:bool)->MeshInstance3D:
+func _plane(r:Rect2,bounds:Vector2,lines:PackedVector4Array,wet:bool)->MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = r.size
@@ -93,7 +94,8 @@ func _plane(r:Rect2,bounds:Vector2,roads:PackedVector4Array,wet:bool)->MeshInsta
 	mat.shader = Ground
 	mat.set_shader_parameter("water",wet)
 	mat.set_shader_parameter("bounds",bounds)
-	mat.set_shader_parameter("roads",roads)
+	mat.set_shader_parameter("roads",lines)
+	mat.set_shader_parameter("road_count",lines.size())
 	plane.material = mat
 	node.mesh = plane
 	node.position = Vector3(r.get_center().x,-.042 if wet else 0.,r.get_center().y)
@@ -184,7 +186,14 @@ func _decorate(parts,w:float,h:float):
 			var x := rng.randf_range(0.,w)
 			var y:float = z+side*rng.randf_range(.6,2.1)
 			if absf(x-w*.5)<w*.23 or absf(absf(x-w*.5)-w*.36)<1.: continue
-			parts.put("rock",Vector3(x,0,y),Vector3(.39,.27,.36)*rng.randf_range(.4,1.4),Color("#9c9988"))
+			var s := rng.randf_range(.4,1.4)
+			if roads.size()!=8 or bridges[0].position.x>1.: # other maps: keep stones off their roads
+				var blocked := false
+				for r in roads:
+					var near := Geometry2D.get_closest_point_to_segment(Vector2(x,y),Vector2(r.x,r.y),Vector2(r.z,r.w))
+					blocked = blocked or near.distance_to(Vector2(x,y))<1.15
+				if blocked: continue
+			parts.put("rock",Vector3(x,0,y),Vector3(.39,.27,.36)*s,Color("#9c9988"))
 		for i in 22:
 			var x:float = (0 if side<0 else w)-side*rng.randf_range(.08,1.45)
 			var y := rng.randf_range(0,h)
