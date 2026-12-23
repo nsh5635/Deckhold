@@ -190,6 +190,7 @@ func _tick(tick:int,events:Array):
 			t.node.get_child(0).hide()
 			shake_until = maxi(shake_until,tick+3)
 		t.guard.follow(t.e,world(foe.pos)-t.node.position if foe else Vector3.ZERO)
+	var first_hit := {}
 	for ev in events:
 		match ev.type:
 			"deployed":
@@ -217,6 +218,12 @@ func _tick(tick:int,events:Array):
 					if ev.get("attack","")!="spin": attacker.freeze = tick
 					at = world(target.e.contact_point(attacker.e.pos))+Vector3.UP*1.05
 					if not attacker.node.rig.profile.bow: at += (attacker.pos-at).normalized()*.4
+					if attacker.node.rig.ogre:
+						var center := world(target.e.contact_point(attacker.e.pos))+Vector3.UP*1.05
+						if not ev.get("pierce",false):
+							first_hit[ev.attacker] = center
+						elif first_hit.has(ev.attacker):
+							_fx("pierce",center,tick,first_hit[ev.attacker])
 				_fx("spark",at,tick)
 				if ev.get("heavy",false):
 					shake_until = tick+4
@@ -236,7 +243,7 @@ func _face(a:Dictionary):
 	var attack:String = e.attack_name()
 	a.yaw_prev = a.yaw
 	a.side_prev = a.side
-	a.side = move_toward(a.side,.28 if attack in ["attack","special","smash"] else 0.,.07)
+	a.side = move_toward(a.side,.28 if not a.node.rig.ogre and attack in ["attack","special","smash"] else 0.,.07)
 	a.heading = a.heading*.8+(a.pos-a.prev) if walking else Vector3.ZERO
 	if e.status_name()!="none" or attack=="spin": return
 	var dir:Vector3 = a.heading
@@ -380,15 +387,16 @@ func _overlay():
 	for a in actors.values():
 		if a.dead>=0: continue
 		var m:Unit = a.node
-		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*(3.8 if m.rig.mace else 2.62),24.)
+		if a.e.is_active(): _bar(a.e,m.position+Vector3.UP*(4.82 if m.rig.ogre else (3.8 if m.rig.mace else 2.62)),24.)
 		if not m.rig.profile.bow and a.key in ["attack","special","smash","spin","slam"]:
 			var hits:Array = m.rig.timing[a.key].hit_ticks
 			if a.key!="spin" and m.rig._nearest(a.time,hits)>2.2: continue
 			var last := Vector2.ZERO
 			for j in 7:
-				var hand := 5 if m.rig.mace else 8
+				var hand := 16 if m.rig.ogre else (5 if m.rig.mace else 8)
 				var xf = m.rig.pose(a.key,maxf(0,a.time-j*.24))[hand]
-				var point := project(m.transform*(xf*(m.rig.blade_b-m.rig.J[hand])))
+				var tip:Vector3 = xf.origin if m.rig.ogre else xf*(m.rig.blade_b-m.rig.J[hand])
+				var point := project(m.transform*tip)
 				if j>0: overlay.draw_line(last,point,Color(1.,.91,.56,.79-.117*j),4.-.53*j,true)
 				last = point
 	for f in effects:
@@ -404,6 +412,12 @@ func _overlay():
 					var pos := project(f.p+d*f.wave.radius*(.52+.45*u)+Vector3.UP*u*(.3+i%3*.15))
 					overlay.draw_circle(pos,(7. if low else 3.)*(.6+u+i%3*.22),Color(.91,.74,.5,.83*(1.-u)))
 			"bolt": _bolt(f,p,age)
+			"pierce":
+				if age>=5.: continue
+				var start := project(f.from).lerp(p,age*.2)
+				var opacity := 1.-age*.2
+				overlay.draw_line(start,p,Color(1.,.49,.09,.7*opacity),7.*opacity,true)
+				overlay.draw_line(start,p,Color(1.,.97,.78,opacity),3.*opacity,true)
 			"shot":
 				var q := project(f.from)
 				if age<3: overlay.draw_line(q.lerp(p,age/3.),p,Color(1.,.75,.24,1.-age/3.),2.5,true)

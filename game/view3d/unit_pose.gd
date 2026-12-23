@@ -21,13 +21,16 @@ const ArcherMotion = preload("archer_motion.gd")
 const ArcherMesh = preload("archer_mesh.gd")
 const MaceMotion = preload("mace_motion.gd")
 const MaceMesh = preload("mace_mesh.gd")
+const OgreMotion = preload("ogre_motion.gd")
 const PROFILES = {
+	"bone_ogre":{"shoulder":.337,"upper":.347,"lower":.347,"hip":.214,"sole":0.,"stars":false,"bow":false,"twist":.11,"lean":.06,"swing":[0.,0.],"walk":.24},
 	"mace_knight":{"shoulder":.257,"upper":.173,"lower":.161,"hip":.14,"sole":0.,"stars":false,"bow":false,"twist":.11,"lean":.07,"swing":[.11,.23],"walk":.24},
 	"swordsman":{"shoulder":.135,"upper":.125,"lower":.115,"hip":.082,"sole":.004,"stars":false,"bow":false,"twist":.17,"lean":.09,"swing":[.42,.55],"walk":.65},
 	"goblin_warrior":{"shoulder":.151,"upper":.145,"lower":.14,"hip":.102,"sole":0.,"stars":true,"bow":false,"twist":.13,"lean":.13,"swing":[.20,.12],"walk":.42},
 	"wall_archer":{"shoulder":.198,"upper":.152,"lower":.147,"hip":.123,"sole":0.,"stars":false,"bow":true,"twist":.12,"lean":.085,"swing":[.35,.18],"walk":.35}
 }
 var profile:Dictionary
+var ogre:bool
 var mace:bool
 var goblin:bool
 var stride: float
@@ -37,6 +40,8 @@ func _init(id:String):
 	goblin = id=="goblin_warrior"
 	mace = id=="mace_knight"
 	var builder = ArcherMesh if profile.bow else (MaceMesh if mace else MeshBuilder)
+	ogre = id=="bone_ogre"
+	if ogre: builder = OgreMotion.Ogre
 	model = builder.new({"rest":DATA.get_meta("rest")},profile)
 	J = model.J
 	S = model.S
@@ -49,7 +54,7 @@ func _init(id:String):
 	if profile.bow:
 		clips = clips.duplicate()
 		clips.merge(ArcherMotion.BOW.get_meta("clips"))
-	if profile.bow or mace:
+	if profile.bow or mace or ogre:
 		art = data.prototype
 		var shared := Loader.read_json(Loader.art_path("swordsman"))
 		for key in ["idle","hit","knockback","death"]:
@@ -100,6 +105,10 @@ func _base() -> Dictionary:
 		for j in 2:
 			q[l+j] = Quaternion((J[l+j+1]-J[l+j]).normalized(),Vector3(sign_x*(.14 if goblin else .26),-1,0).normalized())
 		q[l+2] = Quaternion(Vector3.UP,.27*sign_x)
+	if ogre:
+		for i in [9,10,12,13]: q[i] = _point(i,Vector3.DOWN)
+		q[2] = Quaternion(Vector3.RIGHT,.31)
+		return {"p":J[0]/S,"q":q}
 	if mace:
 		for i in [9,10,12,13]: q[i] = _point(i,Vector3.DOWN)
 		q[2] = Quaternion(Vector3.RIGHT,.364)
@@ -169,8 +178,15 @@ func pose(key:String,tick:float)->Array:
 		p.q[8] = _base().q[8]
 		if goblin or profile.bow or mace: p.q[5] = _base().q[5]
 		_stride_body(p,phase)
+		if ogre:
+			var sway := cos(TAU*(phase-.22))
+			p.p.x += .052*sway/S
+			p.p.y -= .024*(1.-sway*sway)/S
+			p.q[1] = Quaternion(Vector3.BACK,-.078*sway)*p.q[1]
 		if profile.bow: p.q[5] = Quaternion(Vector3.RIGHT,.14*cos(TAU*phase))*p.q[5]
 		p.merge({"phase":phase,"stride":stride,"ik":1.})
+	elif ogre and t.has("period"):
+		OgreMotion.strike(self,p,tick,t)
 	elif mace and t.has("period"):
 		MaceMotion.strike(self,p,tick,t,key=="slam")
 	elif profile.bow and t.has("period"):
@@ -223,7 +239,9 @@ func pose(key:String,tick:float)->Array:
 			p.q[thigh+1] = Quaternion(Vector3.RIGHT,1.15*fold)*p.q[thigh+1]
 	var xf := _solve(p)
 	if key=="smash": _smash(xf,tick,t.hit_ticks[0])
-	if mace and t.has("period"):
+	if ogre:
+		OgreMotion.grip(self,xf,p)
+	elif mace and t.has("period"):
 		MaceMotion.contact(xf,tick,t.hit_ticks[0],key=="slam",blade_a.distance_to(blade_b))
 	elif not profile.bow and t.has("period"):
 		# Center the tool on the strike line at contact, preserving wrist-to-tip length.
@@ -332,8 +350,8 @@ func _solve(p:Dictionary)->Array:
 		var a := 3 + s * 3
 		pos[a] = pos[1] + R[1] * (J[a] - J[1])
 		_arm(a, pos, R)
-		if not profile.bow and not mace: _clear_head(a, pos, R, s == 1)
-		if s == 1 and not profile.bow and not mace:
+		if not profile.bow and not mace and not ogre: _clear_head(a, pos, R, s == 1)
+		if s == 1 and not profile.bow and not mace and not ogre:
 			# 검 끝이 땅속으로 들어가면 손목을 들어 준다
 			var arm: Vector3 = R[a+2] * (blade_b - J[a+2])
 			var need: float = (.192 if goblin else .02) - (pos[a+2].y + arm.y)

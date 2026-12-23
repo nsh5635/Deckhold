@@ -332,7 +332,67 @@ func _mace():
 	main.free()
 	await process_frame
 
+func _ogre():
+	var main = Main.instantiate()
+	main.opponent_period = 55
+	main.opponent_pattern = [Vector2i(2,12),Vector2i(2,12)]
+	main.opponent_cards = ["swordsman","goblin_warrior"]
+	root.add_child(main)
+	main.clock.running = false
+	var view = main.view
+	var slot:int = main.deck.hand.find("bone_ogre")
+	check(Main3d.READY.has("bone_ogre") and main.card_input.is_ready(slot),"ogre card")
+	var control := Sim.new(main.sim.config,Demo.SEED)
+	var enemy := Opponent.new(control,main.opponent_period,MapPool.free_tiles(control.arena,1,main.opponent_pattern),main.opponent_cards,Main3d.DeckRing.new(Demo.DECK))
+	var model := Unit.new("bone_ogre")
+	check(model.rig.model.tris()<=8000,"ogre budget")
+	var timing:Dictionary = model.rig.timing.attack
+	var spec:Dictionary = main.sim.config.cards.bone_ogre.attacks.attack
+	check(timing.total==40 and timing.total==spec.total_ticks and timing.hit_ticks==[16] and timing.hit_ticks==spec.hit_ticks,"ogre attack")
+	for action in model.rig.timing:
+		var error := 0.
+		for i in range(model.rig.timing[action].total*4):
+			model.show_pose(action,i*.25)
+			for hand in [5,8]:
+				var fixed:Vector3 = model.xf[16]*(Vector3.RIGHT*model.rig.model.GRIP*(1 if hand==5 else -1))
+				error = maxf(error,model.xf[hand].origin.distance_to(fixed))
+		check(error<.00001,"two-handed grip "+action)
+	model.free()
+	var pierced := false
+	var normal := false
+	for i in 300:
+		if i==60:
+			var point:Vector2 = view.project(view.world(main.sim.arena.tile_center(2,15)))
+			check(main.card_input.play_at(slot,point),"ogre drop")
+			control.queue_command({"tick":i,"team":0,"card_id":"bone_ogre","tile_x":2,"tile_y":15})
+		enemy.before_step(i)
+		control.step()
+		main.clock.step_once()
+		view.frame_update()
+		check(control.state_hash()==main.sim.state_hash(),"ogre hash %d"%i)
+		var hits := []
+		for ev in main.sim.last_events:
+			if ev.type!="hit" or not view.actors.has(ev.attacker): continue
+			var a = view.actors[ev.attacker]
+			if a.e.card_id!="bone_ogre": continue
+			check(a.key=="attack" and a.time==16,"ogre contact")
+			var target = view.actors.get(ev.target,view.towers.get(ev.target))
+			if ev.get("pierce",false): pierced = true
+			else: normal = true
+			hits.append(view.world(target.e.contact_point(a.e.pos))+Vector3.UP*1.05)
+		var trails := 0
+		for f in view.effects:
+			if f.kind=="pierce" and f.t==i:
+				trails += 1
+				check(hits.size()==2 and f.from==hits[0] and f.p==hits[1],"pierce endpoints")
+				print("ogre pierce ",i)
+		check(trails==(1 if hits.size()==2 else 0),"pierce only on second hit %d"%i)
+	check(normal and pierced,"ogre normal and pierce")
+	main.free()
+	await process_frame
+
 func _run():
+	await _ogre()
 	await _mace()
 	await _archer()
 	await _solo_archer()
