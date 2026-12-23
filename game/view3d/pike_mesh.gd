@@ -6,7 +6,7 @@ const FACE = [Color("#f6efe8"),0.,.6]
 const CLOTH = [Color("#a5714f"),0.,.72]
 const LEATHER = [Color("#9a6544"),0.,.6]
 const SHAFT = [Color("#8a5f49"),0.,.62]
-const REACH = .7
+const REACH = .84
 
 func _palm(_a:int)->Vector3:
 	return Vector3.ZERO
@@ -29,10 +29,10 @@ func _helmet():
 	for s in [-1.,1.]:
 		# Flat eyes that lie on the face.
 		var b := Basis(Vector3.UP,s*.34)
-		var e := c+Vector3(s*.082,-.045,.232)
+		var e := c+Vector3(s*.082,-.045,.241)
 		_ball(e,Vector3(.029,.044,.008),BLACK,on,b,7)
 		_ball(e+b*Vector3(-.007,.016,.0065),Vector3(.008,.01,.003),WHITE,on,b,3)
-	_tube([c+Vector3(-.018,-.122,.234),c+Vector3(0,-.117,.236),c+Vector3(.018,-.122,.234)],func(_u,_v):return .0045,BLACK,on,5,4,Vector2.ONE,Vector3.UP)
+	_tube([c+Vector3(-.018,-.135,.227),c+Vector3(0,-.13,.231),c+Vector3(.018,-.135,.227)],func(_u,_v):return .0055,BLACK,on,5,4,Vector2.ONE,Vector3.UP)
 	# Steel cap: dome, rolled rim over a team band, ridge and two vents.
 	var top := c+Vector3(0,.045,-.012)
 	var tilt := Basis(Vector3.RIGHT,-.1)
@@ -45,7 +45,7 @@ func _helmet():
 		ridge.append(top+tilt*Vector3(0,.266*cos(a)+.006,.276*sin(a)))
 	_tube(ridge,func(u,_v):return .02+.014*sin(PI*u),SILVER,on,6,8,Vector2(1.,.8),Vector3.RIGHT)
 	for s in [-1.,1.]:
-		_ball(top+tilt*Vector3(s*.11,.172,.17),Vector3(.026,.044,.012),SHADE,on,Basis(Vector3.UP,s*.5)*Basis(Vector3.RIGHT,-.75),6)
+		_ball(top+tilt*Vector3(s*.105,.19,.172),Vector3(.03,.05,.02),SHADE,on,Basis(Vector3.UP,s*.5)*Basis(Vector3.RIGHT,-.75),6)
 		_ring(top+Vector3(s*.268,-.05,.005),[[-.02,.078],[.012,.086],[.026,.074],[.03,.05],[.038,.046],[.042,0]],SILVER,on,16,Basis(Vector3.BACK,-s*PI/2))
 	# Team ribbon from the back of the cap.
 	for s in [-1.,1.]:
@@ -98,11 +98,11 @@ func _spear():
 	blade_a = p
 	blade_b = p+Vector3.UP*REACH
 	blade_width = Vector3.RIGHT
-	_ring(p,[[-.4,0],[-.396,.018],[-.36,.026],[-.35,.02],[.46,.02],[.47,0]],func(u,_v):return SILVER if u<.42 else SHAFT,on,10)
-	_ring(p,[[.4,.02],[.405,.034],[.45,.034],[.462,.024]],SILVER,on,10)
+	_ring(p,[[-.4,0],[-.396,.018],[-.36,.026],[-.35,.02],[.57,.02],[.58,0]],func(u,_v):return SILVER if u<.42 else SHAFT,on,10)
+	_ring(p,[[.5,.02],[.505,.037],[.55,.037],[.562,.026]],SILVER,on,10)
 	# Broad leaf head with a ridge.
-	var st := [[.45,.024,.02],[.5,.05,.022],[.6,.044,.018],[REACH,.002,.002]]
+	var st := [[.55,.026,.022],[.61,.06,.026],[.73,.05,.02],[REACH,.002,.002]]
 	_grid(3,4,func(u,v):
 		var s:Array = st[roundi(u*3)]
 		var d:Vector2 = [Vector2(1,0),Vector2(0,1),Vector2(-1,0),Vector2(0,-1),Vector2(1,0)][roundi(v*4)]
-		return p+Vector3(d.x*s[1],s[0],d.y*s[2]),SILVER,on,p+Vector3.UP*.56)
+		return p+Vector3(d.x*s[1],s[0],d.y*s[2]),SILVER,on,p+Vector3.UP*.68)

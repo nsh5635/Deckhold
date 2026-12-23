@@ -23,7 +23,9 @@ const MaceMotion = preload("mace_motion.gd")
 const MaceMesh = preload("mace_mesh.gd")
 const OgreMotion = preload("ogre_motion.gd")
 const KniferMotion = preload("knifer_motion.gd")
+const PikeMotion = preload("pike_motion.gd")
 const PROFILES = {
+	"pikeman":{"shoulder":.19,"upper":.135,"lower":.125,"hip":.105,"sole":0.,"stars":false,"bow":false,"twist":.1,"lean":.07,"swing":[.12,.1],"walk":.38},
 	"goblin_knifer":{"shoulder":.146,"upper":.135,"lower":.125,"hip":.088,"sole":0.,"stars":false,"bow":false,"twist":.2,"lean":.3,"swing":[.55,.3],"walk":.6},
 	"bone_ogre":{"shoulder":.337,"upper":.347,"lower":.347,"hip":.214,"sole":0.,"stars":false,"bow":false,"twist":.11,"lean":.06,"swing":[0.,0.],"walk":.24},
 	"mace_knight":{"shoulder":.257,"upper":.173,"lower":.161,"hip":.14,"sole":0.,"stars":false,"bow":false,"twist":.11,"lean":.07,"swing":[.11,.23],"walk":.24},
@@ -35,6 +37,7 @@ var profile:Dictionary
 var ogre:bool
 var knifer:bool
 var mace:bool
+var pike:bool
 var goblin:bool
 var stride: float
 
@@ -47,6 +50,8 @@ func _init(id:String):
 	if ogre: builder = OgreMotion.Ogre
 	knifer = id=="goblin_knifer"
 	if knifer: builder = KniferMotion.Mesh3
+	pike = id=="pikeman"
+	if pike: builder = PikeMotion.Mesh3
 	model = builder.new({"rest":DATA.get_meta("rest")},profile)
 	J = model.J
 	S = model.S
@@ -59,7 +64,7 @@ func _init(id:String):
 	if profile.bow:
 		clips = clips.duplicate()
 		clips.merge(ArcherMotion.BOW.get_meta("clips"))
-	if profile.bow or mace or ogre or knifer:
+	if profile.bow or mace or ogre or knifer or pike:
 		art = data.prototype
 		var shared := Loader.read_json(Loader.art_path("swordsman"))
 		for key in ["idle","hit","knockback","death"]:
@@ -113,6 +118,9 @@ func _base() -> Dictionary:
 		q[l+2] = Quaternion(Vector3.UP,.27*sign_x)
 	if knifer:
 		KniferMotion.base(self,q)
+		return {"p":J[0]/S,"q":q}
+	if pike:
+		PikeMotion.base(self,q)
 		return {"p":J[0]/S,"q":q}
 	if ogre:
 		for i in [9,10,12,13]: q[i] = _point(i,Vector3.DOWN)
@@ -185,7 +193,7 @@ func pose(key:String,tick:float)->Array:
 		var walk := sample("walk",phase*clips.walk.dur)
 		p = mix(p,walk,profile.walk)
 		p.q[8] = _base().q[8]
-		if goblin or profile.bow or mace or knifer: p.q[5] = _base().q[5]
+		if goblin or profile.bow or mace or knifer or pike: p.q[5] = _base().q[5]
 		_stride_body(p,phase)
 		if ogre:
 			var sway := cos(TAU*(phase-.22))
@@ -196,6 +204,8 @@ func pose(key:String,tick:float)->Array:
 		p.merge({"phase":phase,"stride":stride,"ik":1.})
 	elif knifer and t.has("period"):
 		KniferMotion.strike(self,p,tick,t)
+	elif pike and t.has("period"):
+		PikeMotion.strike(self,p,tick,t)
 	elif ogre and t.has("period"):
 		OgreMotion.sweep(self,p,tick,t) if key=="sweep" else OgreMotion.strike(self,p,tick,t)
 	elif mace and t.has("period"):
@@ -230,7 +240,7 @@ func pose(key:String,tick:float)->Array:
 			p.q[i] = p.q[i].slerp(Quaternion(Vector3.RIGHT,-1.35),down)
 		for i in [3,4,6,7]:
 			p.q[i] = p.q[i].slerp(_point(i,Vector3(1 if i<6 else -1,-.16,.15)),down)
-		if mace:
+		if mace or pike:
 			p.q[5] = p.q[5].slerp(Quaternion(Vector3.UP,Vector3.RIGHT),down)
 			p.q[8] = p.q[8].slerp(Quaternion(Vector3.RIGHT,-PI/2),down)
 		elif profile.bow:
@@ -254,6 +264,8 @@ func pose(key:String,tick:float)->Array:
 		OgreMotion.grip(self,xf,p)
 	elif knifer:
 		if t.has("period"): KniferMotion.contact(self,xf,tick,t.hit_ticks[0])
+	elif pike:
+		if t.has("period"): PikeMotion.contact(self,xf,tick,t.hit_ticks[0])
 	elif mace and t.has("period"):
 		MaceMotion.contact(xf,tick,t.hit_ticks[0],key=="slam",blade_a.distance_to(blade_b))
 	elif not profile.bow and t.has("period"):

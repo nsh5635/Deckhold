@@ -29,3 +29,12 @@ static func strike(rig,p:Dictionary,tick:float,t:Dictionary):
 	p.q[6] = p.q[6].slerp(rig._point(6,Vector3(-.75,-.8,.45).lerp(Vector3(-1.,-.75,-.1),thrust)),weight)
 	p.q[7] = p.q[7].slerp(rig._point(7,Vector3(.35,-.1,1.)),weight)
 	p.q[8] = p.q[8].slerp(Quaternion(Vector3.UP,-.25),weight)
+
+# The point meets the enemy level with the chest.
+static func contact(rig,xf:Array,tick:float,hit:float):
+	var weight := smoothstep(hit-2.,hit,tick)*(1.-smoothstep(hit+2.,hit+7.,tick))
+	var hand:Transform3D = xf[5]
+	var aim := Vector3(0,.4,0)-hand.origin
+	aim.z = sqrt(maxf(.001,Mesh3.REACH**2-aim.x**2-aim.y**2))
+	var turn := Quaternion(hand.basis.y.normalized(),aim.normalized())
+	xf[5].basis = Basis(Quaternion.IDENTITY.slerp(turn,weight))*hand.basis
