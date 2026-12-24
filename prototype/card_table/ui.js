@@ -2,7 +2,7 @@
 {
   const {CARDS, NODES, EDGES, TABLES, TPS} = Sim, W = 440, H = 860;
   const $ = id => document.getElementById(id), cv = $('c'), cx = cv.getContext('2d');
-  const TEAM = ['#49b48f', '#d9703f'], TEAM_DARK = ['#1f5f4b', '#7d3518'], CREAM = '#eadcb8', INK = '#241a2b', GOLD = '#d8b45a';
+  const TEAM = ['#49b48f', '#d9703f'], TEAM_DARK = ['#1f5f4b', '#7d3518'], CREAM = '#eadcb8', INK = '#241a2b', GOLD = '#d8b45a', VIOLET = '#6b4fa0';
   const LAND = {wheat: '#a98d45', forest: '#3f6b50', canyon: '#9a5340', ice: '#6f9db0', swamp: '#665482'};
   const TRIBE = {human: '#cfd6dc', goblin: '#a9c46a', ogre: '#c59a72', spell: '#e8a13c'};
   const FONT = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
@@ -27,7 +27,7 @@
 
   function start(n) {
     tableNo = n;
-    g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0, [[...Sim.ALL, ...landDeck], TABLES[n].ai.deck]);
+    g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0, [[...Sim.ALL, ...decks.lands.picked, ...decks.auras.picked], TABLES[n].ai.deck]);
     bot = Sim.bot(g, 1, TABLES[n].ai);
     dial = dialTo = 0; chosen = -1; fx = []; press = null; note.t = big.t = 0; debt = 0; running = true;
     for (const id of ['start', 'end', 'pause']) $(id).hidden = true;
@@ -45,21 +45,32 @@
     $('end').hidden = false;
   }
   $('tables').innerHTML = TABLES.map((t, i) => `<button data-n="${i}">${t.name}<small>${['쉬움', '보통', '어려움'][i]} · 첫 땅은 ${Sim.LANDS[t.start].name}</small></button>`).join('');
-  // The eight cards of the hand are fixed for now; only the land deck is chosen
-  let landDeck = Sim.START.filter(id => CARDS[id].land);
-  function showDeck() {
-    $('deck').innerHTML = Object.entries(CARDS).filter(([, c]) => c.land).map(([id, c]) => `<button data-c="${id}" aria-pressed="${landDeck.includes(id)}" style="--land:${LAND[c.land]}">${c.name}<small>${c.text}</small></button>`).join('');
-    const left = Sim.LAND_DECK - landDeck.length;
-    $('count').textContent = left > 0 ? `${left}장 더 골라 주세요` : left < 0 ? `${-left}장 빼 주세요` : `${Sim.LAND_DECK}장을 골랐습니다`;
-    for (const b of $('tables').children) b.disabled = left !== 0;
+  // The eight cards of the hand are fixed for now; the land deck and the enchantment deck are chosen
+  const decks = {
+    lands: {size: Sim.LAND_DECK, all: Object.keys(CARDS).filter(id => CARDS[id].land)},
+    auras: {size: Sim.AURA_DECK, all: Object.keys(Sim.AURAS)},
+  };
+  for (const d of Object.values(decks)) d.picked = Sim.START.filter(id => d.all.includes(id));
+  function showDecks() {
+    for (const [name, d] of Object.entries(decks)) {
+      $(name).innerHTML = d.all.map(id => {
+        const c = CARDS[id];
+        return `<button data-c="${id}" aria-pressed="${d.picked.includes(id)}" style="--land:${c.land ? LAND[c.land] : VIOLET}">${c.name}<small>${c.land ? c.text : `마나 ${c.cost}, ${c.aura / TPS}초. ${Sim.AURAS[id][4]}`}</small></button>`;
+      }).join('');
+      const left = d.size - d.picked.length;
+      $(name + '-count').textContent = left > 0 ? `${left}장 더 골라 주세요` : left < 0 ? `${-left}장 빼 주세요` : `${d.size}장을 골랐습니다`;
+    }
+    const bad = Object.values(decks).some(d => d.picked.length !== d.size);
+    for (const b of $('tables').children) b.disabled = bad;
+    $('fix').hidden = !bad;
   }
-  $('deck').onclick = e => {
+  for (const [name, d] of Object.entries(decks)) $(name).onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const id = b.dataset.c;
-    landDeck = landDeck.includes(id) ? landDeck.filter(c => c !== id) : [...landDeck, id];
-    showDeck(); $('deck').querySelector(`[data-c="${id}"]`).focus({preventScroll: true});
+    d.picked = d.picked.includes(id) ? d.picked.filter(c => c !== id) : [...d.picked, id];
+    showDecks(); $(name).querySelector(`[data-c="${id}"]`).focus({preventScroll: true});
   };
-  showDeck();
+  showDecks();
   $('tables').onclick = e => { const b = e.target.closest('button'); if (b) start(+b.dataset.n); };
   $('again').onclick = () => start(tableNo);
   $('other').onclick = $('quit').onclick = menu;
@@ -71,14 +82,16 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
   // ---- the hand: all cards on a wheel, the middle one is the chosen one
-  // hands[0] = the cards of the fan, then the land cards, which lie beside the deck
+  // hands[0] = the cards of the fan, then the land cards, then the enchantments.
+  // The last two lie in rows of three beside the deck.
   const count = () => Sim.ALL.length;
-  const SLOT = {x: 180, y: 592, w: 76, h: 50, step: 84};
+  const SLOT = {x: 180, y: 560, w: 78, h: 41, dx: 84, dy: 46};
+  const slotSpot = i => { const n = i - count(); return {x: SLOT.x + n % 3 * SLOT.dx, y: SLOT.y + (n / 3 | 0) * SLOT.dy}; };
   const slotAt = (x, y) => {
-    const n = Math.floor((x - SLOT.x + 4) / SLOT.step);
-    return y > SLOT.y - 6 && y < SLOT.y + SLOT.h + 6 && n >= 0 && n < landDeck.length ? count() + n : -1;
+    const n = Math.floor((x - SLOT.x + 3) / SLOT.dx), row = Math.floor((y - SLOT.y + 2) / SLOT.dy);
+    return n >= 0 && n < 3 && (row === 0 || row === 1) ? count() + row * 3 + n : -1;
   };
-  let chosen = -1; // a land card that was tapped and waits for a tap on a land
+  let chosen = -1; // a card beside the deck that was tapped and waits for a tap on the table
   const turn = i => { const n = count(); let d = ((i - dial) % n + n) % n; return d > n / 2 ? d - n : d; };
   const spot = i => { const d = turn(i), a = Math.abs(d); return {d, x: 220 + d * 66, y: 780 + a * a * 5, a: d * 0.11, k: 1 + Math.max(0, 1 - a) * 0.3}; };
   const middle = () => { const n = count(); return ((Math.round(dialTo) % n) + n) % n; };
@@ -222,8 +235,19 @@
     cx.fillStyle = TEAM[u.team]; cx.fillRect(u.x - u.r, y + 1, u.r * 2 * u.hp / u.max, 4);
   }
 
+  // Enchantments on a unit: a violet ring that runs out, and the mark of each
+  function drawAuras(u) {
+    Object.keys(u.auras).filter(id => u.auras[id] > g.tick).forEach((id, n) => {
+      const part = (u.auras[id] - g.tick) / CARDS[id].aura, x = u.x + u.r + 9, y = u.y - u.r + n * 18;
+      cx.beginPath(); cx.arc(u.x, u.y, u.r + 6 + n * 3, -Math.PI / 2, -Math.PI / 2 + part * Math.PI * 2);
+      cx.strokeStyle = '#c9a8ff'; cx.lineWidth = 3; cx.stroke();
+      cx.beginPath(); cx.arc(x, y, 9, 0, 7); cx.fillStyle = VIOLET; cx.fill(); cx.lineWidth = 1.5; cx.strokeStyle = '#e6d6ff'; cx.stroke();
+      text(CARDS[id].mark, x, y + 0.5, 11, '#fff');
+    });
+  }
+
   function drawUnit(u) {
-    cx.globalAlpha = u.spawn > 0 ? 0.45 : 1;
+    cx.globalAlpha = u.spawn > 0 || u.auras.cloak > g.tick ? 0.45 : 1;
     const im = ART['unit_' + u.card];
     if (im) { drawFigure(u, im); cx.globalAlpha = 1; return; }
     cx.beginPath(); cx.arc(u.x, u.y, u.r, 0, 7); cx.fillStyle = u.flash > 0 ? '#ffffff' : TRIBE[u.tribe]; cx.fill();
@@ -253,29 +277,29 @@
         if (f.type === 'lay') { cx.fillStyle = CREAM; cx.fill(); }
         cx.strokeStyle = TEAM[f.team] || CREAM; cx.lineWidth = 6; cx.stroke();
       } else {
-        const r = f.type === 'fire' ? f.r : f.type === 'area' ? f.r * Math.min(1, 0.5 + k) : f.type === 'summon' ? 10 + k * 26 : f.r * (1 + k);
+        const r = f.type === 'fire' ? f.r : f.type === 'area' ? f.r * Math.min(1, 0.5 + k) : f.type === 'summon' ? 10 + k * 26 : f.type === 'aura' ? f.r + 30 * (1 - k) : f.type === 'block' ? f.r + 7 : f.r * (1 + k);
         cx.beginPath(); cx.arc(f.x, f.y, r, 0, 7);
         if (f.type === 'fire') { cx.fillStyle = '#f08a2c'; cx.fill(); }
-        cx.strokeStyle = f.type === 'fire' ? '#ffe08a' : f.type === 'death' ? '#f3e9d2' : TEAM[f.team]; cx.lineWidth = 3; cx.stroke();
+        cx.strokeStyle = f.type === 'fire' ? '#ffe08a' : f.type === 'death' ? '#f3e9d2' : f.type === 'aura' || f.type === 'block' ? '#e6d6ff' : TEAM[f.team]; cx.lineWidth = 3; cx.stroke();
       }
     }
     cx.globalAlpha = 1; fx = fx.filter(f => f.t < f.len);
   }
 
-  // A land card lies sideways like the lands themselves
+  // Land cards and enchantments lie sideways, unlike the cards of the fan
   function drawSlot(i, x, y) {
-    const h = g.hands[0][i], c = CARDS[h.card], {w, h: t} = SLOT, rest = Math.max(0, h.ready - g.tick);
-    shadow(8, 3); box(x, y, w, t, 7); cx.fillStyle = i === chosen ? '#d8ffef' : CREAM; cx.fill(); shadow();
-    box(x + 4, y + 4, w - 8, t - 8, 4); cx.fillStyle = LAND[c.land]; cx.fill();
+    const h = g.hands[0][i], c = CARDS[h.card], {w, h: t} = SLOT, rest = Math.max(0, h.ready - g.tick), poor = g.mana[0] < c.cost;
+    shadow(8, 3); box(x, y, w, t, 7); cx.fillStyle = i === chosen ? '#d8ffef' : c.aura ? '#cdb8ee' : CREAM; cx.fill(); shadow();
+    box(x + 3, y + 3, w - 6, t - 6, 5); cx.fillStyle = c.aura ? VIOLET : LAND[c.land]; cx.fill();
     cx.save(); cx.clip();
-    if (ART['land_' + c.land]) cover(ART['land_' + c.land], x + 4, y + 4, w - 8, t - 8);
-    cx.fillStyle = rest ? '#241a2bb8' : '#1a122080'; cx.fillRect(x + 4, rest ? y + 4 : y + t - 22, w - 8, t);
+    if (c.land && ART['land_' + c.land]) cover(ART['land_' + c.land], x + 3, y + 3, w - 6, t - 6);
+    cx.fillStyle = rest || poor ? '#241a2bb8' : c.land ? '#1a122080' : '#0000'; cx.fillRect(x + 3, rest || poor || c.aura ? y + 3 : y + t - 20, w - 6, t);
+    if (rest) { cx.fillStyle = CREAM; cx.fillRect(x + 3, y + t - 6, (w - 6) * (1 - rest / h.rest), 3); }
     cx.restore();
-    if (rest) {
-      text(Math.ceil(rest / TPS), x + w / 2, y + 18, 17, '#fff');
-      cx.fillStyle = CREAM; cx.fillRect(x + 4, y + t - 7, (w - 8) * (1 - rest / h.rest), 3);
-    }
-    text(c.name, x + w / 2, y + t - 13, 12, '#fffaf0');
+    if (c.aura) { cx.beginPath(); cx.arc(x + 14, y + 14, 8, 0, 7); cx.fillStyle = '#2f5f9e'; cx.fill(); text(c.cost, x + 14, y + 14.5, 11, '#fff'); }
+    if (rest) text(Math.ceil(rest / TPS), x + w / 2, y + 14, 14, '#fff');
+    else if (c.aura) text(c.mark, x + w / 2, y + 14, 14, '#efe4ff');
+    text(c.name, x + w / 2, y + t - 12, c.name.length > 6 ? 10.5 : 11.5, '#fffaf0');
     if (i === chosen) { box(x - 2, y - 2, w + 4, t + 4, 9); cx.strokeStyle = '#d8ffef'; cx.lineWidth = 3; cx.stroke(); }
   }
 
@@ -308,11 +332,12 @@
     if (ART.cloth) cover(ART.cloth, 0, 0, W, H);
     if (!g) return;
     const held = press && press.mode === 'card' ? press.card : -1, aim = held >= 0 ? {x: press.x, y: press.y - 26} : null;
-    const now = held >= 0 ? held : chosen, heldCard = now >= 0 ? CARDS[g.hands[0][now].card] : null, lit = n => !!heldCard && !heldCard.spell && (heldCard.land ? g.mayLay(0, n) : g.mayPlace(0, n));
+    const now = held >= 0 ? held : chosen, heldCard = now >= 0 ? CARDS[g.hands[0][now].card] : null, lit = n => !!heldCard && !heldCard.spell && !heldCard.aura && (heldCard.land ? g.mayLay(0, n) : g.mayPlace(0, n));
     drawPaths();
     for (const l of g.lands) if (l) drawLand(l, lit(l.n));
     drawDeck(g.decks[1], false); drawDeck(g.decks[0], lit(0));
-    for (const u of [...g.units].sort((a, b) => a.y - b.y)) drawUnit(u);
+    for (const u of [...g.units].sort((a, b) => a.y - b.y)) { drawUnit(u); drawAuras(u); }
+    if (heldCard && heldCard.aura) for (const u of g.units) if (u.team === 0) { cx.beginPath(); cx.arc(u.x, u.y, u.r + 6, 0, 7); cx.strokeStyle = '#e6d6ff'; cx.lineWidth = 2; cx.stroke(); }
     drawFx(dt);
     if (g.landless(0)) { // the one place left to put units: point at it
       const N = NODES[0], k = calm ? 0.5 : 0.5 + 0.5 * Math.sin(g.tick / 4);
@@ -330,18 +355,18 @@
     box(12, 12, 40, 40, 8); cx.fillStyle = '#4a3a54'; cx.fill();
     cx.fillStyle = '#f3e9d2'; cx.fillRect(25, 23, 5, 18); cx.fillRect(34, 23, 5, 18);
     text(clock(Sim.MATCH - g.tick), 64, 33, 24, g.tick > Sim.MATCH - 30 * TPS ? '#ff9b7a' : '#f3e9d2', 'left');
-    // mana, in the empty corner beside our deck
-    text(`마나 ${Math.floor(g.mana[0])}`, 180, 570, 15, '#f3e9d2', 'left');
-    for (let i = 0; i < 10; i++) {
-      const x = 236 + i * 19, part = Math.max(0, Math.min(1, g.mana[0] - i));
-      box(x, 562, 16, 16, 4); cx.fillStyle = '#1a1220'; cx.fill();
-      if (part > 0) { box(x, 562, 16 * part, 16, 4); cx.fillStyle = part === 1 ? '#6cb4ee' : '#3f6f99'; cx.fill(); }
-    }
-    for (let i = 0; i < landDeck.length; i++) if (count() + i !== held) drawSlot(count() + i, SLOT.x + i * SLOT.step, SLOT.y);
+    for (let i = count(); i < g.hands[0].length; i++) if (i !== held) { const s = slotSpot(i); drawSlot(i, s.x, s.y); }
     // the chosen card's rule, then the fan
     const info = CARDS[g.hands[0][now >= 0 ? now : middle()].card];
     cx.fillStyle = '#150e1a8c'; cx.fillRect(0, 652, W, H - 652);
-    text(note.t > 0 ? note.text : !g.stats.lays[0] && now < 0 ? '땅 카드를 빈 자리에 깔아 길을 이으세요' : info.text, 220, 672, 13, note.t > 0 ? '#ff9b7a' : '#eadcb8', 'center', note.t > 0 ? 700 : 500);
+    // mana, along the top of the hand
+    text(`마나 ${Math.floor(g.mana[0])}`, 22, 666, 15, '#f3e9d2', 'left');
+    for (let i = 0; i < 10; i++) {
+      const x = 84 + i * 34.5, part = Math.max(0, Math.min(1, g.mana[0] - i));
+      box(x, 660, 30, 12, 4); cx.fillStyle = '#1a1220'; cx.fill();
+      if (part > 0) { box(x, 660, 30 * part, 12, 4); cx.fillStyle = part === 1 ? '#6cb4ee' : '#3f6f99'; cx.fill(); }
+    }
+    text(note.t > 0 ? note.text : !g.stats.lays[0] && now < 0 ? '땅 카드를 빈 자리에 깔아 길을 이으세요' : info.text, 220, 688, 13, note.t > 0 ? '#ff9b7a' : '#eadcb8', 'center', note.t > 0 ? 700 : 500);
     const order = Sim.ALL.map((_, i) => i).filter(i => i !== held).sort((a, b) => Math.abs(turn(b)) - Math.abs(turn(a)));
     for (const i of order) { const s = spot(i); if (Math.abs(s.d) < 3.9) drawCard(i, s.x, s.y, s.a, s.k); }
     if (aim) {
@@ -349,16 +374,21 @@
       if (heldCard.land && aim.y < 580) { // the land card itself, as it will lie
         cx.globalAlpha = 0.9; drawSlot(held, aim.x - SLOT.w / 2, aim.y - SLOT.h / 2); cx.globalAlpha = 1;
         box(aim.x - SLOT.w / 2 - 3, aim.y - SLOT.h / 2 - 3, SLOT.w + 6, SLOT.h + 6, 9); cx.strokeStyle = ok ? '#d8ffef' : '#ff7a5a'; cx.lineWidth = 3; cx.stroke();
-      } else if (aim.y < 660 && !heldCard.land) {
+      } else if (heldCard.aura && aim.y < 580) { // the mark over the unit it would go on
+        const u = g.auraAt(0, aim.x, aim.y);
+        if (u) { cx.beginPath(); cx.arc(u.x, u.y, u.r + 11, 0, 7); cx.strokeStyle = ok ? '#e6d6ff' : '#ff7a5a'; cx.lineWidth = 4; cx.stroke(); }
+        cx.beginPath(); cx.arc(aim.x, aim.y, 15, 0, 7); cx.fillStyle = VIOLET; cx.fill(); cx.strokeStyle = ok ? '#e6d6ff' : '#ff7a5a'; cx.lineWidth = 3; cx.stroke();
+        text(heldCard.mark, aim.x, aim.y + 1, 15, '#fff'); text(heldCard.name, aim.x, aim.y - 28, 14, '#fff');
+      } else if (aim.y < 660 && !heldCard.land && !heldCard.aura) {
         cx.beginPath(); cx.arc(aim.x, aim.y, heldCard.radius || (heldCard.r || 20) + 5, 0, 7);
         cx.fillStyle = ok ? '#6fd0ae70' : '#ff7a5a70'; cx.fill(); cx.strokeStyle = ok ? '#d8ffef' : '#ffd0c4'; cx.lineWidth = 3; cx.stroke();
         text(heldCard.name, aim.x, aim.y - (heldCard.spell ? 60 : 38), 14, '#fff');
-      } else if (heldCard.land) drawSlot(held, press.x - SLOT.w / 2, press.y - 50);
+      } else if (heldCard.land || heldCard.aura) drawSlot(held, press.x - SLOT.w / 2, press.y - 50);
       else drawCard(held, press.x, press.y - 30, 0, 1);
     }
   }
 
-  const LEN = {arrow: 0.28, fire: 0.6, area: 0.3, summon: 0.4, lay: 0.7, death: 0.35, capture: 0.7};
+  const LEN = {arrow: 0.28, fire: 0.6, area: 0.3, summon: 0.4, lay: 0.7, aura: 0.5, block: 0.35, death: 0.35, capture: 0.7};
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
     if (running && g) {

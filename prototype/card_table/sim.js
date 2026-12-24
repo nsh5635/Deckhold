@@ -56,19 +56,37 @@ const Sim = (() => {
   const LAND_REST = 15 * TPS, LAND_FIRST = 5 * TPS;
   const LINK_BY = 30 * TPS; // no way across by then: the table itself lays the middle
   const ALL = Object.keys(CARDS); // the cards that are not lands
+  // Enchantments: each goes on one own unit and wears off after a few seconds
+  const AURAS = {
+    ward: ['화살막이', '막', 1, 5, '활 공격이 통하지 않습니다'],
+    nullify: ['마법막이', '마', 1, 5, '주문 피해를 받지 않습니다'],
+    thorns: ['가시 갑옷', '가', 1, 6, '맞은 피해의 절반을 되돌려줍니다'],
+    steady: ['굳센 발', '굳', 1, 6, '밀려나거나 느려지지 않습니다'],
+    rage: ['광전사의 분노', '광', 2, 5, '2배 빨리 때리고 피해는 30% 더 받습니다'],
+    leech: ['흡혈의 칼날', '흡', 1, 6, '준 피해만큼 체력을 채웁니다'],
+    flame: ['불타는 무기', '불', 2, 5, '때릴 때 옆의 적도 함께 다칩니다'],
+    boots: ['바람의 신발', '바', 1, 5, '2배 빨리 걷습니다'],
+    cloak: ['그림자 망토', '그', 1, 4, '적이 노리지 못합니다. 먼저 때리면 풀립니다'],
+    breath: ['마지막 숨', '숨', 2, 4, '체력이 1 아래로 떨어지지 않습니다'],
+  };
+  for (const id in AURAS) {
+    const [name, mark, cost, secs, text] = AURAS[id];
+    CARDS[id] = {name, mark, cost, aura: secs * TPS, show: 0, text: `우리 유닛 하나에 ${secs}초: ${text}`};
+  }
   for (const kind in LANDS) CARDS['land_' + kind] = {name: LANDS[kind].name, mark: '땅', land: kind, cost: 0, show: 0, text: LANDS[kind].text};
   const LAND_DECK = 3; // land cards wait beside the deck, apart from the eight cards of the hand
-  const START = [...ALL, 'land_forest', 'land_wheat', 'land_swamp']; // the player's first decks
+  const AURA_DECK = 3; // enchantments, a third deck of their own
+  const START = [...ALL, 'land_forest', 'land_wheat', 'land_swamp', 'ward', 'leech', 'flame']; // the player's first decks
   // Five places: 1 and 2 on the player's side, 3 the middle, 4 and 5 on the
   // opponent's side. A match starts with one land each, on 1 and 5; start = its kind
   const TABLES = [
     {name: '밀밭 들판', start: 'wheat',
       ai: {pause: 120, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman', 'land_forest']}},
     {name: '숲과 늪', start: 'forest',
-      ai: {pause: 110, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon']}},
+      ai: {pause: 95, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon', 'ward']}},
     {name: '얼음 협곡', start: 'ice',
       ai: {pause: 85, guard: true, front: false, rush: true,
-        deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest', 'land_swamp']}},
+        deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest', 'land_swamp', 'ward', 'leech', 'thorns']}},
   ];
 
   const D0 = 0, D1 = 6; // nodes: 0 own deck, 1..5 lands, 6 opponent's deck
@@ -127,6 +145,10 @@ const Sim = (() => {
       for (const n of [D0, D1]) if (inside(n, x, y, -22)) return n; // easy to hit with a thumb
       return null;
     }
+    // The unit an enchantment dropped at x, y would go on
+    const auraAt = (team, x, y) => g.units.filter(u => u.hp > 0 && u.team === team && Math.hypot(u.x - x, u.y - y) < u.r + 26)
+      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    const has = (u, aura) => u.auras[aura] > g.tick;
     const mayPlace = (team, n) => n === home(team) || !!(g.lands[n] && g.lands[n].owner === team);
     // Lands go on the own side, or on the middle beside an own land
     const mayLay = (team, n) => {
@@ -139,6 +161,7 @@ const Sim = (() => {
       if (g.winner !== null) return '끝난 판이에요';
       if (h.ready > g.tick) return '아직 쉬는 카드예요';
       if (g.mana[team] < c.cost) return '마나가 모자라요';
+      if (c.aura) return auraAt(team, x, y) ? '' : '우리 유닛 위에 놓아 주세요';
       const n = nodeAt(x, y);
       if (n === null) return '땅 카드 위에 놓아 주세요';
       if (c.land) {
@@ -155,8 +178,14 @@ const Sim = (() => {
       g.mana[team] -= c.cost;
       h.rest = c.cost * REST_PER_MANA; h.ready = g.tick + h.rest;
       g.stats.plays[team]++;
+      if (c.aura) {
+        const u = auraAt(team, x, y);
+        u.auras[h.card] = g.tick + c.aura;
+        g.events.push({type: 'aura', x: u.x, y: u.y, r: u.r, team});
+        return '';
+      }
       if (c.spell) {
-        for (const u of g.units) if (u.team !== team && u.hp > 0 && dist(u, {x, y}) <= c.radius + u.r) hurt(u, c.dmg);
+        for (const u of g.units) if (u.team !== team && u.hp > 0 && dist(u, {x, y}) <= c.radius + u.r) hurt(u, c.dmg, 'spell');
         g.events.push({type: 'fire', x, y, r: c.radius});
         return '';
       }
@@ -175,19 +204,26 @@ const Sim = (() => {
         const off = c.count ? (i - 0.5) * 24 : 0;
         g.units.push({id: g.id++, team, card: h.card, c, tribe: c.tribe, r: c.r, hp: c.hp, max: c.hp,
           x: clamp(x + off, N.x - N.w / 2 + c.r, N.x + N.w / 2 - c.r), y: clamp(y, N.y - N.h / 2 + c.r, N.y + N.h / 2 - c.r),
-          at: n, to: null, via: null, spawn: c.haste ? 6 : 20, cycle: 0, atk: null, t: 0, down: 0, stun: 0, flash: 0,
+          auras: {}, at: n, to: null, via: null, spawn: c.haste ? 6 : 20, cycle: 0, atk: null, t: 0, down: 0, stun: 0, flash: 0,
           pick: rand(), spot: {x: (rand() - 0.5) * 70, y: (rand() - 0.5) * 50}});
       }
       g.events.push({type: 'summon', x, y, team, card: h.card});
       return '';
     }
 
-    function hurt(e, dmg) {
-      if (!e.deck) dmg = Math.round(dmg * (power(under(e), 'cover', e.team, true) || 1));
-      if (e.down > 0) dmg = Math.round(dmg * 1.5);
-      const left = Math.max(0, dmg - e.hp);
-      e.hp = Math.max(0, e.hp - dmg); e.flash = 4;
-      return left;
+    // kind: 'arrow', 'spell' or nothing for a plain blow; by = the unit that did it
+    function hurt(e, dmg, kind, by) {
+      if (e.deck) { e.hp = Math.max(0, e.hp - dmg); return 0; }
+      if (kind === 'arrow' && has(e, 'ward') || kind === 'spell' && has(e, 'nullify')) {
+        g.events.push({type: 'block', x: e.x, y: e.y, r: e.r, team: e.team});
+        return 0;
+      }
+      dmg = Math.round(dmg * (power(under(e), 'cover', e.team, true) || 1) * (has(e, 'rage') ? 1.3 : 1) * (e.down > 0 ? 1.5 : 1));
+      const low = has(e, 'breath') ? Math.min(e.hp, 10) : 0, done = Math.min(dmg, e.hp - low);
+      e.hp -= done; e.flash = 4;
+      if (by && has(by, 'leech')) by.hp = Math.min(by.max, by.hp + done);
+      if (by && done && has(e, 'thorns')) hurt(by, done / 2);
+      return low ? 0 : dmg - done; // what is left can go on to the next one
     }
 
     // Two bodies can fight when they share a land, or the path that touches it
@@ -205,7 +241,7 @@ const Sim = (() => {
     const mayHitDeck = team => near(1 - team).some(n => g.lands[n].owner === team);
 
     function findTarget(u) {
-      const foes = g.units.filter(e => e.team !== u.team && active(e) && canFight(u, e)).sort((a, b) => dist(u, a) - dist(u, b));
+      const foes = g.units.filter(e => e.team !== u.team && active(e) && !has(e, 'cloak') && canFight(u, e)).sort((a, b) => dist(u, a) - dist(u, b));
       const bait = foes.find(e => e.c.taunt && dist(u, e) <= TAUNT);
       if (bait || foes[0]) return bait || foes[0];
       const d = g.decks[1 - u.team];
@@ -245,7 +281,7 @@ const Sim = (() => {
 
     function walk(u, x, y) {
       const l = under(u);
-      let s = u.c.speed / TPS * (power(l, 'speed', u.team, false) || 1) * (u.via ? OUTER_SPEED : 1);
+      let s = u.c.speed / TPS * (!has(u, 'steady') && power(l, 'speed', u.team, false) || 1) * (has(u, 'boots') ? 2 : 1) * (u.via ? OUTER_SPEED : 1);
       const d = Math.hypot(x - u.x, y - u.y);
       if (d < 0.5) return true;
       s = Math.min(s, d);
@@ -255,10 +291,11 @@ const Sim = (() => {
 
     function strike(u, hit) {
       const [, base, area, heavy] = hit;
+      delete u.auras.cloak; // the first blow gives it away
       let dmg = base + (u.c.formation && mates(u, 'human') ? u.c.formation : 0);
       const t = u.target;
       if (area) {
-        for (const e of g.units) if (e.team !== u.team && active(e) && dist(u, e) <= area + e.r) hurt(e, dmg);
+        for (const e of g.units) if (e.team !== u.team && active(e) && dist(u, e) <= area + e.r) hurt(e, dmg, null, u);
         const d = g.decks[1 - u.team];
         if (t && t.deck && dist(u, d) <= area + d.r) hurt(d, dmg);
         g.events.push({type: 'area', x: u.x, y: u.y, r: area, team: u.team});
@@ -266,16 +303,20 @@ const Sim = (() => {
       }
       if (!t || t.hp <= 0 || dist(u, t) > reach(u, t) + 14) return;
       if (u.c.ranged) g.events.push({type: 'arrow', x: u.x, y: u.y, tx: t.x, ty: t.y, team: u.team});
-      const left = hurt(t, dmg);
+      const left = hurt(t, dmg, u.c.ranged ? 'arrow' : null, u);
+      if (has(u, 'flame')) {
+        for (const e of g.units) if (e !== t && e.team !== u.team && active(e) && dist(e, t) <= 34 + e.r) hurt(e, dmg / 2, null, u);
+        g.events.push({type: 'area', x: t.x, y: t.y, r: 34, team: u.team});
+      }
       const slip = !t.deck && power(under(t), 'slip', u.team, true); // on laid ice every hit pushes
-      if ((heavy || slip) && !t.deck && t.hp > 0 && t.c.r < 20) {
+      if ((heavy || slip) && !t.deck && t.hp > 0 && t.c.r < 20 && !has(t, 'steady')) {
         const l = under(t), push = (heavy ? 16 : 5) * (power(l, 'push', u.team, true) || 1), d = dist(u, t) || 1;
         t.x += (t.x - u.x) / d * push; t.y += (t.y - u.y) / d * push; t.stun = 6; if (heavy) t.atk = null;
       }
       if (u.c.pierce && left > 0 && !t.deck) {
         const back = g.units.filter(e => e !== t && e.team !== u.team && active(e) && dist(e, t) <= PIERCE + e.r + t.r &&
           (e.x - t.x) * (t.x - u.x) + (e.y - t.y) * (t.y - u.y) > 0).sort((a, b) => dist(a, t) - dist(b, t))[0];
-        if (back) hurt(back, left);
+        if (back) hurt(back, left, null, u);
       }
     }
 
@@ -285,8 +326,10 @@ const Sim = (() => {
       if (u.stun > 0) { u.stun--; return; }
       if (u.down > 0) { u.down--; return; }
       if (u.atk) {
-        for (const h of u.atk.hits) if (h[0] === u.t) strike(u, h);
-        if (++u.t >= u.atk.len) { u.down = u.atk.fall || 0; u.atk = null; }
+        for (let n = has(u, 'rage') ? 2 : 1; n > 0 && u.atk; n--) {
+          for (const h of u.atk.hits) if (h[0] === u.t) strike(u, h);
+          if (++u.t >= u.atk.len) { u.down = u.atk.fall || 0; u.atk = null; }
+        }
         return;
       }
       const t = u.target = findTarget(u);
@@ -295,7 +338,7 @@ const Sim = (() => {
         if (dist(u, t) <= reach(u, t)) {
           const list = u.c.attacks;
           if (u.c.rally && u.cycle === 1 && mates(u, 'human') >= u.c.rally) u.cycle = 2;
-          u.atk = list[u.cycle]; u.t = -(power(under(u), 'daze', u.team, false) || 0); u.cycle = (u.cycle + 1) % list.length;
+          u.atk = list[u.cycle]; u.t = -(!has(u, 'steady') && power(under(u), 'daze', u.team, false) || 0); u.cycle = (u.cycle + 1) % list.length;
         } else walk(u, t.x, t.y);
         return;
       }
@@ -349,9 +392,9 @@ const Sim = (() => {
     function stepDecks() {
       for (const d of g.decks) {
         if (d.wait > 0) { d.wait--; continue; }
-        const t = g.units.filter(u => u.team !== d.team && active(u) && dist(u, d) <= DECK.range + u.r).sort((a, b) => dist(a, d) - dist(b, d))[0];
+        const t = g.units.filter(u => u.team !== d.team && active(u) && !has(u, 'cloak') && dist(u, d) <= DECK.range + u.r).sort((a, b) => dist(a, d) - dist(b, d))[0];
         if (!t) continue;
-        hurt(t, DECK.dmg); d.wait = landless(d.team) ? LAST.cycle : DECK.cycle;
+        hurt(t, DECK.dmg, 'arrow'); d.wait = landless(d.team) ? LAST.cycle : DECK.cycle;
         g.events.push({type: 'arrow', x: d.x, y: d.y - 10, tx: t.x, ty: t.y, team: d.team});
       }
     }
@@ -383,7 +426,7 @@ const Sim = (() => {
       g.units = g.units.filter(u => u.hp > 0);
       stepLands(); finish();
     };
-    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.mayLay = mayLay; g.linked = linked; g.landless = landless; g.rand = rand;
+    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.mayLay = mayLay; g.auraAt = auraAt; g.linked = linked; g.landless = landless; g.rand = rand;
     return g;
   }
 
@@ -399,6 +442,27 @@ const Sim = (() => {
         const best = foes.filter(f => g.nodeAt(f.x, f.y) !== null).sort((a, b) => worth(b) - worth(a))[0];
         if (best && worth(best) >= 3 && !g.play(team, fire, best.x, best.y)) { next = g.tick + skill.pause; return; }
       }
+      // Enchantments, each where it does its work
+      const ours = g.units.filter(u => u.team === team && u.hp > 0), shot = u => foes.some(f => f.c.ranged && f.target === u) || Math.hypot(u.x - NODES[home(1 - team)].x, u.y - NODES[home(1 - team)].y) < DECK.range;
+      const fighting = u => u.atk && u.target && u.hp > u.max * 0.4, walking = u => u.to !== null && !u.target;
+      const wants = {
+        ward: () => ours.filter(u => u.hp >= 200 && shot(u)),
+        nullify: () => [], // a spell falls at once, so the computer cannot answer it
+        thorns: () => ours.filter(u => foes.filter(f => f.atk && f.target === u).length >= (u.max > 900 ? 1 : 2)),
+        steady: () => ours.filter(u => fighting(u) && foes.some(f => f.card === 'swordsman' && f.target === u)),
+        rage: () => ours.filter(u => fighting(u) && u.max >= 300),
+        leech: () => ours.filter(u => u.atk && u.hp < u.max * 0.6 && u.max >= 500),
+        flame: () => ours.filter(u => fighting(u) && !u.target.deck && foes.filter(f => dist(f, u.target) < 44).length >= 2),
+        boots: () => ours.filter(u => walking(u) && u.max >= 500),
+        cloak: () => ours.filter(u => shot(u) && !u.atk),
+        breath: () => ours.filter(u => u.atk && u.hp < 250 && u.max >= 600),
+      };
+      for (let i = 0; i < hand.length; i++) {
+        const c = CARDS[hand[i].card];
+        if (!c.aura || hand[i].ready > g.tick || g.mana[team] < c.cost + 3) continue; // units come first
+        const u = wants[hand[i].card]().filter(u => !(u.auras[hand[i].card] > g.tick)).sort((a, b) => b.hp - a.hp)[0];
+        if (u && !g.play(team, i, u.x, u.y)) return;
+      }
       const mine = g.lands.filter(l => l && l.owner === team);
       if (g.rand() < 0.5) mine.reverse(); // no favourite among lands that are equally far
       const depth = l => team ? -NODES[l.n].y : NODES[l.n].y; // large = close to home
@@ -412,7 +476,7 @@ const Sim = (() => {
         if (l && !g.play(team, i, NODES[l.n].x, NODES[l.n].y)) return;
       }
       if (wish < 0 || hand[wish].ready > g.tick) {
-        const can = hand.map((h, i) => i).filter(i => hand[i].ready <= g.tick && !CARDS[hand[i].card].spell && !CARDS[hand[i].card].land);
+        const can = hand.map((h, i) => i).filter(i => hand[i].ready <= g.tick && CARDS[hand[i].card].hp);
         if (!can.length) return;
         wish = can[Math.floor(g.rand() * can.length)];
       }
@@ -424,6 +488,6 @@ const Sim = (() => {
       if (!g.play(team, wish, x, y)) { wish = -1; next = g.tick + skill.pause; }
     };
   }
-  return {START, LAND_DECK, LAST, LAND_REST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
+  return {AURAS, AURA_DECK, START, LAND_DECK, LAST, LAND_REST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

@@ -70,4 +70,23 @@ if (g.problem(0, S.START.indexOf('firestorm'), 330, 163)) fail('spell refused');
   if (!lay(wheat, 3)) fail('middle laid without an own land beside it');
   if (lay(wheat, 2) || g.landless(0)) fail('no land back from the deck');
 }
+{ // enchantments
+  const P = S.NODES;
+  const fresh = () => { // a sturdy unit of ours and an enemy beside it
+    const g = S.create(S.TABLES[0], 9, [[...S.ALL, ...Object.keys(S.AURAS)], S.ALL]);
+    g.mana = [10, 10]; g.play(0, S.ALL.indexOf('bone_ogre'), P[1].x, P[1].y);
+    g.units[0].spawn = 0; return g;
+  };
+  const cast = (g, id) => g.play(0, S.ALL.length + Object.keys(S.AURAS).indexOf(id), g.units[0].x, g.units[0].y);
+  const foe = (g, card) => { g.play(1, S.ALL.indexOf(card), P[5].x, P[5].y); const f = g.units[1]; Object.assign(f, {spawn: 0, at: 1, x: P[1].x + 34, y: P[1].y}); return f; };
+  const run = (g, secs) => { for (let i = 0; i < secs * S.TPS; i++) g.step(); };
+  const lost = (id, card, secs = 4) => { const g = fresh(); foe(g, card); if (id) { g.mana[0] = 10; cast(g, id); } run(g, secs); return g.units[0].max - g.units[0].hp; };
+  if (lost('ward', 'wall_archer') !== 0 || !lost(null, 'wall_archer')) fail('ward');
+  { const g = fresh(); g.mana[0] = 10; cast(g, 'ward'); run(g, 5); if (g.units[0].auras.ward > g.tick) fail('ward lasts too long'); }
+  { const g = fresh(); g.mana[0] = 10; cast(g, 'nullify'); g.play(1, S.ALL.indexOf('firestorm'), P[1].x, P[1].y); if (g.units[0].hp !== g.units[0].max) fail('nullify'); }
+  { const g = fresh(); g.units[0].hp = 20; g.mana[0] = 10; cast(g, 'breath'); foe(g, 'swordsman'); run(g, 3); if (!g.units[0] || g.units[0].team) fail('breath'); }
+  { const g = fresh(), x = g.units[0]; x.hp = 300; g.mana[0] = 10; cast(g, 'leech'); foe(g, 'mace_knight'); run(g, 2); if (x.hp <= 300) fail('leech'); }
+  { const g = fresh(); g.mana[0] = 10; const e = g.play(0, S.ALL.length, P[2].x, P[2].y); if (!e) fail('enchantment on nothing'); }
+  { const g = fresh(); g.mana[0] = 10; cast(g, 'cloak'); const f = foe(g, 'wall_archer'); g.units[0].stun = 40; run(g, 1); if (f.target === g.units[0]) fail('cloak'); }
+}
 console.log(bad ? bad + ' failures' : 'all checks pass'); process.exit(bad ? 1 : 0);
