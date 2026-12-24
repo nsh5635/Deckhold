@@ -28,10 +28,19 @@ export function people(t) {
   function menu() { running = false; t.freeze(false); if (t.playing) t.start(); show('start'); t.refit(); }
   $('again').onclick = () => begin(tableNo); for (const b of document.querySelectorAll('.menu')) b.onclick = menu;
   const pause = () => { if (!running || !$('pause').hidden) return; drop(); running = false; t.freeze(true); show('pause'); };
-  $('stop').onclick = pause; $('resume').onclick = () => { running = true; t.freeze(false); show(null); };
+  $('stop').onclick = () => { if ($('range').hidden) pause(); }; $('resume').onclick = () => { running = true; t.freeze(false); show(null); };
   $('speed').onclick = () => { t.pace = 3 - t.pace; $('speed').textContent = t.pace === 1 ? '속도: 보통' : '속도: 2배'; };
   $('home').onclick = () => { t.home(); $('eye').textContent = '싸움 보기'; $('resume').onclick(); };
-  $('eye').onclick = () => { const on = t.view !== 'fight'; t.place(on ? 'fight' : 'game'); $('eye').textContent = on ? '전체 보기' : '싸움 보기'; };
+  // ---- how far the camera may go: a bar for the highest and the lowest view, the table behind it shows that limit
+  const deg = v => Math.round(v * 180 / Math.PI) + '°', LIMITS = { high: ['가장 위로', .06, .8, deg], low: ['가장 아래로', .85, 1.45, deg] };
+  $('bars').innerHTML = Object.entries(LIMITS).map(([k, [name, a, b]]) => `<label>${name}<input type="range" id="limit-${k}" min="${a}" max="${b}" step="0.01"><output id="now-${k}"></output></label>`).join('');
+  const bars = () => { for (const k in LIMITS) { $('limit-' + k).value = t.range[k]; $('now-' + k).textContent = LIMITS[k][3](t.range[k]); } }, HINT = $('rangenote').textContent;
+  $('limits').onclick = () => { show(null); $('eye').textContent = '싸움 보기'; $('rangenote').textContent = HINT; $('range').hidden = false; t.tryRange({}); bars(); };
+  $('bars').oninput = e => { const k = e.target.id.slice(6); t.tryRange({ [k]: +e.target.value }, k); bars(); };
+  $('rangefirst').onclick = () => { t.tryRange({ ...t.RANGE }); bars(); };
+  const leave = async save => { if (await t.setRange(save)) { $('range').hidden = true; show('pause'); } else { t.tryRange({}); bars(); $('rangenote').textContent = '저장하지 못했습니다. 탁자 주인만 범위를 바꿀 수 있습니다.'; } };
+  $('rangeback').onclick = () => leave(null); $('range').onsubmit = e => { e.preventDefault(); leave(true); };
+  $('eye').onclick = () => { if (!$('range').hidden) return; const on = t.view !== 'fight'; t.place(on ? 'fight' : 'game'); $('eye').textContent = on ? '전체 보기' : '싸움 보기'; };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
   // ---- the hand: eight cards on a wheel, the middle one is the chosen one; lands and enchantments lie in a row above it
