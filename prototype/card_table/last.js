@@ -1,10 +1,10 @@
 // node last.js [games]: what happens after a side loses its last own land.
 const S = require('./sim.js'), N = +process.argv[2] || 200;
-const best = {pause: 40, guard: true, front: true};
+const best = {pause: 40, guard: true, front: true, rush: true};
 for (const table of S.TABLES) {
   let games = 0, back = 0, won = 0, over = 0; const secs = [], hp = [];
   for (let s = 1; s <= N; s++) {
-    const g = S.create(table, s, [S.ALL, S.ALL]), b = [S.bot(g, 0, best), S.bot(g, 1, best)];
+    const g = S.create(table, s, [S.START, S.START]), b = [S.bot(g, 0, best), S.bot(g, 1, best)];
     let loser = null, since = 0, returned = false;
     while (g.winner === null) {
       for (const x of s % 2 ? b : [...b].reverse()) x();

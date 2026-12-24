@@ -44,7 +44,7 @@
     $('detail').textContent = `${how} 걸린 시간 ${clock(g.tick)}, 남은 덱 체력 ${hp(g.decks[0])} 대 ${hp(g.decks[1])}, 땅 주인이 ${g.stats.captures}번 바뀌었습니다.`;
     $('end').hidden = false;
   }
-  $('tables').innerHTML = TABLES.map((t, i) => `<button data-n="${i}">${t.name}<small>${['쉬움', '보통', '어려움'][i]} · ${[...new Set(t.lands)].map(k => Sim.LANDS[k].name).join(', ')}</small></button>`).join('');
+  $('tables').innerHTML = TABLES.map((t, i) => `<button data-n="${i}">${t.name}<small>${['쉬움', '보통', '어려움'][i]} · 첫 땅은 ${Sim.LANDS[t.start].name}</small></button>`).join('');
   // The eight cards of the hand are fixed for now; only the land deck is chosen
   let landDeck = Sim.START.filter(id => CARDS[id].land);
   function showDeck() {
@@ -133,6 +133,7 @@
 
   function drawPaths() {
     for (const [a, b, via] of EDGES) {
+      if ([a, b].some(n => g.lands[n] && !g.lands[n].kind)) continue; // no path to an empty place
       const A = NODES[a], B = NODES[b];
       cx.strokeStyle = GOLD; cx.lineWidth = via ? 3 : 4; cx.setLineDash(via ? [3, 8] : []); cx.lineCap = 'round';
       cx.beginPath(); cx.moveTo(via || A.x, A.y); cx.lineTo(via || B.x, B.y); cx.stroke();
@@ -148,6 +149,12 @@
 
   function drawLand(l, lit) {
     const N = NODES[l.n], x = N.x - N.w / 2, y = N.y - N.h / 2;
+    if (!l.kind) {
+      box(x + 3, y + 3, N.w - 6, N.h - 6, 10); cx.fillStyle = lit ? '#d8ffef2e' : '#0003'; cx.fill();
+      cx.setLineDash([8, 7]); cx.strokeStyle = lit ? '#d8ffef' : '#eadcb866'; cx.lineWidth = lit ? 3 : 2; cx.stroke(); cx.setLineDash([]);
+      text(l.n > 3 ? '상대 빈 자리' : '땅을 깔 자리', N.x, N.y, 13, lit ? '#d8ffef' : '#eadcb8b0', 'center', 500);
+      return;
+    }
     shadow(12, 5); box(x, y, N.w, N.h, 10); cx.fillStyle = CREAM; cx.fill(); shadow();
     box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = LAND[l.kind]; cx.fill();
     if (ART['land_' + l.kind]) {
@@ -159,13 +166,9 @@
     if (l.owner !== null) { box(x + 2.5, y + 2.5, N.w - 5, N.h - 5, 8); cx.strokeStyle = TEAM[l.owner]; cx.stroke(); }
     if (lit) { box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = '#ffffff38'; cx.fill(); }
     text(l.name, x + 14, y + 20, 13, '#fffaf0', 'left');
-    text(l.text, x + 14, y + 40, 12, '#fffaf0', 'left', 500);
-    if (l.laid) { // a land card from a hand: say whose it is
-      const t = l.team ? '상대 카드' : '우리 카드';
-      box(x + N.w - 78, y + 10, 66, 20, 5); cx.fillStyle = TEAM_DARK[l.team]; cx.fill();
-      text(t, x + N.w - 45, y + 20.5, 12, '#fffaf0');
-    }
-    if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + (l.laid ? N.h - 18 : 20), 12, '#fffaf0', 'right');
+    if (l.owner !== null) text(l.owner ? Sim.LANDS[l.kind].theirs : Sim.LANDS[l.kind].ours, x + 14, y + 40, 12, '#fffaf0', 'left', 500);
+    if (l.n === 3) text('마나 두 배', x + N.w - 14, y + 20, 12, '#fffaf0', 'right');
+    if (l.owner === null) text('3초 머물면 차지', x + 14, y + 40, 12, '#fffaf0', 'left', 500);
     if (l.by !== null) {
       cx.beginPath(); cx.arc(N.x, N.y, 34, -Math.PI / 2, -Math.PI / 2 + l.hold / Sim.CAPTURE * Math.PI * 2);
       cx.strokeStyle = TEAM[l.by]; cx.lineWidth = 8; cx.stroke();
@@ -248,7 +251,7 @@
       } else if (f.type === 'capture' || f.type === 'lay') {
         const N = NODES[f.n]; box(N.x - N.w / 2 - k * 8, N.y - N.h / 2 - k * 8, N.w + k * 16, N.h + k * 16, 12);
         if (f.type === 'lay') { cx.fillStyle = CREAM; cx.fill(); }
-        cx.strokeStyle = TEAM[f.team]; cx.lineWidth = 6; cx.stroke();
+        cx.strokeStyle = TEAM[f.team] || CREAM; cx.lineWidth = 6; cx.stroke();
       } else {
         const r = f.type === 'fire' ? f.r : f.type === 'area' ? f.r * Math.min(1, 0.5 + k) : f.type === 'summon' ? 10 + k * 26 : f.r * (1 + k);
         cx.beginPath(); cx.arc(f.x, f.y, r, 0, 7);
@@ -338,7 +341,7 @@
     // the chosen card's rule, then the fan
     const info = CARDS[g.hands[0][now >= 0 ? now : middle()].card];
     cx.fillStyle = '#150e1a8c'; cx.fillRect(0, 652, W, H - 652);
-    text(note.t > 0 ? note.text : info.text, 220, 672, 13, note.t > 0 ? '#ff9b7a' : '#eadcb8', 'center', note.t > 0 ? 700 : 500);
+    text(note.t > 0 ? note.text : !g.stats.lays[0] && now < 0 ? '땅 카드를 빈 자리에 깔아 길을 이으세요' : info.text, 220, 672, 13, note.t > 0 ? '#ff9b7a' : '#eadcb8', 'center', note.t > 0 ? 700 : 500);
     const order = Sim.ALL.map((_, i) => i).filter(i => i !== held).sort((a, b) => Math.abs(turn(b)) - Math.abs(turn(a)));
     for (const i of order) { const s = spot(i); if (Math.abs(s.d) < 3.9) drawCard(i, s.x, s.y, s.a, s.k); }
     if (aim) {
@@ -362,7 +365,8 @@
       for (debt += dt * TPS * speed; debt >= 1 && running; debt--) {
         bot(); g.step();
         for (const e of g.events) {
-          if (e.type !== 'last') fx.push({...e, t: 0, len: LEN[e.type]});
+          if (e.type === 'link') big = {team: 0, t: 2, text: '길이 이어졌습니다', sub: '이제 유닛이 상대 땅으로 건너갑니다'};
+          else if (e.type !== 'last') fx.push({...e, t: 0, len: LEN[e.type]});
           else big = {team: e.team, t: 2.5, text: e.team ? '상대가 땅을 모두 잃었습니다' : '마지막 땅을 잃었습니다',
             sub: e.team ? '상대 덱이 더 빨리 쏩니다. 조심하세요' : '덱 위에 유닛을 놓아 막고 땅을 되찾으세요'};
         }

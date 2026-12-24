@@ -1,8 +1,8 @@
 // node lands.js [games] [kind]: how much is a land card worth?
 // One side has land cards beside its eight cards, the other has none.
 const S = require('./sim.js'), N = +process.argv[2] || 100;
-const best = {pause: 40, guard: true, front: true};
-const kinds = Object.keys(S.LAY).map(k => 'land_' + k);
+const best = {pause: 40, guard: true, front: true, rush: true};
+const kinds = Object.keys(S.LANDS).map(k => 'land_' + k);
 function rate(deck, label) {
   let won = 0, played = 0, late = 0, ticks = 0, lays = 0;
   for (const table of S.TABLES) for (let s = 1; s <= N; s++) {
