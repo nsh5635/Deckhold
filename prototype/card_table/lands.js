@@ -1,5 +1,5 @@
-// node lands.js [games]: is a land card worth its place in a deck?
-// One side swaps cards for land cards, the other keeps the eight cards without land.
+// node lands.js [games] [kind]: how much is a land card worth?
+// One side has land cards beside its eight cards, the other has none.
 const S = require('./sim.js'), N = +process.argv[2] || 100;
 const best = {pause: 40, guard: true, front: true};
 const kinds = Object.keys(S.LAY).map(k => 'land_' + k);
@@ -13,7 +13,7 @@ function rate(deck, label) {
   }
   console.log(`${label}: win ${(100 * won / played).toFixed(0)}%  time ran out ${(100 * late / played).toFixed(0)}%  ${(ticks / played / S.TPS).toFixed(0)}s  laid ${(lays / played).toFixed(1)}`);
 }
-const only = process.argv[3], swap = n => (s, ...lands) => S.ALL.filter((c, i) => ![...Array(n).keys()].map(j => (s + j * 3) % 8).includes(i)).concat(lands);
-if (!only || only === 'none') { rate(() => S.ALL, 'no land card'); rate(s => swap(1)(s), 'one card fewer'); }
-for (const k of kinds) if (!only || only === k) rate(s => swap(1)(s, k), k);
-if (!only || only === 'two') rate(s => swap(2)(s, kinds[s % 5], kinds[(s + 1 + s % 4) % 5]), 'two land cards');
+const only = process.argv[3];
+if (!only || only === 'none') rate(() => S.ALL, 'no land card');
+for (const k of kinds) if (!only || only === k) rate(() => [...S.ALL, k], k);
+if (!only || only === 'three') rate(s => [...S.ALL, ...kinds.filter((_, i) => i !== s % 5 && i !== (s + 1 + s % 4) % 5)], 'three land cards');

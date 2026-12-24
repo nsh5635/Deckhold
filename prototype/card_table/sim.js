@@ -59,16 +59,17 @@ const Sim = (() => {
   for (const kind in LAY) CARDS['land_' + kind] = {name: LANDS[kind].name, mark: '땅', land: kind, cost: 0, rest: 20 * TPS, show: 0,
     text: LAY[kind].text};
   const LAID = {forest: {range: 1.25, cover: 0.9}, canyon: {crowd: 1}, ice: {push: 2, slip: 1}, swamp: {speed: 0.6, daze: 8}, wheat: {mana: 0.0009}};
-  const START = [...ALL.filter(c => c !== 'goblin_warrior' && c !== 'mace_knight'), 'land_forest', 'land_wheat']; // the player's first deck
+  const LAND_DECK = 3; // land cards wait beside the deck, apart from the eight cards of the hand
+  const START = [...ALL, 'land_forest', 'land_wheat', 'land_swamp']; // the player's first decks
   // lands: 1 and 2 are the player's, 3 the middle, 4 and 5 the opponent's
   const TABLES = [
     {name: '밀밭 들판', lands: ['wheat', 'forest', 'wheat', 'forest', 'wheat'],
-      ai: {pause: 120, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman']}},
+      ai: {pause: 150, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman', 'land_forest']}},
     {name: '숲과 늪', lands: ['forest', 'wheat', 'swamp', 'wheat', 'forest'],
-      ai: {pause: 120, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest']}},
+      ai: {pause: 140, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon']}},
     {name: '얼음 협곡', lands: ['ice', 'swamp', 'canyon', 'swamp', 'ice'],
-      ai: {pause: 40, guard: true, front: false,
-        deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest']}},
+      ai: {pause: 90, guard: true, front: false,
+        deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest', 'land_swamp']}},
   ];
 
   const D0 = 0, D1 = 6; // nodes: 0 own deck, 1..5 lands, 6 opponent's deck
@@ -383,13 +384,12 @@ const Sim = (() => {
       const depth = l => team ? -NODES[l.n].y : NODES[l.n].y; // large = close to home
       const threat = skill.guard && mine.filter(l => foes.some(u => u.at === l.n || u.to === l.n)).sort((a, b) => depth(b) - depth(a))[0];
       // Lay a land where a capture must be stopped, or on the land closest to the enemy
-      const lay = hand.findIndex(h => CARDS[h.card].land && h.ready <= g.tick);
-      if (lay >= 0) {
-        const kind = CARDS[hand[lay].card].land, fits = l => l && !(l.laid && l.team === team) && g.mayLay(team, l.n);
+      for (let i = 0; i < hand.length; i++) {
+        const kind = CARDS[hand[i].card].land, fits = l => !(l.laid && l.team === team) && g.mayLay(team, l.n);
+        if (!kind || hand[i].ready > g.tick) continue;
         const save = mine.find(l => l.by !== null && l.hold > CAPTURE / 2 && !(l.laid && l.kind === kind));
-        const ahead = [...mine, g.lands[3]].filter(fits).sort((a, b) => depth(a) - depth(b))[0];
-        const l = save || ahead;
-        if (l && !g.play(team, lay, NODES[l.n].x, NODES[l.n].y)) return;
+        const l = save || [...mine, ...(mine.includes(g.lands[3]) ? [] : [g.lands[3]])].filter(fits).sort((a, b) => depth(a) - depth(b))[0];
+        if (l && !g.play(team, i, NODES[l.n].x, NODES[l.n].y)) return;
       }
       if (wish < 0 || hand[wish].ready > g.tick) {
         const can = hand.map((h, i) => i).filter(i => hand[i].ready <= g.tick && !CARDS[hand[i].card].spell && !CARDS[hand[i].card].land);
@@ -404,6 +404,6 @@ const Sim = (() => {
       if (!g.play(team, wish, x, y)) { wish = -1; next = g.tick + skill.pause; }
     };
   }
-  return {START, LAST, LAY, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
+  return {START, LAND_DECK, LAST, LAY, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

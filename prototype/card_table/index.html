@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid #6fd0ae;outline-offset:2px}
 .note{font-size:13px;color:#c9bba0}
 .small{font-size:18px}
 .small span{font-size:13px;font-weight:400;color:#c9bba0;margin-left:6px}
-#deck{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#deck{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 #deck button{min-height:48px;padding:6px 8px;font-size:13px;line-height:1.3;background:#33263c;color:#c9bba0;border:2px solid #5b4a66}
 #deck small{font-size:12px}
 #deck button[aria-pressed=true]{background:var(--land,#1f5f4b);color:#fffaf0;border-color:#e6d5ab}
@@ -41,13 +41,13 @@ button:disabled{opacity:.45;cursor:default}
     <li>적이 없는 땅에 3초 머물면 차지합니다.</li>
     <li>상대 쪽 땅을 하나라도 차지하면 유닛이 상대 덱을 공격합니다.</li>
     <li>땅을 모두 잃어도 우리 덱 위에 유닛을 놓을 수 있습니다. 막아 내고 땅을 되찾으세요.</li>
-    <li><b>땅 카드</b>는 마나 없이 우리 땅이나 빈 가운데 땅에 덮습니다. 우리 편에게만 좋고, 땅을 빼앗기면 찢어집니다. 빼앗기던 중에 덮으면 처음부터 다시 셉니다.</li>
+    <li><b>땅 카드</b>는 우리 덱 오른쪽에 따로 있습니다. 마나 없이 우리 땅이나 빈 가운데 땅에 끌어다 덮습니다. 우리 편에게만 좋고, 땅을 빼앗기면 찢어집니다. 빼앗기던 중에 덮으면 처음부터 다시 셉니다.</li>
   </ol>
-  <div class="box" id="tables"></div>
-  <h2 class="small">내 덱 <span id="count" role="status"></span></h2>
+  <h2 class="small">땅 덱 3장 고르기 <span id="count" role="status"></span></h2>
   <div id="deck"></div>
-  <p class="note" id="info" role="status">카드를 눌러 넣고 뺍니다. 누르면 여기에 설명이 나옵니다.</p>
-  <p class="note">그림 없이 재미만 보는 판입니다. 땅 카드가 아닌 8장의 비용과 수치는 지금 게임과 같습니다.</p>
+  <h2 class="small">탁자 고르기</h2>
+  <div class="box" id="tables"></div>
+  <p class="note">유닛 덱은 지금 게임에 있는 8장을 그대로 씁니다. 비용과 수치도 같습니다.</p>
 </div></div>
 <div class="sheet" id="end" hidden><div class="box">
   <h2 id="result"></h2>

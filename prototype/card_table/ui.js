@@ -27,9 +27,9 @@
 
   function start(n) {
     tableNo = n;
-    g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0, [deck, TABLES[n].ai.deck]);
+    g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0, [[...Sim.ALL, ...landDeck], TABLES[n].ai.deck]);
     bot = Sim.bot(g, 1, TABLES[n].ai);
-    dial = dialTo = 0; fx = []; press = null; note.t = big.t = 0; debt = 0; running = true;
+    dial = dialTo = 0; chosen = -1; fx = []; press = null; note.t = big.t = 0; debt = 0; running = true;
     for (const id of ['start', 'end', 'pause']) $(id).hidden = true;
   }
   function menu() {
@@ -45,19 +45,18 @@
     $('end').hidden = false;
   }
   $('tables').innerHTML = TABLES.map((t, i) => `<button data-n="${i}">${t.name}<small>${['쉬움', '보통', '어려움'][i]} · ${[...new Set(t.lands)].map(k => Sim.LANDS[k].name).join(', ')}</small></button>`).join('');
-  // Deck: eight of all cards
-  let deck = [...Sim.START];
+  // The eight cards of the hand are fixed for now; only the land deck is chosen
+  let landDeck = Sim.START.filter(id => CARDS[id].land);
   function showDeck() {
-    $('deck').innerHTML = Object.entries(CARDS).map(([id, c]) => `<button data-c="${id}" aria-pressed="${deck.includes(id)}"${c.land ? ` style="--land:${LAND[c.land]}"` : ''}>${c.name}<small>${c.land ? '땅 카드' : '마나 ' + c.cost}</small></button>`).join('');
-    const left = 8 - deck.length;
-    $('count').textContent = left > 0 ? `${left}장 더 골라 주세요` : left < 0 ? `${-left}장 빼 주세요` : '8장이 모두 찼습니다';
+    $('deck').innerHTML = Object.entries(CARDS).filter(([, c]) => c.land).map(([id, c]) => `<button data-c="${id}" aria-pressed="${landDeck.includes(id)}" style="--land:${LAND[c.land]}">${c.name}<small>${c.text}</small></button>`).join('');
+    const left = Sim.LAND_DECK - landDeck.length;
+    $('count').textContent = left > 0 ? `${left}장 더 골라 주세요` : left < 0 ? `${-left}장 빼 주세요` : `${Sim.LAND_DECK}장을 골랐습니다`;
     for (const b of $('tables').children) b.disabled = left !== 0;
   }
   $('deck').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const id = b.dataset.c;
-    deck = deck.includes(id) ? deck.filter(c => c !== id) : [...deck, id];
-    $('info').textContent = `${CARDS[id].name}: ${CARDS[id].text}`;
+    landDeck = landDeck.includes(id) ? landDeck.filter(c => c !== id) : [...landDeck, id];
     showDeck(); $('deck').querySelector(`[data-c="${id}"]`).focus({preventScroll: true});
   };
   showDeck();
@@ -72,7 +71,14 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
   // ---- the hand: all cards on a wheel, the middle one is the chosen one
-  const count = () => g.hands[0].length;
+  // hands[0] = the cards of the fan, then the land cards, which lie beside the deck
+  const count = () => Sim.ALL.length;
+  const SLOT = {x: 180, y: 592, w: 76, h: 50, step: 84};
+  const slotAt = (x, y) => {
+    const n = Math.floor((x - SLOT.x + 4) / SLOT.step);
+    return y > SLOT.y - 6 && y < SLOT.y + SLOT.h + 6 && n >= 0 && n < landDeck.length ? count() + n : -1;
+  };
+  let chosen = -1; // a land card that was tapped and waits for a tap on a land
   const turn = i => { const n = count(); let d = ((i - dial) % n + n) % n; return d > n / 2 ? d - n : d; };
   const spot = i => { const d = turn(i), a = Math.abs(d); return {d, x: 220 + d * 66, y: 780 + a * a * 5, a: d * 0.11, k: 1 + Math.max(0, 1 - a) * 0.3}; };
   const middle = () => { const n = count(); return ((Math.round(dialTo) % n) + n) % n; };
@@ -93,14 +99,15 @@
     if (!running || press) return;
     const p = at(e);
     if (p.x < 60 && p.y < 56) { pause(); return; }
-    press = {id: e.pointerId, ...p, x0: p.x, y0: p.y, card: cardAt(p.x, p.y), dial0: dialTo, mode: ''};
+    press = {id: e.pointerId, ...p, x0: p.x, y0: p.y, card: cardAt(p.x, p.y), slot: slotAt(p.x, p.y), dial0: dialTo, mode: ''};
     try { $('game').setPointerCapture(e.pointerId); } catch {}
   };
   $('game').onpointermove = e => {
     if (!press || e.pointerId !== press.id) return;
     const p = at(e), dx = p.x - press.x0, dy = p.y - press.y0;
     press.x = p.x; press.y = p.y;
-    if (!press.mode && Math.hypot(dx, dy) > 9) press.mode = press.y0 < 700 ? 'none' : press.card >= 0 && -dy > Math.abs(dx) ? 'card' : 'turn';
+    if (!press.mode && Math.hypot(dx, dy) > 9) press.mode = press.slot >= 0 ? 'card' : press.y0 < 700 ? 'none' : press.card >= 0 && -dy > Math.abs(dx) ? 'card' : 'turn';
+    if (press.mode === 'card' && press.slot >= 0) { press.card = press.slot; chosen = -1; }
     if (press.mode === 'turn' && -dy > 60 && press.card >= 0) press.mode = 'card';
     if (press.mode === 'turn') dial = dialTo = press.dial0 - dx / 66;
   };
@@ -108,10 +115,11 @@
     if (!press || e.pointerId !== press.id) return;
     const p = press; press = null;
     if (!running) return;
-    if (p.mode === 'card') { if (p.y < 690) drop(p.card, p.x, p.y - 26); }
+    if (p.mode === 'card') { if (p.y < 690 && slotAt(p.x, p.y) < 0) drop(p.card, p.x, p.y - 26); }
     else if (p.mode === 'turn') dialTo = Math.round(dialTo);
-    else if (!p.mode && p.card >= 0) dialTo = dialTo + turn(p.card);
-    else if (!p.mode && p.y < 660) drop(middle(), p.x, p.y);
+    else if (!p.mode && p.slot >= 0) chosen = chosen === p.slot ? -1 : p.slot;
+    else if (!p.mode && p.card >= 0) { chosen = -1; dialTo = dialTo + turn(p.card); }
+    else if (!p.mode && p.y < 660) { drop(chosen >= 0 ? chosen : middle(), p.x, p.y); chosen = -1; }
     dialTo = Math.round(dialTo);
   };
   $('game').onpointercancel = () => { press = null; dialTo = Math.round(dialTo); };
@@ -251,22 +259,39 @@
     cx.globalAlpha = 1; fx = fx.filter(f => f.t < f.len);
   }
 
+  // A land card lies sideways like the lands themselves
+  function drawSlot(i, x, y) {
+    const h = g.hands[0][i], c = CARDS[h.card], {w, h: t} = SLOT, rest = Math.max(0, h.ready - g.tick);
+    shadow(8, 3); box(x, y, w, t, 7); cx.fillStyle = i === chosen ? '#d8ffef' : CREAM; cx.fill(); shadow();
+    box(x + 4, y + 4, w - 8, t - 8, 4); cx.fillStyle = LAND[c.land]; cx.fill();
+    cx.save(); cx.clip();
+    if (ART['land_' + c.land]) cover(ART['land_' + c.land], x + 4, y + 4, w - 8, t - 8);
+    cx.fillStyle = rest ? '#241a2bb8' : '#1a122080'; cx.fillRect(x + 4, rest ? y + 4 : y + t - 22, w - 8, t);
+    cx.restore();
+    if (rest) {
+      text(Math.ceil(rest / TPS), x + w / 2, y + 18, 17, '#fff');
+      cx.fillStyle = CREAM; cx.fillRect(x + 4, y + t - 7, (w - 8) * (1 - rest / h.rest), 3);
+    }
+    text(c.name, x + w / 2, y + t - 13, 12, '#fffaf0');
+    if (i === chosen) { box(x - 2, y - 2, w + 4, t + 4, 9); cx.strokeStyle = '#d8ffef'; cx.lineWidth = 3; cx.stroke(); }
+  }
+
   function drawCard(i, x, y, a, k) {
     const h = g.hands[0][i], c = CARDS[h.card], w = 84, t = 116, rest = Math.max(0, h.ready - g.tick), poor = g.mana[0] < c.cost;
     cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k);
     shadow(10, 3); box(-w / 2 - 3, -t / 2 - 3, w + 6, t + 6, 9); cx.fillStyle = '#2b2420'; cx.fill(); shadow();
     box(-w / 2, -t / 2, w, t, 8); cx.fillStyle = CREAM; cx.fill();
-    box(-w / 2 + 5, -t / 2 + 5, w - 10, 76, 5); cx.fillStyle = c.land ? LAND[c.land] : c.spell ? '#6a3a2a' : '#4a5560'; cx.fill();
-    const im = ART[c.land ? 'land_' + c.land : 'card_' + h.card];
+    box(-w / 2 + 5, -t / 2 + 5, w - 10, 76, 5); cx.fillStyle = c.spell ? '#6a3a2a' : '#4a5560'; cx.fill();
+    const im = ART['card_' + h.card];
     if (im) { cx.save(); cx.clip(); cover(im, -w / 2 + 5, -t / 2 + 5, w - 10, 76); cx.restore(); }
     cx.strokeStyle = '#4b3a2c'; cx.lineWidth = 1.5; cx.stroke();
-    if (!c.land && !im) { cx.beginPath(); cx.arc(0, -t / 2 + 40, c.spell ? 20 : 10 + c.r * 0.7, 0, 7); cx.fillStyle = TRIBE[c.tribe || 'spell']; cx.fill(); }
+    if (!im) { cx.beginPath(); cx.arc(0, -t / 2 + 40, c.spell ? 20 : 10 + c.r * 0.7, 0, 7); cx.fillStyle = TRIBE[c.tribe || 'spell']; cx.fill(); }
     if (!im) text(c.mark, 0, -t / 2 + 41, 20, INK);
     text(c.name, 0, t / 2 - 24, c.name.length > 6 ? 11 : 13, INK);
     cx.beginPath(); cx.arc(-w / 2 + 14, -t / 2 + 14, 12, 0, 7); cx.fillStyle = '#2f5f9e'; cx.fill();
     text(c.cost, -w / 2 + 14, -t / 2 + 15, 15, '#fff');
-    text(c.land ? '땅 카드' : '공 ' + c.show / 10, c.spell || c.land ? 0 : -20, t / 2 - 9, 11, c.land ? INK : '#7d3518');
-    if (!c.spell && !c.land) text('체 ' + c.hp / 10, 20, t / 2 - 9, 11, '#1f5f4b');
+    text('공 ' + c.show / 10, c.spell ? 0 : -20, t / 2 - 9, 11, '#7d3518');
+    if (!c.spell) text('체 ' + c.hp / 10, 20, t / 2 - 9, 11, '#1f5f4b');
     if (poor || rest) { box(-w / 2, -t / 2, w, t, 8); cx.fillStyle = rest ? '#241a2bb0' : '#241a2b70'; cx.fill(); }
     if (rest) {
       cx.beginPath(); cx.moveTo(0, -18); cx.arc(0, -18, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rest / h.rest); cx.closePath(); cx.fillStyle = INK; cx.fill();
@@ -280,7 +305,7 @@
     if (ART.cloth) cover(ART.cloth, 0, 0, W, H);
     if (!g) return;
     const held = press && press.mode === 'card' ? press.card : -1, aim = held >= 0 ? {x: press.x, y: press.y - 26} : null;
-    const heldCard = held >= 0 ? CARDS[g.hands[0][held].card] : null, lit = n => !!heldCard && !heldCard.spell && (heldCard.land ? g.mayLay(0, n) : g.mayPlace(0, n));
+    const now = held >= 0 ? held : chosen, heldCard = now >= 0 ? CARDS[g.hands[0][now].card] : null, lit = n => !!heldCard && !heldCard.spell && (heldCard.land ? g.mayLay(0, n) : g.mayPlace(0, n));
     drawPaths();
     for (const l of g.lands) if (l) drawLand(l, lit(l.n));
     drawDeck(g.decks[1], false); drawDeck(g.decks[0], lit(0));
@@ -290,7 +315,7 @@
       const N = NODES[0], k = calm ? 0.5 : 0.5 + 0.5 * Math.sin(g.tick / 4);
       box(N.x - N.w / 2 - 10, N.y - N.h / 2 - 12, N.w + 20, N.h + 20, 14);
       cx.strokeStyle = '#fff4d0'; cx.globalAlpha = 0.35 + 0.65 * k; cx.lineWidth = 4; cx.stroke(); cx.globalAlpha = 1;
-      if (big.t <= 0) text('덱 위에 놓아 막기', N.x + 85, 570, 13, '#fff4d0', 'left');
+      if (big.t <= 0) text('덱 위에 놓아 막기', 180, 546, 13, '#fff4d0', 'left');
     }
     if (big.t > 0) {
       cx.globalAlpha = Math.min(1, big.t * 2);
@@ -303,25 +328,30 @@
     cx.fillStyle = '#f3e9d2'; cx.fillRect(25, 23, 5, 18); cx.fillRect(34, 23, 5, 18);
     text(clock(Sim.MATCH - g.tick), 64, 33, 24, g.tick > Sim.MATCH - 30 * TPS ? '#ff9b7a' : '#f3e9d2', 'left');
     // mana, in the empty corner beside our deck
-    text(`마나 ${Math.floor(g.mana[0])}`, 180, 588, 15, '#f3e9d2', 'left');
+    text(`마나 ${Math.floor(g.mana[0])}`, 180, 570, 15, '#f3e9d2', 'left');
     for (let i = 0; i < 10; i++) {
-      const x = 180 + i * 24.5, part = Math.max(0, Math.min(1, g.mana[0] - i));
-      box(x, 604, 21, 16, 4); cx.fillStyle = '#1a1220'; cx.fill();
-      if (part > 0) { box(x, 604, 21 * part, 16, 4); cx.fillStyle = part === 1 ? '#6cb4ee' : '#3f6f99'; cx.fill(); }
+      const x = 236 + i * 19, part = Math.max(0, Math.min(1, g.mana[0] - i));
+      box(x, 562, 16, 16, 4); cx.fillStyle = '#1a1220'; cx.fill();
+      if (part > 0) { box(x, 562, 16 * part, 16, 4); cx.fillStyle = part === 1 ? '#6cb4ee' : '#3f6f99'; cx.fill(); }
     }
+    for (let i = 0; i < landDeck.length; i++) if (count() + i !== held) drawSlot(count() + i, SLOT.x + i * SLOT.step, SLOT.y);
     // the chosen card's rule, then the fan
-    const info = CARDS[g.hands[0][held >= 0 ? held : middle()].card];
+    const info = CARDS[g.hands[0][now >= 0 ? now : middle()].card];
     cx.fillStyle = '#150e1a8c'; cx.fillRect(0, 652, W, H - 652);
     text(note.t > 0 ? note.text : info.text, 220, 672, 13, note.t > 0 ? '#ff9b7a' : '#eadcb8', 'center', note.t > 0 ? 700 : 500);
-    const order = g.hands[0].map((_, i) => i).filter(i => i !== held).sort((a, b) => Math.abs(turn(b)) - Math.abs(turn(a)));
+    const order = Sim.ALL.map((_, i) => i).filter(i => i !== held).sort((a, b) => Math.abs(turn(b)) - Math.abs(turn(a)));
     for (const i of order) { const s = spot(i); if (Math.abs(s.d) < 3.9) drawCard(i, s.x, s.y, s.a, s.k); }
     if (aim) {
       const ok = !g.problem(0, held, aim.x, aim.y);
-      if (aim.y < 660) {
+      if (heldCard.land && aim.y < 580) { // the land card itself, as it will lie
+        cx.globalAlpha = 0.9; drawSlot(held, aim.x - SLOT.w / 2, aim.y - SLOT.h / 2); cx.globalAlpha = 1;
+        box(aim.x - SLOT.w / 2 - 3, aim.y - SLOT.h / 2 - 3, SLOT.w + 6, SLOT.h + 6, 9); cx.strokeStyle = ok ? '#d8ffef' : '#ff7a5a'; cx.lineWidth = 3; cx.stroke();
+      } else if (aim.y < 660 && !heldCard.land) {
         cx.beginPath(); cx.arc(aim.x, aim.y, heldCard.radius || (heldCard.r || 20) + 5, 0, 7);
         cx.fillStyle = ok ? '#6fd0ae70' : '#ff7a5a70'; cx.fill(); cx.strokeStyle = ok ? '#d8ffef' : '#ffd0c4'; cx.lineWidth = 3; cx.stroke();
         text(heldCard.name, aim.x, aim.y - (heldCard.spell ? 60 : 38), 14, '#fff');
-      } else drawCard(held, press.x, press.y - 30, 0, 1);
+      } else if (heldCard.land) drawSlot(held, press.x - SLOT.w / 2, press.y - 50);
+      else drawCard(held, press.x, press.y - 30, 0, 1);
     }
   }
 
