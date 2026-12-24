@@ -140,16 +140,16 @@ else:
         return D, pos
     low_aim = lambda s: tuple(AIM.lerp(Vector((0, -5, 1.3)), s))
     def idle(t): a = sin(t * TAU / 2.5); D, p = deer({}, sink=.004 + .004 * a, neck=3 * a, head=-2 * a + 4 * sin(t * TAU / 1.25), tail=8 * sin(t * TAU / .833)); return rider(D, p, lib.at('Idle_Loop', t, True), dict(swing=0, aim=low_aim(0)))
-    LONG = .56; STR = .2
+    LONG = .9; STR = .115; DUTY = .6 # a four-beat walk at the card's own speed
     def gait(t, amount=1.):
         ph = t / LONG % 1; feet = {}
-        for c, o in dict(fL=0, bR=.04, fR=.5, bL=.54).items():
+        for c, o in dict(bL=0, fL=.75, bR=.5, fR=.25).items():
             q = (ph + o) % 1; mid = H['hoof' + c].y; want = -.1 * k + (0 - cy) * k if c[0] == 'f' else (.37 - cy) * k; base = mid - want
-            if q < .45: f, l, tw = STR * (1 - 2 * q / .45), 0, 0
-            else: s = (q - .45) / .55; e = s * s * (3 - 2 * s); f, l, tw = STR * (2 * e - 1), .13 * sin(math.pi * s) ** 1.3, 55 * sin(math.pi * min(1, s * 1.25)) * (1 if s < .8 else 1)
+            if q < DUTY: f, l, tw = STR * (1 - 2 * q / DUTY), 0, 0
+            else: s = (q - DUTY) / (1 - DUTY); e = s * s * (3 - 2 * s); f, l, tw = STR * (2 * e - 1), .075 * sin(math.pi * s) ** 1.3, 45 * sin(math.pi * min(1, s * 1.25)) * (1 if s < .8 else 1)
             feet[c] = ((base + f) * amount, l * amount, tw * amount)
         return feet, ph
-    def walk(t): feet, ph = gait(t); b = cos(ph * 2 * TAU + .3); D, p = deer(feet, sink=.03 - .02 * b, pitch=1.5 * sin(ph * TAU), neck=8 + 4 * b, head=-6 - 3 * b, tail=-25 + 8 * b); return rider(D, p, lib.at('Idle_Loop', t % .5, True) if 0 else G, dict(swing=0, aim=low_aim(.45)), lean=9, bob=.012 * cos(ph * 2 * TAU - .7))
+    def walk(t): feet, ph = gait(t); b = cos(ph * 2 * TAU + .3); D, p = deer(feet, sink=.012 - .007 * b, pitch=.8 * sin(ph * 2 * TAU), roll=1.2 * sin(ph * TAU), neck=5 + 4 * b, head=-4 - 3 * b, tail=-12 + 6 * b); return rider(D, p, lib.at('Idle_Loop', t % .5, True) if 0 else G, dict(swing=0, aim=low_aim(.25)), lean=4, bob=.005 * cos(ph * 2 * TAU - .7))
     def hit(t): b = bump(t, 0, .07, .2, .6); D, p = deer(dict(fL=(-.05 * b, 0)), y=.05 * b, sink=.02 * b, pitch=-5 * b, neck=-14 * b, head=12 * b); return rider(D, p, mix(mix(G, lib.at('Hit_Chest', t), ramp(t, 0, .06)), G, ramp(t, .3, .6)), dict(swing=0, aim=low_aim(0)), lean=-10 * b)
     def rear(t): b = bump(t, .1, .55, .85, 1.35); w_ = sin(t * 13) * .05 * b; D, p = deer(dict(fL=(.08 * b, .34 * b + w_, 60 * b), fR=(.02 * b, .36 * b - w_, 60 * b)), pitch=0, neck=-6 * b, head=22 * b); return D, p, b
     def rise(D, p, a, about): # the whole deer about its hind hooves
@@ -166,4 +166,4 @@ else:
         for b_ in list(p): v = p[b_] - piv; p[b_] = piv + R(Y, -84 * b) @ v + out + sl + Vector((0, 0, .1 * b))
         return D, p
     pl = dict(idle=(idle, 2.5, True, []), walk=(walk, LONG, True, []), hit=(hit, .6, False, []), fall=(fall, 1.6, False, []), ready=(ready, 1.5, False, [.5]), atk1=(lance, 1.1, False, [.4]), atk2=(gore, 1.0, False, [.4]))
-    bake(me, full, names, up, H, pl, dict(hand=dict(tip=round(reach, 3), way=[0, -1, 0]), pace=round(2 * STR / (.45 * LONG), 3), thud=.85), ['body', 'r_pelvis', 'r_armL', 'r_armR'], 1)
+    bake(me, full, names, up, H, pl, dict(hand=dict(tip=round(reach, 3), way=[0, -1, 0]), pace=round(2 * STR / (DUTY * LONG), 3), thud=.85), ['body', 'r_pelvis', 'r_armL', 'r_armR'], 1)
