@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>덱홀드 3D 카드 탁자</title>
-<meta name="claude:search" content="A 3D card battle table in a storybook style: five land cards joined by roads and bridges, two castles on card decks, and knights, elves, ogres and vampires fighting by the rules of the 2D prototype. Drag to turn, pinch to zoom, or follow the fight. Portrait phone layout, in Korean.">
+<meta name="claude:search" content="A 3D card battle game on a table, in Korean. A person plays unit, land and enchantment cards by dragging them from a fan at the bottom onto land cards, against the computer; knights, elves, ogres and vampires fight in 3D and other units stand as small cards. Matches last three minutes. Portrait phone layout; two computer players can also be watched.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:dark}
@@ -11,10 +11,40 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#43294a;color:#f3e9d2;font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 62%,#1a0a2060 125%)}
+[hidden]{display:none!important}
 nav{position:fixed;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:6px;width:min(430px,100% - 20px)}
 button{flex:1;min-height:44px;padding:4px 6px;border:1px solid #c9a35a80;border-radius:10px;background:#2b1a30d9;color:#f3e9d2;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 button[aria-pressed=true]{background:#e6d5ab;color:#241a2b}
 button:focus-visible{outline:3px solid #6fd0ae;outline-offset:2px}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#top{position:fixed;inset:0 0 auto;padding:calc(env(safe-area-inset-top) + 8px) 10px 6px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;max-width:560px;margin:auto;pointer-events:none;background:linear-gradient(#1a0f20e0,#1a0f2090 70%,#1a0f2000);text-shadow:0 1px 3px #000}
+#top button{pointer-events:auto;flex:none;padding:4px 12px}
+#clock{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}#clock.late{color:#ff9b7a}
+#hp{justify-self:end;font-weight:800;font-size:17px;white-space:nowrap}#hp0{color:#7fe0ba}#hp1{color:#ffa27a}#hp span{font-size:13px;font-weight:600;opacity:.85}
+.bonds{grid-column:1/-1;display:flex;gap:5px;min-height:0;flex-wrap:wrap}.bonds em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:9px;background:var(--c)}#bonds1{justify-content:flex-end}
+#bonds1:empty,#bonds0:empty{display:none}
+#banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);translate:-50% 0;width:min(380px,100% - 40px);padding:12px;border-radius:14px;background:#1f5f4bf0;text-align:center;display:grid;gap:2px;pointer-events:none}
+#banner[data-team="1"]{background:#7d3518f0}#banner b{font-size:21px}#banner span{font-size:14px}
+#dock{position:fixed;inset:auto 0 0;touch-action:none;background:linear-gradient(#1a0f20cc,#1a0f20f2);padding:7px 0 env(safe-area-inset-bottom);display:grid;justify-items:center;gap:6px}
+#slots,#mana,#info{width:min(100% - 14px,520px)}
+#slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.slot{position:relative;height:46px;border-radius:9px;border:2px solid #eadcb8;background:var(--c);display:grid;align-content:center;justify-items:center;gap:1px;overflow:hidden;cursor:grab}
+.slot small{font-size:11px;line-height:1;opacity:.9}.slot span{font-size:12px;font-weight:800;line-height:1.1;white-space:nowrap;letter-spacing:-.05em}
+.slot .long{font-size:10.5px}
+.slot i{position:absolute;inset:auto 0 0;height:100%;background:#140b18b8;transform-origin:bottom;transform:scaleY(var(--r,0))}.slot.poor{opacity:.6}.slot.on{border-color:#7fffcf;box-shadow:0 0 0 2px #7fffcf}
+#mana{display:grid;grid-template-columns:58px repeat(10,minmax(0,1fr));gap:4px;align-items:center}#mana b{font-size:15px;white-space:nowrap}#mana i{height:11px;border-radius:4px;background:#0d0711;overflow:hidden}#mana u{display:block;height:100%;background:#3f6f99;transform-origin:left}#mana u.full{background:#6cb4ee}
+#info{height:34px;font-size:13px;line-height:17px;display:grid;place-content:center;text-align:center;color:#eadcb8;overflow:hidden;word-break:keep-all}#info.bad{color:#ff9b7a;font-weight:700}
+#fan{position:relative;width:min(100%,560px);height:128px}
+.card{position:absolute;left:0;top:12px;width:84px;height:118px;transform-origin:50% 40%;will-change:transform;cursor:grab}
+.card canvas{position:static;width:100%;height:100%;border-radius:7px;filter:drop-shadow(0 3px 5px #0008)}
+.card i{position:absolute;inset:0;border-radius:7px;background:conic-gradient(#140b18d0 calc(var(--r)*360deg),#140b1870 0);opacity:0}.card.rest i{opacity:1}.card.poor:not(.rest) i{opacity:1;background:#140b1875}
+.card b{position:absolute;inset:26px 0 auto;text-align:center;font-size:27px;color:#fff;text-shadow:0 1px 4px #000}
+.sheet{position:fixed;inset:0;overflow:auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px);display:grid;place-items:center;background:#1f1026a6}
+.sheet>div{width:min(440px,100%);padding:20px 18px;border-radius:18px;background:#2b1a30f5;border:1px solid #c9a35a80;display:grid;gap:12px}
+.sheet h1,.sheet h2{margin:0;font-size:28px;line-height:1.15}.sheet h2{font-size:17px}.sheet p{margin:0;font-size:14px;color:#dccfb2}.sheet button{font-size:15px;min-height:48px}
+#decks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#decks button:first-child{grid-column:span 2}
+#foes{display:grid;gap:6px}#foes button{display:flex;justify-content:space-between;align-items:center;padding:4px 14px;background:#1f5f4b}#foes span{font-weight:500;font-size:14px}
+.go{background:#1f5f4b!important}
 #wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#43294a}
 #wait[hidden]{display:none}
 </style>
@@ -23,7 +53,13 @@ button:focus-visible{outline:3px solid #6fd0ae;outline-offset:2px}
 <body>
 <canvas id="c" role="img" aria-label="보라색 천 위에 땅 카드 다섯 장과 성이 선 카드 덱 두 개, 기사와 엘프가 오우거와 뱀파이어와 싸우는 3D 장면"></canvas>
 <div id="shade"></div>
-<nav id="views"><button data-v="game">전체 보기</button><button data-v="fight">싸움 따라가기</button><button data-v="low">낮은 시점</button><button data-v="castle">우리 성</button></nav>
+<header id="top" hidden><button id="stop">멈춤</button><div id="clock"></div><button id="eye" style="justify-self:start">싸움 보기</button><div id="hp"><span>우리</span> <b id="hp0"></b> : <b id="hp1"></b> <span>상대</span></div><div class="bonds" id="bonds1"></div><div class="bonds" id="bonds0"></div></header>
+<div id="banner" role="status" hidden></div>
+<section id="dock" hidden aria-label="손패"><div id="slots"></div><div id="mana"></div><div id="info"></div><div id="fan"></div></section>
+<nav id="views" hidden><button data-v="game">전체 보기</button><button data-v="fight">싸움 따라가기</button><button data-v="low">낮은 시점</button><button data-v="castle">우리 성</button><button class="menu">직접 하기</button></nav>
+<div class="sheet" id="start" hidden><div><h1>덱홀드 카드 탁자</h1><p>카드를 땅으로 끌어다 놓으면 싸웁니다. 땅을 깔아 길을 잇고, 상대 덱을 무너뜨리면 이깁니다.</p><h2>내 덱</h2><div id="decks"></div><p id="deckinfo"></p><h2>상대를 고르면 바로 시작</h2><div id="foes"></div><button id="watch">컴퓨터끼리 싸우는 것 보기</button></div></div>
+<div class="sheet" id="pause" hidden><div><h1>멈췄습니다</h1><button id="resume" class="go">이어서 하기</button><button id="speed">속도: 보통</button><button class="menu">그만두고 처음으로</button></div></div>
+<div class="sheet" id="end" hidden><div><h1 id="result"></h1><p id="detail"></p><button id="again" class="go">다시 하기</button><button class="menu">덱과 상대 바꾸기</button></div></div>
 <div id="wait" role="status">탁자를 차리는 중입니다</div>
 <script src="sim.js"></script>
 <script type="module" src="scene.js"></script>
