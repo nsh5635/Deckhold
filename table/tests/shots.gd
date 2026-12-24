@@ -192,6 +192,8 @@ func _shot_middle() -> void:
 	g.hands[0][9].ready = 0
 	g.play(0, 9, 220, 325)
 	_go(1.5)
+	_main.hud._top._banner.run(1.0, 440)
+	_main.hud._top._banner.queue_redraw()
 
 
 ## What the hand shows in the first match
