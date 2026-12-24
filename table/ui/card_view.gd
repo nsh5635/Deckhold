@@ -8,10 +8,12 @@ var _part: float
 var _left: int
 var _poor: bool
 var _gift: int
+var _bonus: bool
 
 
-func _init(face: Texture2D) -> void:
+func _init(face: Texture2D, bonus: bool) -> void:
 	_face = face
+	_bonus = bonus
 	size = SIZE
 	pivot_offset = SIZE * Vector2(0.5, 0.4)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -29,11 +31,17 @@ func show_state(part: float, left: int, poor: bool, gift: int) -> void:
 
 
 func _draw() -> void:
+	if _bonus and not _gift: # a golden edge
+		draw_style_box(Style.box(Color("ffc83c", 0.35), 11), Rect2(Vector2(-5, -5), SIZE + Vector2(10, 10)))
+		draw_style_box(Style.box(Color("ffd25a"), 9), Rect2(Vector2(-2, -2), SIZE + Vector2(4, 4)))
 	if _gift: # drawn from the middle land
 		draw_style_box(Style.box(Color("ffd35a", 0.4), 12), Rect2(Vector2(-6, -6), SIZE + Vector2(12, 12)))
 		draw_style_box(Style.box(Color("ffe9a0", 0.9), 9), Rect2(Vector2(-2, -2), SIZE + Vector2(4, 4)))
 	draw_style_box(Style.box(Color(0, 0, 0, 0.3), 8), Rect2(Vector2(0, 3), SIZE))
 	draw_texture_rect(_face, Rect2(Vector2.ZERO, SIZE), false)
+	if _bonus:
+		draw_style_box(Style.box(Color("b8860b"), 6, Color("fff0b0"), 1), Rect2(30, 92, 50, 17))
+		draw_string(Style.BOLD, Vector2(55 - Style.BOLD.get_string_size("보너스", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2, 105), "보너스", HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 	if _gift:
 		draw_style_box(Style.box(Color("c2410c"), 8, Color("ffe08a"), 1), Rect2(30, -5, 30, 23))
 		draw_string(Style.BOLD, Vector2(36, 12.5), "-%d" % _gift, HORIZONTAL_ALIGNMENT_LEFT, -1, 17)

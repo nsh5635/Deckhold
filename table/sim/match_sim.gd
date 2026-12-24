@@ -23,6 +23,7 @@ var why: String
 var captures: int
 var lays: Array[int] = [0, 0]
 var linked_at: int
+var extra: bool ## overtime is being played
 var draw_at: int ## when the owner of the middle draws the next card
 var rng: SimRng
 var _id: int = 1
@@ -82,6 +83,30 @@ func has(u: Body, aura: String) -> bool:
 
 func active(u: Body) -> bool:
 	return u.hp > 0 and u.spawn <= 0
+
+
+## The tick at which the clock runs out
+func ends_at() -> int:
+	return rules.match_length + (rules.overtime if extra else 0)
+
+
+## The end is near: castles break more easily, mana comes faster
+func rushing() -> bool:
+	return tick >= rules.match_length - rules.rush_time
+
+
+## How many times faster mana comes now
+func flow() -> float:
+	return rules.overtime_mana if extra else rules.rush_mana if rushing() else 1.0
+
+
+## All lands of a side, the middle too
+func count(team: int) -> int:
+	var n := 0
+	for i in range(1, 6):
+		if lands[i].owner == team:
+			n += 1
+	return n
 
 
 func held(team: int) -> int:
@@ -324,7 +349,7 @@ func _lay(team: int, n: int, kind: String) -> void:
 ## Returns the damage that is left over, which can go on to the next one.
 func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	if e.is_deck:
-		e.hp = maxf(0, e.hp - dmg * (rules.rush_deck if tick >= rules.match_length - rules.rush_time else 1.0))
+		e.hp = maxf(0, e.hp - dmg * (rules.rush_deck if rushing() else 1.0))
 		return 0
 	if kind == "arrow" and has(e, "ward") or kind == "spell" and has(e, "nullify"):
 		events.append({"type": "block", "x": e.x, "y": e.y, "team": e.team})
@@ -813,26 +838,28 @@ func _finish() -> void:
 	if a.hp <= 0 or b.hp <= 0:
 		winner = 0 if a.hp > 0 else 1 if b.hp > 0 else DRAW
 		why = "deck"
-	elif tick >= rules.match_length:
-		var count: Array[int] = [0, 0]
-		for i in range(1, 6):
-			if lands[i].owner >= 0:
-				count[lands[i].owner] += 1
-		var lead := a.hp - b.hp
-		why = "time" if lead else "lands"
-		if not lead:
-			lead = count[0] - count[1]
+	elif tick >= ends_at():
+		var more := float(count(0) - count(1))
+		var stronger := a.hp - b.hp
+		if rules.overtime and not more and not extra:
+			extra = true
+			events.append({"type": "overtime"})
+			return
+		var by_lands := more != 0 if rules.overtime else not stronger
+		var lead := more if by_lands else stronger
+		why = "lands" if by_lands else "time"
 		winner = 0 if lead > 0 else 1 if lead < 0 else DRAW
 
 
 func _fill_mana() -> void:
+	var k := flow()
 	for t in 2:
 		var land_mana := 0.0
 		for i in range(1, 6):
 			land_mana += _power(lands[i], "mana", t, true)
-		mana[t] = minf(rules.mana["max"], mana[t] + rules.mana["regen"] \
+		mana[t] = minf(rules.mana["max"], mana[t] + rules.mana["regen"] * k \
 			* (rules.last["mana"] if landless(t) else rules.last["behind"] if behind(t) else 1.0) \
-			+ (rules.mana["middle"] if lands[3].owner == t else 0.0) + land_mana)
+			+ (rules.mana["middle"] * k if lands[3].owner == t else 0.0) + land_mana * k)
 
 
 func step() -> void:
@@ -840,7 +867,7 @@ func step() -> void:
 		return
 	tick += 1
 	_gather()
-	if tick == rules.match_length - rules.rush_time:
+	if tick == rules.match_length - rules.rush_time: # rushing() from here on
 		events.append({"type": "rush"})
 	if tick == rules.link_by and not linked_at and not lands[3].kind:
 		lands[3] = Land.new(3, table["start"], -1)

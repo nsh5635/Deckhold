@@ -3,7 +3,7 @@ extends Node3D
 ## Runs a match and shows it: the rules go twenty steps a second, everything here only draws what they say.
 
 signal told(event: Dictionary) ## what the words on the screen may want to mention
-signal finished
+signal finished ## the match is decided and the last scene begins
 
 const S := Shapes.S
 const STEP := 1.0 / Rules.TPS
@@ -39,6 +39,7 @@ var now: float
 var was_x: Dictionary[int, float] = {}
 var was_y: Dictionary[int, float] = {}
 var fighters: Array[Fighter] = []
+var finale: Finale ## from the moment a match with a person is decided
 var held_card: String ## a card in the person's hand that is being placed
 var held_at := Vector2.INF ## points of the rules
 var held_ok: bool
@@ -150,6 +151,8 @@ func _clear() -> void:
 		game.close()
 	_acc = 0
 	_over = 0
+	finale = null
+	camera.staged = false
 	_deck_hp = [1.0, 1.0]
 	_deck_was = [0.0, 0.0]
 	was_x.clear()
@@ -204,7 +207,7 @@ func _enter(u: Body) -> void:
 	_by_id[u.id] = f
 
 
-func _after(t: float, what: Callable) -> void:
+func after(t: float, what: Callable) -> void:
 	_later.append([t, what])
 
 
@@ -251,7 +254,7 @@ func _feel(b: Before, was: Array[Before]) -> void:
 	if lost > b.u.max_hp * 0.012:
 		var share := lost / b.u.max_hp
 		if arrow:
-			_after(0.16 if by else 0.42, func() -> void:
+			after(0.16 if by else 0.42, func() -> void:
 				if not f.gone:
 					f.wound(share, who, true))
 		else:
@@ -262,7 +265,7 @@ func _feel(b: Before, was: Array[Before]) -> void:
 		if arrow:
 			f.u = null
 			f.dead = 0.001
-			_after(0.17, func() -> void:
+			after(0.17, func() -> void:
 				if not f.gone:
 					f.fall(dir))
 		else:
@@ -302,7 +305,7 @@ func _show(e: Dictionary) -> void:
 func _show_laid(n: int, team: int) -> void:
 	_lands.arrange(game.lands)
 	var p := rules.places[n]
-	_after(0.32, func() -> void:
+	after(0.32, func() -> void:
 		fx.ring(field.on(p.x, p.y), 1, 4.4, 0.6, Color("fff3c4") if team < 0 else Shapes.TEAM[team])
 		for i in 18:
 			fx.dust(field.on(p.x + randf_range(-100, 100), p.y + (72 if i % 2 else -72)), 1)
@@ -317,7 +320,7 @@ func _show_arrow(e: Dictionary) -> void:
 		var bolt: Array[Color] = [Color("8dffe0"), Color("3fd9b0")] if e["team"] == 0 else [Color("ffc07a"), Color("ff6a3c")]
 		fx.flair.flash(top, bolt[1], 1.8, 0.25)
 		fx.shoot(top, to, 0.24, bolt, 0.12)
-		_after(0.24, func() -> void:
+		after(0.24, func() -> void:
 			fx.flair.flash(to, bolt[0], 1.6, 0.25)
 			fx.burst(to, 10, 2, Fx.STAR, bolt, 0.09, 0.5, 0, 1.5, 3))
 	elif by == 0: # the hook
@@ -352,13 +355,13 @@ func _show_fire(p: Vector3, r: float) -> void:
 		var a := i * TAU / 5
 		var to := p + (Vector3(cos(a), 0, sin(a)) * r * 0.62 if i else Vector3.ZERO)
 		var late := 0.07 * i if i else 0.0
-		_after(late + 0.001, func() -> void: fx.flair.star(to + Vector3(1.6, 5.2, -1.2), to, 0.34, 0.62 if to == p else 0.36))
+		after(late + 0.001, func() -> void: fx.flair.star(to + Vector3(1.6, 5.2, -1.2), to, 0.34, 0.62 if to == p else 0.36))
 		if i:
-			_after(late + 0.34, func() -> void:
+			after(late + 0.34, func() -> void:
 				fx.flair.flash(to + Vector3(0, 0.2, 0), Color("ff9a3c"), 1.9, 0.25)
 				fx.dust(to, 5, 1.2)
 				fx.burst(to, 12, 2.8, Fx.PUFF, [Color("ffb43c"), Color("ff7a2a"), Color("ffe08a")], 0.12, 0.6, 0, 1, 5))
-	_after(0.34, _burn_down.bind(p, r))
+	after(0.34, _burn_down.bind(p, r))
 
 
 func _burn_down(p: Vector3, r: float) -> void:
@@ -388,7 +391,7 @@ func _show_captured(n: int, team: int) -> void:
 	fx.flair.circle(field.on(p.x, p.y), c.lightened(0.3), 3.0, 1.8, 1.0)
 	fx.flair.pillar(field.on(p.x, p.y), c.lightened(0.2), 0.9, 4.0, 1.3)
 	for i in 5: # fireworks
-		_after(0.15 + i * 0.16, func() -> void:
+		after(0.15 + i * 0.16, func() -> void:
 			var q := field.on(p.x + randf_range(-70, 70), p.y + randf_range(-45, 45)) + Vector3(0, randf_range(1.2, 1.9), 0)
 			var f: Color = ([c.lightened(0.3), Color("ffe08a"), Color("ffffff")] as Array[Color]).pick_random()
 			fx.flair.flash(q, f, 1.6, 0.25)
@@ -505,13 +508,15 @@ func _bar(i: int, at: Vector3, wide: float, part: float, team: int) -> void:
 func _run_bars() -> void:
 	var n := 0
 	for f in fighters:
-		if not f.u or f.age < 1 or n >= BARS - 2:
+		if not f.u or f.age < 1 or n >= BARS - 2 or camera.staged:
 			continue
 		f.shown_hp += (f.u.hp / f.u.max_hp - f.shown_hp) * 0.15
 		_bar(n, (f.spot + f.off + Vector3(0, 1.2 * f.size, 0)) * S, 0.36 * f.size, f.shown_hp, f.team)
 		n += 1
 	for d in game.decks:
 		_hurt_deck(d)
+		if camera.staged:
+			continue
 		_deck_hp[d.team] += (maxf(0, d.hp / d.max_hp) - _deck_hp[d.team]) * 0.1
 		var at := LandsView.DECK_AT[d.team]
 		_bar(n, at + (Vector3(0, 0.2, 0.66 if d.team else 0.3) if playing else Vector3(0, 1.55, 0)), 0.8, _deck_hp[d.team], d.team)
@@ -523,7 +528,7 @@ func _run_bars() -> void:
 func _hurt_deck(d: Body) -> void:
 	var lost := _deck_was[d.team] - d.hp
 	_deck_was[d.team] = d.hp
-	if lost < 1:
+	if lost < 1 or d.hp <= 0:
 		return
 	var at := (LandsView.DECK_AT[d.team] + Vector3(randf_range(-0.35, 0.35), randf_range(0.4, 0.9), 0.35 if d.team == 0 else -0.1)) / S
 	fx.flair.flash(at, Color("ffd08a"), 1.7, 0.2)
@@ -666,6 +671,9 @@ func _find_fight(dt: float) -> void:
 
 
 func run(dt: float) -> void:
+	var real := dt
+	if finale:
+		dt *= finale.pace()
 	now += dt
 	RenderingServer.global_shader_parameter_set("wind", fmod(now, 1000.0))
 	_acc += dt * (pace if playing else 1.0)
@@ -680,7 +688,7 @@ func run(dt: float) -> void:
 			_later.remove_at(i)
 			what.call()
 	if game.winner >= 0:
-		_end(dt)
+		_end(real)
 	for i in range(fighters.size() - 1, -1, -1):
 		var f := fighters[i]
 		f.act(dt, clampf(_acc / STEP, 0, 1))
@@ -693,9 +701,9 @@ func run(dt: float) -> void:
 		_find_fight(dt)
 	camera.shake = maxf(camera.shake, fx.shake)
 	fx.shake = 0
-	camera.run(dt)
+	camera.run(real)
 	fx.run(dt, camera.basis)
-	_lands.signs_on = not camera.fight
+	_lands.signs_on = not camera.fight and not camera.staged
 	_lands.warns = playing and game.winner < 0
 	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn)
 	_props.flicker(now)
@@ -704,21 +712,49 @@ func run(dt: float) -> void:
 
 
 func _end(dt: float) -> void:
+	if playing:
+		if not finale:
+			held_card = ""
+			finale = Finale.new(self, _lands)
+			finished.emit()
+		finale.run(dt)
+		return
 	if _over == 0:
-		held_card = ""
-		var lost := 1 - game.winner if game.winner < 2 else 0
-		for i in 5:
-			_after(i * 0.28, func() -> void:
-				var p := (_lands.deck_top(lost) + Vector3(randf_range(-0.3, 0.3), randf_range(-0.3, 0.1), randf_range(-0.3, 0.3))) / S
-				fx.blow(p, Color("ffb43c"), true)
-				fx.burst(p, 20, 2.6, Fx.PUFF, [Color("ff7a2a"), Color("ffb43c"), Color("6b5560")], 0.35, 0.9, 0.5, 1.6)
-				fx.jolt(0.05))
 		for f in fighters:
 			if f.u and f.team == game.winner:
 				f.cheer()
-	var before := _over
 	_over += dt
-	if playing and before <= 2 and _over > 2:
-		finished.emit()
-	elif not playing and _over > 5:
+	if _over > 5:
 		demo()
+
+
+# ---- for the last scene
+
+func has_body(card: String) -> bool:
+	return _models.has(card)
+
+
+## Everybody leaves the table
+func empty() -> void:
+	for f in fighters:
+		_rest(f)
+	fighters.clear()
+	_by_id.clear()
+	_later.clear()
+	fx.clear()
+
+
+## Somebody who only acts
+func actor(card: String, team: int) -> Fighter:
+	var u := Body.new()
+	u.c = rules.cards[card]
+	u.id = 100000 + fighters.size()
+	u.card = card
+	u.team = team
+	u.r = u.c.r
+	u.hp = u.c.hp
+	u.max_hp = u.hp
+	u.x = 220
+	u.y = 325
+	_enter(u)
+	return fighters[-1]

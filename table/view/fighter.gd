@@ -78,6 +78,11 @@ func cheer() -> void:
 	pass
 
 
+## Plays these moves for the last scene, again and again, or once to lie still at the end
+func perform(_moves: Array, _once: bool) -> void:
+	pass
+
+
 func wound(share: float, by: Fighter, arrow: bool) -> void:
 	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
 	if by:

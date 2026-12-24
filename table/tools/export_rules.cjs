@@ -7,13 +7,21 @@ const world = { module: {}, Math: Object.create(Math, Object.fromEntries(Object.
 const Sim = vm.runInNewContext(src.replace('dist(u, f) <= 48 +', 'dist(u, f) <= CARDS.firestorm.radius +').replace('const BONDS', 'const OUT = {SIGHT, TAUNT, PIERCE, OUTER_SPEED, REST_PER_MANA, LAND_FIRST, LINK_BY, MIDDLE_NEEDS}; const BONDS').replace('return {BONDS,', 'return {OUT, BONDS,') + ';Sim', world);
 const { OUT } = Sim;
 
+// Only here: two minutes, faster mana at the end, lands decide, overtime (numbers.match, rush, overtime); golden.json is played with the old clock
 // What the 3D table changes in the rules: longer arms, nobody walks into the trees at the edge, a larger firestorm
 Sim.CARDS.firestorm.radius = 74;
 for (const c of Object.values(Sim.CARDS)) if (c.hp && !c.ranged) c.range += 26;
 for (let n = 1; n < 6; n++) { Sim.NODES[n].w -= 36; Sim.NODES[n].h -= 38; }
-const OWN = { name: '섞은 덱', text: '네 종족이 고루 든 덱', cards: ['mace_knight', 'elf_archer', 'bone_ogre', 'vampire', 'pikeman', 'scout', 'zombie', 'firestorm', 'ward', 'longshot', 'leech'] };
+const OWN = { name: '섞은 덱', text: '네 세력이 고루 든 덱', cards: ['mace_knight', 'elf_archer', 'bone_ogre', 'vampire', 'pikeman', 'scout', 'zombie', 'firestorm', 'ward', 'longshot', 'leech'] };
+// The four peoples go by the names of their realms (the owner's choice, 12-25); the web prototype keeps the old words
+const REALM = { human: '강철 왕국', elf: '은빛 숲', goblin: '붉은 송곳니', dark: '밤의 궁정' };
+for (const k in REALM) for (const c of Object.values(Sim.CARDS)) if (c.text) c.text = c.text.replace(Sim.TRIBES[k] + ' 부여마법', REALM[k] + ' 부여마법');
+Sim.CARDS.mace_knight.text = Sim.CARDS.mace_knight.text.replace('인간 둘', '강철 왕국 유닛 둘');
+Sim.CARDS.pikeman.text = Sim.CARDS.pikeman.text.replace('다른 인간이', '다른 강철 왕국 유닛이');
+Sim.CARDS.spiker.text = Sim.CARDS.spiker.text.replace('같은 땅 고블린마다', '같은 땅 붉은 송곳니마다');
+Object.assign(Sim.TRIBES, REALM);
 const data = {
-  numbers: { capture: Sim.CAPTURE, match: Sim.MATCH, rest_per_mana: OUT.REST_PER_MANA, land_rest: Sim.LAND_REST, land_first: OUT.LAND_FIRST, link_by: OUT.LINK_BY, rush: Sim.RUSH, middle_needs: OUT.MIDDLE_NEEDS, middle_draw: 160,
+  numbers: { capture: Sim.CAPTURE, match: 2400, rest_per_mana: OUT.REST_PER_MANA, land_rest: Sim.LAND_REST, land_first: OUT.LAND_FIRST, link_by: OUT.LINK_BY, rush: { time: 800, deck: Sim.RUSH.deck, mana: 2 }, overtime: { time: 1200, mana: 3 }, middle_needs: OUT.MIDDLE_NEEDS, middle_draw: 160,
     aura_cost: Sim.AURA_COST, hand: Sim.HAND, mana: Sim.MANA, deck: Sim.DECK, last: Sim.LAST, sight: OUT.SIGHT, taunt: OUT.TAUNT, pierce: OUT.PIERCE, outer_speed: 0.5 },
   places: Sim.NODES, edges: Sim.EDGES, cards: Sim.CARDS, units: Sim.UNITS, lands: Sim.LANDS, tribes: Sim.TRIBES, bonds: Sim.BONDS, ready: { own: OWN, ...Object.fromEntries(Object.entries(Sim.READY).map(([k, cards]) => [k, { name: Sim.TRIBES[k], cards }])) }, tables: Sim.TABLES,
 };

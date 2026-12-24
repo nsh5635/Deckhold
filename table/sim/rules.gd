@@ -4,6 +4,7 @@ extends RefCounted
 ## folder in units/ may bring its own blows, so that they fit its movements.
 
 const TPS := 20
+const MY_LANDS: Array[String] = ["land_forest", "land_wheat", "land_swamp"]
 const FILE := "res://data/rules.json"
 const OWN_DECK := 0 ## node of team 0's deck; lands are 1 to 5
 const FOE_DECK := 6 ## node of team 1's deck
@@ -38,6 +39,9 @@ var land_first: int
 var link_by: int
 var rush_time: int
 var rush_deck: float
+var rush_mana: float ## mana fills so many times faster at the end
+var overtime: int ## added when both hold as many lands. 0 = never: then health decides before lands, as in the web rules
+var overtime_mana: float
 var middle_needs: int
 var middle_draw: int ## every so many ticks the owner of the middle draws a card; 0 = never. Only in this table, not in the web rules
 var aura_cost: Array[int] = []
@@ -80,6 +84,9 @@ func _read(d: Dictionary) -> void:
 	link_by = int(n["link_by"])
 	rush_time = int(n["rush"]["time"])
 	rush_deck = float(n["rush"]["deck"])
+	rush_mana = float(n["rush"]["mana"])
+	overtime = int(n["overtime"]["time"])
+	overtime_mana = float(n["overtime"]["mana"])
 	middle_needs = int(n["middle_needs"])
 	middle_draw = int(n["middle_draw"])
 	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
@@ -132,6 +139,23 @@ func near(team: int) -> Array[int]:
 func inside(n: int, x: float, y: float, margin: float = 0.0) -> bool:
 	var p := places[n]
 	return absf(x - p.x) <= p.w / 2 - margin and absf(y - p.y) <= p.h / 2 - margin
+
+
+## A deck of chance for one match: seven units and the firestorm, three enchantments of peoples that are in it,
+## and as the last card one of the strong ones as a bonus
+func random_deck() -> Array[String]:
+	var all := units.filter(func(id: String) -> bool: return cards[id].is_unit())
+	var strong := all.filter(func(id: String) -> bool: return cards[id].cost >= 5)
+	var bonus: String = strong.pick_random()
+	all.erase(bonus)
+	var picked: Array = []
+	while picked.is_empty() or picked.filter(func(id: String) -> bool: return cards[id].cost <= 3).size() < 4: # something to begin with
+		all.shuffle()
+		picked = all.slice(0, hand - 1)
+	var charms := cards.keys().filter(func(id: String) -> bool:
+		return cards[id].aura > 0 and picked.any(func(u: String) -> bool: return cards[u].tribe == cards[id].tribe))
+	charms.shuffle()
+	return with_lands(picked + ["firestorm"] + charms.slice(0, 3) + [bonus], MY_LANDS)
 
 
 ## All eleven cards and three lands of a ready deck, in the order of the hand

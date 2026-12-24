@@ -28,6 +28,7 @@ class Pose:
 var screen := Vector2(440, 956)
 var room := Vector2(90, 680) ## the part of the screen between the clock and the hand
 var fight := false ## follows the fight instead of the hand
+var staged := false ## shows a scene; the hand cannot move it
 var focus := Vector3(0, 0.3, 0)
 var now := Pose.new()
 var shake: float
@@ -35,6 +36,7 @@ var _own: Dictionary = FIRST.duplicate()
 var _from: Pose
 var _to: Pose
 var _glide: float = 1
+var _time := 1.1 ## seconds one glide takes
 var _whole: Pose
 
 
@@ -62,6 +64,8 @@ func home() -> void:
 ## The screen or the room for the table has changed
 func refit() -> void:
 	_whole = _measure()
+	if staged:
+		return
 	_to = _fight_pose() if fight else _table_pose()
 	_glide = 1
 	now = _copy(_to)
@@ -78,7 +82,24 @@ func look_at_fight() -> void:
 	_start(_fight_pose())
 
 
+## Glides to a view of a scene; in no time at all if `time` is 0
+func stage(at: Vector3, polar: float, turn: float, away: float, time: float) -> void:
+	staged = true
+	fight = false
+	var p := Pose.new()
+	p.at = at
+	p.polar = polar
+	p.turn = turn
+	p.far = away * maxf(1, 0.46 * screen.y / screen.x)
+	_start(p)
+	_time = maxf(time, 0.001)
+	if not time:
+		_glide = 1
+		now = _copy(p)
+
+
 func _start(to: Pose) -> void:
+	_time = 1.1
 	_from = _copy(now)
 	_to = to
 	_glide = 0
@@ -179,6 +200,8 @@ func on_table(at: Vector2, height: float) -> Vector3:
 # ---- the hand
 
 func drag(by: Vector2) -> void:
+	if staged:
+		return
 	if fight:
 		now.turn -= by.x * TAU / screen.y
 		now.polar = clampf(now.polar - by.y * TAU / screen.y, HIGH, 1.42)
@@ -189,20 +212,22 @@ func drag(by: Vector2) -> void:
 
 
 func zoom(by: float) -> void:
+	if staged:
+		return
 	_glide = 1
 	now.far = clampf(now.far * by, 1.6 if fight else _whole.far * NEAREST, _whole.far * FARTHEST)
 
 
 ## Two fingers push the table; only from nearer can it be moved aside
 func slide_by(by: Vector2) -> void:
-	if fight:
+	if fight or staged:
 		return
 	var k := 2 * tan(deg_to_rad(FOV / 2)) * now.far / screen.y
 	now.at += Basis(Vector3.UP, now.turn) * Vector3(-by.x * k, 0, -by.y * k / maxf(0.35, cos(now.polar)))
 
 
 func let_go() -> void:
-	if fight:
+	if fight or staged:
 		return
 	_own = {"polar": now.polar, "turn": now.turn, "zoom": now.far / _whole.far, "dx": now.at.x - _whole.at.x, "dz": now.at.z - _whole.at.z}
 	_keep()
@@ -215,7 +240,7 @@ func run(dt: float) -> void:
 	if _glide < 1:
 		if fight:
 			_to.at = focus
-		_glide = minf(1, _glide + dt / 1.1)
+		_glide = minf(1, _glide + dt / _time)
 		var k := smoothstep(0, 1, _glide)
 		now.at = _from.at.lerp(_to.at, k)
 		now.polar = lerpf(_from.polar, _to.polar, k)
@@ -224,11 +249,11 @@ func run(dt: float) -> void:
 		now.slide = lerpf(_from.slide, _to.slide, k)
 	elif fight:
 		now.at = focus
-	else:
+	elif not staged:
 		var free := clampf((1 - now.far / _whole.far) / 0.4, 0, 1)
 		now.at.x = clampf(now.at.x, -1.6 * free, 1.6 * free)
 		now.at.z = clampf(now.at.z, _whole.at.z - 2.4 * free, _whole.at.z + 2.4 * free)
-	RenderingServer.global_shader_parameter_set("near_fight", now.far - 0.55 if fight and _glide == 1 else 0.0)
+	RenderingServer.global_shader_parameter_set("near_fight", now.far - 0.55 if fight and _glide == 1 else now.far - 0.22 if staged and now.polar > 1.2 else 0.0)
 	shake *= exp(-9 * dt)
 	_apply()
 

@@ -11,7 +11,13 @@ func _initialize() -> void:
 	_check_cards(rules)
 	_check_rules(rules)
 	_check_draw(rules)
-	rules.middle_draw = 0 # the web prototype does not have this rule
+	_check_clock(rules)
+	_check_chance(rules)
+	rules.middle_draw = 0 # the web prototype does not have these rules
+	rules.match_length = 3600
+	rules.rush_time = 1200
+	rules.rush_mana = 1
+	rules.overtime = 0
 	var games: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/golden.json"))
 	var part := OS.get_cmdline_user_args()[0].split("/") if OS.get_cmdline_user_args() else PackedStringArray(["0", "1"])
 	for i in range(int(part[0]), games.size(), int(part[1])):
@@ -66,6 +72,46 @@ func _check_draw(rules: Rules) -> void:
 	_ok(g.mana[0] == had - rules.cards[h.card].cost + 1 and h.gift == 0, "a drawn card is one mana cheaper, once")
 	g.step()
 	_ok(h.ready > g.tick, "the next draw takes its time")
+	g.close()
+
+
+func _check_chance(rules: Rules) -> void:
+	for i in 40:
+		var deck := rules.random_deck()
+		var twice := deck.any(func(id: String) -> bool: return deck.count(id) > 1)
+		if deck.size() != 15 or twice or deck.filter(func(id: String) -> bool: return rules.cards[id].is_unit()).size() != 8 or rules.cards[deck[-1]].cost < 5:
+			_ok(false, "a deck of chance: %s" % [deck])
+			return
+	_ok(true, "")
+
+
+func _until(g: MatchSim, tick: int) -> void:
+	while g.tick < tick and g.winner < 0:
+		g.step()
+
+
+func _check_clock(rules: Rules) -> void:
+	var new_match := func() -> MatchSim: return MatchSim.new(rules, rules.tables[0], 5, [rules.ready["own"]["cards"], rules.tables[0]["ai"]["deck"]])
+	var gain := func(g: MatchSim) -> float:
+		g.mana[0] = 0
+		g.step()
+		return g.mana[0]
+	var g: MatchSim = new_match.call()
+	var slow: float = gain.call(g)
+	_until(g, rules.match_length - rules.rush_time)
+	_ok(is_equal_approx(gain.call(g), slow * 2), "mana comes twice as fast near the end")
+	_until(g, rules.match_length)
+	_ok(g.winner < 0 and g.extra, "as many lands: overtime")
+	_ok(is_equal_approx(gain.call(g), slow * 3), "mana comes three times as fast in overtime")
+	g.decks[1].hp -= 10
+	_until(g, 99999)
+	_ok(g.tick == rules.match_length + rules.overtime and g.winner == 0 and g.why == "time", "still as many lands: the healthier castle wins")
+	g.close()
+	g = new_match.call()
+	g.decks[0].hp -= 500
+	g.lands[2] = Land.new(2, "forest", 0)
+	_until(g, 99999)
+	_ok(g.tick == rules.match_length and g.winner == 0 and g.why == "lands", "more lands win after two minutes, whatever the castles")
 	g.close()
 
 

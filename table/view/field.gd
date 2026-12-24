@@ -42,8 +42,8 @@ func height(x: float, z: float) -> float:
 	return lerpf(above, below, v - j) / 1000 / S
 
 
-## Any land may lie on any place: copy its ground there. `roads`: pairs of places joined by planks
-func arrange(lands: Array[Land], roads: Array[Vector2i]) -> void:
+## Any land may lie on any place: copy its ground there. `roads`: what joins them
+func arrange(lands: Array[Land], roads: Array[Vector3]) -> void:
 	_now = PackedFloat32Array()
 	_now.resize(_model.size())
 	for n in 7:
@@ -58,12 +58,33 @@ func arrange(lands: Array[Land], roads: Array[Vector2i]) -> void:
 				var p := clampi(i + roundi((from[0] - here[0]) / 5.0), 0, W - 1)
 				var q := clampi(j + roundi((from[1] - here[1]) / 5.0), 0, H - 1)
 				_now[j * W + i] = _model[q * W + p]
-	for road in roads:
-		var e := ends(road.x, road.y)
-		for y in range(int(minf(e.y, e.z)), int(maxf(e.y, e.z)) + 1, 5):
-			for d in range(-15, 16, 5):
-				var i := roundi(y / 5.0) * W + roundi((e.x + d) / 5.0)
-				_now[i] = maxf(_now[i], 66)
+	for road in roads: # x, y = the two places, z = where the long way round runs
+		var a := int(road.x)
+		var b := int(road.y)
+		var e := ends(a, b)
+		var line: Array[Vector2] = [Vector2(e.x, e.y), Vector2(e.x, e.z)]
+		var high := 74
+		if road.z > 0:
+			line = [Vector2(road.z, NEAR[a][1]), Vector2(road.z, NEAR[b][1])]
+			high = 42
+		elif absf(NEAR[a][0] - NEAR[b][0]) > 180 and (a == 0 or b == 6):
+			line = lane(a, b)
+			high = 42
+		var n := ceili(line[0].distance_to(line[1]) / 4)
+		for k in n + 1:
+			var p := line[0].lerp(line[1], k / float(n))
+			for dy in range(-5, 6, 5):
+				for dx in range(-15, 16, 5):
+					var i := clampi(roundi((p.y + dy) / 5.0), 0, H - 1) * W + clampi(roundi((p.x + dx) / 5.0), 0, W - 1)
+					_now[i] = maxf(_now[i], high)
+
+
+## The lane from a castle to the land that does not lie before it: both ends
+static func lane(a: int, b: int) -> Array[Vector2]:
+	var out: Array[Vector2] = [Vector2(142, 594), Vector2(246, 556)]
+	if b == 6:
+		out = [Vector2(194, 94), Vector2(298, 56)]
+	return out if a < b else [out[1], out[0]] as Array[Vector2]
 
 
 ## Where a bridge between two places runs: x, and y at both ends

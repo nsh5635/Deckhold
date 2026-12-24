@@ -1,25 +1,22 @@
 class_name Hud
 extends CanvasLayer
-## Everything a person reads and touches: the hand, the top bar and the three sheets.
+## Everything a person reads and touches: the hand, the top bar, the sheets and the last scene.
 
 const LEVELS: Array[String] = ["쉬움", "보통", "어려움"]
-const FACES := {"own": "bone_ogre", "human": "mace_knight", "elf": "elf_archer", "goblin": "goblin_warrior", "dark": "vampire"} ## who stands for a deck
-const MY_LANDS: Array[String] = ["land_forest", "land_wheat", "land_swamp"]
 
 var _fight: FightView
 var _hand: HandView
 var _top: TopBar
 var _start := Sheet.new()
 var _pause := Sheet.new()
-var _end := Sheet.new()
+var _end: FinaleView
 var _watch: Button
-var _picked := "own"
+var deck := "own" ## a key of rules.ready; the lobby will choose it
 var _table: int
-var _deck_buttons: Dictionary[String, DeckButton] = {}
-var _deck_words := Style.words("")
+var _chance := false ## plays with a deck of chance
+var _modes: Array[Button] = []
+var _mode_words := Style.words("")
 var _speed: Button
-var _result := Style.label("", 28)
-var _detail := Style.words("")
 
 
 func _init(fight: FightView) -> void:
@@ -29,13 +26,13 @@ func _init(fight: FightView) -> void:
 func _ready() -> void:
 	_hand = HandView.new(_fight)
 	_top = TopBar.new(_fight)
+	_end = FinaleView.new(_fight, func() -> void: begin(_table), menu)
 	_watch = Style.button("직접 하기", menu)
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 10)
 	for c: Control in [_hand, _top, _watch, _start, _pause, _end]:
 		add_child(c)
 	_fill_start()
 	_fill_pause()
-	_fill_end()
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
 	_top.auto_pressed.connect(func() -> void:
@@ -52,8 +49,16 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
-	if _fight.playing:
+	if not _fight.playing:
+		return
+	if _fight.finale:
+		_end.run()
+		var over := _fight.finale.t > Finale.TURN
+		_hand.visible = not over
+		_top.visible = not over
+	if _hand.visible:
 		_hand.run(dt)
+	if _top.visible:
 		_top.run(dt)
 
 
@@ -73,8 +78,9 @@ func refit() -> void:
 
 
 func _show(sheet: Sheet) -> void:
-	for s: Sheet in [_start, _pause, _end]:
+	for s: Sheet in [_start, _pause]:
 		s.visible = s == sheet
+	_end.close()
 	_hand.visible = _fight.playing
 	_top.visible = _fight.playing
 	_watch.visible = not _fight.playing and not sheet
@@ -85,17 +91,19 @@ func _show(sheet: Sheet) -> void:
 
 func _fill_start() -> void:
 	_start.put(Style.label("덱홀드 카드 탁자", 28))
-	_start.put(Style.words("카드를 땅으로 끌어다 놓으면 싸웁니다. 땅을 깔아 길을 잇고, 상대 덱을 무너뜨리면 이깁니다."))
+	_start.put(Style.words("카드를 땅으로 끌어다 놓으면 싸웁니다. 땅을 깔아 길을 잇고, 상대 성을 무너뜨리면 이깁니다. 2분이 지나면 땅을 더 많이 차지한 쪽이 이기고, 땅이 같으면 1분 연장합니다."))
 	_start.put(Style.words("탁자를 끌면 보는 각도가 바뀌고, 휠이나 두 손가락으로 가까이 봅니다. 멈춘 각도를 기억합니다."))
-	_start.put(Style.label("내 덱", 17))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 5)
+	row.add_theme_constant_override("separation", 8)
 	_start.put(row)
-	for id: String in _fight.rules.ready:
-		var b := DeckButton.new(_fight.rules.ready[id]["name"], FACES[id], _choose.bind(id))
+	for i in 2:
+		var b := Style.button(["내 덱\n8장", "랜덤 덱\n8장 + 보너스 1장"][i], _choose.bind(i == 1), 17, 74)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1
 		row.add_child(b)
-		_deck_buttons[id] = b
-	_start.put(_deck_words)
+		_modes.append(b)
+	_start.put(_mode_words)
+	_choose(false)
 	_start.put(Style.label("상대를 고르면 바로 시작", 17))
 	for i in _fight.rules.tables.size():
 		var t: Dictionary = _fight.rules.tables[i]
@@ -108,33 +116,32 @@ func _fill_start() -> void:
 		b.add_child(l)
 		_start.put(b)
 	_start.put(Style.button("컴퓨터끼리 싸우는 것 보기", watch))
-	_choose(_picked)
 
 
-func _choose(id: String) -> void:
-	_picked = id
-	for k in _deck_buttons:
-		_deck_buttons[k].chosen = k == id
-	var rules := _fight.rules
-	var deck: Dictionary = rules.ready[id]
-	var first: String = deck.get("text", "")
-	if not first:
-		var b: Dictionary = rules.bonds[id]
-		first = "%s이 모이면 %s: %s %s%d%%, %s%d%%" % [rules.tribes[id], b["name"], b["text"], "-" if id == "human" else "+", roundi(b["gain"][0] * 100),
-			"-" if id == "human" else "+", roundi(b["gain"][1] * 100)]
-	var names := (deck["cards"] as Array).map(func(c: String) -> String: return rules.cards[c].name)
-	_deck_words.text = "%s\n%s. 땅은 소나무 숲, 밀밭, 보랏빛 늪." % [first, ", ".join(names)]
+func _choose(chance: bool) -> void:
+	_chance = chance
+	for i in 2:
+		Style.paint(_modes[i], Style.JADE if (i == 1) == chance else Style.NIGHT, Style.INK if (i == 1) == chance else Style.SOFT.darkened(0.25))
+	_mode_words.text = "카드 8장을 무작위로 뽑고, 강한 카드 한 장을 이번 판에만 보너스로 더 받습니다." if chance else "내가 정한 덱으로 싸웁니다."
 
 
 func begin(table: int) -> void:
 	_table = table
 	get_tree().paused = false
 	var rules := _fight.rules
-	_fight.start(rules.tables[table], rules.with_lands(rules.ready[_picked]["cards"], MY_LANDS), _picked if rules.tribes.has(_picked) else "")
+	if _chance:
+		var cards := rules.random_deck()
+		_fight.start(rules.tables[table], cards)
+		_hand.bonus = cards[-1]
+	else:
+		_fight.start(rules.tables[table], rules.with_lands(rules.ready[deck]["cards"], Rules.MY_LANDS), deck if rules.tribes.has(deck) else "")
+		_hand.bonus = ""
 	_fight.camera.fight = false
 	_top.set_eye(false)
 	_top.fresh()
 	_hand.deal()
+	if _chance:
+		_top.say(0, "보너스 카드: %s" % rules.cards[_hand.bonus].name, "이번 판에만 함께 싸웁니다")
 	_show(null)
 	refit()
 
@@ -193,17 +200,10 @@ func _fill_pause() -> void:
 
 # ---- after the match
 
-func _fill_end() -> void:
-	_end.put(_result)
-	_end.put(_detail)
-	_end.put(Style.button("다시 하기", func() -> void: begin(_table), 15, 48, Style.JADE))
-	_end.put(Style.button("덱과 상대 바꾸기", menu))
-
-
 func _finish() -> void:
 	_hand.drop()
+	_hand.live = false
 	var g := _fight.game
-	_result.text = ["이겼습니다", "졌습니다", "비겼습니다"][g.winner]
-	var how := {"deck": "덱을 무너뜨려 끝났습니다.", "time": "3분이 지나 덱 체력으로 정했습니다.", "lands": "3분이 지나 차지한 땅 수로 정했습니다."}
-	_detail.text = "%s 걸린 시간 %s, 남은 덱 체력 %d 대 %d." % [how[g.why], TopBar.clock(g.tick), TopBar.points(g.decks[0]), TopBar.points(g.decks[1])]
-	_show(_end)
+	if g.why != "deck":
+		_top.say(1 if g.winner == 1 else 0, "시간 종료", "차지한 땅 %d 대 %d" % [g.count(0), g.count(1)])
+	_end.open()

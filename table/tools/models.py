@@ -1,4 +1,4 @@
-"""Models for the table, built and baked in Blender: three castles on decks of cards, and the things that lie on the table.  python castle.py OUT stone|crag|spell|props [jade|rust] [--size 2048]
+"""Models for the table, built and baked in Blender: three castles on decks of cards, and the things that lie on the table.  python castle.py OUT stone|crag|spell|props|bridge|path|lane|gangway [jade|rust] [--size 2048]
 Writes OUT/<name>.glb and <name>.jpg, <name>.png (a close look). 1 unit = 100 points of the table."""
 import math, random, sys, os
 import bpy, numpy as np
@@ -320,7 +320,76 @@ def props(): # x to the right, y away from the player; the flames are view/table
     for x, y, c in ((-2.36, -.62, red), (2.4, .5, blue), (-2.42, 1.0, green), (2.36, -1.3, red), (.2, -3.62, green)): lathe(x, y, [(0, .001), (.05, .03), (.036, .06), (0, .062)], c, GLOW, 7)
     for x, y in ((-2.3, -.75), (2.32, .62), (2.4, .7), (-2.4, 1.14), (2.42, -1.42)): coin(x, y)
 
-if KIND != 'props': deck()
+def lantern(x, y, z, h, arm=0): # a post with a lamp; arm = which way it reaches
+    iron = rgb('#3a3440'); block(x, y, z, .034, .034, .02, rgb('#8c8478'), ROCK); lathe(x, y, [(.009, z), (.007, z + h)], iron, PLAIN, 7)
+    if arm: block(x + arm * .025, y, z + h - .012, .055, .008, .008, iron, PLAIN); x += arm * .046; h -= .06
+    else: h -= .002
+    lathe(x, y, [(.012, z + h - .002), (.02, z + h + .004), (.022, z + h + .04)], rgb('#ffd98a'), GLOW, 6, cap=False); lathe(x, y, [(.030, z + h + .038), (.012, z + h + .058), (0, z + h + .072)], iron, PLAIN, 6)
+    for k in range(6): a = k * pi / 3; block(x + .0215 * math.cos(a), y + .0215 * math.sin(a), z + h, .004, .004, .042, iron, PLAIN)
+def cobble(x, y, z, r, h=.014, c=None):
+    n = rnd.choice((5, 6, 7)); t = rnd.uniform(0, 6); q = [(r * rnd.uniform(.82, 1.1) * math.cos(t + k * 2 * pi / n), r * rnd.uniform(.82, 1.1) * math.sin(t + k * 2 * pi / n)) for k in range(n)]
+    c = c or mix(rgb('#a69c8e'), rgb(rnd.choice(('#c4b59c', '#86808a', '#b08f78'))), rnd.uniform(.2, .8)); lo = [(x + u, y + v, z) for u, v in q]; up = [(x + u * .78, y + v * .78, z + h) for u, v in q]
+    face(up, mix(c, (1, 1, 1), .1))
+    for k in range(n): j = (k + 1) % n; face([lo[k], lo[j], up[j], up[k]], mix(c, (0, 0, 0), .18))
+def tuft(x, y, z, h, c=None):
+    for k in range(6):
+        a = k * 1.05 + rnd.uniform(0, .5); l = h * rnd.uniform(.7, 1.1); w = .007; b = (x + l * .45 * math.cos(a), y + l * .45 * math.sin(a), z + l); q = [(x - w * math.sin(a), y + w * math.cos(a), z), (x + w * math.sin(a), y - w * math.cos(a), z), b]; g = mix(c or rgb('#6fa04c'), rgb('#a9c65e'), rnd.random() * .6); face(q, g); face(q[::-1], g)
+def flower(x, y, z, c): lathe(x, y, [(.003, z), (.003, z + .04)], rgb('#5c8a40'), PLAIN, 4); lathe(x, y, [(.004, z + .036), (.016, z + .046), (.008, z + .052), (0, z + .052)], rgb(c), PLAIN, 6)
+def mound(x, y, z, r, c): lathe(x, y, [(r, z), (r * .92, z + r * .42), (r * .55, z + r * .74), (0, z + r * .82)], c, ROCK, 8, rnd.random())
+def bridge(): # a small arched bridge of stone; the way is .36 wide
+    L, W2, n = .20, .19, 8; top = lambda v: .058 + .016 * math.cos(v / L * pi / 2); wallc = rgb('#a79c8c')
+    for i in range(n):
+        v0, v1 = -L + 2 * L * i / n, -L + 2 * L * (i + 1) / n; z0, z1 = top(v0), top(v1); arch_ = lambda v: max(0, .044 * math.sqrt(max(0, 1 - (v / .12) ** 2)))
+        face([(-W2 - .03, v0, z0 - .006), (W2 + .03, v0, z0 - .006), (W2 + .03, v1, z1 - .006), (-W2 - .03, v1, z1 - .006)], rgb('#6b6058'), ROCK)
+        for s in (1, -1): q = [(s * (W2 + .03), v0, arch_(v0)), (s * (W2 + .03), v1, arch_(v1)), (s * (W2 + .03), v1, z1), (s * (W2 + .03), v0, z0)]; face(q if s > 0 else q[::-1], wallc, STONE, [(v0, arch_(v0)), (v1, arch_(v1)), (v1, z1), (v0, z0)])
+    for j in range(8): # paving, row after row
+        v = -L + .025 + j * .049; m = 7
+        for i in range(m): u = ((i + .5 + (.25 if j % 2 else -.25)) / m - .5) * 2 * W2; cobble(max(-W2 + .02, min(W2 - .02, u)), v, top(v) - .008, .029, .012)
+    for s in (1, -1): # low walls with a coping, and stronger ends
+        for j in range(6): v = -L + .05 + j * .06; block(s * (W2 + .018), v, top(v) - .01, .034, .058, .052, wallc, STONE); block(s * (W2 + .018), v, top(v) + .042, .046, .056, .013, mix(wallc, (1, 1, 1), .22), ROCK)
+        for v in (-L, L): block(s * (W2 + .02), v, 0, .062, .062, .135, wallc, STONE); block(s * (W2 + .02), v, .135, .076, .076, .016, mix(wallc, (1, 1, 1), .22), ROCK)
+        for v in (-.10, -.03, .06, .12): lathe(s * (W2 + .036), v, [(.016, top(v) - .03 + .04 * abs(v)), (.011, top(v) + .012)], rgb('#6f9a4a'), ROCK, 6) # moss
+        lantern(s * (W2 + .02), -L * s, .15, .13)
+        for k in range(5): tuft(s * (W2 + .06 + rnd.uniform(-.01, .02)), rnd.uniform(-L, L), 0, .05)
+        for k in range(4): cobble(s * (W2 + .07 + rnd.uniform(0, .04)), rnd.uniform(-L, L), 0, rnd.uniform(.018, .032), .02)
+def gangway(): # a drawbridge on chains, from the castle
+    L, W2 = .16, .17; iron = rgb('#4a4450')
+    for j in range(7): v = -L + .022 + j * .046; block(rnd.uniform(-.004, .004), v, .046 + rnd.uniform(0, .004), 2 * W2, .040, .018, mix(OAK, rgb('#a8794a'), rnd.uniform(.1, .7)), WOOD, rnd.uniform(-.02, .02))
+    for s in (1, -1):
+        block(s * (W2 - .03), 0, .064, .022, 2 * L, .006, iron, PLAIN); block(s * (W2 - .02), 0, .02, .03, 2 * L, .03, mix(OAK, (0, 0, 0), .3), WOOD)
+        for v in (-L, L): block(s * (W2 + .012), v, 0, .036, .036, .16, mix(OAK, (0, 0, 0), .15), WOOD); lathe(s * (W2 + .012), v, [(.024, .16), (.016, .178), (0, .186)], GOLD, PLAIN, 8)
+        for k in range(13): # a chain that hangs
+            t = k / 12; v = -L + 2 * L * t; block(s * (W2 + .012), v, .135 - .055 * math.sin(pi * t), .008 if k % 2 else .016, .034, .008 if k % 2 == 0 else .016, rgb('#8a8494'), PLAIN)
+    for v in (-.11, 0, .11):
+        for s in (1, -1): lathe(s * (W2 - .03), v, [(.008, .07), (.006, .075), (0, .076)], rgb('#b8b0c0'), PLAIN, 6)
+def post_and_fence(side):
+    x, y = side(-.28, -1, .22), -.28; block(x, y, .03, .022, .022, .22, OAK, WOOD) # a signpost
+    for z, t, c in ((.20, .25, '#b98a52'), (.155, 2.7, '#a67844')): plate([(-.02, 0), (.09, 0), (.115, .017), (.09, .034), (-.02, .034)], x, y - .012, .0 + z, t if t < 1 else t, rgb(c), .012, WOOD)
+    for i in range(6): # a fence of rough rails
+        v = .20 + i * .08; block(side(v, 1, .235), v, .03, .014, .014, .085, OAK, WOOD, .2)
+        if i < 5: [block(side(v + .04, 1, .235), v + .04, z, .009, .088, .011, mix(OAK, (1, 1, 1), .12), WOOD, -.1) for z in (.066, .092)]
+def lane(): path(.56, .7) # from a castle to the farther land
+def path(L=.92, wide=1): # the long way round: cobbles on a strip of meadow
+    mid = lambda v: .045 * math.sin(v * 3.6); half = lambda v, k: .27 * wide + .035 * math.sin(v * 9 + k) + .02 * math.sin(v * 21 + k * 2); n = round(L * 42); grass, earth = rgb('#7fa552'), rgb('#6a4c38')
+    for i in range(n):
+        v0, v1 = -L + 2 * L * i / n, -L + 2 * L * (i + 1) / n; e = lambda v: min(1, (L - abs(v)) * 14 + .25)
+        a, b, c, d = mid(v0) - half(v0, 0) * e(v0), mid(v0) + half(v0, 2) * e(v0), mid(v1) + half(v1, 2) * e(v1), mid(v1) - half(v1, 0) * e(v1); lanes = [(a, d), (mid(v0) - .15 * wide, mid(v1) - .15 * wide), (mid(v0) + .15 * wide, mid(v1) + .15 * wide), (b, c)]
+        for k in range(3): (p, q), (r_, t_) = lanes[k], lanes[k + 1]; face([(p, v0, .032), (r_, v0, .032), (t_, v1, .032), (q, v1, .032)], rgb('#a08a68') if k == 1 else grass, ROCK)
+        face([(a, v1 * 0 + v0, 0), (a, v0, .032), (d, v1, .032), (d, v1, 0)], earth, ROCK); face([(b, v0, .032), (b, v0, 0), (c, v1, 0), (c, v1, .032)], earth, ROCK)
+    for s in (1, -1): v = s * L; q = [(mid(v) - .07, v, 0), (mid(v) + .07, v, 0), (mid(v) + .07, v, .032), (mid(v) - .07, v, .032)]; face(q if s < 0 else q[::-1], earth, ROCK)
+    for j in range(int(2 * L / .048)):
+        v = -L + .03 + j * .048
+        for i in range(6): u = ((i + .5 + (.25 if j % 2 else -.25)) / 6 - .5) * .28 * wide + rnd.uniform(-.005, .005); (rnd.random() < .94) and cobble(mid(v) + u, v + rnd.uniform(-.006, .006), .028, rnd.uniform(.021, .028) * (.6 + .4 * wide), .012)
+        for s in (1, -1): rnd.random() < .8 and cobble(mid(v) + s * (.165 * wide + rnd.uniform(-.006, .008)), v, .026, rnd.uniform(.018, .027), .022, rgb('#8c8590')) # the kerb
+    side = lambda v, s, d: mid(v) + s * d * wide
+    for v, s in ((-.62, 1), (.05, -1), (.68, 1)) if wide == 1 else ((-.3, 1), (.3, -1)): lantern(side(v, s, .215), v, .03, .22, -s)
+    if wide == 1: post_and_fence(side)
+    for v, s, r in ((-.80, -1, .05), (.36, -1, .06), (.44, -1, .035), (-.05, 1, .045), (.86, -1, .045)): abs(v) < L - .06 and mound(side(v, s, .22), v, .028, r, rgb('#8f8790') if r < .04 or v == -.05 else rgb('#5f8f45'))
+    for i in range(round(50 * L)): v, s = rnd.uniform(-L + .06, L - .06), rnd.choice((1, -1)); tuft(side(v, s, rnd.uniform(.195, .255)), v, .03, rnd.uniform(.03, .055))
+    for i in range(round(22 * L)): v, s = rnd.uniform(-L + .06, L - .06), rnd.choice((1, -1)); flower(side(v, s, rnd.uniform(.195, .25)), v, .03, rnd.choice(('#f4f0e6', '#f2c14e', '#e0687a', '#8fa8f0')))
+
+ALONE = KIND in ('props', 'bridge', 'path', 'lane', 'gangway')
+if not ALONE: deck()
 globals()[KIND]()
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.world = bpy.data.worlds.new('w'); sc.view_settings.view_transform = 'Standard'
 me = bpy.data.meshes.new('castle'); me.from_pydata(V, [], F); col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); kd = me.attributes.new('kind', 'FLOAT', 'FACE'); lay = me.uv_layers.new(name='lay')
@@ -355,19 +424,19 @@ rt = scale(scale(out, ramp(rc, 0, 1, .72, 1.28)), low); rt = over(ramp(rf, .1, 1
 wd = nd('TexNoise'); mp = nd('Mapping'); mp.inputs['Scale'].default_value = (90, 90, 6); L(pos, mp.inputs[0]); L(mp.outputs[0], wd.inputs['Vector']); out = over(is_(WOOD), out, scale(out, ramp(wd.outputs[0], .3, .7, .6, 1.3)))
 vo = nd('TexVoronoi', feature='DISTANCE_TO_EDGE'); vo.inputs['Scale'].default_value = 13; L(pos, vo.inputs['Vector']); out = over(is_(ROCK), out, scale(out, ramp(vo.outputs[0], 0, .10, .72, 1.05)))
 out = scale(scale(scale(out, noise(4, 3, .84, 1.14)), noise(18, 5, .88, 1.1)), noise(80, 2, .93, 1.06))
-xyz = nd('SeparateXYZ'); L(pos, xyz.inputs[0]); moss = math_('MULTIPLY', math_('MULTIPLY', ramp(xyz.outputs[2], Z, Z + .22, .6, 0), noise(9, 4, 0, 1)), is_(STONE)); out = over(moss, out, rgb('#6f8a4e') if J else rgb('#4a2a26'))
+xyz = nd('SeparateXYZ'); L(pos, xyz.inputs[0]); moss = math_('MULTIPLY', math_('MULTIPLY', ramp(xyz.outputs[2], 0 if KIND in ('bridge', 'path', 'lane') else Z, .1 if KIND in ('bridge', 'path', 'lane') else Z + .22, .6, 0), noise(9, 4, 0, 1)), is_(STONE)); out = over(moss, out, rgb('#6f8a4e') if J else rgb('#4a2a26'))
 ao = nd('AmbientOcclusion', samples=16); ao.inputs['Distance'].default_value = .2; near = nd('AmbientOcclusion', samples=16); near.inputs['Distance'].default_value = .03
 out = scale(out, ramp(ao.outputs['AO'], .1, .95, .36, 1.05)); out = over(ramp(near.outputs['AO'], .3, .62, .5, 0), out, rgb('#3a2830'))
 out = over(is_(GLOW), out, base); e, o = nd('Emission'), nd('OutputMaterial'); L(out, e.inputs[0]); L(e.outputs[0], o.inputs[0]); i = nd('TexImage', image=im); t.nodes.active = i; me.materials.append(m)
 sc.render.bake.margin = 4; bpy.ops.object.bake(type='EMIT')
 b = bpy.data.materials.new('baked'); b.use_nodes = True; bs = b.node_tree.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = .9; bs.inputs['Specular IOR Level'].default_value = .15
 x = b.node_tree.nodes.new('ShaderNodeTexImage'); x.image = im; b.node_tree.links.new(x.outputs[0], bs.inputs['Base Color']); me.materials[0] = b
-name = KIND if KIND == 'props' else f'{KIND}_{TEAM}'; im.filepath_raw = f'{OUT}/{name}.jpg'; im.file_format = 'JPEG'; im.save()
+name = KIND if ALONE else f'{KIND}_{TEAM}'; im.filepath_raw = f'{OUT}/{name}.jpg'; im.file_format = 'JPEG'; im.save()
 me.uv_layers.remove(me.uv_layers['lay']); me.color_attributes.remove(me.color_attributes['Col'])
 bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', use_selection=True, export_materials='NONE')
 print(name, 'triangles', sum(len(q.vertices) - 2 for q in me.polygons), 'top', max(v[2] for v in V))
 if '--look' in sys.argv:
     li = bpy.data.lights.new('s', 'SUN'); li.energy = 3; li.angle = .1; li.color = (1, .88, .7); o = bpy.data.objects.new('s', li); sc.collection.objects.link(o); o.rotation_euler = Vector((-3, -1.6, 5)).to_track_quat('Z', 'Y').to_euler()
     sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.45, .42, .52, 1); bpy.ops.mesh.primitive_plane_add(size=30); p = bpy.data.materials.new('c'); p.use_nodes = True; p.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*rgb('#4a2440'), 1); bpy.context.object.data.materials.append(p)
-    ca = bpy.data.cameras.new('c'); ca.lens = 60; o = bpy.data.objects.new('c', ca); sc.collection.objects.link(o); o.location = (.9, -3.0, 2.5) if KIND != 'props' else (0, -8.6, 4.2); o.rotation_euler = (Vector(o.location) - Vector((0, 0, .62) if KIND != 'props' else (0, -4.2, .1))).to_track_quat('Z', 'Y').to_euler(); sc.camera = o
+    ca = bpy.data.cameras.new('c'); ca.lens = 60; o = bpy.data.objects.new('c', ca); sc.collection.objects.link(o); at, to = {'props': ((0, -8.6, 4.2), (0, -4.2, .1)), 'bridge': ((.55, -1.0, .75), (0, 0, .06)), 'gangway': ((.55, -1.0, .75), (0, 0, .06)), 'path': ((1.2, -3.2, 2.6), (0, 0, 0)), 'lane': ((.8, -1.9, 1.5), (0, 0, 0))}.get(KIND, ((.9, -3.0, 2.5), (0, 0, .62))); o.location = at; o.rotation_euler = (Vector(at) - Vector(to)).to_track_quat('Z', 'Y').to_euler(); sc.camera = o
     sc.cycles.samples = 24; sc.cycles.use_denoising = False; sc.render.resolution_x = sc.render.resolution_y = 760; sc.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True)

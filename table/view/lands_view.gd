@@ -1,12 +1,13 @@
 class_name LandsView
 extends Node3D
-## The lands as they lie: any kind on any place, planks between them, whose they are, and the two decks.
+## The lands as they lie: any kind on any place, bridges and lanes between them, whose they are, and the two decks.
 
 const PIECES := preload("res://art/table.glb")
 const SWAY := {"wheat": Vector4(0.055, -0.6, -0.38, 0.34), "forest": Vector4(0.03, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
 const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
+const SIGN := 0.63 ## the name lies on the near edge of a land, so that the bridges stay free
 const HEM := Vector2(2.0, 1.44)
 const PILE := Vector3(0.62, 0.62, 0.1) ## the cards that wait over the middle land
 const INK := Color("eadcb8")
@@ -45,6 +46,7 @@ var _castles: Array[String] = ["", ""]
 var _pile := Node3D.new()
 var _pile_words := Shapes.words(64, 0.0032, _pile)
 var _roads: Dictionary[int, Node3D] = {}
+var _bare: Array[int] = [] ## places that are out of sight
 
 
 func _init(f: Field, r: Rules) -> void:
@@ -82,15 +84,14 @@ func _make_bed(n: int) -> Bed:
 	b.lot_words = Shapes.words(46, 0.003, b.lot)
 	b.lot_words.position.y = 0.002
 	b.sign_ = Shapes.sheet(Vector2(1.92, 0.176), 0.054, 0, self)
-	b.sign_.position = at + Vector3(0, 0.014 if n == 1 else 0.1, 0.82)
+	b.sign_.position = at + Vector3(0, 0.1, SIGN)
 	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("edge", Color.TRANSPARENT)
 	b.sign_words = Shapes.words(42, 0.003, b.sign_)
 	b.sign_words.position.y = 0.003
 	b.sign_words.modulate = Color("fffaf0")
 	b.sign_words.render_priority = 2
-	if n == 1: # behind our castle
-		(b.sign_.material_override as ShaderMaterial).set_shader_parameter("nearer", 0.3)
-		b.sign_words.no_depth_test = true
+	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("nearer", 0.3)
+	b.sign_words.no_depth_test = true
 	b.hem = Shapes.sheet(HEM, 0.09, 0, self)
 	(b.hem.material_override as ShaderMaterial).shader = preload("res://shaders/hem.gdshader")
 	b.hem.position = at + Vector3(0, 0.032, 0)
@@ -143,9 +144,17 @@ func _make_bed(n: int) -> Bed:
 
 ## Puts up the castles of this match; only these two are in memory
 func build(tribes: Array[String]) -> void:
+	for n in _bare:
+		if _beds[n].land:
+			_beds[n].land.visible = true
+	_bare = []
+	_beds[3].flag.position.y = 0.04
 	for team in 2:
+		if _decks[team]:
+			_decks[team].visible = true
 		var id := "%s_%s" % [CASTLES.get(tribes[team], "crag"), "rust" if team else "jade"]
 		if _castles[team] == id:
+			ruin(team, 0)
 			continue
 		_castles[team] = id
 		if _decks[team]:
@@ -157,6 +166,32 @@ func build(tribes: Array[String]) -> void:
 		_decks[team].position = DECK_AT[team]
 		_decks[team].rotation.y = -0.04 if team else 0.03
 		model.free()
+
+
+## Takes the lands of one side and its castle out of sight, for the last scene
+func clear(places: Array[int], team: int) -> void:
+	_bare = places
+	_decks[team].visible = false
+	for i in _roads:
+		if rules.edges[i].slice(0, 2).any(func(n: float) -> bool: return places.has(int(n)) or int(n) == rules.home(team)):
+			_roads[i].visible = false
+	_beds[3].flag.position.y = -5
+	for n in places:
+		var b := _beds[n]
+		for part: Node3D in [b.land, b.lot, b.sign_, b.hem, b.curtain, b.alarm, b.alarm_ring, b.flag]:
+			if part:
+				part.visible = false
+
+
+## A castle breaks: k from 0, whole, to 1, sunk into its own dust
+func ruin(team: int, k: float) -> void:
+	var d := _decks[team]
+	if not d:
+		return
+	var q := k * k
+	d.position = DECK_AT[team] + Vector3(randf_range(-1, 1) * 0.02 * sin(k * PI), -0.42 * q, 0)
+	d.rotation = Vector3(0.10 * q, -0.04 if team else 0.03, (0.20 if team else -0.20) * q)
+	(d.material_override as ShaderMaterial).set_shader_parameter("gain", Vector3.ONE.lerp(Vector3(0.55, 0.45, 0.45), q))
 
 
 ## Four upright sides, one unit high, open above
@@ -218,18 +253,18 @@ func arrange(lands: Array[Land], fresh: bool = false) -> void:
 		b.land.add_child(b.life)
 		b.drop = 9.0 if fresh else 0.0
 		b.up = 1
-	var roads: Array[Vector2i] = []
+	var roads: Array[Vector3] = []
 	for i in rules.edges.size():
 		var row: Array = rules.edges[i]
 		var a := int(row[0])
 		var c := int(row[1])
 		var there := _there(lands, a) and _there(lands, c)
 		if there and not _roads.has(i):
-			_roads[i] = _stones(a, c, row[2]) if row.size() > 2 else _planks(a, c)
+			_roads[i] = _road(a, c, row[2] if row.size() > 2 else 0.0)
 		if _roads.has(i):
 			_roads[i].visible = there
-		if there and row.size() == 2:
-			roads.append(Vector2i(a, c))
+		if there:
+			roads.append(Vector3(a, c, row[2] if row.size() > 2 else 0.0))
 	field.arrange(lands, roads)
 
 
@@ -237,60 +272,35 @@ static func _there(lands: Array[Land], n: int) -> bool:
 	return n == Rules.OWN_DECK or n == Rules.FOE_DECK or lands[n].kind != ""
 
 
-func _many(mesh: Mesh, color: Color, at: Array[Transform3D], parent: Node3D) -> void:
-	var m := MultiMesh.new()
-	m.transform_format = MultiMesh.TRANSFORM_3D
-	m.mesh = mesh
-	m.instance_count = at.size()
-	for i in at.size():
-		m.set_instance_transform(i, at[i])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = m
-	node.material_override = Shapes.painted(null, color)
-	parent.add_child(node)
+## What joins two places: a stone bridge between lands, a drawbridge or a lane from a castle, the long lane outside
+func _road(a: int, b: int, via: float) -> Node3D:
+	var from := Field.NEAR[a]
+	var to := Field.NEAR[b]
+	var long := via > 0
+	var castle := a == Rules.OWN_DECK or b == Rules.FOE_DECK
+	var far := castle and absf(from[0] - to[0]) > 100
+	var id := "path" if long else "lane" if far else "gangway" if castle else "bridge"
+	var n := _model(id, self)
+	if long:
+		n.position = Vector3((via - 220) / 100, 0, ((from[1] + to[1]) / 2.0 - 325) / 100)
+		n.rotation.y = PI if via > 220 else 0.0
+	elif far:
+		var l := Field.lane(a, b)
+		n.position = Vector3((l[0].x + l[1].x) / 2 - 220, 0, (l[0].y + l[1].y) / 2 - 325) / 100
+		n.rotation.y = atan2(l[1].x - l[0].x, l[1].y - l[0].y)
+	else:
+		var e := Field.ends(a, b)
+		n.position = Vector3(e.x - 220, 0, (e.y + e.z) / 2 - 325) / 100
+	return n
 
 
-## A small bridge
-func _planks(a: int, b: int) -> Node3D:
-	var g := Node3D.new()
-	add_child(g)
-	var e := Field.ends(a, b)
-	var long := absf(e.z - e.y)
-	var n := maxi(3, roundi(long / 8.5))
-	var plank := BoxMesh.new()
-	plank.size = Vector3(0.36, 0.02, 0.068)
-	var at: Array[Transform3D] = []
-	for i in n + 1:
-		var k := i / float(n)
-		at.append(Transform3D(Basis(Vector3.UP, randf_range(-0.05, 0.05)),
-			Vector3((e.x + randf_range(-1, 1) - 220) / 100, 0.062 + sin(k * PI) * 0.012, (lerpf(e.y, e.z, k) - 325) / 100)))
-	_many(plank, Color("a9794a"), at, g)
-	var rail := BoxMesh.new()
-	rail.size = Vector3(0.03, 0.035, long / 100 + 0.06)
-	var sides: Array[Transform3D] = []
-	for d: float in [-16, 16]:
-		sides.append(Transform3D(Basis.IDENTITY, Vector3((e.x + d - 220) / 100, 0.05, ((e.y + e.z) / 2 - 325) / 100)))
-	_many(rail, Color("a9794a"), sides, g)
-	return g
-
-
-## Stepping stones on the long way round
-func _stones(a: int, b: int, via: float) -> Node3D:
-	var g := Node3D.new()
-	add_child(g)
-	var stone := CylinderMesh.new()
-	stone.top_radius = 0.075
-	stone.bottom_radius = 0.09
-	stone.height = 0.03
-	stone.radial_segments = 9
-	stone.rings = 0
-	var at: Array[Transform3D] = []
-	var y0 := minf(Field.NEAR[a][1], Field.NEAR[b][1]) + 88
-	var y1 := maxf(Field.NEAR[a][1], Field.NEAR[b][1]) - 88
-	for i in int((y1 - y0) / 24) + 1:
-		at.append(Transform3D(Basis(Vector3.UP, randf() * 3), Vector3((via + randf_range(-6, 6) - 220) / 100, 0.015, (y0 + i * 24 - 325) / 100)))
-	_many(stone, Color("b9a996"), at, g)
-	return g
+func _model(id: String, parent: Node3D) -> MeshInstance3D:
+	if not _shapes.has(id):
+		var model := (load("res://art/road/%s.glb" % id) as PackedScene).instantiate()
+		_shapes[id] = (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		model.free()
+		_looks[id] = Shapes.painted(load("res://art/road/%s.jpg" % id))
+	return _piece(id, parent)
 
 
 func breathe(now: float, fx: Fx) -> void:
@@ -341,6 +351,8 @@ func captured(n: int) -> void:
 ## lit: whether a held card may go on that place. polar, turn: the camera
 func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: float) -> void:
 	for n in range(1, 6):
+		if _bare.has(n):
+			continue
 		var b := _beds[n]
 		var l := g.lands[n]
 		var may: bool = lit.call(n)
@@ -364,7 +376,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 				Color(LIT if may else INK, 0.7 + 0.3 * sin(now * 5) if may else 0.5))
 			continue
 		b.sign_.rotation.x = polar * 0.85 * maxf(0, cos(turn))
-		b.sign_.position.y = (0.014 if n == 1 else 0.1) + sin(b.sign_.rotation.x) * 0.1
+		b.sign_.position.y = 0.1 + sin(b.sign_.rotation.x) * 0.1
 		var part := 0.0 if l.by < 0 else l.hold / float(g.rules.capture)
 		b.up += (1 - part - b.up) * minf(1, dt * 6)
 		b.cloth.position.y = 0.2 + 0.42 * b.up

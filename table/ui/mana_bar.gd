@@ -23,7 +23,7 @@ func _init() -> void:
 
 
 ## need: what the chosen card costs, 0 for nothing
-func show_mana(v: float, need: int, dt: float) -> void:
+func show_mana(v: float, need: int, dt: float, flow: float = 1) -> void:
 	var whole := floori(v + 0.0001)
 	if _whole >= 0 and whole > _whole:
 		for i in range(_whole, mini(whole, 10)):
@@ -32,6 +32,8 @@ func show_mana(v: float, need: int, dt: float) -> void:
 	_whole = whole
 	for i in 10:
 		_flash[i] *= exp(-3.2 * dt) if i < whole else 0.0
+		if flow > 1 and i < whole: # it pours in: light runs along the crystals
+			_flash[i] = maxf(_flash[i], 0.45 * maxf(0, sin(Time.get_ticks_msec() * 0.004 * flow - i * 0.7)))
 	_pop *= exp(-5 * dt)
 	_mana = v
 	_gems.position = Vector2(LEFT, -HALO)

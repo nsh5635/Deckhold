@@ -104,8 +104,7 @@ func _paint_face(c: Control, d: CardDef) -> void:
 		_words(c, d.mark, Vector2(150, 166), 104, Color("241a2b"))
 	_box(c, Rect2(24, 24, 252, 264), 9, Color.TRANSPARENT, Color("5b4433"), 3)
 	if d.is_unit():
-		_box(c, Rect2(182, 32, 86, 42), 12, dark)
-		_words(c, {"human": "인간", "elf": "엘프", "goblin": "고블린", "dark": "어둠"}[d.tribe], Vector2(225, 53), 28, Color.WHITE, 78)
+		Crest.paint(c, d.tribe, Vector2(250, 50), 34)
 	_box(c, Rect2(16, 296, 268, 54), 9, Color("f8efd6"), Color("a98a4c"), 2)
 	_words(c, d.name, Vector2(150, 323), 36, ink, 252)
 	if d.show:

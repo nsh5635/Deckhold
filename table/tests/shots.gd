@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end break won lost time extra chance. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -41,7 +41,7 @@ func _go(seconds: float) -> void:
 
 
 func _begin(table: int, deck: String, seconds: int) -> void:
-	_main.hud._choose(deck)
+	_main.hud.deck = deck
 	_main.hud.begin(table)
 	var g: MatchSim = _main.fight.game
 	for i in seconds:
@@ -149,13 +149,53 @@ func _shot_pause() -> void:
 
 
 func _shot_end() -> void:
-	_main.hud._resume()
-	_main.fight.game.decks[1].hp = 0
-	_go(3)
+	await _over("own", 1, 4.6)
+
+
+## The last scenes: the castle breaks, the winners come, a lost match, a match the clock decided
+func _shot_break() -> void:
+	await _over("human", 1, 1.3)
+
+
+func _shot_won() -> void:
+	await _over("human", 1, 5.5)
+
+
+func _shot_lost() -> void:
+	await _over("elf", 0, 5.5)
+
+
+func _shot_time() -> void:
+	_begin(0, "own", 14)
+	_main.fight.game.tick = 2397
+	_go(1.2)
+
+
+## Overtime, mana three times as fast
+func _shot_extra() -> void:
+	_begin(0, "own", 14)
+	var g: MatchSim = _main.fight.game
+	g.extra = true
+	g.tick = 2400 + 1200 - 70
+	_go(0.4)
+
+
+func _shot_chance() -> void:
+	_main.hud._choose(true)
+	_main.hud.begin(0)
+	_go(1.2)
+	_main.hud._choose(false)
+
+
+func _over(deck: String, team: int, seconds: float) -> void:
+	_begin(0, deck, 22)
+	_main.fight.game.decks[team].hp = 0
+	for i in int(seconds * 5): # the words are drawn between
+		_go(0.2)
 
 
 func _shot_same() -> void: ## the moment that is also pictured from the web page
-	_main.hud._choose("own")
+	_main.hud.deck = "own"
 	_main.hud.begin(0)
 	_go(6)
 	var g: MatchSim = _main.fight.game

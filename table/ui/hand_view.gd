@@ -28,6 +28,7 @@ const WHY := {"over": "끝난 판이에요", "resting": "아직 쉬는 카드예
 	"off_land": "땅 카드 위에 놓아 주세요", "not_ours_to_lay": "우리 쪽이나 가운데 빈 자리에 깔아 주세요",
 	"middle_locked": "가운데는 우리 땅이 2장일 때부터 깔 수 있어요", "same_land": "이미 같은 땅이에요", "not_ours": "차지한 땅에만 놓을 수 있어요"}
 
+var bonus: String ## a card given for this match only
 var live := false ## the match runs and listens to the hand
 var _fight: FightView
 var _cards: Array[CardView] = []
@@ -88,7 +89,10 @@ func deal() -> void:
 		var c := _def(i)
 		if c.is_unit():
 			_fan.append(i)
-			var v := CardView.new(_fight.faces.face(c.id))
+			var v := CardView.new(_fight.faces.face(c.id), c.id == bonus)
+			if c.id == bonus:
+				_dial_to = _cards.size()
+				_dial = _dial_to + 3
 			_cards.append(v)
 			add_child(v)
 		else:
@@ -168,7 +172,7 @@ func run(dt: float) -> void:
 	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
 	_mana.position = Vector2(6, top() + 99)
 	_mana.size = Vector2(size.x - 12, 30)
-	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt)
+	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt, _fight.game.flow())
 	_info.position = Vector2(12, top() + 129)
 	_info.size = Vector2(size.x - 24, 32)
 	var words := _words()
