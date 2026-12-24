@@ -11,3 +11,4 @@
 - `hyper_knight/` turns the generated knight into the one the table uses; its model is not in this repository (see its README).
 - `knight_moves/` is the page where the knight's moves were chosen, `real_knight/` puts them on him, `real_motion/` does the same for the elf.
 - While playing, dragging the table up, down or sideways moves the camera a little, a wheel or two fingers move it nearer or farther, within limits (`range` in `scene.js`). Where it stops is kept in localStorage and, on the published page, in the document `settings/camera` of its database, which only the owner writes and everybody starts from.
+- `new_units/pack.py` brings a finished character (one glb with its pictures inside) to `web/units/`; the new ogre and vampire came this way.

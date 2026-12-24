@@ -19,8 +19,8 @@ const DOWN = [0, -1, 0], TEAM = ['#2fae8c', '#e0683a'];
 const KIND = { // tip: from the hand to the end of the weapon
   mace_knight: { model: 'human', name: '철퇴 기사', size: 1, color: '#ffb52e', tip: .242, way: [.015, .122, .993], pace: .549, parts: { '': {} } }, // way: where the weapon points in the hand; pace: how far a second of walking goes; parts: metal, leather and cloth of their own for each mesh of the model whose name begins so (units/<model>_<part>.webp, _orm, _normal; '' is all the rest)
   elf_archer: { model: 'elf', name: '엘프 명사수', size: 1, color: '#8fdc3c', tip: 0, pace: .588, hand: 'bow', mirror: .7, parts: { '': {}, cloth: { alphaTest: .5, forceSinglePass: true }, bow: {} } },
-  bone_ogre: { model: 'ogre', name: '뼈몽둥이 오우거', size: 1.62, color: '#ff8a2a', tip: .46 }, // he stoops: with 1.62 his head is half as high again as the knight's
-  vampire: { model: 'vampire', name: '뱀파이어', size: 1, color: '#e8203c', tip: .5 } };
+  bone_ogre: { model: 'ogre', name: '뼈몽둥이 오우거', size: 1.63, color: '#ff8a2a', tip: .423, way: [-.033, .017, -.999], pace: .675, hail: 1.6, thud: 1.05, mirror: .8, parts: { '': { color: '#b9bdb0' } } }, // hail: how fast the greeting is played; thud: when a falling body reaches the ground
+  vampire: { model: 'vampire', name: '뱀파이어', size: 1, color: '#e8203c', tip: .406, way: [.016, .014, -1], pace: .44, thud: 1.05, mirror: 1.1, parts: { '': {} } } };
 const LANDS = ['wheat', 'forest', 'canyon', 'swamp', 'ice'];
 
 const renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
@@ -85,7 +85,7 @@ class Actor {
     this.flash = { value: 0 };
     this.root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
       const part = k.parts && (Object.keys(k.parts).find(p => p && o.name.startsWith(p)) || ''), q = k.parts && s.skins[part];
-      o.material = q ? new T.MeshStandardMaterial({ map: q.color, roughnessMap: q.orm, metalnessMap: q.orm, normalMap: q.normal, normalScale: new T.Vector2(1, -1), metalness: 1, roughness: 1, envMap: mirror, envMapIntensity: k.mirror || 1.35, side: T.DoubleSide, ...k.parts[part] }) : new T.MeshLambertMaterial({ map: s.skin, side: T.DoubleSide, alphaTest: k.model === 'ogre' ? .5 : 0, emissive: '#ffffff', emissiveMap: s.skin, emissiveIntensity: .2 }); o.material.shadowSide = T.FrontSide;
+      o.material = q ? new T.MeshStandardMaterial({ map: q.color, roughnessMap: q.orm, metalnessMap: q.orm, normalMap: q.normal, normalScale: new T.Vector2(1, -1), metalness: 1, roughness: 1, envMap: mirror, envMapIntensity: k.mirror || 1.35, side: T.DoubleSide, ...k.parts[part] }) : new T.MeshLambertMaterial({ map: s.skin, side: T.DoubleSide, emissive: '#ffffff', emissiveMap: s.skin, emissiveIntensity: .2 }); o.material.shadowSide = T.FrontSide;
       o.material.onBeforeCompile = q => { q.uniforms.flash = this.flash; q.fragmentShader = 'uniform float flash;\n' + q.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1., .96, .86), flash);\n#include <opaque_fragment>'); }; });
     const bone = n => this.root.getObjectByName(n); this.weapon = bone(k.hand || 'weapon'); this.foot = bone('footR'); this.head = bone('head'); this.shield = bone('shield'); this.sweep = new Sweep(k.color);
     this.disc = new T.Mesh(discGeo, new T.MeshBasicMaterial({ map: shadeArt, transparent: true, depthWrite: false, opacity: .55, polygonOffset: true, polygonOffsetFactor: -3 })); this.disc.renderOrder = 1; world.add(this.disc);
@@ -150,7 +150,7 @@ function toBats(a, on) {
 function leaves(a, n) { for (let i = 0; i < n; i++) spark(V(0, a.pos.y + rnd(.05, .3), 0), { pic: LEAF, color: pick(['#8fbf58', '#c8e08a', '#e3c65c']), size: rnd(.08, .14), life: rnd(.8, 1.3), vy: rnd(.4, .9), drag: .3, spin: rnd(-6, 6), orbit: { p: a.pos, a: rnd(6.28), r: rnd(.25, .45), w: rnd(5, 8), dr: rnd(0, .12) } }); }
 
 // two who meet for the first time do not strike at once: each shows who it is
-function greet(a, foe) { if (a.greet) return a.greet(); a.met = true; if (a.bat) toBats(a, false); a.cue = {}; a.play('ready', .12, 1.12); a.u.stun = Math.ceil(a.done * 20); if (foe) a.want = Math.atan2(foe.pos.x - a.pos.x, foe.pos.z - a.pos.z); }
+function greet(a, foe) { if (a.greet) return a.greet(); a.met = true; if (a.bat) toBats(a, false); a.cue = {}; a.play('ready', .12, a.k.hail || 1.12); a.u.stun = Math.ceil(a.done * 20); if (foe) a.want = Math.atan2(foe.pos.x - a.pos.x, foe.pos.z - a.pos.z); }
 const A = V(), B = V();
 function greetFx(a) { // the knight strikes out with his shield
   const c = a.cue, at = (k, t) => !c[k] && a.t > t && (c[k] = true), m = a.k.model;
@@ -162,16 +162,11 @@ function greetFx(a) { // the knight strikes out with his shield
 
 // a blow of the rules begins: choose a move and start it so that it lands on the same tick (her string sings as the arrow of the rules flies)
 function swing(a) {
-  const u = a.u, k = a.k.model, due = Math.max(.05, (u.atk.hits[0][0] - u.t) / 20) + (k === 'elf' ? .07 : 0), left = (u.atk.len - u.t) / 20, clip = k === 'elf' ? 'atk1' : k === 'human' ? (u.atk.hits.length > 1 ? 'atk2' : 'atk1') : 'atk' + (a.swing++ % 2 + 1), h = MOVES[k][clip].hit[0], sp = clamp(h / due, 1, 2.4);
-  a.plan = [{ t: Math.max(0, due - h / sp), clip, sp, real: true }];
-  const end = a.plan[0].t + MOVES[k][clip].len / sp, other = clip === 'atk1' ? 'atk2' : 'atk1'; // time to spare: a second cut, which the other one parries
-  if (k === 'vampire' && !u.target?.deck && left - end > MOVES[k][other].len / 1.35 - .3) a.plan.push({ t: end - .18, clip: other, sp: 1.35, real: false });
+  const u = a.u, k = a.k.model, due = Math.max(.05, (u.atk.hits[0][0] - u.t) / 20) + (k === 'elf' ? .07 : 0), many = u.atk.hits.length > 1, clip = k === 'elf' ? 'atk1' : k === 'human' ? (many ? 'atk2' : 'atk1') : k === 'vampire' ? (many ? 'atk1' : 'atk2') : 'atk' + (a.swing++ % 2 + 1), h = MOVES[k][clip].hit[0], sp = clamp(h / due, 1, 2.4);
+  a.plan = [{ t: Math.max(0, due - h / sp), clip, sp }];
 }
-function contact(a, i) { // the weapon arrives, in the picture
-  const foe = actorOf(a.u?.target), fwd = V(Math.sin(a.face), 0, Math.cos(a.face));
-  if (a.k.model === 'ogre' && a.clip === 'atk2') { const g = a.pos.clone().addScaledVector(fwd, .95); g.y = height(g.x, g.z); mark(g, crackArt, 1.5, .25, 2.4); mark(g, ringArt, .5, 5, .4, '#f3dfb2'); dust(g, 16, 1.6); burst(g.clone().add(V(0, .05, 0)), 10, 2.6, { color: ['#a88a63', '#8a6e50', '#cbb288'], size: .09, life: .8, g: 6, drag: .4, y0: g.y }); shake(.035); }
-  if (a.real && (!i || a.k.model === 'human')) return; // what a true hit does is shown by the one who is hit
-  if (foe && !foe.bat) { const p = foe.mid(.7).addScaledVector(fwd, -.36); spark(p, { pic: STAR, color: '#fffbe6', size: .4, grow: 1.4, life: .12, floor: false }); burst(p, 8, 2.4, { pic: STAR, color: ['#fff', '#ffe9a8'], size: .07, life: .35, g: 4 }); foe.push.addScaledVector(fwd, .5); if (!foe.busy && foe.moves.block) foe.play('block', .05, 1.1); }
+function contact(a) { // the ogre's club meets the ground; what a hit does to somebody is shown by the one who is hit
+  if (a.k.model !== 'ogre' || a.clip !== 'atk1') return; const g = a.tip(V()); g.y = height(g.x, g.z); mark(g, crackArt, 1.5, .25, 2.4); mark(g, ringArt, .5, 5, .4, '#f3dfb2'); dust(g, 16, 1.6); burst(g.clone().add(V(0, .05, 0)), 10, 2.6, { color: ['#a88a63', '#8a6e50', '#cbb288'], size: .09, life: .8, g: 6, drag: .4, y0: g.y }); shake(.035);
 }
 function wound(a, share, by, arrow) { // a has lost this share of its health
   const dir = by ? V(a.pos.x - by.pos.x, 0, a.pos.z - by.pos.z).normalize() : V(rnd(-1, 1), 0, rnd(-1, 1)).normalize(), heavy = share > .16, p = a.mid(rnd(.55, .8)).addScaledVector(dir, -.22);
@@ -202,14 +197,14 @@ function act(a, dt, f) { // one character, one frame. f: how far between two ste
     if (goal && !goal.deck && foe && !a.met && u.spawn <= 0 && !u.atk && away < (u.c.ranged ? 150 : 100)) { greet(a, foe); if (!foe.met && !foe.u.atk && foe.u.spawn <= 0) greet(foe, a); }
     // the vampire crosses the table as a cloud of bats
     if (a.k.model === 'vampire') { a.far = a.speed > .2 && away > 85 && u.spawn <= 0 && !a.busy ? a.far + dt : 0; if (a.far > .25) toBats(a, true); else if (a.bat && (away < 70 || a.speed < .1 || u.atk)) { toBats(a, false); a.play('idle', .02); } }
-    if (u.atk && (a.atk !== u.atk || u.t < a.tick)) swing(a); a.atk = u.atk; a.tick = u.t; if (!u.atk && u.stun > 0) a.plan = a.plan.filter(q => !q.real);
-    for (const q of a.plan) q.t -= dt; const q = a.plan[0]; if (q && q.t <= 0) { a.plan.shift(); a.real = q.real; a.play(q.clip, .09, q.sp); }
+    if (u.atk && (a.atk !== u.atk || u.t < a.tick)) swing(a); a.atk = u.atk; a.tick = u.t; if (!u.atk && u.stun > 0) a.plan = [];
+    for (const q of a.plan) q.t -= dt; const q = a.plan[0]; if (q && q.t <= 0) { a.plan.shift(); a.play(q.clip, .09, q.sp); }
     if (!a.busy && !a.bat) { if (a.speed > .1) a.play('walk', .15, clamp(a.speed / (a.k.pace || .62), .7, 1.8)); else a.play(a.moves.guard && a.met && u.target ? 'guard' : 'idle', .2); }
     if (a.speed > .15 && !a.bat) { if (a.k.model === 'ogre' && (a.stepT = (a.stepT || 0) - dt) < 0) { a.stepT = .5; dust(a.pos, 4, 1); } else if (a.k.model === 'elf' && Math.random() < dt * 7) spark(V(a.pos.x, a.pos.y + .05, a.pos.z), { pic: LEAF, color: pick(['#8fbf58', '#c8e08a']), size: .1, life: .9, vy: rnd(.3, .7), vx: rnd(-.4, .4), vz: rnd(-.4, .4), drag: 1, spin: 6 }); else if (Math.random() < dt * 4) dust(a.pos, 1, .7); }
     shimmer(a, dt);
   } else { a.dead += dt; if (a.dead > 1.9) { for (let i = 0; i < 10; i++) spark(V(a.pos.x + rnd(-.4, .4), a.pos.y + .1, a.pos.z + rnd(-.4, .4)), { pic: STAR, color: pick(['#fff0b8', '#ffd873', TEAM[a.team]]), size: rnd(.06, .13), life: rnd(.6, 1.1), vy: rnd(.4, 1.2), drag: .6, spin: 4 }); a.end(); return; } }
   a.push.multiplyScalar(Math.exp(-7 * dt)); a.off = (a.off || V()).addScaledVector(a.push, dt).multiplyScalar(Math.exp(-3.5 * dt)); // pushed, then back in place
-  const before = a.t; a.t += step; if (a.clip.startsWith('atk')) a.hits.forEach((h, i) => { if (before < h && a.t >= h) contact(a, i); }); if (a.clip === 'ready' && a.busy) greetFx(a); if (a.clip === 'fall' && before < .72 && a.t >= .72) { dust(a.pos, 12, 1.3); if (a.k.model === 'ogre') shake(.03); }
+  const before = a.t; a.t += step; if (a.clip.startsWith('atk')) a.hits.forEach(h => { if (before < h && a.t >= h) contact(a); }); if (a.clip === 'ready' && a.busy) greetFx(a); if (a.clip === 'fall' && before < (a.k.thud || .72) && a.t >= (a.k.thud || .72)) { dust(a.pos, 12, 1.3); if (a.k.model === 'ogre') shake(.03); }
   const h0 = a.hits?.[0] || 1, lunge = a.clip.startsWith('atk') && a.k.model !== 'elf' && a.busy ? Math.sin(Math.PI * clamp(a.t / (h0 * 2))) * .13 : 0, circle = u && u.target && !calm ? Math.sin(clock.now * .9 + a.side) * .09 : 0;
   a.face += wrap(a.want - a.face) * (1 - Math.exp(-10 * dt)); const s = Math.sin(a.face), c = Math.cos(a.face), x = a.pos.x + a.off.x + s * lunge + c * circle, z = a.pos.z + a.off.z + c * lunge - s * circle; a.pos.y = mix(a.pos.y, height(x, z), 1 - Math.exp(-12 * dt));
   const rise = u ? clamp((a.age - .55) / .45) : 1, grow = u && a.age < 1.05 ? rise <= 0 ? .001 : 1 + Math.sin(rise * Math.PI) * .16 - (1 - ease(rise)) : 1, sink = a.dead > 1.4 ? (a.dead - 1.4) * .5 : 0;
@@ -274,6 +269,7 @@ let game, brains, seed = 3, acc = 0, over = 0, playing = false, frozen = false, 
 function rules() { // the same rules; blows reach a little farther, because these bodies hold long weapons, and nobody walks into the trees at the edge
   Sim.CARDS.elf_archer.attacks = [{ len: 30, hits: [[16, 60]] }]; // she draws the bow all the way: fewer arrows (36 every 18 steps before), as much harm in the same time
   Sim.CARDS.mace_knight.attacks = [{ len: 30, hits: [[12, 100]] }, { len: 30, hits: [[12, 100]] }, { len: 68, hits: [[6, 50], [21, 50], [42, 110, 42]] }]; // the third is a row of blows (34 steps, 100 before): as much harm in the same time
+  Sim.CARDS.vampire.attacks = [{ len: 52, hits: [[5, 45], [13, 45], [27, 56], [41, 90]] }, { len: 26, hits: [[13, 118]] }]; // four cuts, then a bite (100 every 22 steps before): as much harm in the same time
   for (const c of Object.values(Sim.CARDS)) if (c.hp && !c.ranged) c.range += 26; for (let n = 1; n < 6; n++) { Sim.NODES[n].w -= 36; Sim.NODES[n].h -= 38; } }
 function match(table = null, deck = null) { // without a table: two computer players on five lands, to look at
   for (const a of actors.splice(0)) { a.end(); (spare[a.card] ||= []).push(a); } for (const s of shots.splice(0)) world.remove(s.o); for (const s of slips) s.t = 9; later.length = 0; over = 0; acc = 0; deckShow.fill(1); playing = !!table; held3 = null;
