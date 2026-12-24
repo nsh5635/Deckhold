@@ -17,6 +17,7 @@ class Slip: ## a card on its way from the hand to the table
 	var to: Vector3
 	var done: bool
 	var from: Vector3
+	var card: String
 	var home: bool ## from the middle land to the hand
 
 class Before: ## a unit just before a step of the rules
@@ -55,6 +56,7 @@ var _later: Array = [] ## [seconds, what to do]
 var _slips: Array[Slip] = []
 var _bars := MultiMesh.new()
 var _deck_hp: Array[float] = [1.0, 1.0]
+var _deck_was: Array[float] = [0.0, 0.0]
 var _aim: MeshInstance3D
 var _home: MeshInstance3D
 var _spot: MeshInstance3D ## the inner ring of a spell, closing in
@@ -149,6 +151,7 @@ func _clear() -> void:
 	_acc = 0
 	_over = 0
 	_deck_hp = [1.0, 1.0]
+	_deck_was = [0.0, 0.0]
 	was_x.clear()
 	was_y.clear()
 	held_card = ""
@@ -248,7 +251,7 @@ func _feel(b: Before, was: Array[Before]) -> void:
 	if lost > b.u.max_hp * 0.012:
 		var share := lost / b.u.max_hp
 		if arrow:
-			_after(0.16 if by else 0.24, func() -> void:
+			_after(0.16 if by else 0.42, func() -> void:
 				if not f.gone:
 					f.wound(share, who, true))
 		else:
@@ -280,6 +283,8 @@ func _show(e: Dictionary) -> void:
 			_show_arrow(e)
 		"area":
 			var p := field.on(e["x"], e["y"])
+			fx.flair.flash(p + Vector3(0, 0.3, 0), Color("ffcf7a"), 2.6, 0.3)
+			fx.crack(p, 2.0, 0.2, 1.6)
 			fx.ring(p, 0.4, 4.4, 0.4, Color("ffe3a0"))
 			fx.dust(p, 10, 1.2)
 		"fire":
@@ -308,19 +313,29 @@ func _show_arrow(e: Dictionary) -> void:
 	var to := field.on(e["tx"], e["ty"]) + Vector3(0, 0.65, 0)
 	var by := int(e["by"])
 	if by < 0:
-		fx.shoot(_lands.deck_top(e["team"]) / S + Vector3(0, 0.4, 0), to, 0.24, [Color("ffe3a0"), Color("ffb84d")], 0.12)
+		var top := _lands.deck_top(e["team"]) / S + Vector3(0, 0.4, 0)
+		var bolt: Array[Color] = [Color("8dffe0"), Color("3fd9b0")] if e["team"] == 0 else [Color("ffc07a"), Color("ff6a3c")]
+		fx.flair.flash(top, bolt[1], 1.8, 0.25)
+		fx.shoot(top, to, 0.24, bolt, 0.12)
+		_after(0.24, func() -> void:
+			fx.flair.flash(to, bolt[0], 1.6, 0.25)
+			fx.burst(to, 10, 2, Fx.STAR, bolt, 0.09, 0.5, 0, 1.5, 3))
 	elif by == 0: # the hook
 		fx.shoot(field.on(e["x"], e["y"]) + Vector3(0, 0.4, 0), to, 0.2, [Color("d8d8e0"), Color.WHITE], 0.02)
 	else:
 		var f: Fighter = _by_id.get(by)
 		if f is Actor:
-			fx.shoot(f.muzzle(), to, 0.17, [f.tint.lightened(0.7), f.tint.lightened(0.5)], 0.03, (f as Actor).model.step == "leaves")
+			fx.flair.flash(f.muzzle(), f.tint.lightened(0.4), 0.9, 0.16)
+			fx.shoot(f.muzzle(), to, 0.17, [f.tint.lightened(0.5), f.tint.lightened(0.2)], 0.03, (f as Actor).model.step == "leaves")
 			fx.spark(f.muzzle(), Fx.RING, f.tint.lightened(0.6), 0.1, 0.2, Vector3.ZERO, 2.4)
 		elif f:
 			fx.shoot(f.muzzle(), to, 0.2, [f.tint, Color("fff3c4")], 0.06)
 
 
 func _show_aura(p: Vector3) -> void:
+	fx.flair.circle(p, Color("ffd873"), 1.9, 1.3, 2.4)
+	fx.flair.pillar(p, Color("ffdf8a"), 0.42, 2.4, 0.9)
+	fx.flair.flash(p + Vector3(0, 0.6, 0), Color("ffe9a8"), 2.4, 0.4)
 	fx.ring(p, 2.4, -3.4, 0.55, Color("fff0b8"))
 	fx.ring(p, 0.5, 2.2, 0.8, Color("ffd873"))
 	fx.burst(p + Vector3(0, 0.4, 0), 18, 1.6, Fx.STAR, [Color("fff3c4"), Color("ffd873")], 0.13, 0.9, 0, 2)
@@ -330,7 +345,25 @@ func _show_aura(p: Vector3) -> void:
 			0.12, 0.7 + i * 0.015, Vector3(-sin(a) * 0.5, 2.1, cos(a) * 0.5), 0, 0.6, 0, 3)
 
 
+## Stars fall on the place that was chosen, then it burns
 func _show_fire(p: Vector3, r: float) -> void:
+	fx.flair.circle(p, Color("ff6a2a"), r * 2.3, 1.5, 1.6)
+	for i in 6:
+		var a := i * TAU / 5
+		var to := p + (Vector3(cos(a), 0, sin(a)) * r * 0.62 if i else Vector3.ZERO)
+		var late := 0.07 * i if i else 0.0
+		_after(late + 0.001, func() -> void: fx.flair.star(to + Vector3(1.6, 5.2, -1.2), to, 0.34, 0.62 if to == p else 0.36))
+		if i:
+			_after(late + 0.34, func() -> void:
+				fx.flair.flash(to + Vector3(0, 0.2, 0), Color("ff9a3c"), 1.9, 0.25)
+				fx.dust(to, 5, 1.2)
+				fx.burst(to, 12, 2.8, Fx.PUFF, [Color("ffb43c"), Color("ff7a2a"), Color("ffe08a")], 0.12, 0.6, 0, 1, 5))
+	_after(0.34, _burn_down.bind(p, r))
+
+
+func _burn_down(p: Vector3, r: float) -> void:
+	fx.flair.flash(p + Vector3(0, 0.4, 0), Color("ff9a40", 0.7), r * 3.6, 0.45)
+	fx.flair.pillar(p, Color("ff8a2c"), r * 0.7, 3.4, 0.7)
 	fx.crack(p, r * 1.9, 0.1, 3)
 	fx.ring(p, 0.5, r * 5, 0.45, Color("ffb45a"))
 	fx.jolt(0.05)
@@ -352,6 +385,14 @@ func _show_captured(n: int, team: int) -> void:
 	_lands.captured(n)
 	var p := rules.places[n]
 	var c := Shapes.TEAM[team]
+	fx.flair.circle(field.on(p.x, p.y), c.lightened(0.3), 3.0, 1.8, 1.0)
+	fx.flair.pillar(field.on(p.x, p.y), c.lightened(0.2), 0.9, 4.0, 1.3)
+	for i in 5: # fireworks
+		_after(0.15 + i * 0.16, func() -> void:
+			var q := field.on(p.x + randf_range(-70, 70), p.y + randf_range(-45, 45)) + Vector3(0, randf_range(1.2, 1.9), 0)
+			var f: Color = ([c.lightened(0.3), Color("ffe08a"), Color("ffffff")] as Array[Color]).pick_random()
+			fx.flair.flash(q, f, 1.6, 0.25)
+			fx.burst(q, 18, 2.4, Fx.STAR, [f, Color("fff3c4")], 0.1, 0.8, 0, 2.2, 1.5))
 	fx.ring(field.on(p.x, p.y), 0.6, 3.6, 0.8, c)
 	for i in 46:
 		var q := field.on(p.x + randf_range(-80, 80), p.y + randf_range(-55, 55))
@@ -394,6 +435,7 @@ func _deal(card: String, team: int, x: float, y: float) -> void:
 	s.team = team
 	s.to = field.on(x, y)
 	s.done = false
+	s.card = card
 	s.look.set_shader_parameter("picture", faces.face(card))
 
 
@@ -416,6 +458,10 @@ func _run_slips(dt: float) -> void:
 			continue
 		s.done = true
 		var c := Shapes.TEAM[s.team]
+		var own: Color = Shapes.TRIBE_LIGHT[rules.cards[s.card].tribe]
+		fx.flair.circle(s.to, own, 1.7, 1.2, 2.2)
+		fx.flair.pillar(s.to, own, 0.42, 2.8, 0.85)
+		fx.flair.flash(s.to + Vector3(0, 0.5, 0), own, 2.6, 0.4)
 		fx.ring(s.to, 0.4, 3.2, 0.5, c)
 		fx.dust(s.to, 10, 1.2)
 		for i in 26:
@@ -465,11 +511,25 @@ func _run_bars() -> void:
 		_bar(n, (f.spot + f.off + Vector3(0, 1.2 * f.size, 0)) * S, 0.36 * f.size, f.shown_hp, f.team)
 		n += 1
 	for d in game.decks:
+		_hurt_deck(d)
 		_deck_hp[d.team] += (maxf(0, d.hp / d.max_hp) - _deck_hp[d.team]) * 0.1
 		var at := LandsView.DECK_AT[d.team]
 		_bar(n, at + (Vector3(0, 0.2, 0.66 if d.team else 0.3) if playing else Vector3(0, 1.55, 0)), 0.8, _deck_hp[d.team], d.team)
 		n += 1
 	_bars.visible_instance_count = n
+
+
+## A castle that is struck: stones, dust, the number
+func _hurt_deck(d: Body) -> void:
+	var lost := _deck_was[d.team] - d.hp
+	_deck_was[d.team] = d.hp
+	if lost < 1:
+		return
+	var at := (LandsView.DECK_AT[d.team] + Vector3(randf_range(-0.35, 0.35), randf_range(0.4, 0.9), 0.35 if d.team == 0 else -0.1)) / S
+	fx.flair.flash(at, Color("ffd08a"), 1.7, 0.2)
+	fx.flair.number(at + Vector3(0, 0.5, 0), str(roundi(lost / 10)), Color("ff8a5a") if d.team == 0 else Color("ffe27a"), 1.5)
+	fx.burst(at, 9, 2.2, Fx.PUFF, [Color("a89a88"), Color("7d7068"), Color("d8ccb8")], 0.12, 0.8, 0, 0.6, 7)
+	fx.dust(at, 4, 1.1)
 
 
 func _make_ring(color: Color) -> MeshInstance3D:

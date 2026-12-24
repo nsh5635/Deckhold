@@ -2,7 +2,7 @@ class_name Sweep
 extends MeshInstance3D
 ## The trace a weapon leaves in the air.
 
-const LIFE := 0.16
+const LIFE := 0.24
 var _a: Array[Vector3] = []
 var _b: Array[Vector3] = []
 var _t: Array[float] = []

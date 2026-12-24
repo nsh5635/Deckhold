@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: menu play drag spell aura alarm fight goblin dark human pause end. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -21,7 +21,7 @@ func _run() -> void:
 		await process_frame
 	_main.set_process(false)
 	_main.hud.set_process(false)
-	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "fight", "goblin", "dark", "human", "pause", "end"]):
+	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "magic", "near", "fight", "goblin", "dark", "human", "pause", "end"]):
 		await call("_shot_" + name_)
 		await _save(name_)
 	quit()
@@ -101,6 +101,23 @@ func _shot_alarm() -> void:
 	_go(0.35)
 
 
+## The brightest moments: stars fall on a crowd; seen near and from the table
+func _shot_magic() -> void:
+	_begin(0, "own", 14)
+	var g: MatchSim = _main.fight.game
+	for f in g.units.filter(func(u: Body) -> bool: return u.team == 0):
+		f.auras[["ward", "rage", "longshot", "leech"].pick_random()] = g.tick + 200
+	_go(0.3)
+	_main.fight._show({"type": "fire", "x": 330.0, "y": 163.0, "r": 74.0})
+	_main.fight._show({"type": "summon", "card": "elf_archer", "team": 0, "x": 330.0, "y": 487.0})
+	_go(0.6)
+
+
+func _shot_near() -> void:
+	_main.hud._change_eye()
+	_go(3)
+
+
 func _shot_drag() -> void:
 	var h: HandView = _main.hud._hand
 	h._down(0, Vector2(220, 880))
@@ -148,3 +165,16 @@ func _shot_same() -> void: ## the moment that is also pictured from the web page
 		g.mana[0] = 10
 		g.play(0, q[0], q[1], 490)
 	_go(1.75)
+
+
+## A row of blows from near, one picture every tenth of a second: <folder>/blow0.png ...
+func _shot_blow() -> void:
+	_main.fight.demo(7)
+	_main.hud._start.visible = false
+	_main.fight.camera.look_at_fight()
+	for i in 480:
+		_main.fight.run(0.05)
+	for i in 6:
+		_main.fight.run(0.05)
+		_main.fight.run(0.05)
+		await _save("blow%d" % i)

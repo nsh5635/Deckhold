@@ -32,6 +32,7 @@ class Shot:
 	var leaves: bool
 
 var now: float
+var flair := Flair.new(self)
 var shake: float
 var _next: int
 var _many := MultiMesh.new()
@@ -62,6 +63,7 @@ func _init() -> void:
 	sparks.custom_aabb = AABB(Vector3(-50, -5, -50), Vector3(100, 60, 100))
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sparks)
+	add_child(flair)
 	_arrow.top_radius = 0.009 * S
 	_arrow.bottom_radius = 0.009 * S
 	_arrow.height = 0.4 * S
@@ -109,6 +111,8 @@ func dust(p: Vector3, n: int = 6, k: float = 1.0) -> void:
 func blow(p: Vector3, color: Color, heavy: bool) -> void:
 	spark(p, STAR, Color("fffbe6"), 0.62 if heavy else 0.42, 0.13, Vector3.ZERO, 1.4)
 	spark(p, STAR, color, 0.85 if heavy else 0.58, 0.17, Vector3.ZERO, 1.2, 1, 0, 0, 0.8)
+	flair.flash(p, color.lerp(Color("ffd873"), 0.4), 1.5 if heavy else 0.95, 0.16)
+	flair.cut(p, color.lightened(0.25), 1.15 if heavy else 0.8, randf() * TAU)
 	spark(p, RING, Color("ffd873"), 0.2, 0.24, Vector3.ZERO, 4.2 if heavy else 2.8, 1, 0, 0, 0.8)
 	burst(p, 16 if heavy else 10, 2.3, STAR, [Color("fff3c4"), color, Color("ffb84d")], 0.075, 0.42, 0, 1.4, 5)
 	burst(p, 4, 0.7, PUFF, [Color("efe2c4")], 0.16, 0.4, 0.5, 3, 0, 0.5)
@@ -170,11 +174,13 @@ func clear() -> void:
 		s.node.visible = false
 		_idle_arrows.append(s.node)
 	_shots.clear()
+	flair.clear()
 
 
 func run(dt: float, eye: Basis) -> void:
 	now += dt
 	_look.set_shader_parameter("now", now)
+	flair.run(dt, eye)
 	for m in _marks:
 		if m.life <= 0:
 			continue
@@ -201,7 +207,9 @@ func _fly(s: Shot, dt: float) -> void:
 	s.node.position = p * S
 	if ahead.length() > 0.001:
 		s.node.quaternion = Quaternion(Vector3.UP, ahead.normalized())
-	spark(p, PUFF, s.colors.pick_random(), 0.09, 0.24, Vector3.ZERO, 0, 1, 0, 0, 0.75)
+	spark(p, PUFF, s.colors.pick_random(), 0.13, 0.34, Vector3.ZERO, -0.2, 1, 0, 0, 0.8)
+	spark(p, STAR, s.colors[0], 0.07, 0.4, Vector3(randf_range(-0.4, 0.4), randf_range(-0.2, 0.4), randf_range(-0.4, 0.4)), 0, 1, 0, 5)
+	flair.flash(p, s.colors[0], 0.5, 0.06)
 	if s.leaves and randf() < 0.3:
 		spark(p, LEAF, Color("a5cc66"), 0.08, 0.5, Vector3(randf_range(-0.3, 0.3), -0.2, 0), 0, 1, 0, 5)
 
