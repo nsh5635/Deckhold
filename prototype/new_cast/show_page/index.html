@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>덱홀드 캐릭터 동작 보기</title>
+<meta name="claude:search" content="덱홀드 캐릭터 22명이 무기를 들고 움직이는 모습을 보는 3D 화면. 위의 얼굴을 눌러 캐릭터를, 아래 단추로 동작을 고르고 끌어서 돌려 본다.">
+<style>
+:root{color-scheme:dark;--ink:#2b1a30;--paper:#f3e9d2;--gold:#e6d5ab}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#43294a;color:var(--paper);font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;display:block;touch-action:none}
+#dock{position:fixed;inset:auto 0 0;padding:10px 8px calc(9px + env(safe-area-inset-bottom));background:var(--ink);display:grid;gap:7px;justify-items:center}
+#note{width:100%;max-width:560px;padding:0 4px;font-size:15px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;max-width:560px}
+#who{position:fixed;inset:0 0 auto;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;display:flex;gap:6px;overflow-x:auto;background:var(--ink);scrollbar-width:none}
+#who button{flex:0 0 64px;height:64px;padding:0;border-radius:11px;background-size:cover;background-origin:border-box;border:3px solid transparent}
+#who button[aria-pressed=true]{border-color:var(--gold)}
+#name{font-weight:800;font-size:19px}#name small{font-weight:500;font-size:14px;opacity:.8;margin-left:8px}
+button{min-height:44px;padding:0 4px;border:0;border-radius:9px;background:#513a58;color:var(--paper);font:700 14px/1.15 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:#241a2b}
+#slow[aria-pressed=true]{background:#6fd0ae}
+button:focus-visible{outline:3px solid #6fd0ae;outline-offset:1px}
+#wait{position:fixed;inset:80px 0 200px;pointer-events:none;display:grid;place-items:center;padding:24px;text-align:center}
+#wait[hidden]{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" role="img" aria-label="고른 캐릭터가 움직이는 모습"></canvas>
+<nav id="who" aria-label="캐릭터"></nav>
+<div id="dock">
+<div id="note" aria-live="polite"><div id="name"></div></div>
+<div class="row" id="moves"></div>
+</div>
+<div id="wait" role="status">캐릭터를 불러오는 중입니다</div>
+<script type="module" src="show.js"></script>
+</body></html>

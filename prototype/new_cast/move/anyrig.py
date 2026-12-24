@@ -42,7 +42,10 @@ class Body:
             hh, th = W['hand' + e] @ (X * m), W['hand' + e] @ -Y; q = turn(s.tip[c] - h['hand' + c], s.thumb[c], hh, th); put('hand' + c, q)
             w = q @ D['fore' + c].inverted(); v = Vector((w.x, w.y, w.z)); t = Quaternion((w.w, *(df * v.dot(df)))).normalized(); D['fore' + c] = Quaternion().slerp(t if t.w >= 0 else -t, .45) @ D['fore' + c]
             if c == s.hand:
-                b = p.get('swing', 1.); f = (th + hh * .25).normalized(); g = turn(s.way, s.tip[c] - h['hand' + c] if abs((s.tip[c] - h['hand' + c]).normalized().dot(s.way)) < .9 else s.thumb[c], f, hh if abs((s.tip[c] - h['hand' + c]).normalized().dot(s.way)) < .9 else -hh); low = D['hand' + c] @ s.way; low = (low + Vector((0, 0, -.6))).normalized(); r = D['hand' + c]; r = (r @ s.way).rotation_difference(low) @ r; put('weapon', r.slerp(g, b) if b < 1 else g)
+                b = p.get('swing', 1.); f = (th + hh * .25).normalized(); g = turn(s.way, s.tip[c] - h['hand' + c] if abs((s.tip[c] - h['hand' + c]).normalized().dot(s.way)) < .9 else s.thumb[c], f, hh if abs((s.tip[c] - h['hand' + c]).normalized().dot(s.way)) < .9 else -hh); low = D['hand' + c] @ s.way; low = (low + V(p.get('aim', J.get('aim', (0, 0, -.6))))).normalized(); r = D['hand' + c]; r = (r @ s.way).rotation_difference(low) @ r; r = r.slerp(g, b) if b < 1 else g; d = r @ s.way; L_ = J.get('reach', 0); hz = pos['hand' + c].z + (D['hand' + c] @ (h['weapon'] - h['hand' + c])).z
+                if L_ and hz + d.z * L_ < .015: # the point stays above the floor
+                    z_ = max(-.98, min(.9, (.015 - hz) / L_)); f_ = Vector((d.x, d.y, 0)); f_ = f_.normalized() if f_.length > .05 else Vector((0, -1, 0)); r = d.rotation_difference(f_ * math.sqrt(1 - z_ * z_) + Vector((0, 0, z_))) @ r
+                put('weapon', r)
             F = W['foot' + e]; hip = pos['pelvis'] + D['pelvis'] @ (h['leg' + c] - h['pelvis']); goal = goals[c]; l1, l2 = s.dir['leg' + c].length, s.dir['shin' + c].length; v = goal - hip; L = min(v.length, (l1 + l2) * .9985); v.normalize(); goal = hip + v * L
             pole = P['calf' + e] - (P['thigh' + e] + P['foot' + e]) * .5; pole = pole.normalized() * min(1, pole.length / .05) + W['thigh' + e] @ -Y * .35; pole = (pole - v * pole.dot(v)).normalized(); x = (l1 * l1 - l2 * l2 + L * L) / (2 * L); knee = hip + v * x + pole * math.sqrt(max(0, l1 * l1 - x * x)); f0 = Vector((0, -1, 0)); un = Quaternion(Z, -m * J.get('toes', .15))
             put('leg' + c, turn(s.dir['leg' + c], f0, knee - hip, pole), hip); put('shin' + c, turn(s.dir['shin' + c], f0, goal - knee, pole)); put('foot' + c, F @ un); put('toe' + c, W['ball' + e] @ un)
@@ -65,7 +68,7 @@ def skin(co, faces, body, J):
         a, z = np.array(h[b]), np.array(end[b]); t = np.linspace(.12, .9, 14)[:, None]; seeds = np.unique(tree.query(a + (z - a) * t)[1]); dist[:, j] = dijkstra(g, False, seeds, min_only=True)[near]
     dist[~np.isfinite(dist)] = 9; fat = J.get('fat', {}); w = np.stack([1 / (dist[:, j] / fat.get(b.rstrip('LR'), 1) + .012) ** 5 for j, b in enumerate(bones)], 1)
     for c, s_ in (('L', 1), ('R', -1)): # the arms take nothing of the skirt they hang beside, the body nothing of the arms
-        z, x = np.array(J['gap' + c]).T; o = np.argsort(z); lim = np.interp(co[:, 2], z[o], x[o]); arm = (co[:, 0] * s_ > lim) & (co[:, 2] < z.max()); down = co[:, 2] < z.max()
+        z, x = np.array(J['gap' + c]).T; o = np.argsort(z); lim = np.interp(co[:, 2], z[o], x[o]); arm = (co[:, 0] * s_ > lim) & (co[:, 2] < z.max()) & (co[:, 1] < J.get('back', 9)); down = co[:, 2] < z.max()
         for j, b in enumerate(bones):
             if b in ('arm' + c, 'fore' + c, 'hand' + c): w[down & ~arm, j] = 0
             else: w[arm, j] = 0
