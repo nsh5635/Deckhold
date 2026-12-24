@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bambqyhjhscjj"
-path="res://.godot/imported/deck_rust.jpg-3c26b00f4476f2ad1467d086220e60fe.ctex"
+uid="uid://bt4rj7idp22sr"
+path="res://.godot/imported/crag_jade.jpg-09892525e9fbc5652933bdc2c92ae567.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/table/deck_rust.jpg"
-dest_files=["res://.godot/imported/deck_rust.jpg-3c26b00f4476f2ad1467d086220e60fe.ctex"]
+source_file="res://art/castle/crag_jade.jpg"
+dest_files=["res://.godot/imported/crag_jade.jpg-09892525e9fbc5652933bdc2c92ae567.ctex"]
 
 [params]
 

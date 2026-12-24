@@ -129,7 +129,7 @@ func begin(table: int) -> void:
 	_table = table
 	get_tree().paused = false
 	var rules := _fight.rules
-	_fight.start(rules.tables[table], rules.with_lands(rules.ready[_picked]["cards"], MY_LANDS))
+	_fight.start(rules.tables[table], rules.with_lands(rules.ready[_picked]["cards"], MY_LANDS), _picked if rules.tribes.has(_picked) else "")
 	_fight.camera.fight = false
 	_top.set_eye(false)
 	_top.fresh()

@@ -5,7 +5,9 @@ extends Node3D
 const PIECES := preload("res://art/table.glb")
 const SWAY := {"wheat": Vector4(0.03, -0.6, -0.38, 0.34), "forest": Vector4(0.016, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
 const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
+const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
+const HEM := Vector2(2.0, 1.44)
 const INK := Color("eadcb8")
 const LIT := Color("d8ffef")
 
@@ -19,6 +21,9 @@ class Bed: ## one of the five places
 	var sign_: MeshInstance3D
 	var sign_words: Label3D
 	var hem: MeshInstance3D
+	var curtain: MeshInstance3D ## light all round it
+	var alarm: Label3D ## how long until it changes hands
+	var alarm_ring: MeshInstance3D
 	var flag: Node3D
 	var cloth: MeshInstance3D
 	var up: float = 1
@@ -28,9 +33,13 @@ class Bed: ## one of the five places
 var field: Field
 var rules: Rules
 var signs_on := true
+var warns := false ## a person plays: tells them what happens to their lands
 var _shapes: Dictionary[String, Mesh] = {}
 var _looks: Dictionary[String, ShaderMaterial] = {}
+var _curtain := _wall(HEM.x / 2 - 0.03, HEM.y / 2 - 0.03)
 var _beds: Array[Bed] = [null]
+var _decks: Array[MeshInstance3D] = [null, null]
+var _castles: Array[String] = ["", ""]
 var _roads: Dictionary[int, Node3D] = {}
 
 
@@ -40,14 +49,13 @@ func _init(f: Field, r: Rules) -> void:
 	var model := PIECES.instantiate()
 	for n: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var id := String(n.name)
+		if id.begins_with("deck_"): # the first castles; art/castle has the new ones
+			continue
 		_shapes[id] = n.mesh
 		var look := Shapes.painted(load("res://art/table/%s.jpg" % id))
 		look.set_shader_parameter("thins", true)
 		look.set_shader_parameter("still", SWAY.get(id.trim_prefix("land_"), Vector4.ZERO))
 		_looks[id] = look
-		if id.begins_with("deck_"):
-			var deck := _piece(id, self)
-			deck.transform = n.transform
 	model.free()
 	for n in range(1, 6):
 		_beds.append(_make_bed(n))
@@ -76,27 +84,48 @@ func _make_bed(n: int) -> Bed:
 	if n == 1: # behind our castle
 		(b.sign_.material_override as ShaderMaterial).set_shader_parameter("nearer", 0.3)
 		b.sign_words.no_depth_test = true
-	b.hem = Shapes.sheet(Vector2(1.95, 1.39), 0.09, 0.03, self)
+	b.hem = Shapes.sheet(HEM, 0.09, 0, self)
+	(b.hem.material_override as ShaderMaterial).shader = preload("res://shaders/hem.gdshader")
 	b.hem.position = at + Vector3(0, 0.032, 0)
+	var light := ShaderMaterial.new()
+	light.shader = preload("res://shaders/curtain.gdshader")
+	light.render_priority = 1
+	b.curtain = Shapes.node(_curtain, light, self, false)
+	b.curtain.position = at + Vector3(0, 0.03, 0)
+	b.alarm_ring = Shapes.sheet(HEM + Vector2(0.24, 0.24), 0.2, 0.09, self)
+	b.alarm_ring.position = at + Vector3(0, 0.04, 0)
+	b.alarm = Label3D.new()
+	b.alarm.font = Shapes.TEXT
+	b.alarm.font_size = 96
+	b.alarm.pixel_size = 0.0034
+	b.alarm.outline_size = 30
+	b.alarm.line_spacing = -26
+	b.alarm.shaded = false
+	b.alarm.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b.alarm.no_depth_test = true
+	b.alarm.render_priority = 20
+	b.alarm.outline_render_priority = 19
+	b.alarm.position = at + Vector3(0, 0.62, 0)
+	add_child(b.alarm)
 	b.flag = Node3D.new()
 	b.flag.position = at + Vector3(-0.86 if n % 2 else 0.86, 0.04, 0.58 if n == 3 else 0.6 if n < 3 else -0.58)
 	add_child(b.flag)
 	var pole := CylinderMesh.new()
 	pole.top_radius = 0.011
 	pole.bottom_radius = 0.014
-	pole.height = 0.5
+	pole.height = 0.72
 	pole.radial_segments = 7
-	Shapes.node(pole, Shapes.painted(null, Color("8d6547")), b.flag).position.y = 0.25
+	Shapes.node(pole, Shapes.painted(null, Color("8d6547")), b.flag).position.y = 0.36
 	var knob := SphereMesh.new()
-	knob.radius = 0.022
-	knob.height = 0.044
+	knob.radius = 0.034
+	knob.height = 0.068
 	knob.radial_segments = 9
 	knob.rings = 5
-	Shapes.node(knob, Shapes.painted(null, Color("f0c95c")), b.flag).position.y = 0.51
+	Shapes.node(knob, Shapes.painted(null, Color("f0c95c")), b.flag).position.y = 0.74
 	var cloth := PlaneMesh.new()
 	cloth.orientation = PlaneMesh.FACE_Z
-	cloth.size = Vector2(0.26, 0.16)
-	cloth.center_offset = Vector3(0.13, 0, 0)
+	cloth.size = Vector2(0.4, 0.25)
+	cloth.center_offset = Vector3(0.2, 0, 0)
 	cloth.subdivide_width = 9
 	cloth.subdivide_depth = 1
 	var wave := ShaderMaterial.new()
@@ -105,8 +134,56 @@ func _make_bed(n: int) -> Bed:
 	return b
 
 
+## Puts up the castles of this match; only these two are in memory
+func build(tribes: Array[String]) -> void:
+	for team in 2:
+		var id := "%s_%s" % [CASTLES.get(tribes[team], "crag"), "rust" if team else "jade"]
+		if _castles[team] == id:
+			continue
+		_castles[team] = id
+		if _decks[team]:
+			_decks[team].queue_free()
+		var model := (load("res://art/castle/%s.glb" % id) as PackedScene).instantiate()
+		var look := Shapes.painted(load("res://art/castle/%s.jpg" % id))
+		look.set_shader_parameter("thins", true)
+		_decks[team] = Shapes.node((model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, look, self)
+		_decks[team].position = DECK_AT[team]
+		_decks[team].rotation.y = -0.04 if team else 0.03
+		model.free()
+
+
+## Four upright sides, one unit high, open above
+static func _wall(w: float, d: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim: Array[Vector2] = [Vector2(-w, d), Vector2(w, d), Vector2(w, -d), Vector2(-w, -d)]
+	for i in 4:
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var p := rim[i].lerp(rim[(i + 1) % 4], c.x)
+			st.set_uv(Vector2((i + c.x) / 4, 1 - c.y))
+			st.add_vertex(Vector3(p.x, c.y, p.y))
+	return st.commit()
+
+
+## Is somebody about to take this land from the player? 0 no, 1 a foe is coming and nobody guards it, 2 it is being taken
+static func danger(g: MatchSim, n: int) -> int:
+	var l := g.lands[n]
+	if not l.kind or l.owner != 0:
+		return 0
+	if l.by == 1:
+		return 2
+	var guarded := false
+	var foe := false
+	for u in g.units:
+		if u.hp > 0 and u.team == 0 and u.at == n and u.to < 0:
+			guarded = true
+		elif u.hp > 0 and u.team == 1 and (u.to == n or u.at == n):
+			foe = true
+	return 1 if foe and not guarded else 0
+
+
 func deck_top(team: int) -> Vector3:
-	return DECK_AT[team] + Vector3(0, 0.85, 0)
+	return DECK_AT[team] + Vector3(0, 1.0, 0)
 
 
 ## After a land was laid, or for a new match. `fresh`: nothing falls down
@@ -229,21 +306,51 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		b.sign_.visible = l.kind and signs_on
 		b.hem.visible = l.kind != ""
 		b.flag.visible = l.kind != ""
+		b.curtain.visible = l.kind != "" and (l.owner >= 0 or l.by >= 0)
 		_write(b, l, g, may)
 		if not l.kind:
+			b.alarm.visible = false
+			b.alarm_ring.visible = false
 			(b.lot.material_override as ShaderMaterial).set_shader_parameter("edge",
 				Color(LIT if may else INK, 0.7 + 0.3 * sin(now * 5) if may else 0.5))
 			continue
 		b.sign_.rotation.x = polar * 0.85 * maxf(0, cos(turn))
 		b.sign_.position.y = (0.014 if n == 1 else 0.1) + sin(b.sign_.rotation.x) * 0.1
-		var goal := 1.0 if l.by < 0 else 1 - l.hold / float(g.rules.capture)
-		b.up += (goal - b.up) * minf(1, dt * 6)
-		b.cloth.position.y = 0.12 + 0.29 * b.up
+		var part := 0.0 if l.by < 0 else l.hold / float(g.rules.capture)
+		b.up += (1 - part - b.up) * minf(1, dt * 6)
+		b.cloth.position.y = 0.2 + 0.42 * b.up
 		b.glow *= exp(-1.4 * dt)
 		var c := Color("f4e6c2") if l.owner < 0 else Shapes.TEAM[l.owner]
+		var by := c if l.by < 0 else Shapes.TEAM[l.by]
 		b.cloth.set_instance_shader_parameter("tint", c)
-		var shine := (0.3 + 0.7 * absf(sin(now * 4)) if may else 0.72) + b.glow + (0.0 if l.by < 0 else sin(now * 9) * 0.25)
-		(b.hem.material_override as ShaderMaterial).set_shader_parameter("edge", Color(c, clampf(shine, 0, 1)))
+		var shine := (absf(sin(now * 4)) if may else 0.0) + b.glow
+		var hem: ShaderMaterial = b.hem.material_override
+		hem.set_shader_parameter("band", Color(c, 0.75 if l.owner < 0 else 1.0))
+		hem.set_shader_parameter("shine", shine)
+		hem.set_shader_parameter("run", 0.0 if l.owner < 0 else 1.0)
+		hem.set_shader_parameter("taker", Color(by, 0.0 if l.by < 0 else 1.0))
+		hem.set_shader_parameter("taken", part)
+		var light: ShaderMaterial = b.curtain.material_override
+		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
+		light.set_shader_parameter("strength", minf(1.6, 0.42 + b.glow * 1.3 + part * 0.8))
+		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5
+		_warn(b, l, g, now, danger(g, n) if warns else 0)
+
+
+## What stands in big letters over a land that is about to change hands
+func _warn(b: Bed, l: Land, g: MatchSim, now: float, level: int) -> void:
+	var mine := warns and l.by == 0
+	b.alarm.visible = level > 0 or mine
+	b.alarm_ring.visible = level > 0
+	if not b.alarm.visible:
+		return
+	var left := ceili((g.rules.capture - l.hold) / float(Rules.TPS))
+	b.alarm.text = "빼앗겨요!\n%d" % left if level == 2 else "적이 와요!" if level == 1 else "차지하는 중\n%d" % left
+	b.alarm.modulate = Color("fff1d0") if level == 2 else Color("ffd873") if level == 1 else Color("d8ffef")
+	b.alarm.outline_modulate = Color("a81c08") if level == 2 else Color("7a3a08") if level == 1 else Color("0e4a3a")
+	var beat := absf(sin(now * (7 if level == 2 else 4)))
+	b.alarm.scale = Vector3.ONE * ((1.25 + 0.16 * beat) if level == 2 else 0.8 + 0.05 * beat)
+	(b.alarm_ring.material_override as ShaderMaterial).set_shader_parameter("edge", Color(Color("ff3a1c") if level == 2 else Color("ffb03c"), 0.35 + 0.65 * beat))
 
 
 func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:

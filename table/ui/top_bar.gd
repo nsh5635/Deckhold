@@ -16,6 +16,7 @@ var _banner := PanelContainer.new()
 var _big := Style.label("", 21)
 var _small := Style.words("", 14)
 var _banner_for: float
+var _alarm: float ## how red the edge of the screen is
 
 
 func _init(fight: FightView) -> void:
@@ -66,6 +67,13 @@ func _make_banner() -> void:
 func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, HIGH), Vector2(0, HIGH)]),
 		PackedColorArray([Color("1a0f20", 0.88), Color("1a0f20", 0.88), Color("1a0f20", 0), Color("1a0f20", 0)]))
+	if _alarm > 0.01: # a land is being taken: the edge of the table glows red
+		var end := size.y - HandView.HIGH
+		var red := Color("ff2a10", _alarm * 0.55)
+		var none := Color("ff2a10", 0)
+		for side: Array in [[Vector2(0, 0), Vector2(0, end), Vector2(46, end), Vector2(46, 0)], [Vector2(size.x, 0), Vector2(size.x, end), Vector2(size.x - 46, end), Vector2(size.x - 46, 0)],
+				[Vector2(0, end), Vector2(size.x, end), Vector2(size.x, end - 46), Vector2(0, end - 46)]]:
+			draw_polygon(PackedVector2Array(side), PackedColorArray([red, red, none, none]))
 
 
 func fresh() -> void:
@@ -75,6 +83,10 @@ func fresh() -> void:
 
 func set_eye(fighting: bool) -> void:
 	_eye.text = "전체 보기" if fighting else "싸움 보기"
+
+
+func _own_lands() -> int:
+	return _fight.game.lands.filter(func(l: Land) -> bool: return l and l.kind and l.owner == 0).size()
 
 
 func say(team: int, big: String, small: String) -> void:
@@ -92,6 +104,12 @@ func tell(e: Dictionary) -> void:
 	match e["type"]:
 		"link":
 			say(0, "길이 이어졌습니다", "이제 유닛이 상대 땅으로 건너갑니다")
+		"capture":
+			var name_: String = _fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"]
+			if e["team"] == 0:
+				say(0, "%s 차지!" % name_, "이제 우리 땅이 %d장입니다" % _own_lands())
+			else:
+				say(1, "%s 빼앗겼습니다" % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
 		"rush":
 			say(1, "마지막 1분", "덱이 받는 피해가 %d배가 됩니다" % int(_fight.rules.rush_deck))
 		"last":
@@ -116,6 +134,11 @@ func run(dt: float) -> void:
 	_banner.visible = _banner_for > 0
 	_banner.position = Vector2(20, 100)
 	_banner.size = Vector2(size.x - 40, 0)
+	var worst := 0
+	for n in range(1, 6):
+		worst = maxi(worst, LandsView.danger(g, n))
+	_alarm = move_toward(_alarm, 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.012) if worst == 2 and g.winner < 0 else 0.0, dt * 5)
+	queue_redraw()
 	var left := clock(g.rules.match_length - g.tick)
 	if _clock.text != left:
 		_clock.text = left

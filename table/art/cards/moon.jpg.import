@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cheoan5vfpmb8"
-path="res://.godot/imported/deck_jade.jpg-9bfa4cb89e03148081d8bf86d3127d8f.ctex"
+uid="uid://btbernsjmeexm"
+path="res://.godot/imported/moon.jpg-7859ac2e1ed6ff67c53e0581a07d794e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/table/deck_jade.jpg"
-dest_files=["res://.godot/imported/deck_jade.jpg-9bfa4cb89e03148081d8bf86d3127d8f.ctex"]
+source_file="res://art/cards/moon.jpg"
+dest_files=["res://.godot/imported/moon.jpg-7859ac2e1ed6ff67c53e0581a07d794e.ctex"]
 
 [params]
 

@@ -55,6 +55,7 @@ var _bars := MultiMesh.new()
 var _deck_hp: Array[float] = [1.0, 1.0]
 var _aim: MeshInstance3D
 var _home: MeshInstance3D
+var _spot: MeshInstance3D ## the inner ring of a spell, closing in
 var _air: float
 var _hot: Fighter
 
@@ -76,6 +77,7 @@ func _ready() -> void:
 	_make_slips()
 	_make_bars()
 	_aim = _make_ring(Color("a8ffd8"))
+	_spot = _make_ring(Color("ffe08a"))
 	_home = _make_ring(Color("d8ffef"))
 	_home.position = Vector3(-1.25, 0.5, 2.95)
 	_home.scale = Vector3.ONE * 1.36
@@ -87,13 +89,14 @@ func eye() -> Vector3:
 
 # ---- a match
 
-## deck: the player's fourteen cards
-func start(table: Dictionary, deck: Array, seed_: int = randi()) -> void:
+## deck: the player's fourteen cards; tribe: whose deck it is, "" for a mixed one
+func start(table: Dictionary, deck: Array, tribe: String = "", seed_: int = randi()) -> void:
 	_clear()
 	playing = true
 	_cast([deck, table["ai"]["deck"]])
 	game = MatchSim.new(rules, table, seed_, [deck, table["ai"]["deck"]])
 	_brains = [Bot.new(game, 1, table["ai"])]
+	_lands.build([tribe, table["ai"].get("foe", "")])
 	_lands.arrange(game.lands, true)
 
 
@@ -108,6 +111,7 @@ func demo(seed_: int = randi()) -> void:
 	for n in range(1, 6):
 		game.lands[n] = Land.new(n, Field.KINDS[n - 1], 0 if n < 3 else 1 if n > 3 else -1)
 	game.linked_at = 1
+	_lands.build(["", "dark"])
 	game.mana = [8.0, 8.0]
 	for team in 2:
 		_brains.append(Bot.new(game, team, {"pause": 50, "guard": true, "front": true, "rush": true}))
@@ -268,9 +272,7 @@ func _show(e: Dictionary) -> void:
 		"capture":
 			_show_captured(e["n"], e["team"])
 		"aura":
-			var p := field.on(e["x"], e["y"])
-			fx.ring(p, 1.6, -2, 0.5, Color("fff0b8"))
-			fx.burst(p + Vector3(0, 0.4, 0), 14, 1.4, Fx.STAR, [Color("fff3c4"), Color("ffd873")], 0.11, 0.8, 0, 2)
+			_show_aura(field.on(e["x"], e["y"]))
 	if playing:
 		told.emit(e)
 
@@ -299,6 +301,16 @@ func _show_arrow(e: Dictionary) -> void:
 			fx.spark(f.muzzle(), Fx.RING, f.tint.lightened(0.6), 0.1, 0.2, Vector3.ZERO, 2.4)
 		elif f:
 			fx.shoot(f.muzzle(), to, 0.2, [f.tint, Color("fff3c4")], 0.06)
+
+
+func _show_aura(p: Vector3) -> void:
+	fx.ring(p, 2.4, -3.4, 0.55, Color("fff0b8"))
+	fx.ring(p, 0.5, 2.2, 0.8, Color("ffd873"))
+	fx.burst(p + Vector3(0, 0.4, 0), 18, 1.6, Fx.STAR, [Color("fff3c4"), Color("ffd873")], 0.13, 0.9, 0, 2)
+	for i in 30: # a column of light that winds upwards
+		var a := i * 0.7
+		fx.spark(p + Vector3(cos(a) * 0.42, i * 0.03, sin(a) * 0.42), Fx.STAR if i % 3 else Fx.PUFF, Color("fff3c4") if i % 2 else Color("ffc24a"),
+			0.12, 0.7 + i * 0.015, Vector3(-sin(a) * 0.5, 2.1, cos(a) * 0.5), 0, 0.6, 0, 3)
 
 
 func _show_fire(p: Vector3, r: float) -> void:
@@ -443,6 +455,7 @@ func _run_aim() -> void:
 	_home.visible = playing and (lit(Rules.OWN_DECK) or game.landless(0))
 	(_home.material_override as ShaderMaterial).set_shader_parameter("edge", Color(Color("d8ffef"), 0.45 + 0.45 * sin(now * 5)))
 	_aim.visible = held_card and held_at != Vector2.INF
+	_spot.visible = false
 	if not _aim.visible:
 		return
 	var c := rules.cards[held_card]
@@ -450,8 +463,15 @@ func _run_aim() -> void:
 	var p := field.on(u.x, u.y) if u else field.on(held_at.x, held_at.y)
 	var r := c.radius / 100 if c.spell else 0.5 if c.land else u.r / 100 + 0.14 if u else 0.2 if c.aura else 0.26
 	_aim.position = p * S + Vector3(0, 0.03, 0)
-	_aim.scale = Vector3.ONE * r * 2
-	var color := Color("a8ffd8") if held_ok else Color("ff7a5a")
+	_aim.scale = Vector3.ONE * r * 2 * (1 + 0.03 * sin(now * 6))
+	_spot.visible = c.spell and not c.aura
+	_spot.position = _aim.position
+	_spot.scale = Vector3.ONE * r * (1.25 - 0.5 * fmod(now * 0.9, 1.0))
+	var color := Color("ff7a5a") if not held_ok else Color("ffb03c") if _spot.visible else Color("a8ffd8")
+	if _spot.visible:
+		for f in fighters: # who will be hit
+			if f.u and f.u.team == 1 and MatchSim.gap(f.u.x, f.u.y, held_at.x, held_at.y) <= c.radius + f.u.r and randf() < 0.35:
+				fx.spark(f.spot + Vector3(randf_range(-0.25, 0.25), 0.1, randf_range(-0.2, 0.2)), Fx.PUFF, Color("ffb43c"), 0.09, 0.5, Vector3(0, 2.2, 0))
 	(_aim.material_override as ShaderMaterial).set_shader_parameter("edge", color)
 	(_aim.material_override as ShaderMaterial).set_shader_parameter("fill", Color(color, 0.3))
 
@@ -572,6 +592,7 @@ func run(dt: float) -> void:
 	camera.run(dt)
 	fx.run(dt, camera.basis)
 	_lands.signs_on = not camera.fight
+	_lands.warns = playing and game.winner < 0
 	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn)
 	_props.flicker(now)
 	_run_aim()

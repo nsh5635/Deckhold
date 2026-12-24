@@ -4,10 +4,11 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const here = path.join(__dirname, '..'), src = fs.readFileSync(process.argv[2], 'utf8');
 // Math.hypot may differ from a plain root in the last digit; Godot uses the plain root
 const world = { module: {}, Math: Object.create(Math, Object.fromEntries(Object.getOwnPropertyNames(Math).map(k => [k, { value: k === 'hypot' ? (x, y) => Math.sqrt(x * x + y * y) : Math[k] }]))) };
-const Sim = vm.runInNewContext(src.replace('const BONDS', 'const OUT = {SIGHT, TAUNT, PIERCE, OUTER_SPEED, REST_PER_MANA, LAND_FIRST, LINK_BY, MIDDLE_NEEDS}; const BONDS').replace('return {BONDS,', 'return {OUT, BONDS,') + ';Sim', world);
+const Sim = vm.runInNewContext(src.replace('dist(u, f) <= 48 +', 'dist(u, f) <= CARDS.firestorm.radius +').replace('const BONDS', 'const OUT = {SIGHT, TAUNT, PIERCE, OUTER_SPEED, REST_PER_MANA, LAND_FIRST, LINK_BY, MIDDLE_NEEDS}; const BONDS').replace('return {BONDS,', 'return {OUT, BONDS,') + ';Sim', world);
 const { OUT } = Sim;
 
-// What the 3D table changes in the rules: longer arms, and nobody walks into the trees at the edge
+// What the 3D table changes in the rules: longer arms, nobody walks into the trees at the edge, a larger firestorm
+Sim.CARDS.firestorm.radius = 74;
 for (const c of Object.values(Sim.CARDS)) if (c.hp && !c.ranged) c.range += 26;
 for (let n = 1; n < 6; n++) { Sim.NODES[n].w -= 36; Sim.NODES[n].h -= 38; }
 const OWN = { name: '섞은 덱', text: '네 종족이 고루 든 덱', cards: ['mace_knight', 'elf_archer', 'bone_ogre', 'vampire', 'pikeman', 'scout', 'zombie', 'firestorm', 'ward', 'longshot', 'leech'] };

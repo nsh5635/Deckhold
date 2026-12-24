@@ -26,6 +26,12 @@ func token(card: String) -> Texture2D:
 	return _tokens.get(card, _empty)
 
 
+## The picture of a land, a spell or an enchantment, or null
+static func picture(card: String) -> Texture2D:
+	var file := "res://art/cards/%s.jpg" % card
+	return load(file) if ResourceLoader.exists(file) else null
+
+
 func bake() -> void:
 	for id in _rules.units:
 		var file := "%s/%s/card.jpg" % [UnitLibrary.FOLDER, id]

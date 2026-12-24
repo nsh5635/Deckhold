@@ -55,7 +55,7 @@ func _burn() -> bool:
 				continue
 			var worth := 0
 			for u in _foes:
-				if MatchSim.dist(u, f) <= 48 + u.r:
+				if MatchSim.dist(u, f) <= _card(slot).radius + u.r:
 					worth += 1
 			if worth > most:
 				most = worth
@@ -82,6 +82,24 @@ func _enchant() -> bool:
 		if best and not _g.play(_team, slot, best.x, best.y):
 			return true
 	return false
+
+
+## The own unit that an enchantment does most for, for a person who only taps the card. Null: nobody can have it
+func best_for(slot: int) -> Body:
+	var c := _card(slot)
+	_ours.assign(_g.units.filter(func(u: Body) -> bool: return u.team == _team and u.hp > 0))
+	_foes.assign(_g.units.filter(func(u: Body) -> bool: return u.team != _team and u.hp > 0))
+	var best: Body = null
+	var most := -INF
+	for u in _ours:
+		var worth := (100 if _g.mana[_team] >= _g.price(c, u) else 0) + (40 if _wants(c.id, u) else 0) + (0 if _g.has(u, c.id) else 30) \
+			+ (20 if u.atk or u.target else 0) + (10 if u.c.tribe == c.tribe else 0) + (u.max_hp - u.hp if c.id in ["renew", "breath", "undying"] else u.hp) * 0.01
+		if worth > most:
+			most = worth
+			best = u
+	_ours.clear()
+	_foes.clear()
+	return best
 
 
 func _hitters(u: Body) -> int:

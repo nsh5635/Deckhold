@@ -28,7 +28,7 @@
 		"goblin_knifer": {"name":"고블린 칼잡이","mark":"칼","tribe":"goblin","cost":2,"hp":160,"range":35,"r":10,"speed":36,"show":40,"count":2,"haste":1,"text":"두 명이 바로 튀어나와 빠르게 달립니다","attacks":[{"len":18,"hits":[[6,40]]}]},
 		"goblin_warrior": {"name":"고블린 전사","mark":"고","tribe":"goblin","cost":2,"hp":360,"range":35,"r":14,"speed":24,"show":60,"text":"빙글 돌며 주변을 때린 뒤 잠시 넘어집니다","attacks":[{"len":19,"hits":[[9,60]]},{"len":19,"hits":[[9,70,0,1]]},{"len":24,"spin":1,"fall":54,"hits":[[0,10,32],[2,10,32],[4,10,32],[6,10,32],[8,10,32],[10,10,32],[12,10,32],[14,10,32],[16,10,32],[18,10,32],[20,10,32],[22,10,32]]}]},
 		"bone_ogre": {"name":"뼈몽둥이 오우거","mark":"오","tribe":"goblin","cost":6,"hp":1160,"range":41,"r":21,"speed":18,"show":240,"pierce":1,"text":"남은 피해가 뒤에 있는 적에게 이어집니다","attacks":[{"len":40,"hits":[[16,240]]}]},
-		"firestorm": {"name":"불벼락","mark":"불","spell":1,"cost":2,"radius":48,"show":100,"text":"아무 땅에나 떨어뜨려 범위 안의 적을 태웁니다","dmg":100},
+		"firestorm": {"name":"불벼락","mark":"불","spell":1,"cost":2,"radius":74,"show":100,"text":"아무 땅에나 떨어뜨려 범위 안의 적을 태웁니다","dmg":100},
 		"healer": {"name":"백의 치유사","mark":"치","tribe":"human","cost":4,"hp":460,"range":70,"r":13,"speed":24,"show":40,"ranged":1,"text":"세 번째 공격마다 곁의 우리 유닛을 9 회복합니다","attacks":[{"len":24,"hits":[[12,40]]},{"len":24,"hits":[[12,40]]},{"len":28,"mend":90,"hits":[[14,40]]}]},
 		"hook": {"name":"쇠갈고리 용병","mark":"갈","tribe":"human","cost":4,"hp":660,"range":38,"r":15,"speed":24,"show":100,"hook":130,"text":"첫 싸움에서 가장 먼 적을 끌어당깁니다","attacks":[{"len":26,"hits":[[10,100]]}]},
 		"spiker": {"name":"가시투구 돌격병","mark":"돌","tribe":"goblin","cost":4,"hp":640,"range":37,"r":15,"speed":32,"show":100,"horde":20,"charge":1,"text":"달려와 첫 공격이 두 배. 같은 땅 고블린마다 공격 +2","attacks":[{"len":26,"hits":[[10,100]]}]},

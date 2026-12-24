@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: menu play drag fight goblin dark human pause end. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: menu play drag spell aura alarm fight goblin dark human pause end. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -21,7 +21,7 @@ func _run() -> void:
 		await process_frame
 	_main.set_process(false)
 	_main.hud.set_process(false)
-	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "fight", "goblin", "dark", "human", "pause", "end"]):
+	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "fight", "goblin", "dark", "human", "pause", "end"]):
 		await call("_shot_" + name_)
 		await _save(name_)
 	quit()
@@ -61,6 +61,44 @@ func _shot_menu() -> void:
 
 func _shot_play() -> void:
 	_begin(0, "own", 24)
+
+
+## A chosen firestorm follows the finger
+func _shot_spell() -> void:
+	_begin(0, "human", 40)
+	var h: HandView = _main.hud._hand
+	h._chosen = h._row[3]
+	_main.fight.game.hands[0][h._chosen].ready = 0
+	h._down(0, Vector2(300, 620))
+	h._move(0, Vector2(310, 470))
+	_go(0.4)
+
+
+## A tap on an enchantment
+func _shot_aura() -> void:
+	_begin(0, "human", 12)
+	var h: HandView = _main.hud._hand
+	_main.fight.game.hands[0][h._row[4]].ready = 0
+	h._down(0, h._slot_box(4).get_center())
+	h._up(0, h._slot_box(4).get_center(), false)
+	print(h._note)
+	_go(0.25)
+
+
+## One land is being taken from the player, another has just been won
+func _shot_alarm() -> void:
+	_main.hud._hand.drop()
+	_begin(0, "dark", 6)
+	var g: MatchSim = _main.fight.game
+	for u in g.units:
+		u.hp = 0
+	_go(0.2)
+	g.lands[3] = Land.new(3, "swamp", 0)
+	_main.fight._lands.arrange(g.lands)
+	g._add(1, "bone_ogre", 2, 330, 480)
+	_go(1.6)
+	_main.fight._show({"type": "capture", "n": 3, "team": 0})
+	_go(0.35)
 
 
 func _shot_drag() -> void:

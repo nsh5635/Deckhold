@@ -1,10 +1,12 @@
 class_name HandView
 extends Control
-## The player's cards and fingers: eight cards on a wheel, the middle one is the chosen one; lands and
+## The player's cards and fingers: the units on a wheel, the middle one is the chosen one; lands, spells and
 ## enchantments lie in a row above it. A drag on the table moves the camera, a tap puts the chosen card there.
+## A tap on an enchantment puts it on the unit that needs it most; a chosen spell is aimed with the finger.
 
 const STEP := 62.0
-const HIGH := 253.0
+const HIGH := 274.0
+const SLOT := 60.0 ## how high a card of the row is
 const LIFT := 34.0 ## the card lands this far above the finger, so that the place can be seen
 const SAY := 1.8
 
@@ -20,6 +22,7 @@ class Press:
 	var table: bool
 	var way: Way = Way.NONE
 	var over: bool ## the card is above the table
+	var eye: bool ## a chosen spell is being aimed on the table
 
 const WHY := {"over": "끝난 판이에요", "resting": "아직 쉬는 카드예요", "needs_unit": "우리 유닛 위에 놓아 주세요", "mana": "마나가 모자라요",
 	"off_land": "땅 카드 위에 놓아 주세요", "not_ours_to_lay": "우리 쪽이나 가운데 빈 자리에 깔아 주세요",
@@ -29,6 +32,9 @@ var live := false ## the match runs and listens to the hand
 var _fight: FightView
 var _cards: Array[CardView] = []
 var _slots: Array[SlotView] = []
+var _fan: Array[int] = [] ## which hand slot each card of the wheel is
+var _row: Array[int] = [] ## the same for the row
+var _helper: Bot ## knows which unit an enchantment does most for
 var _mana := ManaBar.new()
 var _info := Style.words("", 13)
 var _dial: float
@@ -38,6 +44,7 @@ var _press: Press
 var _fingers: Dictionary[int, Vector2] = {}
 var _note: String
 var _note_for: float
+var _note_good: bool
 
 
 func _init(fight: FightView) -> void:
@@ -68,21 +75,29 @@ func deal() -> void:
 		old.queue_free()
 	_cards.clear()
 	_slots.clear()
+	_fan.clear()
+	_row.clear()
+	_helper = Bot.new(_fight.game, 0, {"pause": 0})
 	_dial = 0
 	_dial_to = 0
 	_chosen = -1
 	_press = null
 	_note_for = 0
+	var kinds: Array[Array] = [[], [], []] # lands, spells, enchantments
 	for i in _hand().size():
 		var c := _def(i)
-		if i < _fight.rules.hand:
+		if c.is_unit():
+			_fan.append(i)
 			var v := CardView.new(_fight.faces.face(c.id))
 			_cards.append(v)
 			add_child(v)
 		else:
-			var s := SlotView.new(c, "땅" if c.land else "마나 %d·%d" % [_fight.rules.aura_cost[0], _fight.rules.aura_cost[1]])
-			_slots.append(s)
-			add_child(s)
+			kinds[0 if c.land else 2 if c.aura else 1].append(i)
+	for i: int in kinds[0] + kinds[1] + kinds[2]:
+		_row.append(i)
+		var s := SlotView.new(_def(i), "" if _def(i).land else str(_def(i).cost))
+		_slots.append(s)
+		add_child(s)
 
 
 func _draw() -> void:
@@ -98,24 +113,24 @@ func _turn(i: int) -> float:
 
 
 func _middle() -> int:
-	return posmod(roundi(_dial_to), _cards.size())
+	return _fan[posmod(roundi(_dial_to), _cards.size())]
 
 
 func _slot_box(i: int) -> Rect2:
 	var wide := (size.x - 14) / _slots.size()
-	return Rect2(7 + i * wide, top() + 7, wide - 4, 46)
+	return Rect2(7 + i * wide, top() + 8, wide - 4, SLOT)
 
 
 func run(dt: float) -> void:
 	_dial += (_dial_to - _dial) * minf(1, dt * 14)
 	_note_for -= dt
 	var mana := _fight.game.mana[0]
-	var fan := top() + HIGH - 128
+	var fan := top() + HIGH - 127
 	for i in _cards.size():
 		var v := _cards[i]
 		var d := _turn(i)
 		var a := absf(d)
-		var taken := _press and _press.way == Way.CARD and _press.card == i
+		var taken := _press and _press.way == Way.CARD and _press.card == _fan[i]
 		v.visible = a <= 3.7 and not (taken and _press.over)
 		v.z_index = 60 if taken else 40 - roundi(a * 4)
 		if taken:
@@ -126,26 +141,27 @@ func run(dt: float) -> void:
 			v.position = Vector2(size.x / 2 - CardView.SIZE.x / 2 + d * STEP, fan + 12 + a * a * 4.5)
 			v.rotation = d * 0.11
 			v.scale = Vector2.ONE * (1 + maxf(0, 1 - a) * 0.3)
-		var h: HandCard = _hand()[i]
+		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)
-		v.show_state(rest / float(h.rest), ceili(rest / float(Rules.TPS)), mana < _def(i).cost)
+		v.show_state(rest / float(h.rest), ceili(rest / float(Rules.TPS)), mana < _def(_fan[i]).cost)
 	for n in _slots.size():
-		var i := _cards.size() + n
+		var i := _row[n]
 		var r := _slot_box(n)
 		_slots[n].position = r.position
 		_slots[n].size = r.size
 		var h: HandCard = _hand()[i]
 		var taken := _press and _press.way == Way.CARD and _press.card == i
 		_slots[n].show_state(maxi(0, h.ready - _fight.game.tick) / float(h.rest), mana < _def(i).cost, _chosen == i or taken)
-	_mana.position = Vector2(7, top() + 57)
-	_mana.size = Vector2(size.x - 14, 22)
-	_mana.show_mana(mana)
-	_info.position = Vector2(12, top() + 82)
-	_info.size = Vector2(size.x - 24, 36)
+	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
+	_mana.position = Vector2(6, top() + 74)
+	_mana.size = Vector2(size.x - 12, 30)
+	_mana.show_mana(mana, _def(asked).cost, dt)
+	_info.position = Vector2(12, top() + 105)
+	_info.size = Vector2(size.x - 24, 34)
 	var words := _words()
 	if _info.text != words:
 		_info.text = words
-	_info.add_theme_color_override("font_color", Style.WARN if _note_for > 0 else Color("eadcb8"))
+	_info.add_theme_color_override("font_color", (Color("a8ffd8") if _note_good else Style.WARN) if _note_for > 0 else Color("eadcb8"))
 	if _press and _press.way == Way.CARD and _press.over:
 		_aim()
 
@@ -170,7 +186,17 @@ func _words() -> String:
 			return _why(no, i)
 	if not g.lays[0] and not held and _chosen < 0:
 		return "땅 카드를 빈 자리로 끌어 길을 이으세요"
+	if c.spell and not c.aura and (held or _chosen >= 0):
+		var n := _caught(c) if held and held.over else 0
+		return "여기 떨어뜨리면 적 %d명이 맞아요" % n if n else "%s: 탁자를 누른 채 움직여 자리를 정하고, 손을 떼면 떨어집니다" % c.name
 	return "%s: %s" % [c.name, c.text]
+
+
+## How many foes stand where the spell is aimed
+func _caught(c: CardDef) -> int:
+	var at := _fight.held_at
+	return _fight.game.units.filter(func(u: Body) -> bool:
+		return u.team == 1 and u.hp > 0 and MatchSim.gap(u.x, u.y, at.x, at.y) <= c.radius + u.r).size()
 
 
 # ---- fingers
@@ -197,8 +223,11 @@ func _unhandled_input(e: InputEvent) -> void:
 func _down(finger: int, at: Vector2) -> void:
 	_fingers[finger] = at
 	if _press:
-		if _press.table:
+		if _press.table or _press.eye:
+			_press.table = true
+			_press.eye = false
 			_press.way = Way.CAMERA # a second finger: the camera, not a tap
+			_fight.held_at = Vector2.INF
 		return
 	var p := Press.new()
 	p.finger = finger
@@ -209,7 +238,7 @@ func _down(finger: int, at: Vector2) -> void:
 	if not p.table:
 		for n in _slots.size():
 			if _slot_box(n).has_point(at):
-				p.card = _cards.size() + n
+				p.card = _row[n]
 				p.slot = true
 		if not p.slot and at.y > top() + 60:
 			var best := 46.0
@@ -217,8 +246,21 @@ func _down(finger: int, at: Vector2) -> void:
 				var d := absf(at.x - size.x / 2 - _turn(i) * STEP)
 				if d < best:
 					best = d
-					p.card = i
+					p.card = _fan[i]
+	elif _chosen >= 0 and _aimed(_chosen):
+		p.card = _chosen
+		p.way = Way.CARD
+		p.over = true
+		p.table = false
+		p.eye = true
 	_press = p
+	if p.eye:
+		_aim()
+
+
+## A spell that is chosen follows the finger over the table until it is let go
+func _aimed(i: int) -> bool:
+	return _def(i).spell and not _def(i).aura
 
 
 func _move(finger: int, at: Vector2) -> void:
@@ -242,7 +284,8 @@ func _move(finger: int, at: Vector2) -> void:
 		_dial_to = p.dial - d.x / STEP
 		_dial = _dial_to
 	elif p.way == Way.CARD:
-		_chosen = -1
+		if not p.eye:
+			_chosen = -1
 		p.over = at.y < top() + 6
 		_aim()
 
@@ -265,8 +308,24 @@ func _move_camera(finger: int, before: Vector2, at: Vector2) -> void:
 func _aim() -> void:
 	var i := _press.card
 	_fight.held_card = _def(i).id
-	_fight.held_at = _fight.point(_press.at - Vector2(0, LIFT)) if _press.over else Vector2.INF
+	_fight.held_at = _point(_press.at - Vector2(0, LIFT), i) if _press.over else Vector2.INF
 	_fight.held_ok = _fight.held_at != Vector2.INF and _fight.game.problem(0, i, _fight.held_at.x, _fight.held_at.y) == ""
+
+
+## Where a card that is held there would go; a spell slides to the nearest land
+func _point(at: Vector2, i: int) -> Vector2:
+	var p := _fight.point(at)
+	if p == Vector2.INF or not _aimed(i) or _fight.game.node_at(p.x, p.y) >= 0:
+		return p
+	var best := p
+	var least := 70.0
+	for n in range(1, 6):
+		var place := _fight.rules.places[n]
+		var q := Vector2(clampf(p.x, place.x - place.w / 2, place.x + place.w / 2), clampf(p.y, place.y - place.h / 2, place.y + place.h / 2))
+		if q.distance_to(p) < least:
+			least = q.distance_to(p)
+			best = q
+	return best
 
 
 func _put(i: int, at: Vector2) -> void:
@@ -274,11 +333,38 @@ func _put(i: int, at: Vector2) -> void:
 		return
 	var no := _fight.game.play(0, i, at.x, at.y)
 	if no:
-		_note = _why(no, i)
-		_note_for = SAY
+		_say(_why(no, i))
 	else:
 		_chosen = -1
 		Input.vibrate_handheld(10)
+
+
+func _say(text: String, good: bool = false) -> void:
+	_note = text
+	_note_good = good
+	_note_for = SAY
+
+
+## An enchantment finds its unit by itself
+func _bless(i: int) -> void:
+	_chosen = -1
+	var h: HandCard = _hand()[i]
+	if h.ready > _fight.game.tick:
+		_say(WHY["resting"])
+		return
+	var u := _helper.best_for(i)
+	if not u:
+		_say("%s 받을 우리 유닛이 아직 없어요" % _object(_def(i).name))
+		return
+	var no := _fight.game.problem(0, i, u.x, u.y)
+	_put(i, Vector2(u.x, u.y))
+	if not no:
+		_say("%s에게 %s 걸었어요" % [u.c.name, _object(_def(i).name)], true)
+
+
+## 을 or 를, after how the word ends
+static func _object(word: String) -> String:
+	return word + ("를" if (word.unicode_at(word.length() - 1) - 0xAC00) % 28 == 0 else "을")
 
 
 func _up(finger: int, at: Vector2, lost: bool) -> void:
@@ -294,17 +380,19 @@ func _up(finger: int, at: Vector2, lost: bool) -> void:
 	match p.way:
 		Way.CARD:
 			if p.over:
-				_put(p.card, _fight.point(at - Vector2(0, LIFT)))
+				_put(p.card, _point(at - Vector2(0, LIFT), p.card))
 		Way.CAMERA:
 			_fight.camera.let_go()
 		Way.NONE:
-			if p.slot:
+			if p.slot and _def(p.card).aura:
+				_bless(p.card)
+			elif p.slot:
 				_chosen = -1 if _chosen == p.card else p.card
 			elif p.table:
 				_put(_chosen if _chosen >= 0 else _middle(), _fight.point(at))
 			elif p.card >= 0:
 				_chosen = -1
-				_dial_to += _turn(p.card)
+				_dial_to += _turn(_fan.find(p.card))
 	drop()
 
 
