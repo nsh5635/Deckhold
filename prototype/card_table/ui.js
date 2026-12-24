@@ -165,7 +165,9 @@
     if (!l.kind) {
       box(x + 3, y + 3, N.w - 6, N.h - 6, 10); cx.fillStyle = lit ? '#d8ffef2e' : '#0003'; cx.fill();
       cx.setLineDash([8, 7]); cx.strokeStyle = lit ? '#d8ffef' : '#eadcb866'; cx.lineWidth = lit ? 3 : 2; cx.stroke(); cx.setLineDash([]);
-      text(l.n > 3 ? '상대 빈 자리' : '땅을 깔 자리', N.x, N.y, 13, lit ? '#d8ffef' : '#eadcb8b0', 'center', 500);
+      const locked = !g.mayTake(0, l.n);
+      text(l.n > 3 ? '상대 빈 자리' : locked ? '아직 못 까는 가운데' : '땅을 깔 자리', N.x, N.y - (locked ? 10 : 0), 13, lit ? '#d8ffef' : '#eadcb8b0', 'center', locked ? 700 : 500);
+      if (locked) text(`우리 땅 2장부터 (지금 ${g.held(0)}장)`, N.x, N.y + 12, 13, '#ffcf9a');
       return;
     }
     shadow(12, 5); box(x, y, N.w, N.h, 10); cx.fillStyle = CREAM; cx.fill(); shadow();
@@ -181,7 +183,11 @@
     text(l.name, x + 14, y + 20, 13, '#fffaf0', 'left');
     if (l.owner !== null) text(l.owner ? Sim.LANDS[l.kind].theirs : Sim.LANDS[l.kind].ours, x + 14, y + 40, 12, '#fffaf0', 'left', 500);
     if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + 20, 12, '#fffaf0', 'right');
-    if (l.owner === null) text('3초 머물면 차지', x + 14, y + 40, 12, '#fffaf0', 'left', 500);
+    if (l.owner === null) text(g.mayTake(0, l.n) ? '3초 머물면 차지' : '아직 주인 없음', x + 14, y + 40, 12, '#fffaf0', 'left', 500);
+    if (l.owner !== 0 && !g.mayTake(0, l.n)) { // why our units pass by
+      box(x + 6, y + N.h - 32, N.w - 12, 26, 5); cx.fillStyle = '#1a1220b0'; cx.fill();
+      text(`우리 땅 2장부터 차지 (지금 ${g.held(0)}장)`, N.x, y + N.h - 18.5, 12, '#ffcf9a');
+    }
     if (l.by !== null) {
       cx.beginPath(); cx.arc(N.x, N.y, 34, -Math.PI / 2, -Math.PI / 2 + l.hold / Sim.CAPTURE * Math.PI * 2);
       cx.strokeStyle = TEAM[l.by]; cx.lineWidth = 8; cx.stroke();
@@ -354,7 +360,7 @@
     // time and pause, in the empty corner beside the opponent's deck
     box(12, 12, 40, 40, 8); cx.fillStyle = '#4a3a54'; cx.fill();
     cx.fillStyle = '#f3e9d2'; cx.fillRect(25, 23, 5, 18); cx.fillRect(34, 23, 5, 18);
-    text(clock(Sim.MATCH - g.tick), 64, 33, 24, g.tick > Sim.MATCH - 30 * TPS ? '#ff9b7a' : '#f3e9d2', 'left');
+    text(clock(Sim.MATCH - g.tick), 64, 33, 24, g.tick >= Sim.MATCH - Sim.RUSH.time ? '#ff9b7a' : '#f3e9d2', 'left');
     for (let i = count(); i < g.hands[0].length; i++) if (i !== held) { const s = slotSpot(i); drawSlot(i, s.x, s.y); }
     // the chosen card's rule, then the fan
     const info = CARDS[g.hands[0][now >= 0 ? now : middle()].card];
@@ -396,6 +402,7 @@
         bot(); g.step();
         for (const e of g.events) {
           if (e.type === 'link') big = {team: 0, t: 2, text: '길이 이어졌습니다', sub: '이제 유닛이 상대 땅으로 건너갑니다'};
+          else if (e.type === 'rush') big = {team: 1, t: 2.5, text: '마지막 1분', sub: '덱이 받는 피해가 3배가 됩니다'};
           else if (e.type !== 'last') fx.push({...e, t: 0, len: LEN[e.type]});
           else big = {team: e.team, t: 2.5, text: e.team ? '상대가 땅을 모두 잃었습니다' : '마지막 땅을 잃었습니다',
             sub: e.team ? '상대 덱이 더 빨리 쏩니다. 조심하세요' : '덱 위에 유닛을 놓아 막고 땅을 되찾으세요'};

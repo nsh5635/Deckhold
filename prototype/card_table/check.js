@@ -56,19 +56,31 @@ if (g.problem(0, S.START.indexOf('firestorm'), 330, 163)) fail('spell refused');
   if (!lay(0, 3)) fail('unit placed on an empty place');
   if (!lay(forest, 4) || !lay(forest, 5)) fail('laid on the enemy side');
   g.play(0, 0, P[1].x, P[1].y);
-  for (let k = 0; k < 400; k++) g.step();
+  for (let k = 0; k < 90; k++) g.step();
   if (g.units[0].at !== 1 || g.units[0].to !== null) fail('unit left without a path');
+  if (!lay(forest, 3)) fail('middle laid with one land');
+  if (lay(wheat, 2)) fail('second land refused');
+  for (const h of g.hands[0]) h.ready = 0;
   g.mana[0] = mana;
   if (lay(forest, 3) || g.mana[0] !== Math.min(10, mana + S.MANA.gift)) fail('no mana for a new land');
   if (g.lands[3].owner !== null || !g.linked()) fail('middle wrong after laying');
   if (!lay(wheat, 2)) fail('two lands in one turn');
-  for (let k = 0; k < 260; k++) g.step();
+  for (let k = 0; k < 260; k++) { g.step(); g.units[0].hp = 600; }
   if (g.lands[3].owner !== 0) fail('middle not taken');
   g.lands[1].by = 1; g.lands[1].hold = 50; g.hands[0][forest].ready = 0;
   if (lay(forest, 1) || g.lands[1].hold || g.lands[1].kind !== 'forest') fail('laying does not stop a capture');
   g.hands[0][wheat].ready = 0; g.lands[3] = {...g.lands[3], kind: null, owner: null}; g.lands[1].owner = 1;
   if (!lay(wheat, 3)) fail('middle laid without an own land beside it');
+  g.lands[2] = {...g.lands[2], kind: null, owner: null}; g.hands[0][wheat].ready = 0;
   if (lay(wheat, 2) || g.landless(0)) fail('no land back from the deck');
+}
+{ // the middle: taken with two lands, kept with one, not taken with one
+  const g = S.create(S.TABLES[0], 4), P = S.NODES, put = n => ({n, kind: 'wheat', name: '', owner: null, by: null, hold: 0});
+  g.lands[3] = put(3); g.play(0, 0, P[1].x, P[1].y); Object.assign(g.units[0], {spawn: 0, at: 3, x: P[3].x, y: P[3].y});
+  const u = g.units[0], stay = secs => { for (let i = 0; i < secs * S.TPS; i++) { Object.assign(u, {at: 3, to: null, x: P[3].x, y: P[3].y, hp: 600}); g.step(); } };
+  stay(5); if (g.lands[3].owner !== null) fail('middle taken with one land');
+  g.lands[2] = {...put(2), owner: 0}; stay(4); if (g.lands[3].owner !== 0) fail('middle not taken with two lands');
+  g.lands[2].owner = 1; stay(1); if (g.lands[3].owner !== 0) fail('middle lost with the second land');
 }
 { // enchantments
   const P = S.NODES;

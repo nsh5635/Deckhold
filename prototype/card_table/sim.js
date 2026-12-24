@@ -4,10 +4,11 @@
 // Team 0 = jade (player, bottom left), team 1 = rust (computer, top right).
 const Sim = (() => {
   const TPS = 20, CAPTURE = 3 * TPS, MATCH = 180 * TPS, REST_PER_MANA = 3 * TPS;
-  const MANA = {max: 10, start: 5, regen: 0.018, gift: 3, middle: 0.003}; // gift = for a new land, middle = bonus for holding land 3
+  const MANA = {max: 10, start: 5, regen: 0.018, gift: 3, middle: 0.002}; // gift = for a new land, middle = bonus for holding land 3
   const DECK = {hp: 3000, dmg: 70, range: 120, cycle: 20, r: 40};
   // A side without any land makes a last stand until it takes one back.
-  const LAST = {mana: 1.4, cycle: 12}; // mana speed, ticks between the deck's shots
+  const LAST = {mana: 1.4, cycle: 12, behind: 1.4}; // mana speed, ticks between the deck's shots
+  const RUSH = {time: 60 * TPS, deck: 3}; // the last minute: blows on a deck count threefold
   const SIGHT = 130, TAUNT = 72, PIERCE = 24, OUTER_SPEED = 0.5;
 
   // hits: [tick, damage, areaRadius, heavy]
@@ -53,6 +54,7 @@ const Sim = (() => {
       text: '우리 마나가 10% 더 빨리 찹니다', ours: '우리 마나 회복 +10%', theirs: '상대 마나 회복 +10%'},
   };
   // One land a turn: after laying one, all land cards of that side rest
+  const MIDDLE_NEEDS = 2; // lands a side must hold before it can lay or take the middle
   const LAND_REST = 15 * TPS, LAND_FIRST = 5 * TPS;
   const LINK_BY = 30 * TPS; // no way across by then: the table itself lays the middle
   const ALL = Object.keys(CARDS); // the cards that are not lands
@@ -81,11 +83,11 @@ const Sim = (() => {
   // opponent's side. A match starts with one land each, on 1 and 5; start = its kind
   const TABLES = [
     {name: '밀밭 들판', start: 'wheat',
-      ai: {pause: 120, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman', 'land_forest']}},
+      ai: {pause: 130, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman', 'land_forest']}},
     {name: '숲과 늪', start: 'forest',
-      ai: {pause: 95, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon', 'ward']}},
+      ai: {pause: 130, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon', 'ward']}},
     {name: '얼음 협곡', start: 'ice',
-      ai: {pause: 85, guard: true, front: false, rush: true,
+      ai: {pause: 78, guard: true, front: false, rush: true,
         deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest', 'land_swamp', 'ward', 'leech', 'thorns']}},
   ];
 
@@ -149,12 +151,17 @@ const Sim = (() => {
     const auraAt = (team, x, y) => g.units.filter(u => u.hp > 0 && u.team === team && Math.hypot(u.x - x, u.y - y) < u.r + 26)
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     const has = (u, aura) => u.auras[aura] > g.tick;
+    const held = team => g.lands.filter(l => l && l.n !== 3 && l.owner === team).length;
+    // Once taken, the middle stays with its owner even if their lands grow fewer
+    const mayTake = (team, n) => n !== 3 || held(team) >= MIDDLE_NEEDS;
+    // Pushed back: one land or none while the other side has the middle
+    const behind = team => held(team) < MIDDLE_NEEDS && g.lands[3].owner === 1 - team;
     const mayPlace = (team, n) => n === home(team) || !!(g.lands[n] && g.lands[n].owner === team);
-    // Lands go on the own side, or on the middle beside an own land
+    // Lands go on the own side, or on the middle
     const mayLay = (team, n) => {
       const l = g.lands[n];
       if (!l || near(1 - team).includes(n)) return false;
-      return l.kind ? l.owner === team : n !== 3 || near(team).some(m => g.lands[m].owner === team);
+      return l.kind ? l.owner === team : mayTake(team, n);
     };
     function problem(team, slot, x, y) {
       const h = g.hands[team][slot], c = CARDS[h.card];
@@ -165,7 +172,7 @@ const Sim = (() => {
       const n = nodeAt(x, y);
       if (n === null) return '땅 카드 위에 놓아 주세요';
       if (c.land) {
-        if (!mayLay(team, n)) return n === 3 && !g.lands[3].kind ? '우리 땅과 이어져야 깔 수 있어요' : '우리 쪽이나 가운데 빈 자리에 깔아 주세요';
+        if (!mayLay(team, n)) return n === 3 && !g.lands[3].kind ? '가운데는 우리 땅이 2장일 때부터 깔 수 있어요' : '우리 쪽이나 가운데 빈 자리에 깔아 주세요';
         return g.lands[n].kind === c.land ? '이미 같은 땅이에요' : '';
       }
       if (!c.spell && !mayPlace(team, n)) return '차지한 땅에만 놓을 수 있어요';
@@ -213,7 +220,7 @@ const Sim = (() => {
 
     // kind: 'arrow', 'spell' or nothing for a plain blow; by = the unit that did it
     function hurt(e, dmg, kind, by) {
-      if (e.deck) { e.hp = Math.max(0, e.hp - dmg); return 0; }
+      if (e.deck) { e.hp = Math.max(0, e.hp - dmg * (g.tick >= MATCH - RUSH.time ? RUSH.deck : 1)); return 0; }
       if (kind === 'arrow' && has(e, 'ward') || kind === 'spell' && has(e, 'nullify')) {
         g.events.push({type: 'block', x: e.x, y: e.y, r: e.r, team: e.team});
         return 0;
@@ -266,7 +273,7 @@ const Sim = (() => {
         for (let i = 0; i < 7; i++) if (!done.has(i) && cost[i] < Infinity && (n < 0 || cost[i] < cost[n])) n = i;
         if (n < 0) return null;
         done.add(n);
-        const goal = n === home(1 - u.team) ? mayHitDeck(u.team) : n >= 1 && n <= 5 && g.lands[n].kind && g.lands[n].owner !== u.team;
+        const goal = n === home(1 - u.team) ? mayHitDeck(u.team) : n >= 1 && n <= 5 && g.lands[n].kind && g.lands[n].owner !== u.team && mayTake(u.team, n);
         if (goal) return first[n];
         if (n === home(1 - u.team) && n !== u.at) continue; // no way through, but a way back
         for (const e of NEXT[n]) {
@@ -350,7 +357,7 @@ const Sim = (() => {
         return;
       }
       const l = land(u);
-      if (l && l.owner !== u.team) { walk(u, NODES[u.at].x + u.spot.x, NODES[u.at].y + u.spot.y); return; }
+      if (l && l.owner !== u.team && mayTake(u.team, l.n)) { walk(u, NODES[u.at].x + u.spot.x, NODES[u.at].y + u.spot.y); return; }
       const next = route(u);
       if (next) { u.to = next.to; u.via = next.via || null; }
     }
@@ -378,7 +385,7 @@ const Sim = (() => {
       for (const l of g.lands.slice(1)) {
         const on = [0, 1].map(t => g.units.some(u => u.team === t && u.at === l.n && u.to === null && active(u)));
         const by = on[0] !== on[1] ? (on[0] ? 0 : 1) : null;
-        if (by === null || by === l.owner) { l.by = null; l.hold = 0; continue; }
+        if (by === null || by === l.owner || !mayTake(by, l.n)) { l.by = null; l.hold = 0; continue; }
         if (l.by !== by) { l.by = by; l.hold = 0; }
         if (++l.hold >= CAPTURE) {
           const before = l.owner;
@@ -412,11 +419,12 @@ const Sim = (() => {
     g.step = () => {
       if (g.winner !== null) return;
       g.tick++;
+      if (g.tick === MATCH - RUSH.time) g.events.push({type: 'rush'});
       if (g.tick === LINK_BY && !g.stats.linked && !g.lands[3].kind) {
         g.lands[3] = make(3, table.start, null);
         g.events.push({type: 'lay', n: 3, team: null}); noteLink();
       }
-      for (const t of [0, 1]) g.mana[t] = Math.min(MANA.max, g.mana[t] + MANA.regen * (landless(t) ? LAST.mana : 1) + (g.lands[3].owner === t ? MANA.middle : 0) +
+      for (const t of [0, 1]) g.mana[t] = Math.min(MANA.max, g.mana[t] + MANA.regen * (landless(t) ? LAST.mana : behind(t) ? LAST.behind : 1) + (g.lands[3].owner === t ? MANA.middle : 0) +
         g.lands.reduce((sum, l) => sum + power(l, 'mana', t, true), 0));
       // alternate the order, so that neither side always strikes first
       const order = g.tick % 2 ? g.units : [...g.units].reverse();
@@ -426,7 +434,7 @@ const Sim = (() => {
       g.units = g.units.filter(u => u.hp > 0);
       stepLands(); finish();
     };
-    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.mayLay = mayLay; g.auraAt = auraAt; g.linked = linked; g.landless = landless; g.rand = rand;
+    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.mayLay = mayLay; g.auraAt = auraAt; g.mayTake = mayTake; g.held = held; g.linked = linked; g.landless = landless; g.rand = rand;
     return g;
   }
 
@@ -488,6 +496,6 @@ const Sim = (() => {
       if (!g.play(team, wish, x, y)) { wish = -1; next = g.tick + skill.pause; }
     };
   }
-  return {AURAS, AURA_DECK, START, LAND_DECK, LAST, LAND_REST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
+  return {RUSH, AURAS, AURA_DECK, START, LAND_DECK, LAST, LAND_REST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
