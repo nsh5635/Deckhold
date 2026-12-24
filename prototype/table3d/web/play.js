@@ -30,6 +30,8 @@ export function people(t) {
   const pause = () => { if (!running || !$('pause').hidden) return; drop(); running = false; t.freeze(true); show('pause'); };
   $('stop').onclick = pause; $('resume').onclick = () => { running = true; t.freeze(false); show(null); };
   $('speed').onclick = () => { t.pace = 3 - t.pace; $('speed').textContent = t.pace === 1 ? '속도: 보통' : '속도: 2배'; };
+  const tilts = [...$('tilts').children], leaned = () => tilts.forEach((b, i) => b.setAttribute('aria-pressed', i === t.tilt)); leaned();
+  tilts.forEach((b, i) => b.onclick = () => { t.lean(i); $('eye').textContent = '싸움 보기'; leaned(); });
   $('eye').onclick = () => { const on = t.view !== 'fight'; t.place(on ? 'fight' : 'game'); $('eye').textContent = on ? '전체 보기' : '싸움 보기'; };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 

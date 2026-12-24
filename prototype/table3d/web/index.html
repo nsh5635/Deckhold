@@ -21,6 +21,7 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webki
 #top button{pointer-events:auto;flex:none;padding:4px 12px}
 #clock{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}#clock.late{color:#ff9b7a}
 #hp{justify-self:end;font-weight:800;font-size:17px;white-space:nowrap}#hp0{color:#7fe0ba}#hp1{color:#ffa27a}#hp span{font-size:13px;font-weight:600;opacity:.85}
+#tilts{grid-column:1/-1;justify-self:start;display:flex;gap:5px}#tilts button{min-height:40px;min-width:74px}
 .bonds{grid-column:1/-1;display:flex;gap:5px;min-height:0;flex-wrap:wrap}.bonds em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:9px;background:var(--c)}#bonds1{justify-content:flex-end}
 #bonds1:empty,#bonds0:empty{display:none}
 #banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);translate:-50% 0;width:min(380px,100% - 40px);padding:12px;border-radius:14px;background:#1f5f4bf0;text-align:center;display:grid;gap:2px;pointer-events:none}
@@ -53,7 +54,7 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webki
 <body>
 <canvas id="c" role="img" aria-label="보라색 천 위에 땅 카드 다섯 장과 성이 선 카드 덱 두 개, 기사와 엘프가 오우거와 뱀파이어와 싸우는 3D 장면"></canvas>
 <div id="shade"></div>
-<header id="top" hidden><button id="stop">멈춤</button><div id="clock"></div><button id="eye" style="justify-self:start">싸움 보기</button><div id="hp"><span>우리</span> <b id="hp0"></b> : <b id="hp1"></b> <span>상대</span></div><div class="bonds" id="bonds1"></div><div class="bonds" id="bonds0"></div></header>
+<header id="top" hidden><button id="stop">멈춤</button><div id="clock"></div><button id="eye" style="justify-self:start">싸움 보기</button><div id="hp"><span>우리</span> <b id="hp0"></b> : <b id="hp1"></b> <span>상대</span></div><div id="tilts" role="group" aria-label="탁자 각도"><button>위에서</button><button>비스듬히</button><button>낮게</button></div><div class="bonds" id="bonds1"></div><div class="bonds" id="bonds0"></div></header>
 <div id="banner" role="status" hidden></div>
 <section id="dock" hidden aria-label="손패"><div id="slots"></div><div id="mana"></div><div id="info"></div><div id="fan"></div></section>
 <nav id="views" hidden><button data-v="game">전체 보기</button><button data-v="fight">싸움 따라가기</button><button data-v="low">낮은 시점</button><button data-v="castle">우리 성</button><button class="menu">직접 하기</button></nav>
