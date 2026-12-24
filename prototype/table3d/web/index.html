@@ -2,29 +2,30 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>덱홀드 3D 카드 탁자 시안</title>
-<meta name="claude:search" content="A 3D look-development scene for a card battle game: five land cards, two card decks with paper castles and paper cut-out units on a purple velvet table. Drag to turn it, pinch to zoom, and replay a short summoning and fighting scene. Portrait phone layout, in Korean.">
+<title>덱홀드 3D 카드 탁자</title>
+<meta name="claude:search" content="A 3D card battle table in a storybook style: five land cards joined by roads and bridges, two castles on card decks, and knights, elves, ogres and vampires fighting by the rules of the 2D prototype. Drag to turn, pinch to zoom, or follow the fight. Portrait phone layout, in Korean.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#231427;color:#f3e9d2;font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#43294a;color:#f3e9d2;font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 60%,#0d051090 120%)}
+#shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 62%,#1a0a2060 125%)}
 nav{position:fixed;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:6px;width:min(430px,100% - 20px)}
-button{flex:1;min-height:44px;padding:4px 6px;border:1px solid #c9a35a80;border-radius:10px;background:#2b1a30d9;color:#f3e9d2;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+button{flex:1;min-height:44px;padding:4px 6px;border:1px solid #c9a35a80;border-radius:10px;background:#2b1a30d9;color:#f3e9d2;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 button[aria-pressed=true]{background:#e6d5ab;color:#241a2b}
 button:focus-visible{outline:3px solid #6fd0ae;outline-offset:2px}
-#wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#231427}
+#wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#43294a}
 #wait[hidden]{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="보라색 천 위에 땅 카드 다섯 장과 종이 성이 선 카드 덱 두 개, 종이 인형들이 싸우는 3D 장면"></canvas>
+<canvas id="c" role="img" aria-label="보라색 천 위에 땅 카드 다섯 장과 성이 선 카드 덱 두 개, 기사와 엘프가 오우거와 뱀파이어와 싸우는 3D 장면"></canvas>
 <div id="shade"></div>
-<nav id="views"><button data-v="game">게임 시점</button><button data-v="low">낮은 시점</button><button data-v="castle">우리 성</button><button data-v="fight">싸움 가까이</button></nav>
+<nav id="views"><button data-v="game">전체 보기</button><button data-v="fight">싸움 따라가기</button><button data-v="low">낮은 시점</button><button data-v="castle">우리 성</button></nav>
 <div id="wait" role="status">탁자를 차리는 중입니다</div>
+<script src="sim.js"></script>
 <script type="module" src="scene.js"></script>
 </body>
 </html>

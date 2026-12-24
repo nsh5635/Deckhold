@@ -1,7 +1,9 @@
-# 3D card table (look only)
+# 3D card table
 
-- `blender/build.py` makes the lands, decks and castles, and cuts the units out of `blender/figures/*.png`.
-  `pip install bpy shapely opencv-python-headless`, then `python build.py OUT --samples 16`.
-- `blender/pack.py OUT/table.glb web` makes `web/model.js` and `web/tex/` for the page.
-- `table.glb` is the same set for Godot: 11 meshes, about 24,000 triangles, one picture each.
-- `web/` is the page: serve the folder and open `index.html`. The figures are stand-ins until the style is chosen.
+- `blender/build.py` makes the lands, the roads and bridges between them, the decks and the castles.
+  `pip install bpy shapely`, then `python build.py OUT --samples 8` (about three minutes).
+- `blender/pack.py OUT/table.glb web` makes `web/model.js` (shapes, and how high the ground is) and the pictures in `web/tex/`. Needs numpy.
+- `table.glb` is the same set for Godot, one picture for each piece.
+- `characters/` makes the four fighters, `duel/` is the page that shows them alone (see `characters/README.md`).
+- `web/` is the table page: `scene.js` shows a match that two computer players play by the rules of `../card_table/sim.js`; `fx.js` holds the effects.
+  It expects `../card_table/sim.js` beside it as `sim.js`, and the models, pictures and `moves.js` of `duel/` in a folder `units/`. Copy them there before serving the folder; the copies are not kept in the repository.
