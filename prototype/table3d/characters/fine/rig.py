@@ -54,7 +54,7 @@ class Rig:
         N0 = s.N0; M = lambda q: np.array(q.to_matrix()); H = np.array(s.head['hips']); X = None; out = []; g = np.array([0, 0, -5.2]); dt = 1 / fps / sub; last = None
         down = np.linalg.norm(np.diff(N0, axis=1), axis=2); round_ = np.linalg.norm(np.roll(N0, -1, 0) - N0, axis=2)
         for D, pos in poses:
-            A, c = M(D['hips']), np.array(pos['hips']); caps = [(np.array(pos[a + e]), np.array(pos[b + e]), r0, r1) for e in 'RL' for a, b, r0, r1 in (('leg', 'shin', .078, .078), ('shin', 'foot', .078, .058))]
+            A, c = M(D['hips']), np.array(pos['hips']); caps = [(np.array(pos[a + e]), np.array(pos[b + e]), r0, r1) for e in 'RL' for a, b, r0, r1 in (('leg', 'shin', .070, .086), ('shin', 'foot', .086, .060))]
             if X is None: X = c + (N0 - H) @ A.T; O = X.copy(); last = (A, c, caps)
             for k in range(1, sub + 1):
                 f = k / sub; At = last[0] + (A - last[0]) * f; ct = last[1] + (c - last[1]) * f; home = ct + (N0 - H) @ At.T; V = (X - O) * .985; O = X.copy(); X = X + V + g * dt * dt; X += (home - X) * np.array([1, .018, .0055, .0022])[None, :, None] # it was sewn as a bell
@@ -64,6 +64,7 @@ class Rig:
                     d = np.roll(X, -1, 0) - X; l = np.linalg.norm(d, axis=2, keepdims=True); w = round_[..., None]; e = np.where(l > w * 1.06, 1 - w * 1.06 / l, np.where(l < w * .62, 1 - w * .62 / l, 0)) * d * .5; e[:, 0] = 0; X += e; X -= np.roll(e, 1, 0)
                     for (a0, b0, _, _), (a1, b1, r0, r1) in zip(last[2], caps):
                         a, b = a0 + (a1 - a0) * f, b0 + (b1 - b0) * f; ab = b - a; t = np.clip(((X - a) @ ab) / (ab @ ab), 0, 1); q = X - (a + t[..., None] * ab); l = np.linalg.norm(q, axis=2); need = r0 + (r1 - r0) * t; hit = (l < need); hit[:, 0] = False; X = np.where(hit[..., None], a + t[..., None] * ab + q / (l[..., None] + 1e-6) * need[..., None], X)
+                    Q = (X - ct) @ At; over = np.maximum(0, Q[..., 2] - (N0 - H)[..., 2] - np.array([0, .012, .045, .095])); X -= over[..., None] * At[:, 2] # heavy cloth: it swings out but never turns up
                     X[..., 2] = np.maximum(X[..., 2], .012)
             last = (A, c, caps); out.append(X.copy())
         return out
