@@ -15,8 +15,8 @@ const S = .74; // a character is about one unit tall; on the table it is this mu
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const DOWN = [0, -1, 0], TEAM = ['#2fae8c', '#e0683a'];
 const KIND = { // tip: from the hand to the end of the weapon
-  mace_knight: { model: 'human', name: '철퇴 기사', size: 1, color: '#ffb52e', tip: .242, way: [.015, .122, .993], pace: .54, metal: true }, // way: where the weapon points in the hand; pace: how far a second of walking goes
-  elf_archer: { model: 'elf', name: '엘프 명사수', size: .97, color: '#8fdc3c', tip: 0 },
+  mace_knight: { model: 'human', name: '철퇴 기사', size: 1, color: '#ffb52e', tip: .242, way: [.015, .122, .993], pace: .54, parts: { '': {} } }, // way: where the weapon points in the hand; pace: how far a second of walking goes; parts: metal, leather and cloth of their own for each mesh of the model whose name begins so (units/<model>_<part>.webp, _orm, _normal; '' is all the rest)
+  elf_archer: { model: 'elf', name: '엘프 명사수', size: 1, color: '#8fdc3c', tip: 0, pace: .588, hand: 'bow', mirror: .7, parts: { '': {}, cloth: { alphaTest: .5, forceSinglePass: true }, bow: {} } },
   bone_ogre: { model: 'ogre', name: '뼈몽둥이 오우거', size: 1.22, color: '#ff8a2a', tip: .46 },
   vampire: { model: 'vampire', name: '뱀파이어', size: 1, color: '#e8203c', tip: .5 } };
 const LANDS = ['wheat', 'forest', 'canyon', 'swamp', 'ice'];
@@ -81,9 +81,10 @@ class Actor {
     for (const c of s.clips) { const a = this.act[c.name] = this.mix.clipAction(c); if (!this.moves[c.name].loop) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
     this.flash = { value: 0 };
     this.root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-      o.material = k.metal ? new T.MeshStandardMaterial({ map: s.skin, roughnessMap: s.orm, metalnessMap: s.orm, normalMap: s.normal, normalScale: new T.Vector2(1, -1), metalness: 1, roughness: 1, envMap: mirror, envMapIntensity: 1.35, side: T.DoubleSide }) : new T.MeshLambertMaterial({ map: s.skin, side: T.DoubleSide, alphaTest: k.model === 'ogre' ? .5 : 0, emissive: '#ffffff', emissiveMap: s.skin, emissiveIntensity: .2 }); o.material.shadowSide = T.FrontSide;
+      const part = k.parts && (Object.keys(k.parts).find(p => p && o.name.startsWith(p)) || ''), q = k.parts && s.skins[part];
+      o.material = q ? new T.MeshStandardMaterial({ map: q.color, roughnessMap: q.orm, metalnessMap: q.orm, normalMap: q.normal, normalScale: new T.Vector2(1, -1), metalness: 1, roughness: 1, envMap: mirror, envMapIntensity: k.mirror || 1.35, side: T.DoubleSide, ...k.parts[part] }) : new T.MeshLambertMaterial({ map: s.skin, side: T.DoubleSide, alphaTest: k.model === 'ogre' ? .5 : 0, emissive: '#ffffff', emissiveMap: s.skin, emissiveIntensity: .2 }); o.material.shadowSide = T.FrontSide;
       o.material.onBeforeCompile = q => { q.uniforms.flash = this.flash; q.fragmentShader = 'uniform float flash;\n' + q.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1., .96, .86), flash);\n#include <opaque_fragment>'); }; });
-    const bone = n => this.root.getObjectByName(n); this.weapon = bone('weapon'); this.foot = bone('footR'); this.head = bone('head'); this.sweep = new Sweep(k.color);
+    const bone = n => this.root.getObjectByName(n); this.weapon = bone(k.hand || 'weapon'); this.foot = bone('footR'); this.head = bone('head'); this.sweep = new Sweep(k.color);
     this.disc = new T.Mesh(discGeo, new T.MeshBasicMaterial({ map: shadeArt, transparent: true, depthWrite: false, opacity: .55, polygonOffset: true, polygonOffsetFactor: -3 })); this.disc.renderOrder = 1; world.add(this.disc);
   }
   begin(u) {
@@ -123,9 +124,9 @@ function greetFx(a) {
   if (m === 'vampire' && at('v', a.hits[0])) { burst(a.mid(), 10, 1.6, { color: ['#7c2f45', '#3a2336'], size: .2, grow: .5, life: .5, drag: 3, alpha: .7 }); mark(a.pos, ringArt, .4, 3, .4, '#d8405a'); }
 }
 
-// a blow of the rules begins: choose a move and start it so that it lands on the same tick
+// a blow of the rules begins: choose a move and start it so that it lands on the same tick (her string sings as the arrow of the rules flies)
 function swing(a) {
-  const u = a.u, k = a.k.model, due = Math.max(.05, (u.atk.hits[0][0] - u.t) / 20), left = (u.atk.len - u.t) / 20, clip = k === 'elf' ? 'atk1' : 'atk' + (a.swing++ % 2 + 1), h = MOVES[k][clip].hit[0], sp = clamp(h / due, 1, 2.4);
+  const u = a.u, k = a.k.model, due = Math.max(.05, (u.atk.hits[0][0] - u.t) / 20) + (k === 'elf' ? .07 : 0), left = (u.atk.len - u.t) / 20, clip = k === 'elf' ? 'atk1' : 'atk' + (a.swing++ % 2 + 1), h = MOVES[k][clip].hit[0], sp = clamp(h / due, 1, 2.4);
   a.plan = [{ t: Math.max(0, due - h / sp), clip, sp, real: true }];
   const end = a.plan[0].t + MOVES[k][clip].len / sp, other = clip === 'atk1' ? 'atk2' : 'atk1'; // time to spare: a second cut, which the other one parries
   if (k !== 'elf' && k !== 'ogre' && !u.target?.deck && left - end > MOVES[k][other].len / 1.35 - .3) a.plan.push({ t: end - .18, clip: other, sp: 1.35, real: false });
@@ -226,6 +227,7 @@ function runSlips(dt) { for (const s of slips) { if (s.t > 2) { s.m.visible = fa
 const DECKS = [['mace_knight', 'elf_archer', 'mace_knight', 'elf_archer', 'firestorm', 'ward', 'banner', 'renew'], ['bone_ogre', 'vampire', 'vampire', 'bone_ogre', 'firestorm', 'rage', 'leech', 'undying']];
 let game, brains, seed = 3, acc = 0, over = 0;
 function rules() { // the same rules; blows reach a little farther, because these bodies hold long weapons, and nobody walks into the trees at the edge
+  Sim.CARDS.elf_archer.attacks = [{ len: 30, hits: [[16, 60]] }]; // she draws the bow all the way: fewer arrows (36 every 18 steps before), as much harm in the same time
   for (const c of ['mace_knight', 'bone_ogre', 'vampire']) Sim.CARDS[c].range += 26; for (let n = 1; n < 6; n++) { Sim.NODES[n].w -= 36; Sim.NODES[n].h -= 38; } }
 function match() {
   for (const a of actors.splice(0)) { a.end(); (spare[a.card] ||= []).push(a); } for (const s of shots.splice(0)) world.remove(s.o); later.length = 0;
@@ -315,8 +317,8 @@ function frame(ms) { const gap = ms - last; last = ms; tick(Math.min(.05, gap / 
 
 async function build() {
   rules(); const load = new GLTFLoader(), names = Object.keys(MODEL);
-  const [cloth, meshes] = await Promise.all([picture('tex/cloth.jpg'), Promise.all(names.map(piece)), hand(), ...Object.values(KIND).map(async ({ model, metal }) => { const [g, skin] = await Promise.all([load.loadAsync(`./units/${model}.glb`), picture(`units/${model}.webp`)]); skin.flipY = false; STOCK[model] = { scene: g.scene, clips: g.animations, skin };
-    if (metal) for (const n of ['orm', 'normal']) { const t = await pictures.loadAsync(`units/${model}_${n}.webp`); t.flipY = false; t.anisotropy = 4; STOCK[model][n] = t; } })]);
+  const [cloth, meshes] = await Promise.all([picture('tex/cloth.jpg'), Promise.all(names.map(piece)), hand(), ...Object.values(KIND).map(async ({ model, parts }) => { const [g, skin] = await Promise.all([load.loadAsync(`./units/${model}.glb`), picture(`units/${model}.webp`)]); skin.flipY = false; const st = STOCK[model] = { scene: g.scene, clips: g.animations, skin, skins: {} };
+    await Promise.all(Object.keys(parts || {}).map(async p => { const file = `units/${model}${p && '_' + p}`, own = async k => { const t = await pictures.loadAsync(`${file}_${k}.webp`); t.flipY = false; t.anisotropy = 4; return t; }, [color, orm, normal] = await Promise.all([p ? picture(`${file}.webp`) : skin, own('orm'), own('normal')]); color.flipY = false; st.skins[p] = { color, orm, normal }; })); })]);
   cloth.wrapS = cloth.wrapT = T.MirroredRepeatWrapping; cloth.repeat.set(5, 4); cloth.offset.set(-2.2, -1.6); const table = new T.Mesh(new T.PlaneGeometry(44, 60).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: cloth, color: new T.Color(1.75, 1.6, 2.1) })); table.receiveShadow = true; scene.add(table);
   names.forEach((n, i) => { TW[n] = meshes[i]; scene.add(meshes[i]); }); for (let n = 1; n < 6; n++) hem(n); props();
   size(); place('game', true); match(); for (let i = 0; i < 20 * 16; i++) tick(.05, false); clock.shake = 0; hottest(9); // begin in the middle of it

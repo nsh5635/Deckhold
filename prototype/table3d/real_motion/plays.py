@@ -36,7 +36,7 @@ TURN = -7.7; PACE = 1.01
 GUARD = dict(spine_02=(-4, 0, 0), spine_03=(-9, 0, 0), neck_01=(6, 0, 0), Head=(-14, 0, 0)); WALK = dict(spine_02=(-5, 0, 0), spine_03=(-9, 0, 0), neck_01=(5, 0, 0), Head=(-11, 0, 0)); IDLE = dict(GUARD, pelvis=(3, 0, 8), spine_03=(-10, 0, 0), Head=(-14, 0, -4))
 STAND = dict(L=Vector((.115, -.03, .104)), R=Vector((-.085, .10, .104)))  # her feet at rest, in the library's measure
 def record(rig, fn, long, loop, wind=0):
-    n = round(long * FPS); rig.wind = wind; T = lambda i: i / n * long
+    n = 2 * round(long * FPS / 2); rig.wind = wind; T = lambda i: i / n * long
     seq = [fn(T(i)) for i in range(n + 1)]; ps = [rig.wear(*q) for q in seq]
     if loop: ps[-1] = ps[0]
     lead = (ps[:-1] * 2 if loop else [ps[0]] * 45); X = rig.hang_all(lead + ps, fps=FPS, sub=4); k = n + 1; Y = [dict(q) for q in X[-k:]]
