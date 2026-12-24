@@ -7,7 +7,7 @@ const Sim = (() => {
   const MANA = {max: 10, start: 5, regen: 0.018, gift: 3, middle: 0.002}; // gift = for a new land, middle = bonus for holding land 3
   const DECK = {hp: 3000, dmg: 70, range: 120, cycle: 20, r: 40};
   // A side without any land makes a last stand until it takes one back.
-  const LAST = {mana: 1.4, cycle: 12, behind: 1.4}; // mana speed, ticks between the deck's shots
+  const LAST = {mana: 1.7, cycle: 12, behind: 1.4}; // mana speed, ticks between the deck's shots
   const RUSH = {time: 60 * TPS, deck: 3}; // the last minute: blows on a deck count threefold
   const SIGHT = 130, TAUNT = 72, PIERCE = 24, OUTER_SPEED = 0.5;
 
@@ -32,7 +32,7 @@ const Sim = (() => {
       text: '빙글 돌며 주변을 때린 뒤 잠시 넘어집니다',
       attacks: [{len: 19, hits: [[9, 60]]}, {len: 19, hits: [[9, 70, 0, 1]]},
         {len: 24, spin: 1, fall: 54, hits: Array.from({length: 12}, (_, i) => [i * 2, 10, 32])}]},
-    bone_ogre: {name: '뼈몽둥이 오우거', mark: '오', tribe: 'ogre', cost: 6, hp: 1160, range: 15, r: 21, speed: 18, show: 240, pierce: 1,
+    bone_ogre: {name: '뼈몽둥이 오우거', mark: '오', tribe: 'goblin', cost: 6, hp: 1160, range: 15, r: 21, speed: 18, show: 240, pierce: 1,
       text: '남은 피해가 뒤에 있는 적에게 이어집니다',
       attacks: [{len: 40, hits: [[16, 240]]}]},
     firestorm: {name: '불벼락', mark: '불', spell: 1, cost: 2, radius: 48, show: 100,
@@ -58,37 +58,125 @@ const Sim = (() => {
   const LAND_REST = 15 * TPS, LAND_FIRST = 5 * TPS;
   const LINK_BY = 30 * TPS; // no way across by then: the table itself lays the middle
   const ALL = Object.keys(CARDS); // the cards that are not lands
-  // Enchantments: each goes on one own unit and wears off after a few seconds
+  // From the card document, not in the game yet
+  Object.assign(CARDS, {
+    healer: {name: '백의 치유사', mark: '치', tribe: 'human', cost: 4, hp: 460, range: 70, r: 13, speed: 24, show: 40, ranged: 1,
+      text: '세 번째 공격마다 곁의 우리 유닛을 9 회복합니다',
+      attacks: [{len: 24, hits: [[12, 40]]}, {len: 24, hits: [[12, 40]]}, {len: 28, mend: 90, hits: [[14, 40]]}]},
+    hook: {name: '쇠갈고리 용병', mark: '갈', tribe: 'human', cost: 4, hp: 660, range: 12, r: 15, speed: 24, show: 100, hook: 130,
+      text: '첫 싸움에서 가장 먼 적을 끌어당깁니다',
+      attacks: [{len: 26, hits: [[10, 100]]}]},
+    spiker: {name: '가시투구 돌격병', mark: '돌', tribe: 'goblin', cost: 4, hp: 640, range: 11, r: 15, speed: 32, show: 100, horde: 20, charge: 1,
+      text: '달려와 첫 공격이 두 배. 같은 땅 고블린마다 공격 +2',
+      attacks: [{len: 26, hits: [[10, 100]]}]},
+    shaman: {name: '불씨 주술사', mark: '주', tribe: 'goblin', cost: 3, hp: 280, range: 96, r: 12, speed: 24, show: 50, ranged: 1, spark: 40,
+      text: '맞은 적이 2초 안에 쓰러지면 터집니다',
+      attacks: [{len: 22, hits: [[12, 50]]}]},
+    bones: {name: '해골 활잡이', mark: '해', tribe: 'dark', cost: 3, hp: 270, range: 120, r: 12, speed: 24, show: 70, ranged: 1, pierce: 1,
+      text: '멀리서 쏘고, 남은 피해가 뒤로 이어집니다',
+      attacks: [{len: 28, hits: [[14, 70]]}]},
+    warden: {name: '녹슨 방패 파수꾼', mark: '녹', tribe: 'dark', cost: 5, hp: 960, range: 12, r: 17, speed: 18, show: 80, heir: 'zombie',
+      text: '쓰러지면 좀비 하나를 남깁니다',
+      attacks: [{len: 28, hits: [[12, 80]]}]},
+    bat: {name: '흡혈박쥐', mark: '박', tribe: 'dark', cost: 3, hp: 230, range: 9, r: 10, speed: 40, show: 50, count: 2, haste: 1, drain: 0.3,
+      text: '두 마리가 빠르게 날며 피를 빱니다',
+      attacks: [{len: 18, hits: [[7, 50]]}]},
+  });
+  // New ones, to fill each tribe up to six
+  Object.assign(CARDS, {
+    bomber: {name: '고블린 폭탄꾼', mark: '폭', tribe: 'goblin', cost: 3, hp: 320, range: 9, r: 12, speed: 34, show: 40, blast: 200,
+      text: '쓰러지면 터져 둘레의 적에게 피해 20',
+      attacks: [{len: 20, hits: [[8, 40]]}]},
+    elf_archer: {name: '엘프 명사수', mark: '명', tribe: 'elf', cost: 3, hp: 240, range: 150, r: 12, speed: 28, show: 40, ranged: 1,
+      text: '아주 멀리서 빠르게 쏩니다',
+      attacks: [{len: 18, hits: [[10, 40]]}]},
+    elf_blade: {name: '엘프 칼춤꾼', mark: '춤', tribe: 'elf', cost: 3, hp: 460, range: 12, r: 13, speed: 36, show: 60,
+      text: '빨리 걷고 두 번씩 벱니다',
+      attacks: [{len: 20, hits: [[6, 60], [12, 60]]}]},
+    elf_tree: {name: '나무 파수꾼', mark: '나', tribe: 'elf', cost: 5, hp: 1000, range: 14, r: 19, speed: 15, show: 100, taunt: 1, regen: 20,
+      text: '적의 공격을 끌어오고 1초에 2씩 회복합니다',
+      attacks: [{len: 34, hits: [[16, 100]]}]},
+    druid: {name: '덩굴 드루이드', mark: '드', tribe: 'elf', cost: 4, hp: 380, range: 100, r: 13, speed: 24, show: 50, ranged: 1,
+      text: '세 번째 공격은 적의 발을 1.5초 묶습니다',
+      attacks: [{len: 24, hits: [[12, 50]]}, {len: 24, hits: [[12, 50]]}, {len: 26, root: 30, hits: [[12, 70]]}]},
+    scout: {name: '바람 정찰병', mark: '정', tribe: 'elf', cost: 2, hp: 360, range: 10, r: 12, speed: 44, show: 60, haste: 1,
+      text: '바로 나와 가장 빨리 달립니다',
+      attacks: [{len: 20, hits: [[8, 60]]}]},
+    rider: {name: '사슴 기수', mark: '사', tribe: 'elf', cost: 5, hp: 860, range: 14, r: 17, speed: 38, show: 130, charge: 1,
+      text: '달려와 첫 공격이 두 배입니다',
+      attacks: [{len: 26, hits: [[10, 130]]}]},
+    zombie: {name: '좀비', mark: '좀', tribe: 'dark', cost: 2, hp: 600, range: 10, r: 14, speed: 15, show: 60,
+      text: '느리지만 싸고 질깁니다',
+      attacks: [{len: 28, hits: [[12, 60]]}]},
+    vampire: {name: '뱀파이어', mark: '뱀', tribe: 'dark', cost: 4, hp: 600, range: 12, r: 14, speed: 26, show: 100, drain: 0.6,
+      text: '준 피해의 60%만큼 체력을 채웁니다',
+      attacks: [{len: 22, hits: [[9, 100]]}]},
+    werewolf: {name: '늑대인간', mark: '늑', tribe: 'dark', cost: 4, hp: 780, range: 12, r: 16, speed: 32, show: 90, wild: 1,
+      text: '체력이 절반 아래면 공격이 1.5배 빨라집니다',
+      attacks: [{len: 20, hits: [[8, 90]]}]},
+  });
+  // A tribe gathers: with two, then three different units of it alive on the
+  // table, all of them gain. Two units of one card count once.
+  const BONDS = {need: [2, 3],
+    human: {gain: [0.07, 0.14], name: '방진', text: '받는 피해'}, elf: {gain: [0.15, 0.3], name: '바람결', text: '공격 속도'},
+    goblin: {gain: [0.1, 0.2], name: '떼거리', text: '공격력'}, dark: {gain: [0.08, 0.16], name: '피의 갈증', text: '피해만큼 회복'}};
+  const UNITS = Object.keys(CARDS); // everything the hand can hold
+
+  // Enchantments: each goes on one own unit and wears off after a few seconds.
+  // On a unit of their own tribe they cost AURA_COST[0], on any other AURA_COST[1].
+  const TRIBES = {human: '인간', elf: '엘프', goblin: '고블린', dark: '어둠'};
+  const AURA_COST = [2, 4];
   const AURAS = {
-    ward: ['화살막이', '막', 1, 5, '활 공격이 통하지 않습니다'],
-    nullify: ['마법막이', '마', 1, 5, '주문 피해를 받지 않습니다'],
-    thorns: ['가시 갑옷', '가', 1, 6, '맞은 피해의 절반을 되돌려줍니다'],
-    steady: ['굳센 발', '굳', 1, 6, '밀려나거나 느려지지 않습니다'],
-    rage: ['광전사의 분노', '광', 2, 5, '2배 빨리 때리고 피해는 30% 더 받습니다'],
-    leech: ['흡혈의 칼날', '흡', 1, 6, '준 피해만큼 체력을 채웁니다'],
-    flame: ['불타는 무기', '불', 2, 5, '때릴 때 옆의 적도 함께 다칩니다'],
-    boots: ['바람의 신발', '바', 1, 5, '2배 빨리 걷습니다'],
-    cloak: ['그림자 망토', '그', 1, 4, '적이 노리지 못합니다. 먼저 때리면 풀립니다'],
-    breath: ['마지막 숨', '숨', 2, 4, '체력이 1 아래로 떨어지지 않습니다'],
+    // people: hold the line together
+    ward: ['human', '화살막이', '막', 5, '활 공격이 통하지 않습니다'],
+    nullify: ['human', '마법막이', '마', 10, '주문 피해를 받지 않고, 다른 피해도 35% 줄어듭니다'],
+    steady: ['human', '굳센 방패', '방', 6, '밀리거나 느려지지 않고 피해가 40% 줄어듭니다'],
+    banner: ['human', '지휘 깃발', '깃', 8, '같은 땅의 우리 유닛 모두 공격이 50% 세집니다'],
+    breath: ['human', '마지막 숨', '숨', 6, '체력이 1 아래로 떨어지지 않습니다'],
+    // elves: far, fast, hard to catch
+    longshot: ['elf', '매의 눈', '매', 8, '더 멀리 닿고 공격이 60% 세집니다'],
+    vines: ['elf', '덩굴 화살', '덩', 8, '공격이 40% 세지고, 맞은 적이 1.5초 걷지 못합니다'],
+    renew: ['elf', '숲의 숨결', '숲', 5, '1초마다 체력을 12% 채웁니다'],
+    boots: ['elf', '바람의 신발', '바', 8, '2배 빨리 걷고 공격도 60% 빨라집니다'],
+    cloak: ['elf', '그림자 망토', '그', 4, '적이 노리지 못합니다. 풀리는 첫 공격은 3배입니다'],
+    // goblins: more damage at a risk
+    rage: ['goblin', '광전사의 분노', '광', 7, '2배 빨리 때리고 피해는 20% 더 받습니다'],
+    flame: ['goblin', '불타는 무기', '불', 6, '때릴 때 옆의 적도 똑같이 다칩니다'],
+    bomb: ['goblin', '화약통', '화', 4, '시간이 끝나거나 쓰러지면 터져 둘레에 피해 16'],
+    double: ['goblin', '패거리', '패', 6, '체력이 절반인 똑같은 유닛이 하나 더 나옵니다'],
+    loot: ['goblin', '약탈', '약', 8, '적을 쓰러뜨릴 때마다 마나 2를 얻습니다'],
+    // the dark: live off the enemy, and do not stay dead
+    leech: ['dark', '흡혈의 칼날', '흡', 6, '준 피해만큼 체력을 채웁니다'],
+    thorns: ['dark', '가시 갑옷', '가', 6, '맞은 피해의 70%를 되돌려줍니다'],
+    undying: ['dark', '되살아남', '되', 8, '쓰러지면 체력 절반으로 한 번 일어납니다'],
+    moon: ['dark', '보름달', '달', 5, '공격이 60% 세지고 빨리 걷습니다'],
+    plague: ['dark', '썩은 손길', '썩', 6, '맞은 적이 4초 동안 계속 다칩니다'],
   };
   for (const id in AURAS) {
-    const [name, mark, cost, secs, text] = AURAS[id];
-    CARDS[id] = {name, mark, cost, aura: secs * TPS, show: 0, text: `우리 유닛 하나에 ${secs}초: ${text}`};
+    const [tribe, name, mark, secs, text] = AURAS[id];
+    CARDS[id] = {name, mark, tribe, cost: AURA_COST[0], aura: secs * TPS, show: 0, text: `${TRIBES[tribe]} 부여마법, ${secs}초: ${text}`};
   }
+  // Ready decks, one for each tribe
+  const READY = {
+    human: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'healer', 'hook', 'goblin_knifer', 'firestorm', 'ward', 'banner', 'steady'],
+    elf: ['elf_archer', 'elf_blade', 'elf_tree', 'druid', 'scout', 'rider', 'pikeman', 'firestorm', 'longshot', 'vines', 'renew'],
+    goblin: ['goblin_warrior', 'goblin_knifer', 'bone_ogre', 'spiker', 'shaman', 'bomber', 'wall_archer', 'firestorm', 'rage', 'flame', 'double'],
+    dark: ['zombie', 'vampire', 'werewolf', 'bones', 'warden', 'bat', 'swordsman', 'firestorm', 'leech', 'undying', 'moon'],
+  };
   for (const kind in LANDS) CARDS['land_' + kind] = {name: LANDS[kind].name, mark: '땅', land: kind, cost: 0, show: 0, text: LANDS[kind].text};
   const LAND_DECK = 3; // land cards wait beside the deck, apart from the eight cards of the hand
   const AURA_DECK = 3; // enchantments, a third deck of their own
-  const START = [...ALL, 'land_forest', 'land_wheat', 'land_swamp', 'ward', 'leech', 'flame']; // the player's first decks
+  const HAND = 8, START = [...READY.human, 'land_forest', 'land_wheat', 'land_swamp']; // the player's first decks
   // Five places: 1 and 2 on the player's side, 3 the middle, 4 and 5 on the
   // opponent's side. A match starts with one land each, on 1 and 5; start = its kind
   const TABLES = [
     {name: '밀밭 들판', start: 'wheat',
-      ai: {pause: 130, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman', 'land_forest']}},
+      ai: {pause: 130, guard: false, front: false, foe: 'goblin', deck: ['goblin_warrior', 'goblin_knifer', 'spiker', 'shaman', 'swordsman', 'land_forest']}},
     {name: '숲과 늪', start: 'forest',
-      ai: {pause: 130, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon', 'ward']}},
+      ai: {pause: 145, guard: true, front: false, foe: 'elf', deck: [...READY.elf, 'land_swamp', 'land_forest', 'land_canyon']}},
     {name: '얼음 협곡', start: 'ice',
       ai: {pause: 78, guard: true, front: false, rush: true,
-        deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest', 'land_swamp', 'ward', 'leech', 'thorns']}},
+        foe: 'dark', deck: [...READY.dark, 'land_ice', 'land_forest', 'land_swamp']}},
   ];
 
   const D0 = 0, D1 = 6; // nodes: 0 own deck, 1..5 lands, 6 opponent's deck
@@ -117,7 +205,7 @@ const Sim = (() => {
   function create(table, seed = 1, decks = [START, table.ai.deck]) {
     const rand = rng(seed);
     const g = {tick: 0, table, units: [], events: [], winner: null, why: '', id: 1,
-      mana: [MANA.start, MANA.start],
+      mana: [MANA.start, MANA.start], bonds: [{}, {}],
       hands: decks.map(d => d.map(card => CARDS[card].land ? {card, ready: LAND_FIRST, rest: LAND_FIRST} : {card, ready: 0, rest: 1})),
       decks: [0, 1].map(team => ({team, deck: 1, x: NODES[home(team)].x, y: NODES[home(team)].y, r: DECK.r, hp: DECK.hp, max: DECK.hp, wait: 0})),
       lands: [null],
@@ -163,12 +251,15 @@ const Sim = (() => {
       if (!l || near(1 - team).includes(n)) return false;
       return l.kind ? l.owner === team : mayTake(team, n);
     };
+    const price = (c, u) => c.aura ? AURA_COST[u && u.tribe === c.tribe ? 0 : 1] : c.cost;
     function problem(team, slot, x, y) {
       const h = g.hands[team][slot], c = CARDS[h.card];
       if (g.winner !== null) return '끝난 판이에요';
       if (h.ready > g.tick) return '아직 쉬는 카드예요';
-      if (g.mana[team] < c.cost) return '마나가 모자라요';
-      if (c.aura) return auraAt(team, x, y) ? '' : '우리 유닛 위에 놓아 주세요';
+      const on = c.aura ? auraAt(team, x, y) : null, need = price(c, on);
+      if (c.aura && !on) return '우리 유닛 위에 놓아 주세요';
+      if (g.mana[team] < need) return c.aura && need > c.cost ? `다른 종족이라 마나 ${need}가 들어요` : '마나가 모자라요';
+      if (c.aura) return '';
       const n = nodeAt(x, y);
       if (n === null) return '땅 카드 위에 놓아 주세요';
       if (c.land) {
@@ -178,16 +269,25 @@ const Sim = (() => {
       if (!c.spell && !mayPlace(team, n)) return '차지한 땅에만 놓을 수 있어요';
       return '';
     }
+    function add(team, card, at, more) {
+      const c = CARDS[card];
+      g.units.push({id: g.id++, team, card, c, tribe: c.tribe, r: c.r, hp: c.hp, max: c.hp,
+        auras: {}, at, to: null, via: null, root: 0, sick: 0, run: 0, spawn: c.haste ? 6 : 20, cycle: 0, atk: null, t: 0, down: 0, stun: 0, flash: 0,
+        pick: rand(), spot: {x: (rand() - 0.5) * 70, y: (rand() - 0.5) * 50}, ...more});
+    }
     function play(team, slot, x, y) {
       const why = problem(team, slot, x, y);
       if (why) return why;
       const h = g.hands[team][slot], c = CARDS[h.card];
-      g.mana[team] -= c.cost;
-      h.rest = c.cost * REST_PER_MANA; h.ready = g.tick + h.rest;
+      const need = price(c, c.aura && auraAt(team, x, y));
+      g.mana[team] -= need;
+      h.rest = need * REST_PER_MANA; h.ready = g.tick + h.rest;
       g.stats.plays[team]++;
       if (c.aura) {
         const u = auraAt(team, x, y);
         u.auras[h.card] = g.tick + c.aura;
+        if (h.card === 'double') g.units.push({...u, id: g.id++, x: u.x + 16, y: u.y + 10, hp: Math.ceil(u.hp / 2), auras: {}, atk: null, t: 0, cycle: 0,
+          spot: {x: -u.spot.x, y: -u.spot.y}, leaves: g.tick + c.aura});
         g.events.push({type: 'aura', x: u.x, y: u.y, r: u.r, team});
         return '';
       }
@@ -209,15 +309,15 @@ const Sim = (() => {
       }
       for (let i = 0; i < (c.count || 1); i++) {
         const off = c.count ? (i - 0.5) * 24 : 0;
-        g.units.push({id: g.id++, team, card: h.card, c, tribe: c.tribe, r: c.r, hp: c.hp, max: c.hp,
-          x: clamp(x + off, N.x - N.w / 2 + c.r, N.x + N.w / 2 - c.r), y: clamp(y, N.y - N.h / 2 + c.r, N.y + N.h / 2 - c.r),
-          auras: {}, at: n, to: null, via: null, spawn: c.haste ? 6 : 20, cycle: 0, atk: null, t: 0, down: 0, stun: 0, flash: 0,
-          pick: rand(), spot: {x: (rand() - 0.5) * 70, y: (rand() - 0.5) * 50}});
+        add(team, h.card, n, {x: clamp(x + off, N.x - N.w / 2 + c.r, N.x + N.w / 2 - c.r), y: clamp(y, N.y - N.h / 2 + c.r, N.y + N.h / 2 - c.r)});
       }
       g.events.push({type: 'summon', x, y, team, card: h.card});
       return '';
     }
 
+    const gathered = (team, tribe) => new Set(g.units.filter(u => u.team === team && u.tribe === tribe && u.hp > 0).map(u => u.card)).size;
+    const level = (team, tribe) => BONDS.need.filter(n => g.bonds[team][tribe] >= n).length;
+    const bond = (u, tribe) => u.tribe === tribe && level(u.team, tribe) ? BONDS[tribe].gain[level(u.team, tribe) - 1] : 0;
     // kind: 'arrow', 'spell' or nothing for a plain blow; by = the unit that did it
     function hurt(e, dmg, kind, by) {
       if (e.deck) { e.hp = Math.max(0, e.hp - dmg * (g.tick >= MATCH - RUSH.time ? RUSH.deck : 1)); return 0; }
@@ -225,11 +325,16 @@ const Sim = (() => {
         g.events.push({type: 'block', x: e.x, y: e.y, r: e.r, team: e.team});
         return 0;
       }
-      dmg = Math.round(dmg * (power(under(e), 'cover', e.team, true) || 1) * (has(e, 'rage') ? 1.3 : 1) * (e.down > 0 ? 1.5 : 1));
+      dmg = Math.round(dmg * (power(under(e), 'cover', e.team, true) || 1) * (has(e, 'rage') ? 1.2 : 1) * (1 - bond(e, 'human')) * (has(e, 'steady') ? 0.6 : 1) * (has(e, 'nullify') ? 0.65 : 1) * (e.down > 0 ? 1.5 : 1));
       const low = has(e, 'breath') ? Math.min(e.hp, 10) : 0, done = Math.min(dmg, e.hp - low);
       e.hp -= done; e.flash = 4;
-      if (by && has(by, 'leech')) by.hp = Math.min(by.max, by.hp + done);
-      if (by && done && has(e, 'thorns')) hurt(by, done / 2);
+      if (by) {
+        if (by.hp > 0) by.hp = Math.min(by.max, by.hp + done * ((by.c.drain || 0) + (has(by, 'leech') ? 1 : 0) + bond(by, 'dark')));
+        if (has(by, 'vines')) e.root = g.tick + 30;
+        if (has(by, 'plague')) e.sick = g.tick + 80;
+        if (e.hp <= 0 && has(by, 'loot')) g.mana[by.team] = Math.min(MANA.max, g.mana[by.team] + 2);
+      }
+      if (by && done && has(e, 'thorns')) hurt(by, done * 0.7);
       return low ? 0 : dmg - done; // what is left can go on to the next one
     }
 
@@ -237,7 +342,7 @@ const Sim = (() => {
     const places = u => u.deck ? [home(u.team)] : u.to === null ? [u.at] : [u.at, u.to];
     const reach = (u, e) => {
       const l = under(u);
-      return u.c.range * (u.c.ranged && power(l, 'range', u.team, true) || 1) + u.r + e.r;
+      return (has(u, 'longshot') ? u.c.range * 1.3 + 8 : u.c.range) * (u.c.ranged && power(l, 'range', u.team, true) || 1) + u.r + e.r;
     };
     function canFight(u, e) {
       if (e.hp <= 0 || !e.deck && e.spawn > 0) return false;
@@ -287,19 +392,31 @@ const Sim = (() => {
     }
 
     function walk(u, x, y) {
+      if (u.root > g.tick) return false;
       const l = under(u);
-      let s = u.c.speed / TPS * (!has(u, 'steady') && power(l, 'speed', u.team, false) || 1) * (has(u, 'boots') ? 2 : 1) * (u.via ? OUTER_SPEED : 1);
+      let s = u.c.speed / TPS * (!has(u, 'steady') && power(l, 'speed', u.team, false) || 1) * (has(u, 'boots') ? 2 : has(u, 'moon') ? 1.5 : 1) * (u.via ? OUTER_SPEED : 1);
       const d = Math.hypot(x - u.x, y - u.y);
       if (d < 0.5) return true;
       s = Math.min(s, d);
+      u.run += s;
       u.x += (x - u.x) / d * s; u.y += (y - u.y) / d * s;
       return d - s < 1;
     }
 
     function strike(u, hit) {
       const [, base, area, heavy] = hit;
-      delete u.auras.cloak; // the first blow gives it away
       let dmg = base + (u.c.formation && mates(u, 'human') ? u.c.formation : 0);
+      if (u.c.horde) dmg += Math.min(3, mates(u, 'goblin')) * u.c.horde;
+      if (u.c.charge && u.run >= 48) dmg *= 2;
+      u.run = 0;
+      if (u.atk && u.atk.mend) for (const v of g.units) if (v !== u && v.team === u.team && v.hp > 0 && dist(u, v) <= 60 + v.r) v.hp = Math.min(v.max, v.hp + u.atk.mend);
+      if (has(u, 'longshot')) dmg *= 1.6;
+      if (has(u, 'moon')) dmg *= 1.6;
+      if (has(u, 'vines')) dmg *= 1.4;
+      dmg *= 1 + bond(u, 'goblin');
+      if (g.units.some(v => v.team === u.team && v.at === u.at && has(v, 'banner'))) dmg *= 1.5;
+      if (has(u, 'cloak')) dmg *= 3;
+      delete u.auras.cloak; // the first blow gives it away
       const t = u.target;
       if (area) {
         for (const e of g.units) if (e.team !== u.team && active(e) && dist(u, e) <= area + e.r) hurt(e, dmg, null, u);
@@ -311,8 +428,10 @@ const Sim = (() => {
       if (!t || t.hp <= 0 || dist(u, t) > reach(u, t) + 14) return;
       if (u.c.ranged) g.events.push({type: 'arrow', x: u.x, y: u.y, tx: t.x, ty: t.y, team: u.team});
       const left = hurt(t, dmg, u.c.ranged ? 'arrow' : null, u);
+      if (!t.deck && u.atk && u.atk.root) t.root = g.tick + u.atk.root;
+      if (!t.deck && u.c.spark) t.spark = g.tick + u.c.spark;
       if (has(u, 'flame')) {
-        for (const e of g.units) if (e !== t && e.team !== u.team && active(e) && dist(e, t) <= 34 + e.r) hurt(e, dmg / 2, null, u);
+        for (const e of g.units) if (e !== t && e.team !== u.team && active(e) && dist(e, t) <= 34 + e.r) hurt(e, dmg, null, u);
         g.events.push({type: 'area', x: t.x, y: t.y, r: 34, team: u.team});
       }
       const slip = !t.deck && power(under(t), 'slip', u.team, true); // on laid ice every hit pushes
@@ -327,13 +446,44 @@ const Sim = (() => {
       }
     }
 
+    // Ticks of an attack that pass in one tick of the match
+    function pace(u) {
+      const k = (has(u, 'rage') ? 2 : 1) * (has(u, 'boots') ? 1.6 : 1) * (1 + bond(u, 'elf')) * (u.c.wild && u.hp < u.max / 2 ? 1.5 : 1);
+      return Math.floor(g.tick * k) - Math.floor((g.tick - 1) * k);
+    }
+    // What works on a unit by itself, even while it is stunned
+    function wear(u) {
+      if (u.hp > 0 && u.c.regen) u.hp = Math.min(u.max, u.hp + u.c.regen / TPS);
+      if (u.hp > 0 && has(u, 'renew')) u.hp = Math.min(u.max, u.hp + u.max * 0.12 / TPS);
+      if (u.sick > g.tick && g.tick % 10 === 0) hurt(u, 20);
+      if (u.leaves <= g.tick) u.hp = 0;
+      if (u.auras.bomb && (u.hp <= 0 || u.auras.bomb <= g.tick)) {
+        delete u.auras.bomb;
+        for (const e of g.units) if (e.team !== u.team && active(e) && dist(u, e) <= 50 + e.r) hurt(e, 160);
+        const d = g.decks[1 - u.team];
+        if (dist(u, d) <= 50 + d.r) hurt(d, 160);
+        g.events.push({type: 'fire', x: u.x, y: u.y, r: 50});
+      }
+      const burst = (dmg, r, team) => {
+        for (const e of g.units) if (e.team !== team && e !== u && active(e) && dist(u, e) <= r + e.r) hurt(e, dmg);
+        g.events.push({type: 'fire', x: u.x, y: u.y, r});
+      };
+      if (u.hp <= 0 && u.c.blast && !u.burst) { u.burst = true; burst(u.c.blast, 45, u.team); }
+      if (u.hp <= 0 && u.spark > g.tick) { u.spark = 0; burst(50, 30, 1 - u.team); }
+      if (u.hp <= 0 && u.c.heir && !u.leaves && !has(u, 'undying')) add(u.team, u.c.heir, u.at, {x: u.x, y: u.y, to: u.to, via: u.via});
+      if (u.hp <= 0 && has(u, 'undying')) {
+        delete u.auras.undying; u.hp = u.max / 2; u.atk = null; u.stun = 10;
+        g.events.push({type: 'aura', x: u.x, y: u.y, r: u.r, team: u.team});
+      }
+    }
+
     function stepUnit(u) {
       if (u.flash > 0) u.flash--;
       if (u.spawn > 0) { u.spawn--; return; }
       if (u.stun > 0) { u.stun--; return; }
       if (u.down > 0) { u.down--; return; }
       if (u.atk) {
-        for (let n = has(u, 'rage') ? 2 : 1; n > 0 && u.atk; n--) {
+        for (let n = pace(u); n > 0 && u.atk; n--) {
           for (const h of u.atk.hits) if (h[0] === u.t) strike(u, h);
           if (++u.t >= u.atk.len) { u.down = u.atk.fall || 0; u.atk = null; }
         }
@@ -341,6 +491,14 @@ const Sim = (() => {
       }
       const t = u.target = findTarget(u);
       if (t) {
+        if (u.c.hook && !u.hooked && !t.deck) { // once: the farthest foe in reach comes to him
+          const far = g.units.filter(e => e.team !== u.team && active(e) && !has(e, 'cloak') && dist(u, e) <= u.c.hook + e.r).sort((a, b) => dist(u, b) - dist(u, a))[0];
+          if (far) {
+            const d = dist(u, far) || 1, k = has(far, 'steady') ? 0 : Math.max(0, Math.min(60, d - u.r - far.r)) / d;
+            g.events.push({type: 'arrow', x: far.x, y: far.y, tx: u.x, ty: u.y, team: u.team});
+            far.x += (u.x - far.x) * k; far.y += (u.y - far.y) * k; far.stun = 6; far.atk = null; u.hooked = true;
+          }
+        }
         if (crowded(u)) return;
         if (dist(u, t) <= reach(u, t)) {
           const list = u.c.attacks;
@@ -419,6 +577,7 @@ const Sim = (() => {
     g.step = () => {
       if (g.winner !== null) return;
       g.tick++;
+      for (const t of [0, 1]) for (const tribe in TRIBES) g.bonds[t][tribe] = gathered(t, tribe);
       if (g.tick === MATCH - RUSH.time) g.events.push({type: 'rush'});
       if (g.tick === LINK_BY && !g.stats.linked && !g.lands[3].kind) {
         g.lands[3] = make(3, table.start, null);
@@ -430,11 +589,12 @@ const Sim = (() => {
       const order = g.tick % 2 ? g.units : [...g.units].reverse();
       for (const u of order) if (u.hp > 0) stepUnit(u);
       stepDecks(); separate();
+      for (const u of [...g.units]) wear(u);
       for (const u of g.units) if (u.hp <= 0) g.events.push({type: 'death', x: u.x, y: u.y, team: u.team, r: u.r});
       g.units = g.units.filter(u => u.hp > 0);
       stepLands(); finish();
     };
-    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.mayLay = mayLay; g.auraAt = auraAt; g.mayTake = mayTake; g.held = held; g.linked = linked; g.landless = landless; g.rand = rand;
+    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.mayLay = mayLay; g.auraAt = auraAt; g.price = price; g.level = level; g.mayTake = mayTake; g.held = held; g.linked = linked; g.landless = landless; g.rand = rand;
     return g;
   }
 
@@ -452,23 +612,24 @@ const Sim = (() => {
       }
       // Enchantments, each where it does its work
       const ours = g.units.filter(u => u.team === team && u.hp > 0), shot = u => foes.some(f => f.c.ranged && f.target === u) || Math.hypot(u.x - NODES[home(1 - team)].x, u.y - NODES[home(1 - team)].y) < DECK.range;
-      const fighting = u => u.atk && u.target && u.hp > u.max * 0.4, walking = u => u.to !== null && !u.target;
+      const fighting = u => u.atk && u.target && u.hp > u.max * 0.4;
+      const hitters = u => foes.filter(f => f.atk && f.target === u).length, big = u => u.max >= 450;
+      const crowd = u => u.target && !u.target.deck && foes.filter(f => dist(f, u.target) < 44).length >= 2;
       const wants = {
-        ward: () => ours.filter(u => u.hp >= 200 && shot(u)),
-        nullify: () => [], // a spell falls at once, so the computer cannot answer it
-        thorns: () => ours.filter(u => foes.filter(f => f.atk && f.target === u).length >= (u.max > 900 ? 1 : 2)),
-        steady: () => ours.filter(u => fighting(u) && foes.some(f => f.card === 'swordsman' && f.target === u)),
-        rage: () => ours.filter(u => fighting(u) && u.max >= 300),
-        leech: () => ours.filter(u => u.atk && u.hp < u.max * 0.6 && u.max >= 500),
-        flame: () => ours.filter(u => fighting(u) && !u.target.deck && foes.filter(f => dist(f, u.target) < 44).length >= 2),
-        boots: () => ours.filter(u => walking(u) && u.max >= 500),
-        cloak: () => ours.filter(u => shot(u) && !u.atk),
-        breath: () => ours.filter(u => u.atk && u.hp < 250 && u.max >= 600),
+        ward: u => u.hp >= 200 && shot(u), nullify: u => fighting(u) && big(u), steady: u => hitters(u) >= 2 && big(u),
+        banner: u => fighting(u) && ours.filter(v => v.at === u.at && v.atk).length >= 2, breath: u => u.atk && u.hp < 250 && big(u),
+        longshot: u => fighting(u) && u.c.ranged, vines: u => u.atk && u.c.ranged && hitters(u) === 0, renew: u => u.hp < u.max * 0.5 && u.max >= 700,
+        boots: u => fighting(u) && big(u), cloak: u => !u.atk && u.target && u.c.show >= 80,
+        rage: u => fighting(u) && u.max >= 300, flame: u => fighting(u) && crowd(u), bomb: u => u.atk && crowd(u),
+        double: u => u.hp >= 500 && u.target, loot: u => u.atk && u.target && u.target.hp < 200,
+        leech: u => u.atk && u.hp < u.max * 0.6 && big(u), thorns: u => hitters(u) >= (u.max > 900 ? 1 : 2), undying: u => u.atk && u.hp < 250 && big(u),
+        moon: u => fighting(u) && big(u), plague: u => fighting(u) && !u.target.deck,
       };
       for (let i = 0; i < hand.length; i++) {
         const c = CARDS[hand[i].card];
-        if (!c.aura || hand[i].ready > g.tick || g.mana[team] < c.cost + 3) continue; // units come first
-        const u = wants[hand[i].card]().filter(u => !(u.auras[hand[i].card] > g.tick)).sort((a, b) => b.hp - a.hp)[0];
+        if (!c.aura || hand[i].ready > g.tick) continue;
+        const u = ours.filter(u => g.mana[team] >= g.price(c, u) + 4 && !(u.auras[hand[i].card] > g.tick) && wants[hand[i].card](u)) // units come first
+          .sort((a, b) => g.price(c, a) - g.price(c, b) || b.hp - a.hp)[0];
         if (u && !g.play(team, i, u.x, u.y)) return;
       }
       const mine = g.lands.filter(l => l && l.owner === team);
@@ -496,6 +657,6 @@ const Sim = (() => {
       if (!g.play(team, wish, x, y)) { wish = -1; next = g.tick + skill.pause; }
     };
   }
-  return {RUSH, AURAS, AURA_DECK, START, LAND_DECK, LAST, LAND_REST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
+  return {BONDS, RUSH, UNITS, TRIBES, READY, HAND, AURA_COST, AURAS, AURA_DECK, START, LAND_DECK, LAST, LAND_REST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

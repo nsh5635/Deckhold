@@ -101,4 +101,19 @@ if (g.problem(0, S.START.indexOf('firestorm'), 330, 163)) fail('spell refused');
   { const g = fresh(); g.mana[0] = 10; const e = g.play(0, S.ALL.length, P[2].x, P[2].y); if (!e) fail('enchantment on nothing'); }
   { const g = fresh(); g.mana[0] = 10; cast(g, 'cloak'); const f = foe(g, 'wall_archer'); g.units[0].stun = 40; run(g, 1); if (f.target === g.units[0]) fail('cloak'); }
 }
+{ // tribes: prices, traits, coming back
+  const P = S.NODES, g = S.create(S.TABLES[0], 2, [[...S.UNITS, 'ward', 'undying'], S.ALL]), at = k => [...S.UNITS, 'ward', 'undying'].indexOf(k);
+  const put = k => { g.mana[0] = 10; if (g.play(0, at(k), P[1].x, P[1].y)) fail('cannot place ' + k); };
+  put('swordsman'); g.mana[0] = 10; g.play(0, at('ward'), g.units[0].x, g.units[0].y); if (g.mana[0] !== 8) fail('own tribe does not cost 2');
+  g.hands[0][at('ward')].ready = 0; g.units = []; put('zombie'); g.mana[0] = 3;
+  if (!g.play(0, at('ward'), g.units[0].x, g.units[0].y)) fail('other tribe cast with 3 mana');
+  g.mana[0] = 10; g.play(0, at('ward'), g.units[0].x, g.units[0].y); if (g.mana[0] !== 6) fail('other tribe does not cost 4');
+  g.mana[0] = 10; g.play(0, at('undying'), g.units[0].x, g.units[0].y); g.units[0].spawn = 0; g.units[0].hp = 0; g.step();
+  if (!g.units.length || g.units[0].hp !== 300) fail('undying'); g.units[0].hp = 0; g.step(); if (g.units.length) fail('undying twice');
+  put('goblin_knifer'); g.step(); if (g.level(0, 'goblin')) fail('two of one card make a tribe');
+  put('bomber'); g.step(); if (g.level(0, 'goblin') !== 1) fail('two kinds do not gather');
+  put('spiker'); g.step(); if (g.level(0, 'goblin') !== 2) fail('three kinds do not gather');
+  g.units = []; put('elf_tree'); g.units[0].hp = 0; g.step(); if (g.units.length) fail('the dead tree heals');
+}
+for (const t in S.TRIBES) if (S.UNITS.filter(k => S.CARDS[k].tribe === t).length !== 6 || Object.values(S.AURAS).filter(a => a[0] === t).length !== 5) fail('cards of ' + t);
 console.log(bad ? bad + ' failures' : 'all checks pass'); process.exit(bad ? 1 : 0);
