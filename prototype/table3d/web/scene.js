@@ -13,9 +13,9 @@ import { effects, paper, rnd, pick, V } from './fx.js';
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S = .74; // a character is about one unit tall; on the table it is this much
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const TEAM = ['#2fae8c', '#e0683a'];
+const DOWN = [0, -1, 0], TEAM = ['#2fae8c', '#e0683a'];
 const KIND = { // tip: from the hand to the end of the weapon
-  mace_knight: { model: 'human', name: '철퇴 기사', size: 1, color: '#ffb52e', tip: .29 },
+  mace_knight: { model: 'human', name: '철퇴 기사', size: 1, color: '#ffb52e', tip: .242, way: [.015, .122, .993], pace: .54, metal: true }, // way: where the weapon points in the hand; pace: how far a second of walking goes
   elf_archer: { model: 'elf', name: '엘프 명사수', size: .97, color: '#8fdc3c', tip: 0 },
   bone_ogre: { model: 'ogre', name: '뼈몽둥이 오우거', size: 1.22, color: '#ff8a2a', tip: .46 },
   vampire: { model: 'vampire', name: '뱀파이어', size: 1, color: '#e8203c', tip: .5 } };
@@ -64,6 +64,14 @@ const shake = k => { if (!calm) clock.shake = Math.max(clock.shake, k); };
 
 /* ---------- characters ---------- */
 const STOCK = {}; // model name -> {scene, clips, skin}
+// the knight's steel mirrors a small sky of its own: warm lamp, violet room, dark table
+const mirror = (() => {
+  const s = new T.Scene(), g = new T.SphereGeometry(10, 32, 24), c = new Float32Array(g.attributes.position.count * 3), k = new T.Color(), low = new T.Color('#6b5040'), mid = new T.Color('#d6c0ac'), top = new T.Color('#e9e2e0');
+  for (let i = 0; i < c.length / 3; i++) { const y = g.attributes.position.getY(i) / 10; k.copy(mid).lerp(y < 0 ? low : top, Math.min(1, Math.abs(y) * 2.2)).toArray(c, i * 3); }
+  g.setAttribute('color', new T.BufferAttribute(c, 3)); s.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+  const light = (x, y, z, w, h, color, e) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(e), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  light(-5, 6, 3, 4, 4, '#ffe0ac', 7); light(6, 4, 2, 2, 5, '#dccbff', 3); light(1, 4, -7, 6, 2, '#ffd9a0', 3.5);
+  const p = new T.PMREMGenerator(renderer), t = p.fromScene(s, .03).texture; p.dispose(); return t; })();
 const shadeArt = paper(128, 128, g => { const f = g.createRadialGradient(64, 64, 6, 64, 64, 62); f.addColorStop(0, '#fff'); f.addColorStop(.62, '#fff9'); f.addColorStop(.8, '#fff'); f.addColorStop(.92, '#ffff'); f.addColorStop(1, '#fff0'); g.fillStyle = f; g.fillRect(0, 0, 128, 128); });
 const discGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 class Actor {
@@ -73,7 +81,7 @@ class Actor {
     for (const c of s.clips) { const a = this.act[c.name] = this.mix.clipAction(c); if (!this.moves[c.name].loop) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
     this.flash = { value: 0 };
     this.root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-      o.material = new T.MeshLambertMaterial({ map: s.skin, side: T.DoubleSide, alphaTest: k.model === 'ogre' ? .5 : 0, emissive: '#ffffff', emissiveMap: s.skin, emissiveIntensity: .2 }); o.material.shadowSide = T.FrontSide;
+      o.material = k.metal ? new T.MeshStandardMaterial({ map: s.skin, roughnessMap: s.orm, metalnessMap: s.orm, normalMap: s.normal, normalScale: new T.Vector2(1, -1), metalness: 1, roughness: 1, envMap: mirror, envMapIntensity: 1.35, side: T.DoubleSide }) : new T.MeshLambertMaterial({ map: s.skin, side: T.DoubleSide, alphaTest: k.model === 'ogre' ? .5 : 0, emissive: '#ffffff', emissiveMap: s.skin, emissiveIntensity: .2 }); o.material.shadowSide = T.FrontSide;
       o.material.onBeforeCompile = q => { q.uniforms.flash = this.flash; q.fragmentShader = 'uniform float flash;\n' + q.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1., .96, .86), flash);\n#include <opaque_fragment>'); }; });
     const bone = n => this.root.getObjectByName(n); this.weapon = bone('weapon'); this.foot = bone('footR'); this.head = bone('head'); this.sweep = new Sweep(k.color);
     this.disc = new T.Mesh(discGeo, new T.MeshBasicMaterial({ map: shadeArt, transparent: true, depthWrite: false, opacity: .55, polygonOffset: true, polygonOffsetFactor: -3 })); this.disc.renderOrder = 1; world.add(this.disc);
@@ -92,7 +100,7 @@ class Actor {
   get busy() { return this.t < this.done && this.done < 1e9; }
   get striking() { return this.busy && this.clip.startsWith('atk'); }
   mid(up = .62) { return V(this.pos.x, this.pos.y + up * this.k.size, this.pos.z); }
-  tip(out, k = 1) { (this.k.tip ? out.set(0, -this.k.tip * k, 0).applyMatrix4(this.weapon.matrixWorld) : out.setFromMatrixPosition(this.foot.matrixWorld)); return out.divideScalar(S); }
+  tip(out, k = 1) { (this.k.tip ? out.fromArray(this.k.way || DOWN).multiplyScalar(this.k.tip * k).applyMatrix4(this.weapon.matrixWorld) : out.setFromMatrixPosition(this.foot.matrixWorld)); return out.divideScalar(S); }
 }
 const actors = [], spare = {}; // on the table; resting
 const actorOf = u => u && !u.deck ? actors.find(a => a.id === u.id && !a.dead) : null;
@@ -154,7 +162,7 @@ function act(a, dt, f) { // one character, one frame. f: how far between two ste
     if (a.k.model === 'vampire') { a.far = a.speed > .2 && away > 85 && u.spawn <= 0 && !a.busy ? a.far + dt : 0; if (a.far > .25) toBats(a, true); else if (a.bat && (away < 70 || a.speed < .1 || u.atk)) { toBats(a, false); a.play('idle', .02); } }
     if (u.atk && (a.atk !== u.atk || u.t < a.tick)) swing(a); a.atk = u.atk; a.tick = u.t; if (!u.atk && u.stun > 0) a.plan = a.plan.filter(q => !q.real);
     for (const q of a.plan) q.t -= dt; const q = a.plan[0]; if (q && q.t <= 0) { a.plan.shift(); a.real = q.real; a.play(q.clip, .09, q.sp); }
-    if (!a.busy && !a.bat) { if (a.speed > .1) a.play('walk', .15, clamp(a.speed / .62, .7, 1.8)); else a.play('idle', .2); }
+    if (!a.busy && !a.bat) { if (a.speed > .1) a.play('walk', .15, clamp(a.speed / (a.k.pace || .62), .7, 1.8)); else a.play(a.moves.guard && a.met && u.target ? 'guard' : 'idle', .2); }
     if (a.speed > .15 && !a.bat) { if (a.k.model === 'ogre' && (a.stepT = (a.stepT || 0) - dt) < 0) { a.stepT = .5; dust(a.pos, 4, 1); } else if (a.k.model === 'elf' && Math.random() < dt * 7) spark(V(a.pos.x, a.pos.y + .05, a.pos.z), { pic: LEAF, color: pick(['#8fbf58', '#c8e08a']), size: .1, life: .9, vy: rnd(.3, .7), vx: rnd(-.4, .4), vz: rnd(-.4, .4), drag: 1, spin: 6 }); else if (Math.random() < dt * 4) dust(a.pos, 1, .7); }
     if ((a.auraT -= dt) < 0) { a.auraT = .09; const on = Object.keys(u.auras).find(n => u.auras[n] > game.tick); if (on) { const c = AURA[Sim.CARDS[on].tribe], r = .34 * a.k.size, w = rnd(6.28); spark(V(a.pos.x + Math.cos(w) * r, a.pos.y + .05, a.pos.z + Math.sin(w) * r), { pic: pick([PUFF, STAR]), color: pick(c), size: rnd(.07, .15), life: .9, vy: rnd(.6, 1.1), drag: .4, spin: 3 }); } }
   } else { a.dead += dt; if (a.dead > 1.9) { for (let i = 0; i < 10; i++) spark(V(a.pos.x + rnd(-.4, .4), a.pos.y + .1, a.pos.z + rnd(-.4, .4)), { pic: STAR, color: pick(['#fff0b8', '#ffd873', TEAM[a.team]]), size: rnd(.06, .13), life: rnd(.6, 1.1), vy: rnd(.4, 1.2), drag: .6, spin: 4 }); a.end(); return; } }
@@ -307,7 +315,8 @@ function frame(ms) { const gap = ms - last; last = ms; tick(Math.min(.05, gap / 
 
 async function build() {
   rules(); const load = new GLTFLoader(), names = Object.keys(MODEL);
-  const [cloth, meshes] = await Promise.all([picture('tex/cloth.jpg'), Promise.all(names.map(piece)), hand(), ...Object.values(KIND).map(async ({ model }) => { const [g, skin] = await Promise.all([load.loadAsync(`./units/${model}.glb`), picture(`units/${model}.webp`)]); skin.flipY = false; STOCK[model] = { scene: g.scene, clips: g.animations, skin }; })]);
+  const [cloth, meshes] = await Promise.all([picture('tex/cloth.jpg'), Promise.all(names.map(piece)), hand(), ...Object.values(KIND).map(async ({ model, metal }) => { const [g, skin] = await Promise.all([load.loadAsync(`./units/${model}.glb`), picture(`units/${model}.webp`)]); skin.flipY = false; STOCK[model] = { scene: g.scene, clips: g.animations, skin };
+    if (metal) for (const n of ['orm', 'normal']) { const t = await pictures.loadAsync(`units/${model}_${n}.webp`); t.flipY = false; t.anisotropy = 4; STOCK[model][n] = t; } })]);
   cloth.wrapS = cloth.wrapT = T.MirroredRepeatWrapping; cloth.repeat.set(5, 4); cloth.offset.set(-2.2, -1.6); const table = new T.Mesh(new T.PlaneGeometry(44, 60).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: cloth, color: new T.Color(1.75, 1.6, 2.1) })); table.receiveShadow = true; scene.add(table);
   names.forEach((n, i) => { TW[n] = meshes[i]; scene.add(meshes[i]); }); for (let n = 1; n < 6; n++) hem(n); props();
   size(); place('game', true); match(); for (let i = 0; i < 20 * 16; i++) tick(.05, false); clock.shake = 0; hottest(9); // begin in the middle of it
