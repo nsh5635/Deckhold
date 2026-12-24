@@ -23,7 +23,7 @@ import glob as _g
 _old = plays
 def pick(who): # the clips to read, by pack
     if who not in ACT: return CL
-    u1 = {'Idle_Loop','Walk_Formal_Loop','Jog_Fwd_Loop','Sprint_Loop','Hit_Chest','Death01','Interact','Dance_Loop','Driving_Loop','Spell_Simple_Enter','Spell_Simple_Shoot','Spell_Simple_Exit','Spell_Simple_Idle_Loop','Punch_Cross','Idle_Torch_Loop'}; c = clips(who); return {k: v for k, v in {'UAL1_Standard.glb': sorted(c & u1), 'UAL2.glb': sorted(c - u1)}.items() if v}
+    u1 = {'Walk_Loop','Crouch_Fwd_Loop','Idle_Loop','Walk_Formal_Loop','Jog_Fwd_Loop','Sprint_Loop','Hit_Chest','Death01','Interact','Dance_Loop','Driving_Loop','Spell_Simple_Enter','Spell_Simple_Shoot','Spell_Simple_Exit','Spell_Simple_Idle_Loop','Punch_Cross','Idle_Torch_Loop'}; c = clips(who); return {k: v for k, v in {'UAL1_Standard.glb': sorted(c & u1), 'UAL2.glb': sorted(c - u1)}.items() if v}
 def plays(who, lib):
     if who not in ACT: return _old(who, lib)
     at = lib.at; clip = lambda n: (len(lib.clips[n]) - 1) / FPS; ID, WK, RD, AT = ACT[who]; from who import W as _w; AIM = Vector(_w[who].get('aim', (0, 0, -.6))); up = dict(spine_02=(-3, 0, 0), spine_03=(-4, 0, 0), Head=(-3, 0, 0)) if 'Zombie' not in ID else dict(spine_01=(-5, 0, 0), spine_02=(-9, 0, 0), spine_03=(-10, 0, 0), neck_01=(-5, 0, 0)); G = bend(at(ID, 0), **up)

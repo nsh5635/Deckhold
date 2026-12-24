@@ -32,6 +32,7 @@ class Body:
         side = (('L', '_l', 1), ('R', '_r', -1)); put('root', Quaternion(), h['root'].copy()); place = h['pelvis'] + (P['pelvis'] - R['pelvis']) * k; goals = {}; J = s.J; wide = J.get('wide', 0)
         for c, e, m in side:
             goals[c] = h['foot' + c] + ((p['feet'][c] if 'feet' in p else P['foot' + e]) - R['foot' + e]) * k - Vector((m * J.get('narrow', 0), 0, 0)); hip = place + W['pelvis'] @ (h['leg' + c] - h['pelvis'])
+            goals[c].z = max(goals[c].z, h['foot' + c].z * .9) # no foot in the ground
             long = (s.dir['leg' + c].length + s.dir['shin' + c].length) * .994; v = hip - goals[c]; over = v.z - math.sqrt(max(0, long * long - v.x * v.x - v.y * v.y)); place.z -= SOFT * math.log(1 + math.exp(min(60, over / SOFT)))
         put('pelvis', W['pelvis'], place); put('spine', W['spine_01'].slerp(W['spine_02'], .5)); put('chest', W['spine_03']); put('neck', W['neck_01']); put('head', W['Head'])
         for c, e, m in side:
