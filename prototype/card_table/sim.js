@@ -87,16 +87,16 @@ const Sim = (() => {
     bomber: {name: '고블린 폭탄꾼', mark: '폭', tribe: 'goblin', cost: 3, hp: 320, range: 9, r: 12, speed: 34, show: 40, blast: 200,
       text: '쓰러지면 터져 둘레의 적에게 피해 20',
       attacks: [{len: 20, hits: [[8, 40]]}]},
-    elf_archer: {name: '엘프 명사수', mark: '명', tribe: 'elf', cost: 3, hp: 240, range: 150, r: 12, speed: 28, show: 40, ranged: 1,
+    elf_archer: {name: '엘프 명사수', mark: '명', tribe: 'elf', cost: 3, hp: 210, range: 150, r: 12, speed: 28, show: 36, ranged: 1,
       text: '아주 멀리서 빠르게 쏩니다',
-      attacks: [{len: 18, hits: [[10, 40]]}]},
+      attacks: [{len: 18, hits: [[10, 36]]}]},
     elf_blade: {name: '엘프 칼춤꾼', mark: '춤', tribe: 'elf', cost: 3, hp: 460, range: 12, r: 13, speed: 36, show: 60,
       text: '빨리 걷고 두 번씩 벱니다',
       attacks: [{len: 20, hits: [[6, 60], [12, 60]]}]},
-    elf_tree: {name: '나무 파수꾼', mark: '나', tribe: 'elf', cost: 5, hp: 1000, range: 14, r: 19, speed: 15, show: 100, taunt: 1, regen: 20,
+    elf_tree: {name: '나무 파수꾼', mark: '나', tribe: 'elf', cost: 5, hp: 900, range: 14, r: 19, speed: 15, show: 100, taunt: 1, regen: 20,
       text: '적의 공격을 끌어오고 1초에 2씩 회복합니다',
       attacks: [{len: 34, hits: [[16, 100]]}]},
-    druid: {name: '덩굴 드루이드', mark: '드', tribe: 'elf', cost: 4, hp: 380, range: 100, r: 13, speed: 24, show: 50, ranged: 1,
+    druid: {name: '덩굴 드루이드', mark: '드', tribe: 'elf', cost: 4, hp: 330, range: 100, r: 13, speed: 24, show: 50, ranged: 1,
       text: '세 번째 공격은 적의 발을 1.5초 묶습니다',
       attacks: [{len: 24, hits: [[12, 50]]}, {len: 24, hits: [[12, 50]]}, {len: 26, root: 30, hits: [[12, 70]]}]},
     scout: {name: '바람 정찰병', mark: '정', tribe: 'elf', cost: 2, hp: 360, range: 10, r: 12, speed: 44, show: 60, haste: 1,
@@ -118,7 +118,7 @@ const Sim = (() => {
   // A tribe gathers: with two, then three different units of it alive on the
   // table, all of them gain. Two units of one card count once.
   const BONDS = {need: [2, 3],
-    human: {gain: [0.07, 0.14], name: '방진', text: '받는 피해'}, elf: {gain: [0.15, 0.3], name: '바람결', text: '공격 속도'},
+    human: {gain: [0.07, 0.14], name: '방진', text: '받는 피해'}, elf: {gain: [0.1, 0.2], name: '바람결', text: '공격 속도'},
     goblin: {gain: [0.1, 0.2], name: '떼거리', text: '공격력'}, dark: {gain: [0.08, 0.16], name: '피의 갈증', text: '피해만큼 회복'}};
   const UNITS = Object.keys(CARDS); // everything the hand can hold
 
@@ -173,7 +173,7 @@ const Sim = (() => {
     {name: '밀밭 들판', start: 'wheat',
       ai: {pause: 130, guard: false, front: false, foe: 'goblin', deck: ['goblin_warrior', 'goblin_knifer', 'spiker', 'shaman', 'swordsman', 'land_forest']}},
     {name: '숲과 늪', start: 'forest',
-      ai: {pause: 145, guard: true, front: false, foe: 'elf', deck: [...READY.elf, 'land_swamp', 'land_forest', 'land_canyon']}},
+      ai: {pause: 132, guard: true, front: false, foe: 'elf', deck: [...READY.elf, 'land_swamp', 'land_forest', 'land_canyon']}},
     {name: '얼음 협곡', start: 'ice',
       ai: {pause: 78, guard: true, front: false, rush: true,
         foe: 'dark', deck: [...READY.dark, 'land_ice', 'land_forest', 'land_swamp']}},
