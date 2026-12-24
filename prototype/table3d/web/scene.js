@@ -19,7 +19,7 @@ const DOWN = [0, -1, 0], TEAM = ['#2fae8c', '#e0683a'];
 const KIND = { // tip: from the hand to the end of the weapon
   mace_knight: { model: 'human', name: '철퇴 기사', size: 1, color: '#ffb52e', tip: .242, way: [.015, .122, .993], pace: .549, parts: { '': {} } }, // way: where the weapon points in the hand; pace: how far a second of walking goes; parts: metal, leather and cloth of their own for each mesh of the model whose name begins so (units/<model>_<part>.webp, _orm, _normal; '' is all the rest)
   elf_archer: { model: 'elf', name: '엘프 명사수', size: 1, color: '#8fdc3c', tip: 0, pace: .588, hand: 'bow', mirror: .7, parts: { '': {}, cloth: { alphaTest: .5, forceSinglePass: true }, bow: {} } },
-  bone_ogre: { model: 'ogre', name: '뼈몽둥이 오우거', size: 1.22, color: '#ff8a2a', tip: .46 },
+  bone_ogre: { model: 'ogre', name: '뼈몽둥이 오우거', size: 1.62, color: '#ff8a2a', tip: .46 }, // he stoops: with 1.62 his head is half as high again as the knight's
   vampire: { model: 'vampire', name: '뱀파이어', size: 1, color: '#e8203c', tip: .5 } };
 const LANDS = ['wheat', 'forest', 'canyon', 'swamp', 'ice'];
 
@@ -456,5 +456,5 @@ async function build() {
   hud = people({ get game() { return game; }, FACE, start: match, place, home: stand, recall, still, set steady(on) { controls.enabled = !on; }, get view() { return view; }, get playing() { return playing; }, freeze(on) { frozen = on; }, set pace(v) { pace = v; }, get pace() { return pace; }, point: under3, hold(h) { held3 = h; }, refit: () => view && place(view, true) });
   size(); place('game', true); match(); for (let i = 0; i < 20 * 16; i++) tick(.05, false); clock.shake = 0; hottest(9); // begin in the middle of it
 }
-build().then(() => { $('wait').hidden = true; window.table = { under3, controls, get cam() { return cam; }, tick, place, actors, camera, get game() { return game; }, get hud() { return hud; }, spot, S, info: renderer.info }; if (!location.hash.includes('still')) renderer.setAnimationLoop(frame); else renderer.render(scene, camera); })
+build().then(() => { $('wait').hidden = true; window.table = { render: () => renderer.render(scene, camera), under3, controls, get cam() { return cam; }, tick, place, actors, camera, get game() { return game; }, get hud() { return hud; }, spot, S, info: renderer.info }; if (!location.hash.includes('still')) renderer.setAnimationLoop(frame); else renderer.render(scene, camera); })
   .catch(e => { console.error(e); $('wait').textContent = '3D 장면을 열지 못했습니다. 새로 고쳐 주세요. (' + e.message + ')'; });
