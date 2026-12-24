@@ -44,9 +44,6 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webki
 .sheet h1,.sheet h2{margin:0;font-size:28px;line-height:1.15}.sheet h2{font-size:17px}.sheet p{margin:0;font-size:14px;color:#dccfb2}.sheet button{font-size:15px;min-height:48px}
 #decks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#decks button:first-child{grid-column:span 2}
 #foes{display:grid;gap:6px}#foes button{display:flex;justify-content:space-between;align-items:center;padding:4px 14px;background:#1f5f4b}#foes span{font-weight:500;font-size:14px}
-#range{position:fixed;inset:auto 0 0;margin:auto;max-width:560px;padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);background:#2b1a30;border-top:1px solid #c9a35a80;display:grid;gap:4px;border-radius:14px 14px 0 0}
-#range p{margin:0 0 2px;font-size:13px;text-align:center;color:#dccfb2;word-break:keep-all}#range label{display:grid;grid-template-columns:112px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:14px;font-weight:700;height:36px}
-#range input{width:100%;height:36px;margin:0;accent-color:#6fd0ae;touch-action:none}#range output{text-align:right;font-variant-numeric:tabular-nums}.row{display:flex;gap:8px;margin-top:4px}
 .go{background:#1f5f4b!important}
 #wait{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#43294a}
 #wait[hidden]{display:none}
@@ -60,9 +57,8 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webki
 <div id="banner" role="status" hidden></div>
 <section id="dock" hidden aria-label="손패"><div id="slots"></div><div id="mana"></div><div id="info"></div><div id="fan"></div></section>
 <nav id="views" hidden><button data-v="game">전체 보기</button><button data-v="fight">싸움 따라가기</button><button data-v="low">낮은 시점</button><button data-v="castle">우리 성</button><button class="menu">직접 하기</button></nav>
-<div class="sheet" id="start" hidden><div><h1>덱홀드 카드 탁자</h1><p>카드를 땅으로 끌어다 놓으면 싸웁니다. 땅을 깔아 길을 잇고, 상대 덱을 무너뜨리면 이깁니다.</p><p>탁자를 위아래로 끌면 보는 높이가 바뀌고, 휠이나 두 손가락으로 가까이 봅니다. 멈춘 각도를 기억합니다.</p><h2>내 덱</h2><div id="decks"></div><p id="deckinfo"></p><h2>상대를 고르면 바로 시작</h2><div id="foes"></div><button id="watch">컴퓨터끼리 싸우는 것 보기</button></div></div>
-<div class="sheet" id="pause" hidden><div><h1>멈췄습니다</h1><button id="resume" class="go">이어서 하기</button><button id="home">처음 각도로</button><button id="limits">위아래 범위 정하기</button><button id="speed">속도: 보통</button><button class="menu">그만두고 처음으로</button></div></div>
-<form id="range" hidden aria-label="위아래 범위 정하기"><p id="rangenote">막대를 움직이면 그 한계가 보입니다. 탁자를 위아래로 끌어 시험해 보세요.</p><div id="bars"></div><div class="row"><button type="button" id="rangeback">취소</button><button type="button" id="rangefirst">처음 값</button><button type="submit" class="go">저장</button></div></form>
+<div class="sheet" id="start" hidden><div><h1>덱홀드 카드 탁자</h1><p>카드를 땅으로 끌어다 놓으면 싸웁니다. 땅을 깔아 길을 잇고, 상대 덱을 무너뜨리면 이깁니다.</p><p>탁자를 끌면 보는 각도가 바뀌고, 휠이나 두 손가락으로 가까이 봅니다. 멈춘 각도를 기억합니다.</p><h2>내 덱</h2><div id="decks"></div><p id="deckinfo"></p><h2>상대를 고르면 바로 시작</h2><div id="foes"></div><button id="watch">컴퓨터끼리 싸우는 것 보기</button></div></div>
+<div class="sheet" id="pause" hidden><div><h1>멈췄습니다</h1><button id="resume" class="go">이어서 하기</button><button id="home">처음 각도로</button><button id="speed">속도: 보통</button><button class="menu">그만두고 처음으로</button></div></div>
 <div class="sheet" id="end" hidden><div><h1 id="result"></h1><p id="detail"></p><button id="again" class="go">다시 하기</button><button class="menu">덱과 상대 바꾸기</button></div></div>
 <div id="wait" role="status">탁자를 차리는 중입니다</div>
 <script src="sim.js"></script>

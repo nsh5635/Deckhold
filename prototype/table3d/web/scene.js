@@ -397,20 +397,10 @@ function keep() { try { localStorage.setItem('camera', JSON.stringify(cam)); } c
 async function recall() { // the camera another device of the same person was left at
   try { shared ||= (await window.claude?.use('db'))?.doc('settings/camera'); if (!shared) return; const got = await shared.get(), c = got.exists && sound(got.data()); if (c && c.t > cam.t) { if (steer) return; cam = c; try { localStorage.setItem('camera', JSON.stringify(c)); } catch { /* no storage here */ } if (playing && view === 'game') place('game'); } else if (cam.t && (!c || cam.t > c.t) && !got.metadata?.fromCache) shared.set(cam).catch(() => {}); } catch { /* signed out: this device alone remembers */ }
 }
-// How far players may move the camera: nearest and farthest (parts of the distance that shows the whole table), steepest and flattest, and how far round (not at all: only up and down).
-const RANGE = { near: .6, far: 1.2, high: .25, low: 1.2, side: 0, t: 0 }; let range = RANGE, trying = false, rules3 = null;
-const fair = q => q && Object.keys(RANGE).every(k => Number.isFinite(q[k])) && q.near >= .25 && q.near <= 1 && q.far >= 1 && q.far <= 2.5 && q.high >= .05 && q.high < q.low && q.low <= 1.46 && q.side >= 0 && q.side <= 3.15 ? Object.fromEntries(Object.keys(RANGE).map(k => [k, q[k]])) : null;
-const store = q => { try { localStorage.setItem('range', JSON.stringify(q)); } catch { /* no storage here */ } };
-try { range = fair(JSON.parse(localStorage.getItem('range'))) || RANGE; } catch { /* no storage here */ }
-async function recallRange() { try { rules3 ||= (await window.claude?.use('db'))?.doc('settings/range'); if (!rules3) return; const got = await rules3.get(), q = got.exists && fair(got.data()); if (q && !trying && q.t !== range.t) { range = q; store(q); if (playing && view === 'game' && !steer) place('game'); } } catch { /* signed out: the last known range */ } }
-function tryRange(q, key) { // while the range is being set, the camera goes to the limit that is being moved
-  trying = true; steer = 0; range = { ...range, ...q }; const c = cam; cam = { ...STAND, ...(key ? { polar: range[key] } : c) }; place('game', true); cam = c;
-}
-async function setRange(q) { // null leaves everything as it was
-  const old = tryRange.old; trying = false; steer = 0; tryRange.old = null; if (q) { range = { ...range, t: Date.now() }; try { rules3 ||= (await window.claude?.use('db'))?.doc('settings/range'); await rules3?.set(range); store(range); } catch { range = old; q = null; place('game', true); return false; } } else range = old; place('game', true); return true;
-}
+// How far the camera may go, set by the project's owner in the game: nearest and farthest (parts of the distance that shows the whole table), steepest and flattest, and a little to each side.
+const range = { near: .6, far: 1.2, high: .17, low: 1.15, side: .26 };
 function remember() { // the camera has stopped: this is the angle from now on
-  steer = 0; if (trying) return; const s = new T.Spherical().setFromVector3(eye.clone().sub(controls.target)), f = whole(); cam = { polar: s.phi, turn: s.theta, zoom: s.radius / f.s.radius, dx: controls.target.x - f.at.x, dz: controls.target.z - f.at.z, t: Date.now() }; keep();
+  steer = 0; const s = new T.Spherical().setFromVector3(eye.clone().sub(controls.target)), f = whole(); cam = { polar: s.phi, turn: s.theta, zoom: s.radius / f.s.radius, dx: controls.target.x - f.at.x, dz: controls.target.z - f.at.z, t: Date.now() }; keep();
 }
 function stand() { steer = 0; cam = { ...STAND, t: Date.now() }; keep(); place('game'); }
 const RIM = [[-2.16, 2.36], [2.16, 2.36], [-2.12, -2.36], [2.12, -2.36], [-1.8, 3.42], [1.7, -3.2]].map(([x, z]) => V(x, 0, z)).concat(V(1.25, .95, -2.95));
@@ -447,7 +437,7 @@ function look(dt) {
 
 /* ---------- frame ---------- */
 function tick(dt, draw = true) {
-  if (frozen) { if (trying) { runLands(0); look(dt); showBars(); } if (draw) renderer.render(scene, camera); return; }
+  if (frozen) { if (draw) renderer.render(scene, camera); return; }
   clock.dt = dt; clock.now += dt; wind.value += dt; acc += dt * (playing ? pace : 1); while (acc >= .05) { acc -= .05; if (game.winner === null) stepRules(); }
   for (let i = later.length; i--;) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].f();
   if (game.winner !== null) { if (!over) { const lost = game.decks[1 - game.winner] || game.decks[0], m = MODEL[lost.team ? 'deck_rust' : 'deck_jade'].at; for (let i = 0; i < 5; i++) after(i * .28, () => { const p = V((m[0] + rnd(-.3, .3)) / S, rnd(.5, .9) / S, (m[2] + rnd(-.3, .3)) / S); blow(p, '#ffb43c', true); burst(p, 20, 2.6, { color: ['#ff7a2a', '#ffb43c', '#6b5560'], size: .35, grow: .5, life: .9, drag: 1.6 }); shake(.05); }); for (const a of actors) if (a.u && a.team === game.winner && !a.bat) { a.plan = []; a.cue = {}; a.want = 0; a.play('ready', .15); } } over += dt; if (!playing && over > 5) match(); if (playing && over > 2 && !hud.done) hud.finish(); }
@@ -463,8 +453,8 @@ async function build() {
     await Promise.all(Object.keys(parts || {}).map(async p => { const file = `units/${model}${p && '_' + p}`, own = async k => { const t = await pictures.loadAsync(`${file}_${k}.webp`); t.flipY = false; t.anisotropy = 4; return t; }, [color, orm, normal] = await Promise.all([p ? picture(`${file}.webp`) : skin, own('orm'), own('normal')]); color.flipY = false; st.skins[p] = { color, orm, normal }; })); })]);
   cloth.wrapS = cloth.wrapT = T.MirroredRepeatWrapping; cloth.repeat.set(5, 4); cloth.offset.set(-2.2, -1.6); const table = new T.Mesh(new T.PlaneGeometry(44, 60).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: cloth, color: new T.Color(1.75, 1.6, 2.1) })); table.receiveShadow = true; scene.add(table);
   names.forEach((n, i) => { TW[n] = meshes[i]; scene.add(meshes[i]); }); for (let n = 1; n < 6; n++) { hem(n); signs(n); TW['land_' + LANDS[n - 1]].visible = false; } props();
-  hud = people({ get game() { return game; }, FACE, start: match, place, home: stand, recall() { recall(); recallRange(); }, get range() { return range; }, RANGE, tryRange(q, key) { tryRange.old ||= range; tryRange(q, key); }, setRange, still, set steady(on) { controls.enabled = !on; }, get view() { return view; }, get playing() { return playing; }, freeze(on) { frozen = on; }, set pace(v) { pace = v; }, get pace() { return pace; }, point: under3, hold(h) { held3 = h; }, refit: () => view && place(view, true) });
+  hud = people({ get game() { return game; }, FACE, start: match, place, home: stand, recall, still, set steady(on) { controls.enabled = !on; }, get view() { return view; }, get playing() { return playing; }, freeze(on) { frozen = on; }, set pace(v) { pace = v; }, get pace() { return pace; }, point: under3, hold(h) { held3 = h; }, refit: () => view && place(view, true) });
   size(); place('game', true); match(); for (let i = 0; i < 20 * 16; i++) tick(.05, false); clock.shake = 0; hottest(9); // begin in the middle of it
 }
-build().then(() => { $('wait').hidden = true; window.table = { under3, get range() { return range; }, controls, get cam() { return cam; }, tick, place, actors, camera, get game() { return game; }, get hud() { return hud; }, spot, S, info: renderer.info }; if (!location.hash.includes('still')) renderer.setAnimationLoop(frame); else renderer.render(scene, camera); })
+build().then(() => { $('wait').hidden = true; window.table = { under3, controls, get cam() { return cam; }, tick, place, actors, camera, get game() { return game; }, get hud() { return hud; }, spot, S, info: renderer.info }; if (!location.hash.includes('still')) renderer.setAnimationLoop(frame); else renderer.render(scene, camera); })
   .catch(e => { console.error(e); $('wait').textContent = '3D 장면을 열지 못했습니다. 새로 고쳐 주세요. (' + e.message + ')'; });
