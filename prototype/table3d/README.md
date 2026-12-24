@@ -10,3 +10,4 @@
   It expects `../card_table/sim.js` beside it as `sim.js`, and the models, pictures and `moves.js` of `duel/` in a folder `units/`. Copy them there before serving the folder; the copies are not kept in the repository.
 - `hyper_knight/` turns the generated knight into the one the table uses; its model is not in this repository (see its README).
 - `knight_moves/` is the page where the knight's moves were chosen, `real_knight/` puts them on him, `real_motion/` does the same for the elf.
+- While playing, dragging the table turns the camera, a wheel or two fingers move it nearer or farther, within limits (`place()` in `scene.js`). Where it stops is kept in localStorage and, on the published page, in the document `settings/camera` of its database, which only the owner writes and everybody starts from.

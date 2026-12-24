@@ -22,7 +22,7 @@ export function people(t) {
   }
   $('decks').onclick = e => { const b = e.target.closest('button'); if (b) { picked = b.dataset.d; choose(); $(b.id).focus({ preventScroll: true }); } };
   $('foes').innerHTML = Sim.TABLES.map((q, i) => `<button data-n="${i}"><b>${q.name}</b><span>${['쉬움', '보통', '어려움'][i]}, 상대는 ${Sim.TRIBES[q.ai.foe]}</span></button>`).join('');
-  function begin(n) { tableNo = n; t.freeze(false); t.start(Sim.TABLES[n], [...deckOf(picked).slice(0, HAND), 'land_forest', 'land_wheat', 'land_swamp', ...deckOf(picked).slice(HAND)]); running = true; deal(); show(null); t.refit(); }
+  function begin(n) { tableNo = n; t.freeze(false); t.start(Sim.TABLES[n], [...deckOf(picked).slice(0, HAND), 'land_forest', 'land_wheat', 'land_swamp', ...deckOf(picked).slice(HAND)]); running = true; deal(); show(null); t.refit(); t.recall(); }
   $('foes').onclick = e => { const b = e.target.closest('button'); if (b) begin(+b.dataset.n); };
   $('watch').onclick = () => { show(null); t.refit(); };
   function menu() { running = false; t.freeze(false); if (t.playing) t.start(); show('start'); t.refit(); }
@@ -30,8 +30,7 @@ export function people(t) {
   const pause = () => { if (!running || !$('pause').hidden) return; drop(); running = false; t.freeze(true); show('pause'); };
   $('stop').onclick = pause; $('resume').onclick = () => { running = true; t.freeze(false); show(null); };
   $('speed').onclick = () => { t.pace = 3 - t.pace; $('speed').textContent = t.pace === 1 ? '속도: 보통' : '속도: 2배'; };
-  const tilts = [...$('tilts').children], leaned = () => tilts.forEach((b, i) => b.setAttribute('aria-pressed', i === t.tilt)); leaned();
-  tilts.forEach((b, i) => b.onclick = () => { t.lean(i); $('eye').textContent = '싸움 보기'; leaned(); });
+  $('home').onclick = () => { t.home(); $('eye').textContent = '싸움 보기'; $('resume').onclick(); };
   $('eye').onclick = () => { const on = t.view !== 'fight'; t.place(on ? 'fight' : 'game'); $('eye').textContent = on ? '전체 보기' : '싸움 보기'; };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
@@ -53,12 +52,13 @@ export function people(t) {
   // ---- fingers
   const aim = (x, y) => t.point(x, y - 34), hold = (i, x, y) => { const card = t.game.hands[0][i].card, p = x === null ? null : aim(x, y); t.hold(p ? { card, x: p.x, y: p.y, ok: !t.game.problem(0, i, p.x, p.y) } : { card, x: null }); return p; };
   function put(i, p) { if (!p) return; const why = t.game.play(0, i, p.x, p.y); if (why) say(why); else { navigator.vibrate?.(10); chosen = -1; } }
-  function drop() { press = null; dialTo = Math.round(dialTo); t.hold(chosen >= 0 && t.playing ? { card: t.game.hands[0][chosen].card, x: null } : null); }
+  function drop() { press = null; t.steady = false; dialTo = Math.round(dialTo); t.hold(chosen >= 0 && t.playing ? { card: t.game.hands[0][chosen].card, x: null } : null); }
   const dockTop = () => $('dock').getBoundingClientRect().top;
   addEventListener('pointerdown', e => {
+    if (press?.table) press.mode = 'none'; // a second finger: the camera, not a tap
     if (!running || press || open() || e.target.closest('button') || e.button) return; const slot = e.target.closest('.slot'), y0 = e.clientY; let card = slot ? +slot.id.slice(5) : -1;
     if (!slot && y0 > dockTop()) { let best = 46; const mid = $('fan').getBoundingClientRect(); cards.forEach((_, i) => { const d = Math.abs(e.clientX - mid.left - mid.width / 2 - turn(i) * STEP); if (d < best) { best = d; card = i; } }); }
-    press = { id: e.pointerId, x: e.clientX, y: y0, x0: e.clientX, y0, dial0: dialTo, card, slot: !!slot, table: y0 <= dockTop(), mode: '' };
+    press = { id: e.pointerId, x: e.clientX, y: y0, x0: e.clientX, y0, dial0: dialTo, card, slot: !!slot, table: y0 <= dockTop(), mode: '' }; t.steady = !press.table;
   });
   addEventListener('pointermove', e => {
     if (!press || e.pointerId !== press.id) return; const p = press, dx = e.clientX - p.x0, dy = e.clientY - p.y0; p.x = e.clientX; p.y = e.clientY;
@@ -67,7 +67,7 @@ export function people(t) {
   });
   addEventListener('pointerup', e => {
     if (!press || e.pointerId !== press.id) return; const p = press; if (!running) return drop();
-    if (p.mode === 'card') { if (p.over) put(p.card, aim(p.x, p.y)); } else if (!p.mode && p.slot) chosen = chosen === p.card ? -1 : p.card; else if (!p.mode && p.table) { put(chosen >= 0 ? chosen : middle(), t.point(p.x, p.y)); } else if (!p.mode && p.card >= 0) { chosen = -1; dialTo += turn(p.card); } drop();
+    if (p.mode === 'card') { if (p.over) put(p.card, aim(p.x, p.y)); } else if (!p.mode && p.slot) chosen = chosen === p.card ? -1 : p.card; else if (!p.mode && p.table) { t.still(); put(chosen >= 0 ? chosen : middle(), t.point(p.x, p.y)); } else if (!p.mode && p.card >= 0) { chosen = -1; dialTo += turn(p.card); } drop();
   });
   addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) drop(); });
 
@@ -91,7 +91,7 @@ export function people(t) {
   }
   requestAnimationFrame(frame); choose(); show('start');
   return {
-    open, draw, done: false, room: () => ({ top: $('top').getBoundingClientRect().bottom + 6, bottom: dockTop() - 6 }),
+    open, draw, done: false, room: () => ({ top: $('stop').getBoundingClientRect().bottom + 6, bottom: dockTop() - 6 }),
     fresh() { this.done = false; shown = {}; },
     event(e) {
       if (e.type === 'link') banner(0, '길이 이어졌습니다', '이제 유닛이 상대 땅으로 건너갑니다'); else if (e.type === 'rush') banner(1, '마지막 1분', '덱이 받는 피해가 3배가 됩니다');
