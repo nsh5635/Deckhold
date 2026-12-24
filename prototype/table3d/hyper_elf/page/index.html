@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>엘프 여궁수 전투 동작</title>
+<meta name="claude:search" content="은발 엘프 여궁수 3D 모델이 걷고, 서고, 화살을 돌려 시위에 걸고, 활을 쏘고, 돌며 쏘고, 맞고, 쓰러지는 동작을 단추로 골라 보는 화면. 손가락으로 돌리고 확대하고 느리게 볼 수 있으며 기사와 나란히 세울 수 있다.">
+<style>
+:root{--ink:#2b2a33;--paper:#f3ead6;--gold:#c98f35}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#cfc6b2;color:var(--ink);font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+
+#dock{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;align-items:center;background:var(--ink)}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+button{font:600 14px/1 inherit;font-family:inherit;color:var(--paper);background:#45434f;border:0;border-radius:10px;min-height:44px;padding:0 12px}
+button[aria-pressed=true]{background:var(--gold);color:#221a10}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#note{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;pointer-events:none}
+</style></head><body>
+<canvas id="c" aria-label="엘프 여궁수가 움직이는 3D 화면"></canvas>
+<div id="note" role="status">엘프를 불러오는 중</div>
+<div id="dock"><div class="row" id="moves"></div><div class="row" id="opts"></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="elf.js"></script></body></html>
