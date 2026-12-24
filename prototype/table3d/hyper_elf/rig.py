@@ -85,7 +85,7 @@ class Rig:
         for n, (N, C, R, par) in s.nets.items(): info[n] = (np.linalg.norm(np.diff(N, axis=1), axis=2), np.linalg.norm(np.diff(N, axis=0), axis=2))
         braids = {c: to(BR[c]) for c in 'RL'}
         def solve(n, home, cp, C, R):
-            down, wide = info[n]; x = X[n]; v = (x - Old[n]) * (.985 if n == 'c' else .975); Old[n] = x.copy(); x = x + v + g * dt * dt; k = np.array([1, .30, .10, .04, .02, .012, .008][:R + 1]) * (1 if n == 'c' else .8); x += (home - x) * k[None, :, None]
+            down, wide = info[n]; x = X[n]; v = (x - Old[n]) * (.985 if n == 'c' else .975); Old[n] = x.copy(); x = x + v + g * dt * dt; blow = getattr(s, 'wind', 0) * (1 if n == 'c' else .45); x[..., 1] += blow * dt * dt; k = np.array([1, .30, .10, .04, .02, .012, .008][:R + 1]) * (1 if n == 'c' else .8); x += (home - x) * k[None, :, None]
             for _ in range(5):
                 x[:, 0] = home[:, 0]
                 for j in range(R): d = x[:, j + 1] - x[:, j]; l = np.linalg.norm(d, axis=1, keepdims=True); e = d * (1 - down[:, j:j + 1] / l); x[:, j + 1] -= e * (.5 if j else 1); x[:, j] += e * (.5 if j else 0)
@@ -107,7 +107,7 @@ class Rig:
                 for n, (N, C, R, par) in s.nets.items(): m, o = at(n); solve(n, o + (N - A(s.head[par])) @ m.T, now, C, R)
                 m, o = at('b')
                 for c in 'RL':
-                    n = 'b' + c; home = o + (braids[c] - A(s.head['chest'])) @ m.T; x = X[n]; v = (x - Old[n]) * .97; Old[n] = x.copy(); x = x + v + g * dt * dt; x += (home - x) * np.array([1, .05, .02, .01, .006])[:, None]
+                    n = 'b' + c; home = o + (braids[c] - A(s.head['chest'])) @ m.T; x = X[n]; v = (x - Old[n]) * .97; Old[n] = x.copy(); x = x + v + g * dt * dt; x[:, 1] += getattr(s, 'wind', 0) * .3 * dt * dt; x += (home - x) * np.array([1, .05, .02, .01, .006])[:, None]
                     for _ in range(4):
                         x[0] = home[0]
                         for j in range(4): d = x[j + 1] - x[j]; l = np.linalg.norm(d); e = d * (1 - np.linalg.norm(braids[c][j + 1] - braids[c][j]) / l); x[j + 1] -= e * (.5 if j else 1); x[j] += e * (.5 if j else 0)
@@ -130,7 +130,7 @@ def monotone(x, y, q):
 def smoothloop(x, y, q, n): x, y = np.asarray(x, float), np.asarray(y, float); X = np.r_[x[:-1] - n, x, x[1:] + n]; Y = np.r_[y[:-1], y, y[1:]]; i = int(np.searchsorted(X, q, side='right') - 1); h = X[i + 1] - X[i]; t = (q - X[i]) / h; m0, m1 = (Y[i + 1] - Y[i - 1]) / (X[i + 1] - X[i - 1]), (Y[i + 2] - Y[i]) / (X[i + 2] - X[i]); return Y[i] * (1 + 2 * t) * (1 - t) ** 2 + m0 * h * t * (1 - t) ** 2 + Y[i + 1] * t * t * (3 - 2 * t) + m1 * h * t * t * (t - 1)
 LAG = {'chest': .5, 'head': 1.0}; SNAP = {'pull', 'on', 'arrow', 'buzz'}
 def frames(rig, mv):
-    ks = mv['keys']; ts = [k[0] for k in ks]; n = ts[-1]; flat = {c: np.array([np.concatenate([np.ravel(x) for x in k[1][c]]) for k in ks], float) for c in ks[0][1]}
+    rig.wind = mv.get('wind', 0); ks = mv['keys']; ts = [k[0] for k in ks]; n = ts[-1]; flat = {c: np.array([np.concatenate([np.ravel(x) for x in k[1][c]]) for k in ks], float) for c in ks[0][1]}
     def at(t):
         if mv['loop']: return {c: [smoothloop(ts, v[:, i], (t - LAG.get(c, 0)) % n, n) for i in range(v.shape[1])] for c, v in flat.items()}
         return {c: [monotone(ts, v[:, i], max(0, t - LAG.get(c, 0) * min(1, (n - t) / 3))) for i in range(v.shape[1])] for c, v in flat.items()}

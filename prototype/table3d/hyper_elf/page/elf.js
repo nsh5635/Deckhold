@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ELF, KNIGHT } from './moves.js';
 const $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const LABEL = { auto: '이어서 보기', idle: '서 있기', walk: '걷기', ready: '전투 준비', guard: '전투 자세', atk1: '활쏘기', atk2: '돌며 쏘기', hit: '맞기', fall: '쓰러지기' };
-const SHOW = ['walk', 'idle', 'ready', 'guard', 'atk1', 'atk1', 'atk2', 'hit', 'atk1', 'atk2', 'guard', 'fall'], HOLD = { walk: 3.4, idle: 2.6, guard: .9 }, PACE = { elf: .48, knight: .539 };
+const SHOW = ['walk', 'idle', 'ready', 'guard', 'atk1', 'atk1', 'atk2', 'hit', 'atk1', 'atk2', 'guard', 'fall'], HOLD = { walk: 3.18, idle: 2.6, guard: .9 }, PACE = { elf: .588, knight: .539 };
 const RANGE = 1.6, FLY = 7.5; // how far off the straw man stands, and how fast an arrow goes
 const renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
 const camera = new T.PerspectiveCamera(26, 1, .1, 40), view = new OrbitControls(camera, renderer.domElement); view.enablePan = false; view.enableDamping = true; view.minPolarAngle = .5; view.maxPolarAngle = 1.52; view.minDistance = 1; view.maxDistance = 9; view.target.set(0, .54, 0);
@@ -62,9 +62,10 @@ class Fx {
 
 class Actor {
   constructor(gltf, moves, mat) { this.moves = moves; this.root = gltf.scene; this.mix = new T.AnimationMixer(this.root); this.act = {}; for (const c of gltf.animations) { const a = this.act[c.name] = this.mix.clipAction(c); if (!moves[c.name].loop) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } } this.root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.material = mat(o.name); } }); this.play('idle'); }
-  play(n, fade = .16) { if (!this.act[n]) n = 'idle'; const a = this.act[n]; if (this.now === a && this.moves[n].loop) { this.t = 0; return; } if (this.now && this.now !== a) this.now.fadeOut(fade); a.reset(); if (this.now) a.fadeIn(this.now === a ? .05 : fade); a.play(); this.now = a; this.clip = n; this.t = 0; this.hits = [...this.moves[n].hit]; }
+  play(n, fade = .16) { if (!this.act[n]) n = 'idle'; const a = this.act[n]; if (this.now === a && this.moves[n].loop) { this.t = 0; return; } if (this.now && this.now !== a) { if (this.clip === 'walk') fade = .38; this.now.fadeOut(fade); }; a.reset(); if (this.now) a.fadeIn(this.now === a ? .05 : fade); a.play(); this.now = a; this.clip = n; this.t = 0; this.hits = [...this.moves[n].hit]; }
   get done() { return !this.moves[this.clip].loop && this.t >= this.moves[this.clip].len; }
-  tick(d, pace) { this.t += d; this.root.position.z = this.clip === 'walk' ? -Math.max(0, HOLD.walk - this.t) * pace : 0; this.mix.update(d); this.root.updateMatrixWorld(true); }
+  tick(d, pace) { if (this.clip === 'walk') d *= T.MathUtils.clamp(.5 + (HOLD.walk - this.t) / .9, .5, 1); this.t += d; // she slows into her last step, and the ground with her
+    this.root.position.z = this.clip === 'walk' ? -Math.max(0, HOLD.walk - this.t) * pace : 0; this.mix.update(d); this.root.updateMatrixWorld(true); }
 }
 /* the arrow in flight; its nock is at the origin and it points along +z */
 const shaft = (() => { const g = new T.Group(), add = (geo, c, z, m = 0) => { const o = new T.Mesh(geo, new T.MeshStandardMaterial({ color: c, roughness: m ? .3 : .75, metalness: m, side: T.DoubleSide })); o.position.z = z; o.castShadow = true; g.add(o); return o; };

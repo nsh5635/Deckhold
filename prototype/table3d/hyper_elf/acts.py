@@ -16,22 +16,32 @@ K = dict(root=(0, 0, 0), hip=(0, -8, -24), body=(1, -44, 0), chest=(-3, -20, 0),
          w=((0, 0, 1), (0, -1, 0)), aim=(-.06, .84, -.50), pull=(.16,), hold=(1,), on=(1,), buzz=(0,), arrow=(1, 0, 0), shaft=(0, 1, 0), f=(0, 0, 1))
 AIM = dict(K, hip=(0, -14, -20), body=(-1, -44, 0), chest=(-3, -10, 0), head=(-1, 50, -5), aim=(0, 1, .0), pull=(1,), fR=(18, -108, 0, 0), fL=(4, 100, 0, 0))
 TAKE = dict(R=((-.56, -.52, -.64), (.16, -.10, -.98)), f=QUIVER, shaft=QUIVER, on=(0,))  # fingers at the quiver
-def walk(st, n, step, lift): # one foot before the other, hips swaying, shoulders still
-    out = []; N = 16; soft = lambda t: t * t * (3 - 2 * t); on = .58
+def course(pts, u): # a smooth closed curve through (phase, value)
+    n = len(pts); u %= 1; k = max([i for i in range(n) if pts[i][0] <= u], default=n - 1); p = lambda i: (pts[i % n][0] + i // n, pts[i % n][1])
+    if u < pts[0][0]: u += 1
+    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = (p(k + d) for d in (-1, 0, 1, 2)); h = x2 - x1; t = (u - x1) / h
+    def slope(xa, ya, xb, yb, xc, yc): a, b = (yb - ya) / (xb - xa), (yc - yb) / (xc - xb); return 0 if a * b <= 0 else 2 * a * b / (a + b)
+    m1, m2 = slope(x0, y0, x1, y1, x2, y2), slope(x1, y1, x2, y2, x3, y3); return y1 * (1 + 2 * t) * (1 - t) ** 2 + m1 * h * t * (1 - t) ** 2 + y2 * t * t * (3 - 2 * t) + m2 * h * t * t * (t - 1)
+STRIDE, STAND = 600, .62 # both steps together; how much of the time a foot is on the ground
+HEEL = [(.0, -13), (.07, 0), (.32, 0), (.42, 12), (.52, 34), (.62, 60), (.67, 62), (.76, 38), (.86, 8), (.94, -11)]  # heel first, flat, rolling off the toes
+LIFT = [(.0, 5), (.07, 0), (.34, 0), (.60, 0), (.70, 20), (.80, 26), (.92, 16)]
+def walk(st, n): # a real stride: the leg swings through from behind her, lands on the heel, straightens, and pushes off the toes
+    out = []; front = 160; back = front - STRIDE * STAND
     def foot(u):
         u %= 1
-        if u < on: v = u / on; return (-38, step * (1 - 2 * v), 0, -9 * max(0, 1 - v / .16) + 46 * soft(max(0, (v - .60) / .40)))
-        v = (u - on) / (1 - on); return (-38 + 22 * math.sin(math.pi * v), step * (2 * soft(v) - 1), lift * math.sin(math.pi * v ** .8), 46 * (1 - soft(min(1, v / .6))) - 9 * soft(max(0, (v - .6) / .4)))
-    swing = lambda a, k: ((a[0][0], a[0][1] + k, a[0][2]), (a[1][0], a[1][1] + k * 1.25, a[1][2]))
-    for i in range(N + 1):
-        u = i / N; c, s = math.cos(2 * math.pi * u), math.sin(2 * math.pi * u); bob = math.cos(4 * math.pi * (u - .04))
-        out.append((i * n // N, dict(hip=(17 * s, 0, -15 - 9 * bob), body=(1, -11 * c, -5.5 * s), chest=(-5 + bob, 18 * c, 7 * s), head=(-2 - .6 * bob, -7 * c, -1.5 * s), fL=foot(u), fR=foot(u + .5), R=swing(st['R'], .05 + .34 * c), L=swing(st['L'], .02 - .12 * c), w=((-.16, .74 - .05 * c, .65 + .05 * c), (0, .66, -.75)))))
-    return move(st, out, loop=True)
+        if u < STAND: x = front - STRIDE * u
+        else: t = (u - STAND) / (1 - STAND); h = 1 - STAND; x = back * (1 + 2 * t) * (1 - t) ** 2 + -STRIDE * .5 * h * t * (1 - t) ** 2 + front * t * t * (3 - 2 * t) - STRIDE * .6 * h * t * t * (t - 1)
+        return (-27, x, course(LIFT, u), course(HEEL, u))
+    swing = lambda a, k, bend: ((a[0][0], a[0][1] + k, a[0][2]), (a[1][0], a[1][1] + k * 1.1 + bend, a[1][2]))
+    for i in range(n + 1):
+        u = i / n; w = 2 * math.pi; c, s, bob = math.cos(w * (u - .02)), math.sin(w * (u - .06)), math.cos(2 * w * (u - .31)); arm = math.cos(w * (u - .05))
+        out.append((i, dict(hip=(13 * s, 0, -14 + 4.5 * bob), body=(3, -8 * c, -3.6 * s), chest=(-5 + .8 * bob, 14 * c, 4.6 * s), head=(1 - .8 * bob, -6 * c, -1 * s), fL=foot(u), fR=foot(u + .5), R=swing(st['R'], .0 + .36 * arm, .12 + .10 * arm), L=swing(st['L'], .02 - .27 * arm, -.05 * arm), w=((-.16, .74 - .06 * arm, .65 + .06 * arm), (0, .66, -.75)))))
+    return {**move(st, out, loop=True), 'wind': 2.3}
 up = lambda a, k: tuple((v[0], v[1], v[2] + k) for v in a)
 REST = dict(TAKE, hold=(1,), arrow=NO, aim=(0, .97, -.24), pull=(0,))
 ACTS = {
  'idle': move(S, [(0, {}), (26, dict(hip=(-16, 0, -5), chest=(-7.5, -7, -4.4), head=(-4, -12, 3), R=up(S['R'], .02), L=up(S['L'], .012))), (44, dict(hip=(-15, 0, -4), chest=(-6, -5, -4), head=(-2, 2, 1))), (68, dict(hip=(-12, 0, -3), chest=(-7.5, -4, -3.4), head=(-4, 16, 0), R=up(S['R'], .02), L=up(S['L'], .012), w=((-.14, .69, .70), (.0, .70, -.71)))), (90, {})], loop=True),
- 'walk': walk(WALK, 34, 150, 50),
+ 'walk': walk(WALK, 34),
  'guard': move(K, [(0, {}), (18, dict(hip=(8, 0, -27), chest=(-4.5, -21, 1), head=(-1, 62, 0), aim=(-.05, .86, -.46), pull=(.19,))), (38, dict(hip=(-8, -14, -23), chest=(-2.5, -18, -1), head=(0, 57, 0), aim=(-.08, .82, -.54), pull=(.14,))), (56, {})], loop=True),
  # out of the quiver, twice round the fingers, and onto the string
  'ready': move(K, [(0, S), (8, dict(S, **{**TAKE, 'arrow': NO}, hip=(-6, 0, -8), body=(0, 0, 0), chest=(-4, -22, -2), head=(-2, 22, 0))), (9, dict(S, **{**TAKE, 'arrow': (1, 0, .12)}, hip=(-6, 0, -8), body=(0, -2, 0), chest=(-4, -22, -2), head=(-2, 24, 0))),
