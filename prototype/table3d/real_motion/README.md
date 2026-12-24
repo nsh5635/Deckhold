@@ -1,6 +1,6 @@
 # The elf with real movement
 
-The 3D elf twice on the card table: with the moves posed by hand (`../hyper_elf/acts.py`) and with real ones from the Universal Animation Library (`art_src/units/goblin_warrior/input/UAL1_Standard.glb`, `UAL2.glb`).
+The 3D elf twice on the card table: with the moves posed by hand (`../hyper_elf/acts.py`) and with those from the Universal Animation Library (`art_src/units/goblin_warrior/input/UAL1_Standard.glb`, `UAL2.glb`).
 
 - `real.py` reads the clips, blends and layers them on the library's own skeleton, and puts the result on the elf's (`Real.wear`): bones by their turn or direction, feet by place, bow and string from where the two hands are.
 - `plays.py` cuts the moves: idle, walk, guard, ready, atk1 (one arrow), atk2 (two arrows), hit, fall. Hand-made in it: the hand's way to the quiver at her hip, the straighter back, the swaying of the idle, the steps of `ready`, and a deeper bend in `hit`.
