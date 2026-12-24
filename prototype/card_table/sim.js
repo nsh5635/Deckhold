@@ -5,7 +5,9 @@
 const Sim = (() => {
   const TPS = 20, CAPTURE = 3 * TPS, MATCH = 180 * TPS, REST_PER_MANA = 3 * TPS;
   const MANA = {max: 10, start: 5, regen: 0.018, middle: 0.004}; // middle = bonus for holding land 3
-  const DECK = {hp: 2400, dmg: 70, range: 120, cycle: 20, r: 40};
+  const DECK = {hp: 3000, dmg: 70, range: 120, cycle: 20, r: 40};
+  // A side without any land makes a last stand until it takes one back.
+  const LAST = {mana: 1.25, cycle: 14}; // mana speed, ticks between the deck's shots
   const SIGHT = 130, TAUNT = 72, PIERCE = 24, OUTER_SPEED = 0.5;
 
   // hits: [tick, damage, areaRadius, heavy]
@@ -85,12 +87,14 @@ const Sim = (() => {
       decks: [0, 1].map(team => ({team, deck: 1, x: NODES[home(team)].x, y: NODES[home(team)].y, r: DECK.r, hp: DECK.hp, max: DECK.hp, wait: 0})),
       lands: [null, ...table.lands.map((kind, i) => ({n: i + 1, kind, ...LANDS[kind], owner: i < 2 ? 0 : i > 2 ? 1 : null, by: null, hold: 0}))],
       stats: {captures: 0, plays: [0, 0]}};
+    const landless = team => !g.lands.some(l => l && l.owner === team);
     const active = u => u.hp > 0 && u.spawn <= 0;
     const land = u => u.at >= 1 && u.at <= 5 ? g.lands[u.at] : null;
 
     // Which node a card dropped at x, y would land on, or null
     function nodeAt(x, y) {
-      for (let n = 0; n < 7; n++) if (inside(n, x, y, n && n < 6 ? -6 : -4)) return n;
+      for (let n = 1; n < 6; n++) if (inside(n, x, y, -6)) return n;
+      for (const n of [D0, D1]) if (inside(n, x, y, -22)) return n; // easy to hit with a thumb
       return null;
     }
     const mayPlace = (team, n) => n === home(team) || !!(g.lands[n] && g.lands[n].owner === team);
@@ -280,8 +284,10 @@ const Sim = (() => {
         if (by === null || by === l.owner) { l.by = null; l.hold = 0; continue; }
         if (l.by !== by) { l.by = by; l.hold = 0; }
         if (++l.hold >= CAPTURE) {
+          const before = l.owner;
           l.owner = by; l.by = null; l.hold = 0; g.stats.captures++;
           g.events.push({type: 'capture', n: l.n, team: by});
+          if (before !== null && landless(before)) g.events.push({type: 'last', team: before});
         }
       }
     }
@@ -291,7 +297,7 @@ const Sim = (() => {
         if (d.wait > 0) { d.wait--; continue; }
         const t = g.units.filter(u => u.team !== d.team && active(u) && dist(u, d) <= DECK.range + u.r).sort((a, b) => dist(a, d) - dist(b, d))[0];
         if (!t) continue;
-        hurt(t, DECK.dmg); d.wait = DECK.cycle;
+        hurt(t, DECK.dmg); d.wait = landless(d.team) ? LAST.cycle : DECK.cycle;
         g.events.push({type: 'arrow', x: d.x, y: d.y - 10, tx: t.x, ty: t.y, team: d.team});
       }
     }
@@ -309,7 +315,7 @@ const Sim = (() => {
     g.step = () => {
       if (g.winner !== null) return;
       g.tick++;
-      for (const t of [0, 1]) g.mana[t] = Math.min(MANA.max, g.mana[t] + MANA.regen * 1 + (g.lands[3].owner === t ? MANA.middle : 0));
+      for (const t of [0, 1]) g.mana[t] = Math.min(MANA.max, g.mana[t] + MANA.regen * (landless(t) ? LAST.mana : 1) + (g.lands[3].owner === t ? MANA.middle : 0));
       // alternate the order, so that neither side always strikes first
       const order = g.tick % 2 ? g.units : [...g.units].reverse();
       for (const u of order) if (u.hp > 0) stepUnit(u);
@@ -318,7 +324,7 @@ const Sim = (() => {
       g.units = g.units.filter(u => u.hp > 0);
       stepLands(); finish();
     };
-    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.rand = rand;
+    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.landless = landless; g.rand = rand;
     return g;
   }
 
@@ -351,6 +357,6 @@ const Sim = (() => {
       if (!g.play(team, wish, x, y)) { wish = -1; next = g.tick + skill.pause; }
     };
   }
-  return {TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
+  return {LAST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

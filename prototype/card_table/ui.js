@@ -8,7 +8,7 @@
   const FONT = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let g = null, bot = null, tableNo = 0, running = false, speed = 1, scale = 1, last = 0, debt = 0;
-  let dial = 0, dialTo = 0, press = null, note = {text: '', t: 0}, fx = [];
+  let dial = 0, dialTo = 0, press = null, note = {text: '', t: 0}, big = {text: '', sub: '', t: 0, team: 0}, fx = [];
 
   const size = () => {
     const b = $('game').getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
@@ -23,7 +23,7 @@
     tableNo = n;
     g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0);
     bot = Sim.bot(g, 1, TABLES[n].ai);
-    dial = dialTo = 0; fx = []; press = null; note.t = 0; debt = 0; running = true;
+    dial = dialTo = 0; fx = []; press = null; note.t = big.t = 0; debt = 0; running = true;
     for (const id of ['start', 'end', 'pause']) $(id).hidden = true;
   }
   function menu() {
@@ -207,6 +207,18 @@
     drawDeck(g.decks[1], false); drawDeck(g.decks[0], lit(0));
     for (const u of [...g.units].sort((a, b) => a.y - b.y)) drawUnit(u);
     drawFx(dt);
+    if (g.landless(0)) { // the one place left to put units: point at it
+      const N = NODES[0], k = calm ? 0.5 : 0.5 + 0.5 * Math.sin(g.tick / 4);
+      box(N.x - N.w / 2 - 10, N.y - N.h / 2 - 12, N.w + 20, N.h + 20, 14);
+      cx.strokeStyle = '#fff4d0'; cx.globalAlpha = 0.35 + 0.65 * k; cx.lineWidth = 4; cx.stroke(); cx.globalAlpha = 1;
+      if (big.t <= 0) text('덱 위에 놓아 막기', N.x + 85, 570, 13, '#fff4d0', 'left');
+    }
+    if (big.t > 0) {
+      cx.globalAlpha = Math.min(1, big.t * 2);
+      box(30, 288, 380, 74, 12); cx.fillStyle = TEAM_DARK[big.team]; cx.fill();
+      text(big.text, 220, 312, 20, '#fffaf0'); text(big.sub, 220, 340, 14, '#fffaf0', 'center', 500);
+      cx.globalAlpha = 1;
+    }
     // time and pause, in the empty corner beside the opponent's deck
     box(12, 12, 40, 40, 8); cx.fillStyle = '#4a3a54'; cx.fill();
     cx.fillStyle = '#f3e9d2'; cx.fillRect(25, 23, 5, 18); cx.fillRect(34, 23, 5, 18);
@@ -240,13 +252,17 @@
     if (running && g) {
       for (debt += dt * TPS * speed; debt >= 1 && running; debt--) {
         bot(); g.step();
-        for (const e of g.events) fx.push({...e, t: 0, len: LEN[e.type]});
+        for (const e of g.events) {
+          if (e.type !== 'last') fx.push({...e, t: 0, len: LEN[e.type]});
+          else big = {team: e.team, t: 2.5, text: e.team ? '상대가 땅을 모두 잃었습니다' : '마지막 땅을 잃었습니다',
+            sub: e.team ? '상대 덱이 더 빨리 쏩니다. 조심하세요' : '덱 위에 유닛을 놓아 막고 땅을 되찾으세요'};
+        }
         g.events.length = 0;
         if (g.winner !== null) finish();
       }
     }
     dial += (dialTo - dial) * (calm ? 1 : Math.min(1, dt * 14));
-    note.t = Math.max(0, note.t - dt);
+    note.t = Math.max(0, note.t - dt); if (running) big.t = Math.max(0, big.t - dt);
     draw(dt);
     requestAnimationFrame(frame);
   }

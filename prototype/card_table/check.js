@@ -41,4 +41,10 @@ if (!g.problem(0, 0, 330, 163)) fail('unit placed on enemy land');
 if (g.play(0, 0, 110, 487)) fail('own land refused');
 if (!g.problem(0, 0, 110, 487)) fail('resting card played');
 if (g.problem(0, S.ALL.indexOf('firestorm'), 330, 163)) fail('spell refused');
+{ // a side that lost every land can still play at its deck and take land back
+  const g = S.create(S.TABLES[0], 3); g.lands[1].owner = g.lands[2].owner = 1;
+  if (!g.landless(0) || g.play(0, 0, 95, 625)) fail('no last stand at the deck');
+  for (let i = 0; i < 400; i++) g.step();
+  if (g.landless(0)) fail('land not taken back');
+}
 console.log(bad ? bad + ' failures' : 'all checks pass'); process.exit(bad ? 1 : 0);
