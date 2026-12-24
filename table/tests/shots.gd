@@ -1,0 +1,104 @@
+extends SceneTree
+## Pictures of the game without playing it, to look at:
+##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
+## Names: menu play drag fight token pause end. Time is stepped by hand, so a slow computer gives the same picture.
+
+var _main: Node
+var _to: String
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	_to = args[0]
+	seed(4)
+	_main = (load("res://main.tscn") as PackedScene).instantiate()
+	root.add_child(_main)
+	while not _main.hud:
+		await process_frame
+	_main.set_process(false)
+	_main.hud.set_process(false)
+	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "fight", "token", "pause", "end"]):
+		await call("_shot_" + name_)
+		await _save(name_)
+	quit()
+
+
+func _save(name_: String) -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [_to, name_])
+	print(name_)
+
+
+func _go(seconds: float) -> void:
+	for i in int(seconds * 20):
+		_main.fight.run(0.05)
+	_main.hud._process(0.05)
+
+
+func _begin(table: int, deck: String, seconds: int) -> void:
+	_main.hud._choose(deck)
+	_main.hud.begin(table)
+	var g: MatchSim = _main.fight.game
+	for i in seconds:
+		_go(1)
+		g.mana[0] = 10
+		g.play(0, 8, 330, 487)
+		for k in g.hands[0].size():
+			if k < 8 or k > 10:
+				g.play(0, k, 110 if (k + i) % 2 else 330, 470)
+	g.mana[0] = 6.4
+	_go(1)
+
+
+func _shot_menu() -> void:
+	_go(12)
+
+
+func _shot_play() -> void:
+	_begin(0, "own", 24)
+
+
+func _shot_drag() -> void:
+	var h: HandView = _main.hud._hand
+	h._down(0, Vector2(220, 880))
+	h._move(0, Vector2(225, 800))
+	h._move(0, Vector2(300, 470))
+	_go(0.1)
+
+
+func _shot_fight() -> void:
+	_main.hud._hand.drop()
+	_main.hud._change_eye()
+	_go(6)
+
+
+func _shot_token() -> void:
+	_begin(1, "goblin", 26)
+
+
+func _shot_pause() -> void:
+	_main.hud.pause()
+
+
+func _shot_end() -> void:
+	_main.hud._resume()
+	_main.fight.game.decks[1].hp = 0
+	_go(3)
+
+
+func _shot_same() -> void: ## the moment that is also pictured from the web page
+	_main.hud._choose("own")
+	_main.hud.begin(0)
+	_go(6)
+	var g: MatchSim = _main.fight.game
+	g.play(0, 8, 330, 487)
+	_go(1.5)
+	for q: Array in [[0, 110], [1, 150], [3, 330], [2, 360]]:
+		g.mana[0] = 10
+		g.play(0, q[0], q[1], 490)
+	_go(1.75)

@@ -1,0 +1,27 @@
+{
+	"size": 1,
+	"color": "#ffb52e",
+	"weapon": "weapon",
+	"tip": 0.242,
+	"way": [0.015, 0.122, 0.993],
+	"pace": 0.549,
+	"mirror": 1.35,
+	"greet": "shield",
+	"attacks": [
+		{"len": 30, "hits": [[12, 100]]},
+		{"len": 30, "hits": [[12, 100]]},
+		{"len": 68, "hits": [[6, 50], [21, 50], [42, 110, 42]]}
+	],
+	"blows": {"one": ["atk1"], "many": ["atk2"]},
+	"moves": {
+		"idle": {"len": 2.5, "hit": [], "loop": true},
+		"guard": {"len": 2.5, "hit": [], "loop": true},
+		"walk": {"len": 1.333, "hit": [], "loop": true},
+		"ready": {"len": 1.053, "hit": [0.32, 0.65], "loop": false},
+		"atk1": {"len": 1.3, "hit": [0.433], "loop": false},
+		"atk2": {"len": 3.367, "hit": [0.286, 1.027, 2.086], "loop": false},
+		"block": {"len": 0.75, "hit": [], "loop": false},
+		"hit": {"len": 0.6, "hit": [], "loop": false},
+		"fall": {"len": 2.087, "hit": [], "loop": false}
+	}
+}

@@ -1,0 +1,85 @@
+extends Node3D
+## Puts the game together: light, table, camera, and the words on the screen.
+
+const PHONE := Vector2i(440, 956)
+
+var fight: FightView
+var hud: Hud
+var _sharp := 1.0
+var _slow: float
+var _count: int
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	get_window().size_changed.connect(_fit_window)
+	_fit_window()
+	var rules := Rules.open(UnitLibrary.read_blows())
+	var faces := CardFaces.new(rules)
+	add_child(faces)
+	await faces.bake()
+	_light()
+	var rig := CameraRig.new()
+	fight = FightView.new(rules, faces, rig)
+	fight.process_mode = PROCESS_MODE_PAUSABLE
+	add_child(rig)
+	add_child(fight)
+	rig.make_current()
+	hud = Hud.new(fight)
+	add_child(hud)
+	$Wait.queue_free()
+
+
+## The game is made for a phone held upright; a wider window shows it as an iPhone 17 Pro Max, sides dark
+func _fit_window() -> void:
+	var w := get_window()
+	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH if w.size.x < w.size.y * 0.64 else Window.CONTENT_SCALE_ASPECT_KEEP
+	_set_sharpness()
+
+
+func _light() -> void:
+	var lamp := DirectionalLight3D.new() # its colour is LAMP in light.gdshaderinc
+	lamp.look_at_from_position(Vector3(-4.4, 7, 1.6), Vector3.ZERO)
+	lamp.shadow_enabled = true
+	lamp.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	lamp.directional_shadow_max_distance = 22
+	lamp.shadow_blur = 1.2
+	lamp.shadow_bias = 0.03
+	lamp.shadow_normal_bias = 1.0
+	add_child(lamp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("43294a")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color("43294a")
+	env.fog_depth_begin = 15
+	env.fog_depth_end = 30
+	env.fog_depth_curve = 1
+	env.fog_sky_affect = 0
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+
+
+## The table is drawn with at most two dots a point, and with fewer when the phone cannot keep up; words stay sharp
+func _set_sharpness() -> void:
+	var dots := minf(get_window().size.x / float(PHONE.x), get_window().size.y / float(PHONE.y))
+	get_viewport().scaling_3d_scale = clampf(2.0 / maxf(dots, 0.1), 0.25, 1) * _sharp
+
+
+func _process(dt: float) -> void:
+	if not fight or get_tree().paused:
+		return
+	fight.run(minf(dt, 0.05))
+	if dt < 0.2:
+		_slow += dt
+		_count += 1
+		if _count == 90:
+			if _slow / 90 > 0.024 and _sharp > 0.55:
+				_sharp -= 0.15
+				_set_sharpness()
+			_slow = 0
+			_count = 0

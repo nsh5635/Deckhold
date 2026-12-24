@@ -1,0 +1,242 @@
+class_name CameraRig
+extends Camera3D
+## The player moves this camera, within limits the project's owner set in the game, and it stays where it was left.
+## Its place is kept as a change from "the whole table just fits", so that one setting suits every screen.
+
+signal rested ## the hand has let go
+
+const FOV := 38.0
+## Parts of the distance that shows the whole table; steepest and flattest (0 = from above); a little to each side
+const NEAREST := 0.6
+const FARTHEST := 1.2
+const HIGH := 0.17
+const LOW := 1.15
+const SIDE := 0.26
+const MEASURE := 0.82 ## the angle at which the whole table is measured
+const FIRST := {"polar": 1.0754, "turn": 0.051, "zoom": 1.1546, "dx": 0.0, "dz": 0.0} ## where the owner left it on 12-24
+const FILE := "user://camera.json"
+const RIM: Array[Vector3] = [Vector3(-2.16, 0, 2.36), Vector3(2.16, 0, 2.36), Vector3(-2.12, 0, -2.36), Vector3(2.12, 0, -2.36),
+	Vector3(-1.8, 0, 3.42), Vector3(1.7, 0, -3.2), Vector3(1.25, 0.95, -2.95)]
+
+class Pose:
+	var at: Vector3
+	var polar: float
+	var turn: float
+	var far: float
+	var slide: float ## picture moved up, in points
+
+var screen := Vector2(440, 956)
+var room := Vector2(90, 680) ## the part of the screen between the clock and the hand
+var fight := false ## follows the fight instead of the hand
+var focus := Vector3(0, 0.3, 0)
+var now := Pose.new()
+var shake: float
+var _own: Dictionary = FIRST.duplicate()
+var _from: Pose
+var _to: Pose
+var _glide: float = 1
+var _whole: Pose
+
+
+func _ready() -> void:
+	near = 0.1
+	far = 60
+	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
+	if kept is Dictionary and FIRST.keys().all(func(k: String) -> bool: return kept.get(k) is float and is_finite(kept[k])):
+		_own = kept
+	refit()
+
+
+func _keep() -> void:
+	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(_own))
+
+
+func home() -> void:
+	_own = FIRST.duplicate()
+	_keep()
+	look_at_table()
+
+
+## The screen or the room for the table has changed
+func refit() -> void:
+	_whole = _measure()
+	_to = _fight_pose() if fight else _table_pose()
+	_glide = 1
+	now = _copy(_to)
+	_apply()
+
+
+func look_at_table() -> void:
+	fight = false
+	_start(_table_pose())
+
+
+func look_at_fight() -> void:
+	fight = true
+	_start(_fight_pose())
+
+
+func _start(to: Pose) -> void:
+	_from = _copy(now)
+	_to = to
+	_glide = 0
+
+
+static func _copy(p: Pose) -> Pose:
+	var q := Pose.new()
+	q.at = p.at
+	q.polar = p.polar
+	q.turn = p.turn
+	q.far = p.far
+	q.slide = p.slide
+	return q
+
+
+func _middle() -> float:
+	return screen.y / 2 - (room.x + room.y) / 2
+
+
+func _table_pose() -> Pose:
+	var p := Pose.new()
+	p.at = _whole.at + Vector3(_own["dx"], 0, _own["dz"])
+	p.polar = clampf(_own["polar"], HIGH, LOW)
+	p.turn = clampf(_own["turn"], -SIDE, SIDE)
+	p.far = _whole.far * clampf(_own["zoom"], NEAREST, FARTHEST)
+	p.slide = _middle()
+	return p
+
+
+func _fight_pose() -> Pose:
+	var p := Pose.new()
+	p.at = focus
+	p.polar = 1.02
+	p.turn = 0.2
+	p.far = 4.1 * maxf(1, 0.62 * screen.y / screen.x)
+	p.slide = (screen.y - room.y) / 2
+	return p
+
+
+# ---- geometry
+
+static func _basis_of(polar: float, turn: float) -> Basis:
+	return Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, polar - PI / 2)
+
+
+## Screen place of a point, -1 to 1, as seen without the slide
+func _seen(p: Vector3, pose: Pose) -> Vector2:
+	var b := _basis_of(pose.polar, pose.turn)
+	var q := (p - pose.at) * b - Vector3(0, 0, pose.far)
+	var t := tan(deg_to_rad(FOV / 2))
+	return Vector2(q.x / (t * screen.x / screen.y), q.y / t) / -q.z
+
+
+func _ray(pose: Pose, ndc: Vector2) -> Vector3:
+	var t := tan(deg_to_rad(FOV / 2))
+	return _basis_of(pose.polar, pose.turn) * Vector3(ndc.x * t * screen.x / screen.y, ndc.y * t, -1)
+
+
+## The whole table between the clock above and the hand below: the measure for every other pose
+func _measure() -> Pose:
+	var p := Pose.new()
+	p.polar = MEASURE
+	var high := (room.y - room.x) / screen.y
+	for n in 8:
+		var lo := 3.0
+		var hi := 40.0
+		var box := Rect2()
+		for i in 18:
+			p.far = (lo + hi) / 2
+			box = _box(p)
+			if box.size.x < 1.97 and box.size.y < high * 2:
+				hi = p.far
+			else:
+				lo = p.far
+		box = _box(p)
+		var eye := p.at + _basis_of(p.polar, 0) * Vector3(0, 0, p.far)
+		var way := _ray(p, box.get_center())
+		p.at = eye - way * (eye.y / way.y)
+		p.at.y = 0
+	return p
+
+
+func _box(p: Pose) -> Rect2:
+	var box := Rect2(_seen(RIM[0], p), Vector2.ZERO)
+	for r in RIM:
+		box = box.expand(_seen(r, p))
+	return box
+
+
+## A place on the screen -> the table there, or Vector3.INF
+func on_table(at: Vector2, height: float) -> Vector3:
+	var ndc := Vector2(at.x / screen.x * 2 - 1, 1 - (at.y + now.slide) / screen.y * 2)
+	var way := _ray(now, ndc)
+	var eye := now.at + _basis_of(now.polar, now.turn) * Vector3(0, 0, now.far)
+	return eye + way * ((height - eye.y) / way.y) if way.y < -0.01 else Vector3.INF
+
+
+# ---- the hand
+
+func drag(by: Vector2) -> void:
+	if fight:
+		now.turn -= by.x * TAU / screen.y
+		now.polar = clampf(now.polar - by.y * TAU / screen.y, HIGH, 1.42)
+		return
+	_glide = 1
+	now.turn = clampf(now.turn - by.x * TAU / screen.y, -SIDE, SIDE)
+	now.polar = clampf(now.polar - by.y * TAU / screen.y, HIGH, LOW)
+
+
+func zoom(by: float) -> void:
+	_glide = 1
+	now.far = clampf(now.far * by, 1.6 if fight else _whole.far * NEAREST, _whole.far * FARTHEST)
+
+
+## Two fingers push the table; only from nearer can it be moved aside
+func slide_by(by: Vector2) -> void:
+	if fight:
+		return
+	var k := 2 * tan(deg_to_rad(FOV / 2)) * now.far / screen.y
+	now.at += Basis(Vector3.UP, now.turn) * Vector3(-by.x * k, 0, -by.y * k / maxf(0.35, cos(now.polar)))
+
+
+func let_go() -> void:
+	if fight:
+		return
+	_own = {"polar": now.polar, "turn": now.turn, "zoom": now.far / _whole.far, "dx": now.at.x - _whole.at.x, "dz": now.at.z - _whole.at.z}
+	_keep()
+	rested.emit()
+
+
+# ---- every picture
+
+func run(dt: float) -> void:
+	if _glide < 1:
+		if fight:
+			_to.at = focus
+		_glide = minf(1, _glide + dt / 1.1)
+		var k := smoothstep(0, 1, _glide)
+		now.at = _from.at.lerp(_to.at, k)
+		now.polar = lerpf(_from.polar, _to.polar, k)
+		now.turn = lerpf(_from.turn, _to.turn, k)
+		now.far = lerpf(_from.far, _to.far, k)
+		now.slide = lerpf(_from.slide, _to.slide, k)
+	elif fight:
+		now.at = focus
+	else:
+		var free := clampf((1 - now.far / _whole.far) / 0.4, 0, 1)
+		now.at.x = clampf(now.at.x, -1.6 * free, 1.6 * free)
+		now.at.z = clampf(now.at.z, _whole.at.z - 2.4 * free, _whole.at.z + 2.4 * free)
+	RenderingServer.global_shader_parameter_set("near_fight", now.far - 0.55 if fight and _glide == 1 else 0.0)
+	shake *= exp(-9 * dt)
+	_apply()
+
+
+func _apply() -> void:
+	basis = _basis_of(now.polar, now.turn)
+	position = now.at + basis * Vector3(0, 0, now.far)
+	if shake > 0.001:
+		position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake
+	var high := 2 * near * tan(deg_to_rad(FOV / 2))
+	set_frustum(high, Vector2(0, -now.slide / screen.y * high), near, far)

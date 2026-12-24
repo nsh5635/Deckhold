@@ -1,0 +1,581 @@
+class_name FightView
+extends Node3D
+## Runs a match and shows it: the rules go twenty steps a second, everything here only draws what they say.
+
+signal told(event: Dictionary) ## what the words on the screen may want to mention
+signal finished
+
+const S := Shapes.S
+const STEP := 1.0 / Rules.TPS
+const BARS := 64
+
+class Slip: ## a card on its way from the hand to the table
+	var node: MeshInstance3D
+	var look: ShaderMaterial
+	var t: float = 9
+	var team: int
+	var to: Vector3
+	var done: bool
+
+class Before: ## a unit just before a step of the rules
+	var u: Body
+	var hp: float
+	var due: Body ## whom its blow is about to reach
+	var ranged: bool
+
+var rules: Rules
+var field := Field.new()
+var faces: CardFaces
+var camera: CameraRig
+var fx := Fx.new()
+var world := Node3D.new() ## measured in body heights
+var game: MatchSim
+var playing := false ## a person holds the jade cards; otherwise two computer players
+var pace := 1.0
+var now: float
+var was_x: Dictionary[int, float] = {}
+var was_y: Dictionary[int, float] = {}
+var fighters: Array[Fighter] = []
+var held_card: String ## a card in the person's hand that is being placed
+var held_at := Vector2.INF ## points of the rules
+var held_ok: bool
+
+var _lands: LandsView
+var _props := TableProps.new()
+var _models: Dictionary[String, UnitModel] = {}
+var _spare: Dictionary[String, Array] = {}
+var _by_id: Dictionary[int, Fighter] = {}
+var _brains: Array[Bot] = []
+var _acc: float
+var _over: float
+var _later: Array = [] ## [seconds, what to do]
+var _slips: Array[Slip] = []
+var _bars := MultiMesh.new()
+var _deck_hp: Array[float] = [1.0, 1.0]
+var _aim: MeshInstance3D
+var _home: MeshInstance3D
+var _air: float
+var _hot: Fighter
+
+
+func _init(with: Rules, card_faces: CardFaces, rig: CameraRig) -> void:
+	rules = with
+	faces = card_faces
+	camera = rig
+
+
+func _ready() -> void:
+	add_child(_props)
+	_lands = LandsView.new(field, rules)
+	add_child(_lands)
+	world.scale = Vector3.ONE * S
+	add_child(world)
+	add_child(fx)
+	var defs := UnitLibrary.read_all()
+	for id in defs:
+		var m := UnitModel.open(id, defs[id])
+		if m and rules.cards.has(id):
+			_models[id] = m
+	_make_slips()
+	_make_bars()
+	_aim = _make_ring(Color("a8ffd8"))
+	_home = _make_ring(Color("d8ffef"))
+	_home.position = Vector3(-1.25, 0.5, 2.95)
+	_home.scale = Vector3.ONE * 1.36
+
+
+func has_body(card: String) -> bool:
+	return _models.has(card)
+
+
+func eye() -> Vector3:
+	return camera.position
+
+
+# ---- a match
+
+## deck: the player's fourteen cards
+func start(table: Dictionary, deck: Array, seed_: int = randi()) -> void:
+	_clear()
+	playing = true
+	game = MatchSim.new(rules, table, seed_, [deck, table["ai"]["deck"]])
+	_brains = [Bot.new(game, 1, table["ai"])]
+	_lands.arrange(game.lands, true)
+
+
+## Two computer players on five lands, to look at
+func demo(seed_: int = randi()) -> void:
+	_clear()
+	playing = false
+	var mine: Array = ["mace_knight", "elf_archer", "mace_knight", "elf_archer", "firestorm", "ward", "banner", "renew"]
+	var theirs: Array = ["bone_ogre", "vampire", "vampire", "bone_ogre", "firestorm", "rage", "leech", "undying"]
+	game = MatchSim.new(rules, rules.tables[0], seed_, [mine, theirs])
+	for n in range(1, 6):
+		game.lands[n] = Land.new(n, Field.KINDS[n - 1], 0 if n < 3 else 1 if n > 3 else -1)
+	game.linked_at = 1
+	game.mana = [8.0, 8.0]
+	for team in 2:
+		_brains.append(Bot.new(game, team, {"pause": 50, "guard": true, "front": true, "rush": true}))
+	_lands.arrange(game.lands, true)
+
+
+func _clear() -> void:
+	for f in fighters:
+		_rest(f)
+	fighters.clear()
+	_by_id.clear()
+	_brains.clear()
+	_later.clear()
+	fx.clear()
+	for s in _slips:
+		s.t = 9
+		s.node.visible = false
+	if game:
+		game.close()
+	_acc = 0
+	_over = 0
+	_deck_hp = [1.0, 1.0]
+	was_x.clear()
+	was_y.clear()
+	held_card = ""
+
+
+func _rest(f: Fighter) -> void:
+	if not f.gone:
+		f.end()
+	_spare.get_or_add(f.card, []).append(f)
+
+
+func fighter_of(u: Body) -> Fighter:
+	if not u or u.is_deck:
+		return null
+	var f: Fighter = _by_id.get(u.id)
+	return f if f and f.u else null
+
+
+func _enter(u: Body) -> void:
+	var spare: Array = _spare.get(u.card, [])
+	var f: Fighter = spare.pop_back() if spare else null
+	if not f:
+		f = Actor.new(self, _models[u.card]) if _models.has(u.card) else Token.new(self, u.card)
+		world.add_child(f)
+	f.begin(u, field.on(u.x, u.y))
+	fighters.append(f)
+	_by_id[u.id] = f
+
+
+func _after(t: float, what: Callable) -> void:
+	_later.append([t, what])
+
+
+func step() -> void:
+	var was: Array[Before] = []
+	was_x.clear()
+	was_y.clear()
+	for u in game.units:
+		was_x[u.id] = u.x
+		was_y[u.id] = u.y
+		var b := Before.new()
+		b.u = u
+		b.hp = u.hp
+		b.ranged = u.c.ranged
+		if u.atk and u.stun <= 0 and u.atk.hits.any(func(h: AttackDef.Hit) -> bool: return h.tick == u.t or h.tick == u.t + 1):
+			b.due = u.target
+		was.append(b)
+	for brain in _brains:
+		brain.think()
+	game.step()
+	for u in game.units:
+		if not _by_id.has(u.id):
+			_enter(u)
+	for b in was:
+		_feel(b, was)
+	for e in game.events:
+		_show(e)
+	game.events.clear()
+
+
+## What a step did to one unit: a hit, or the end
+func _feel(b: Before, was: Array[Before]) -> void:
+	var f := fighter_of(b.u)
+	var lost := b.hp - b.u.hp
+	if not f:
+		return
+	var by: Before = null
+	for o in was:
+		if o.due == b.u:
+			by = o
+			break
+	var who := _by_id.get(by.u.id) as Fighter if by else null
+	var arrow := not by or by.ranged
+	if lost > b.u.max_hp * 0.012:
+		var share := lost / b.u.max_hp
+		if arrow:
+			_after(0.16 if by else 0.24, func() -> void:
+				if not f.gone:
+					f.wound(share, who, true))
+		else:
+			f.wound(share, who, false)
+	if b.u.hp <= 0:
+		_by_id.erase(b.u.id)
+		var dir := ((f.spot - who.spot) * Vector3(1, 0, 1)).normalized() if who else Vector3.ZERO
+		if arrow:
+			f.u = null
+			f.dead = 0.001
+			_after(0.17, func() -> void:
+				if not f.gone:
+					f.fall(dir))
+		else:
+			f.fall(dir)
+
+
+# ---- what the rules tell
+
+func _show(e: Dictionary) -> void:
+	match e["type"]:
+		"lay":
+			_show_laid(e["n"], e["team"])
+		"block":
+			fx.spark(field.on(e["x"], e["y"]) + Vector3(0, 0.5, 0), Fx.RING, Color("e6d6ff"), 0.3, 0.35, Vector3.ZERO, 2)
+		"summon":
+			_deal(e["card"], e["team"], e["x"], e["y"])
+		"arrow":
+			_show_arrow(e)
+		"area":
+			var p := field.on(e["x"], e["y"])
+			fx.ring(p, 0.4, 4.4, 0.4, Color("ffe3a0"))
+			fx.dust(p, 10, 1.2)
+		"fire":
+			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
+		"capture":
+			_show_captured(e["n"], e["team"])
+		"aura":
+			var p := field.on(e["x"], e["y"])
+			fx.ring(p, 1.6, -2, 0.5, Color("fff0b8"))
+			fx.burst(p + Vector3(0, 0.4, 0), 14, 1.4, Fx.STAR, [Color("fff3c4"), Color("ffd873")], 0.11, 0.8, 0, 2)
+	if playing:
+		told.emit(e)
+
+
+func _show_laid(n: int, team: int) -> void:
+	_lands.arrange(game.lands)
+	var p := rules.places[n]
+	_after(0.32, func() -> void:
+		fx.ring(field.on(p.x, p.y), 1, 4.4, 0.6, Color("fff3c4") if team < 0 else Shapes.TEAM[team])
+		for i in 18:
+			fx.dust(field.on(p.x + randf_range(-100, 100), p.y + (72 if i % 2 else -72)), 1)
+		fx.jolt(0.02))
+
+
+func _show_arrow(e: Dictionary) -> void:
+	var to := field.on(e["tx"], e["ty"]) + Vector3(0, 0.65, 0)
+	var by := int(e["by"])
+	if by < 0:
+		fx.shoot(_lands.deck_top(e["team"]) / S + Vector3(0, 0.4, 0), to, 0.24, [Color("ffe3a0"), Color("ffb84d")], 0.12)
+	elif by == 0: # the hook
+		fx.shoot(field.on(e["x"], e["y"]) + Vector3(0, 0.4, 0), to, 0.2, [Color("d8d8e0"), Color.WHITE], 0.02)
+	else:
+		var f: Fighter = _by_id.get(by)
+		if f is Actor:
+			fx.shoot(f.muzzle(), to, 0.17, [f.tint.lightened(0.7), f.tint.lightened(0.5)], 0.03, (f as Actor).model.step == "leaves")
+			fx.spark(f.muzzle(), Fx.RING, f.tint.lightened(0.6), 0.1, 0.2, Vector3.ZERO, 2.4)
+		elif f:
+			fx.shoot(f.muzzle(), to, 0.2, [f.tint, Color("fff3c4")], 0.06)
+
+
+func _show_fire(p: Vector3, r: float) -> void:
+	fx.crack(p, r * 1.9, 0.1, 3)
+	fx.ring(p, 0.5, r * 5, 0.45, Color("ffb45a"))
+	fx.jolt(0.05)
+	var fire: Array[Color] = [Color("ff7a2a"), Color("ffb43c"), Color("ffe08a"), Color("e0482a")]
+	var smoke: Array[Color] = [Color("6b5560"), Color("8a7078")]
+	for i in 46:
+		var a := randf() * TAU
+		var d := sqrt(randf()) * r
+		fx.spark(p + Vector3(cos(a) * d, 0.1, sin(a) * d), Fx.PUFF, fire.pick_random(), randf_range(0.16, 0.42), randf_range(0.35, 0.9),
+			Vector3(0, randf_range(1, 3.4), 0), -0.2, 1.4, 0, 3)
+	for i in 14:
+		fx.spark(p + Vector3(randf_range(-r, r) * 0.6, 0.3, randf_range(-r, r) * 0.6), Fx.PUFF, smoke.pick_random(), 0.3, randf_range(0.8, 1.5),
+			Vector3(0, randf_range(0.7, 1.5), 0), 0.7, 1, 0, 0, 0.45)
+	for i in 18:
+		fx.spark(p + Vector3(i * 0.05, i * 0.3, -i * 0.03), Fx.PUFF, fire[1 + i % 2], 0.34 - i * 0.012, 0.3)
+
+
+func _show_captured(n: int, team: int) -> void:
+	_lands.captured(n)
+	var p := rules.places[n]
+	var c := Shapes.TEAM[team]
+	fx.ring(field.on(p.x, p.y), 0.6, 3.6, 0.8, c)
+	for i in 46:
+		var q := field.on(p.x + randf_range(-80, 80), p.y + randf_range(-55, 55))
+		fx.spark(q, [Fx.LEAF, Fx.STAR].pick_random(), ([c, Color("fff3c4"), Color("ffd873")] as Array[Color]).pick_random(), randf_range(0.09, 0.18),
+			randf_range(0.8, 1.5), Vector3(randf_range(-0.3, 0.3), randf_range(1, 2.6), 0), 0, 0.6, 1.4, randf_range(-6, 6), 1, q.y)
+
+
+# ---- cards that fly to the table
+
+func _make_slips() -> void:
+	var shape := Shapes.plate(0.42, 0.588, 0.03)
+	for i in 6:
+		var s := Slip.new()
+		s.look = ShaderMaterial.new()
+		s.look.shader = Fx.MARK
+		s.look.render_priority = 2
+		s.node = Shapes.node(shape, s.look, self, false)
+		s.node.visible = false
+		_slips.append(s)
+
+
+func _deal(card: String, team: int, x: float, y: float) -> void:
+	var s := _slips[0]
+	for q in _slips:
+		if q.t > s.t:
+			s = q
+	s.t = 0
+	s.team = team
+	s.to = field.on(x, y)
+	s.done = false
+	s.look.set_shader_parameter("picture", faces.face(card))
+
+
+func _run_slips(dt: float) -> void:
+	for s in _slips:
+		s.node.visible = s.t < 1.4
+		if not s.node.visible:
+			continue
+		s.t += dt
+		var k := smoothstep(0, 0.5, s.t)
+		var side := 1 if s.team else -1
+		var from := Vector3(0.8, 1.7, -4.4) if s.team else Vector3(-0.4, 1.7, 4.6)
+		s.node.position = from.lerp(s.to * S + Vector3(0, 0.02, 0), k) + Vector3(0, sin(k * PI) * 0.3, 0)
+		s.node.basis = Basis.from_euler(Vector3((1 - k) * -0.9 * side, (1 - k) * 1.4, 0)) * Basis(Vector3.RIGHT, -PI / 2)
+		s.look.set_shader_parameter("tint", Color(1, 1, 1, 1 - smoothstep(1.05, 1.4, s.t)))
+		if s.done or s.t <= 0.5:
+			continue
+		s.done = true
+		var c := Shapes.TEAM[s.team]
+		fx.ring(s.to, 0.4, 3.2, 0.5, c)
+		fx.dust(s.to, 10, 1.2)
+		for i in 26:
+			fx.spark(s.to + Vector3(randf_range(-0.34, 0.34), 0.03, randf_range(-0.46, 0.46)), i % 2, ([Color("fff3c4"), Color("ffd873"), c] as Array[Color]).pick_random(),
+				randf_range(0.06, 0.14), randf_range(0.6, 1.2), Vector3(0, randf_range(0.8, 2.2), 0), 0, 1, 0, 4)
+
+
+# ---- health, aiming
+
+func _make_bars() -> void:
+	_bars.transform_format = MultiMesh.TRANSFORM_3D
+	_bars.mesh = QuadMesh.new()
+	_bars.instance_count = BARS
+	_bars.visible_instance_count = 0
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://shaders/bars.gdshader")
+	look.render_priority = 9
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = _bars
+	node.material_override = look
+	node.custom_aabb = AABB(Vector3(-50, -5, -50), Vector3(100, 60, 100))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+func _bar(i: int, at: Vector3, wide: float, part: float, team: int) -> void:
+	_bars.set_instance_transform(i, Transform3D(at, Vector3(wide, part, team), Vector3.ZERO, Vector3.ZERO))
+
+
+func _run_bars() -> void:
+	var n := 0
+	for f in fighters:
+		if not f.u or f.age < 1 or n >= BARS - 2:
+			continue
+		f.shown_hp += (f.u.hp / f.u.max_hp - f.shown_hp) * 0.15
+		_bar(n, (f.spot + f.off + Vector3(0, 1.2 * f.size, 0)) * S, 0.36 * f.size, f.shown_hp, f.team)
+		n += 1
+	for d in game.decks:
+		_deck_hp[d.team] += (maxf(0, d.hp / d.max_hp) - _deck_hp[d.team]) * 0.1
+		var at := LandsView.DECK_AT[d.team]
+		_bar(n, at + (Vector3(0, 0.2, 0.66 if d.team else 0.3) if playing else Vector3(0, 1.55, 0)), 0.8, _deck_hp[d.team], d.team)
+		n += 1
+	_bars.visible_instance_count = n
+
+
+func _make_ring(color: Color) -> MeshInstance3D:
+	var ring := Shapes.sheet(Vector2.ONE, 0.5, 0.07, self)
+	var over := Shader.new() # the same sheet, but never hidden by trees and castles
+	over.code = Shapes.FLAT.code.replace("render_mode unshaded", "render_mode unshaded, depth_test_disabled")
+	var look: ShaderMaterial = ring.material_override
+	look.shader = over
+	look.render_priority = 8
+	look.set_shader_parameter("edge", color)
+	ring.visible = false
+	return ring
+
+
+## May the card in the person's hand go on that place?
+func lit(n: int) -> bool:
+	if not playing or not held_card:
+		return false
+	var c := rules.cards[held_card]
+	if c.spell or c.aura:
+		return false
+	return game.may_lay(0, n) if c.land else game.may_place(0, n)
+
+
+func _run_aim() -> void:
+	_home.visible = playing and (lit(Rules.OWN_DECK) or game.landless(0))
+	(_home.material_override as ShaderMaterial).set_shader_parameter("edge", Color(Color("d8ffef"), 0.45 + 0.45 * sin(now * 5)))
+	_aim.visible = held_card and held_at != Vector2.INF
+	if not _aim.visible:
+		return
+	var c := rules.cards[held_card]
+	var u := game.aura_at(0, held_at.x, held_at.y) if c.aura else null
+	var p := field.on(u.x, u.y) if u else field.on(held_at.x, held_at.y)
+	var r := c.radius / 100 if c.spell else 0.5 if c.land else u.r / 100 + 0.14 if u else 0.2 if c.aura else 0.26
+	_aim.position = p * S + Vector3(0, 0.03, 0)
+	_aim.scale = Vector3.ONE * r * 2
+	var color := Color("a8ffd8") if held_ok else Color("ff7a5a")
+	(_aim.material_override as ShaderMaterial).set_shader_parameter("edge", color)
+	(_aim.material_override as ShaderMaterial).set_shader_parameter("fill", Color(color, 0.3))
+
+
+## A place on the screen -> points of the rules; anywhere on a land counts as inside it. INF: not on the table
+func point(at: Vector2) -> Vector2:
+	var p := camera.on_table(at, 0.06)
+	if p == Vector3.INF:
+		return Vector2.INF
+	var q := Vector2(p.x * 100 + 220, p.z * 100 + 325)
+	for n in range(1, 6):
+		var place := rules.places[n]
+		if absf(q.x - place.x) < 102 and absf(q.y - place.y) < 76:
+			q.x = clampf(q.x, place.x - place.w / 2, place.x + place.w / 2)
+			q.y = clampf(q.y, place.y - place.h / 2, place.y + place.h / 2)
+	return q
+
+
+# ---- small life of the lands
+
+func _run_air(dt: float) -> void:
+	_air -= dt
+	if _air > 0:
+		return
+	_air = 0.05
+	for n in range(1, 6):
+		if game.lands[n].kind:
+			_breathe(game.lands[n].kind, rules.places[n])
+	for d in game.decks:
+		var bad := 1 - d.hp / d.max_hp
+		if bad > 0.3 and randf() < bad * 0.7:
+			var smoke: Array[Color] = [Color("5a4652"), Color("7a6068"), Color("ff8a3c") if bad > 0.6 else Color("6b5560")]
+			fx.spark((_lands.deck_top(d.team) + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.2, 0.2))) / S, Fx.PUFF, smoke.pick_random(), 0.22, 1.6,
+				Vector3(0.15, randf_range(0.6, 1), 0), 0.35, 0.3, 0, 0, 0.6)
+
+
+func _breathe(kind: String, place: Rules.Place) -> void:
+	var p := field.at(place.x + randf_range(-92, 92), place.y + randf_range(-64, 64))
+	var luck := randf()
+	match kind:
+		"ice":
+			if luck < 0.8:
+				fx.spark(p + Vector3(0, 1.5, 0), Fx.PUFF, Color.WHITE, randf_range(0.035, 0.07), 3.6, Vector3(randf_range(-0.2, 0.1), -0.42, 0), 0, 0, 0, 0, 0.9, 0.08)
+		"forest":
+			if luck < 0.16:
+				fx.spark(p + Vector3(0, randf_range(0.16, 0.68), 0), Fx.PUFF, Color("ffe98a"), 0.08, 2.6, Vector3(randf_range(-0.12, 0.12), randf_range(-0.03, 0.1), randf_range(-0.12, 0.12)), 0, 0)
+			elif luck < 0.26:
+				fx.spark(p + Vector3(0, 1.08, 0), Fx.LEAF, Color("8fbf58") if luck < 0.21 else Color("d9c65c"), 0.09, 3, Vector3(randf_range(0.1, 0.35), -0.3, 0), 0, 0, 0, 2)
+		"wheat":
+			if luck < 0.2:
+				fx.spark(p + Vector3(0, randf_range(0.27, 0.68), 0), Fx.PUFF, Color("ffe7a0"), randf_range(0.03, 0.06), 2.2, Vector3(randf_range(0.15, 0.4), randf_range(-0.05, 0.1), 0), 0, 0, 0, 0, 0.8)
+		"swamp":
+			if luck < 0.22:
+				fx.spark(p + Vector3(0, randf_range(0.1, 0.4), 0), Fx.PUFF, Color("a7f0c0") if luck < 0.11 else Color("c79bf0"), randf_range(0.05, 0.09), 2.4, Vector3(0, randf_range(0.05, 0.2), 0), 0, 0, 0, 0, 0.8)
+			elif luck < 0.32:
+				fx.spark(p + Vector3(0, 0.13, 0), Fx.PUFF, Color("b9a7d6"), 0.5, 3, Vector3(0.1, 0, 0), 0.22, 0, 0, 0, 0.13)
+		"canyon":
+			if luck < 0.12:
+				fx.spark(p + Vector3(0, 0.13, 0), Fx.PUFF, Color("f0cfa2"), 0.22, 1.8, Vector3(randf_range(0.2, 0.6), 0.1, 0), 0.3, 0.3, 0, 0, 0.28)
+
+
+# ---- every picture
+
+## The eye goes where the most blows fall, and does not jump about
+func _find_fight(dt: float) -> void:
+	var best: Fighter = null
+	var top := -1.0
+	for a in fighters:
+		if not a.u:
+			continue
+		var s := 1.2 if a == _hot else 0.0
+		for b in fighters:
+			if b.u:
+				s += (0.4 if b.team == a.team else 1.0) * exp(-a.spot.distance_to(b.spot) * 0.8) * (1.6 if b.u.atk else 1.0)
+		if s > top:
+			top = s
+			best = a
+	_hot = best
+	if not best:
+		return
+	var p := best.spot
+	var foe := fighter_of(best.u.target)
+	if foe and foe.spot.distance_to(p) < 3:
+		p = p.lerp(foe.spot, 0.5)
+	p *= S
+	p.y = 0.26
+	camera.focus = camera.focus.lerp(p, 1 - exp(-1.7 * dt))
+
+
+func run(dt: float) -> void:
+	now += dt
+	RenderingServer.global_shader_parameter_set("wind", fmod(now, 1000.0))
+	_acc += dt * (pace if playing else 1.0)
+	while _acc >= STEP:
+		_acc -= STEP
+		if game.winner < 0:
+			step()
+	for i in range(_later.size() - 1, -1, -1):
+		_later[i][0] -= dt
+		if _later[i][0] <= 0:
+			var what: Callable = _later[i][1]
+			_later.remove_at(i)
+			what.call()
+	if game.winner >= 0:
+		_end(dt)
+	for i in range(fighters.size() - 1, -1, -1):
+		var f := fighters[i]
+		f.act(dt, clampf(_acc / STEP, 0, 1))
+		if f.gone:
+			fighters.remove_at(i)
+			_rest(f)
+	_run_air(dt)
+	_run_slips(dt)
+	if camera.fight:
+		_find_fight(dt)
+	camera.shake = maxf(camera.shake, fx.shake)
+	fx.shake = 0
+	camera.run(dt)
+	fx.run(dt, camera.basis)
+	_lands.signs_on = not camera.fight
+	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn)
+	_props.flicker(now)
+	_run_aim()
+	_run_bars()
+
+
+func _end(dt: float) -> void:
+	if _over == 0:
+		held_card = ""
+		var lost := 1 - game.winner if game.winner < 2 else 0
+		for i in 5:
+			_after(i * 0.28, func() -> void:
+				var p := (_lands.deck_top(lost) + Vector3(randf_range(-0.3, 0.3), randf_range(-0.3, 0.1), randf_range(-0.3, 0.3))) / S
+				fx.blow(p, Color("ffb43c"), true)
+				fx.burst(p, 20, 2.6, Fx.PUFF, [Color("ff7a2a"), Color("ffb43c"), Color("6b5560")], 0.35, 0.9, 0.5, 1.6)
+				fx.jolt(0.05))
+		for f in fighters:
+			if f.u and f.team == game.winner:
+				f.cheer()
+	var before := _over
+	_over += dt
+	if playing and before <= 2 and _over > 2:
+		finished.emit()
+	elif not playing and _over > 5:
+		demo()

@@ -1,0 +1,24 @@
+{
+	"size": 1.63,
+	"color": "#ff8a2a",
+	"weapon": "weapon",
+	"tip": 0.423,
+	"way": [-0.033, 0.017, -0.999],
+	"pace": 0.675,
+	"greet_speed": 1.6,
+	"thud": 1.05,
+	"mirror": 0.8,
+	"tint": "#b9bdb0",
+	"heavy": true,
+	"greet": "roar",
+	"blows": {"one": ["atk1", "atk2"], "many": ["atk1"], "ground": ["atk1"]},
+	"moves": {
+		"idle": {"len": 2.5, "hit": [], "loop": true},
+		"walk": {"len": 1.333, "hit": [], "loop": true},
+		"hit": {"len": 0.617, "hit": [], "loop": false},
+		"fall": {"len": 2.4, "hit": [], "loop": false},
+		"ready": {"len": 2.233, "hit": [0.6], "loop": false},
+		"atk1": {"len": 1.9, "hit": [0.44], "loop": false},
+		"atk2": {"len": 0.733, "hit": [0.5], "loop": false}
+	}
+}

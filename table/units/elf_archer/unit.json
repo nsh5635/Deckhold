@@ -1,0 +1,25 @@
+{
+	"size": 1,
+	"color": "#8fdc3c",
+	"weapon": "bow",
+	"tip": 0,
+	"pace": 0.588,
+	"mirror": 0.7,
+	"greet": "leaves",
+	"step": "leaves",
+	"late": 0.07,
+	"parts": {"cloth": {"cutout": 0.5}, "bow": {}},
+	"attacks": [
+		{"len": 30, "hits": [[16, 60]]}
+	],
+	"blows": {"one": ["atk1"], "many": ["atk1"]},
+	"moves": {
+		"idle": {"len": 5.0, "hit": [], "loop": true},
+		"walk": {"len": 1.333, "hit": [], "loop": true},
+		"guard": {"len": 2.5, "hit": [], "loop": true},
+		"ready": {"len": 1.0, "hit": [], "loop": false},
+		"atk1": {"len": 1.733, "hit": [0.95], "loop": false},
+		"hit": {"len": 0.667, "hit": [], "loop": false},
+		"fall": {"len": 2.1, "hit": [], "loop": false}
+	}
+}

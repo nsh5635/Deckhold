@@ -1,0 +1,27 @@
+{
+	"size": 1,
+	"color": "#e8203c",
+	"weapon": "weapon",
+	"tip": 0.406,
+	"way": [0.016, 0.014, -1],
+	"pace": 0.44,
+	"thud": 1.05,
+	"mirror": 1.1,
+	"greet": "mist",
+	"travel": "bats",
+	"drinks": true,
+	"attacks": [
+		{"len": 52, "hits": [[5, 45], [13, 45], [27, 56], [41, 90]]},
+		{"len": 26, "hits": [[13, 118]]}
+	],
+	"blows": {"one": ["atk2"], "many": ["atk1"]},
+	"moves": {
+		"idle": {"len": 2.5, "hit": [], "loop": true},
+		"walk": {"len": 1.333, "hit": [], "loop": true},
+		"hit": {"len": 0.617, "hit": [], "loop": false},
+		"fall": {"len": 2.4, "hit": [], "loop": false},
+		"ready": {"len": 0.5, "hit": [0.12], "loop": false},
+		"atk1": {"len": 3.4, "hit": [0.24, 0.66, 1.34, 2.05], "loop": false},
+		"atk2": {"len": 1.5, "hit": [0.63], "loop": false}
+	}
+}

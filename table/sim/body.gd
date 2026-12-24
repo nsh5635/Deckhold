@@ -1,0 +1,52 @@
+class_name Body
+extends RefCounted
+## A unit on the table, or a deck (is_deck). Plain state; MatchSim moves it.
+
+const NEVER := 1 << 40
+
+var id: int
+var team: int
+var is_deck: bool
+var card: String
+var c: CardDef
+var r: float
+var x: float
+var y: float
+var hp: float
+var max_hp: float
+var wait: int ## a deck: ticks to its next shot
+
+var at: int
+var to: int = -1
+var via: float
+var auras: Dictionary[String, int] = {} ## name -> tick it ends
+var rooted: int
+var sick: int
+var marked: int ## until this tick it bursts when it falls
+var leaves: int = NEVER ## a copy goes away at this tick
+var run: float
+var spawn: int
+var cycle: int
+var atk: AttackDef
+var t: int
+var down: int
+var stun: int
+var flash: int
+var hooked: bool
+var burst: bool
+var target: Body
+var pick: float
+var spot_x: float
+var spot_y: float
+
+
+func twin() -> Body:
+	var b := Body.new()
+	for p: String in ["team", "card", "c", "r", "x", "y", "max_hp", "at", "to", "via", "rooted", "sick", "marked",
+			"run", "spawn", "down", "stun", "flash", "hooked", "burst", "target", "pick"]:
+		b.set(p, get(p))
+	return b
+
+
+func alive() -> bool:
+	return hp > 0

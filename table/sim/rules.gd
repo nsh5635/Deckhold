@@ -1,0 +1,139 @@
+class_name Rules
+extends RefCounted
+## Every number of the game, read from data/rules.json. A unit that has its own
+## folder in units/ may bring its own blows, so that they fit its movements.
+
+const TPS := 20
+const FILE := "res://data/rules.json"
+const OWN_DECK := 0 ## node of team 0's deck; lands are 1 to 5
+const FOE_DECK := 6 ## node of team 1's deck
+
+class Place:
+	var x: float
+	var y: float
+	var w: float
+	var h: float
+
+class Step:
+	var to: int
+	var via: float ## x of the slow way round, 0 for the straight way
+	var length: float
+
+var cards: Dictionary[String, CardDef] = {}
+var units: Array[String] = [] ## what the hand can hold
+var lands: Dictionary = {}
+var tribes: Dictionary = {}
+var bonds: Dictionary = {}
+var ready: Dictionary = {}
+var tables: Array = []
+var places: Array[Place] = []
+var next: Array[Array] = [] ## node -> Array of Step
+var edges: Array = []
+
+var capture: int
+var match_length: int
+var rest_per_mana: int
+var land_rest: int
+var land_first: int
+var link_by: int
+var rush_time: int
+var rush_deck: float
+var middle_needs: int
+var aura_cost: Array[int] = []
+var hand: int
+var mana: Dictionary = {}
+var deck: Dictionary = {}
+var last: Dictionary = {}
+var sight: float
+var taunt: float
+var pierce: float
+var outer_speed: float
+
+
+## `blows`: card id -> attacks of the unit's own folder
+static func open(blows: Dictionary = {}) -> Rules:
+	var rules := Rules.new()
+	rules._read(JSON.parse_string(FileAccess.get_file_as_string(FILE)))
+	for id: String in blows:
+		if rules.cards.has(id):
+			rules.cards[id].set_attacks(blows[id])
+	return rules
+
+
+func _read(d: Dictionary) -> void:
+	for id: String in d["cards"]:
+		cards[id] = CardDef.parse(id, d["cards"][id])
+	units.assign(d["units"])
+	lands = d["lands"]
+	tribes = d["tribes"]
+	bonds = d["bonds"]
+	ready = d["ready"]
+	tables = d["tables"]
+	edges = d["edges"]
+	var n: Dictionary = d["numbers"]
+	capture = int(n["capture"])
+	match_length = int(n["match"])
+	rest_per_mana = int(n["rest_per_mana"])
+	land_rest = int(n["land_rest"])
+	land_first = int(n["land_first"])
+	link_by = int(n["link_by"])
+	rush_time = int(n["rush"]["time"])
+	rush_deck = float(n["rush"]["deck"])
+	middle_needs = int(n["middle_needs"])
+	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
+	hand = int(n["hand"])
+	mana = n["mana"]
+	deck = n["deck"]
+	last = n["last"]
+	sight = float(n["sight"])
+	taunt = float(n["taunt"])
+	pierce = float(n["pierce"])
+	outer_speed = float(n["outer_speed"])
+	for row: Dictionary in d["places"]:
+		var p := Place.new()
+		p.x = row["x"]
+		p.y = row["y"]
+		p.w = row["w"]
+		p.h = row["h"]
+		places.append(p)
+		next.append([])
+	for row: Array in edges:
+		var a := int(row[0])
+		var b := int(row[1])
+		var via := float(row[2]) if row.size() > 2 else 0.0
+		var dx := places[a].x - places[b].x
+		var dy := places[a].y - places[b].y
+		var length := sqrt(dx * dx + dy * dy) / (outer_speed if via > 0 else 1.0)
+		_link(a, b, via, length)
+		_link(b, a, via, length)
+
+
+func _link(from: int, to: int, via: float, length: float) -> void:
+	var s := Step.new()
+	s.to = to
+	s.via = via
+	s.length = length
+	next[from].append(s)
+
+
+func home(team: int) -> int:
+	return FOE_DECK if team == 1 else OWN_DECK
+
+
+func near(team: int) -> Array[int]:
+	var out: Array[int] = [1, 2]
+	if team == 1:
+		out = [4, 5]
+	return out
+
+
+func inside(n: int, x: float, y: float, margin: float = 0.0) -> bool:
+	var p := places[n]
+	return absf(x - p.x) <= p.w / 2 - margin and absf(y - p.y) <= p.h / 2 - margin
+
+
+## All eleven cards and three lands of a ready deck, in the order of the hand
+func with_lands(list: Array, own_lands: Array) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(list.slice(0, hand) + own_lands + list.slice(hand))
+	return out

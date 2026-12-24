@@ -1,0 +1,8 @@
+.godot/
+export_presets.cfg
+# the repository is public: models and their pictures stay in the project folder (units/README.md)
+units/*/*.glb
+units/*/*.webp
+units/*/*.jpg
+units/*/*.import
+__pycache__/

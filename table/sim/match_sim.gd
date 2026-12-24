@@ -1,0 +1,844 @@
+class_name MatchSim
+extends RefCounted
+## The rules of a match, 20 ticks a second, nothing about drawing. A faithful copy of
+## prototype/card_table/sim.js: tests/ compares the two tick by tick, so keep the order of
+## every calculation when you change something.
+## Distances are points of a 440 wide field. Team 0 = jade (the player), team 1 = rust.
+
+const DRAW := 2
+
+## What happened during the last step, for the view: Dictionaries with a "type"
+var events: Array[Dictionary] = []
+var rules: Rules
+var tick: int
+var table: Dictionary
+var units: Array[Body] = []
+var decks: Array[Body] = []
+var lands: Array[Land] = [null] ## 1 to 5
+var hands: Array[Array] = [[], []] ## team -> Array of HandCard
+var mana: Array[float] = [0.0, 0.0]
+var bonds: Array[Dictionary] = [{}, {}]
+var winner: int = -1 ## 0, 1 or DRAW
+var why: String
+var captures: int
+var lays: Array[int] = [0, 0]
+var linked_at: int
+var rng: SimRng
+var _id: int = 1
+
+
+func _init(with: Rules, on: Dictionary, start: int, deck_lists: Array) -> void:
+	rules = with
+	table = on
+	rng = SimRng.new(start)
+	for team in 2:
+		mana[team] = rules.mana["start"]
+		for id: String in deck_lists[team]:
+			var h := HandCard.new(id)
+			if rules.cards[id].land:
+				h.ready = rules.land_first
+				h.rest = rules.land_first
+			hands[team].append(h)
+		var d := Body.new()
+		var place := rules.places[rules.home(team)]
+		d.is_deck = true
+		d.team = team
+		d.x = place.x
+		d.y = place.y
+		d.r = rules.deck["r"]
+		d.hp = rules.deck["hp"]
+		d.max_hp = d.hp
+		decks.append(d)
+	for n in range(1, 6):
+		var given := n == 1 or n == 5
+		lands.append(Land.new(n, table["start"] if given else "", (1 if n == 5 else 0) if given else -1))
+
+
+## Breaks the circles of who aims at whom, so that the memory is freed
+func close() -> void:
+	for u in units:
+		u.target = null
+	units.clear()
+
+
+# ---- questions
+
+static func dist(a: Body, b: Body) -> float:
+	var dx := a.x - b.x
+	var dy := a.y - b.y
+	return sqrt(dx * dx + dy * dy)
+
+
+static func gap(ax: float, ay: float, bx: float, by: float) -> float:
+	var dx := ax - bx
+	var dy := ay - by
+	return sqrt(dx * dx + dy * dy)
+
+
+func has(u: Body, aura: String) -> bool:
+	return u.auras.get(aura, 0) > tick
+
+
+func active(u: Body) -> bool:
+	return u.hp > 0 and u.spawn <= 0
+
+
+func held(team: int) -> int:
+	var n := 0
+	for i in range(1, 6):
+		if i != 3 and lands[i].owner == team:
+			n += 1
+	return n
+
+
+func landless(team: int) -> bool:
+	for i in range(1, 6):
+		if lands[i].owner == team:
+			return false
+	return true
+
+
+## Pushed back: one land or none while the other side has the middle
+func behind(team: int) -> bool:
+	return held(team) < rules.middle_needs and lands[3].owner == 1 - team
+
+
+## Once taken, the middle stays with its owner even if their lands grow fewer
+func may_take(team: int, n: int) -> bool:
+	return n != 3 or held(team) >= rules.middle_needs
+
+
+func may_place(team: int, n: int) -> bool:
+	return n == rules.home(team) or n >= 1 and n <= 5 and lands[n].owner == team
+
+
+## Lands go on the own side, or on the middle
+func may_lay(team: int, n: int) -> bool:
+	if n < 1 or n > 5 or rules.near(1 - team).has(n):
+		return false
+	return lands[n].owner == team if lands[n].kind else may_take(team, n)
+
+
+## Which node a card dropped at x, y would land on, or -1
+func node_at(x: float, y: float) -> int:
+	for n in range(1, 6):
+		if rules.inside(n, x, y, -6):
+			return n
+	for n: int in [Rules.OWN_DECK, Rules.FOE_DECK]:
+		if rules.inside(n, x, y, -22): # easy to hit with a thumb
+			return n
+	return -1
+
+
+## The unit an enchantment dropped at x, y would go on, or null
+func aura_at(team: int, x: float, y: float) -> Body:
+	var best: Body = null
+	var least := INF
+	for u in units:
+		if u.hp <= 0 or u.team != team:
+			continue
+		var d := gap(u.x, u.y, x, y)
+		if d < u.r + 26 and d < least:
+			least = d
+			best = u
+	return best
+
+
+func price(c: CardDef, u: Body) -> int:
+	if not c.aura:
+		return c.cost
+	return rules.aura_cost[0 if u and u.c.tribe == c.tribe else 1]
+
+
+## Why this card cannot be played there: a word for the UI to explain, "" if it can
+func problem(team: int, slot: int, x: float, y: float) -> String:
+	var h: HandCard = hands[team][slot]
+	var c := rules.cards[h.card]
+	if winner >= 0:
+		return "over"
+	if h.ready > tick:
+		return "resting"
+	var on := aura_at(team, x, y) if c.aura else null
+	if c.aura and not on:
+		return "needs_unit"
+	var need := price(c, on)
+	if mana[team] < need:
+		return "mana_other_tribe" if c.aura and need > c.cost else "mana"
+	if c.aura:
+		return ""
+	var n := node_at(x, y)
+	if n < 0:
+		return "off_land"
+	if c.land:
+		if not may_lay(team, n):
+			return "middle_locked" if n == 3 and not lands[3].kind else "not_ours_to_lay"
+		return "same_land" if lands[n].kind == c.land else ""
+	if not c.spell and not may_place(team, n):
+		return "not_ours"
+	return ""
+
+
+func level(team: int, tribe: String) -> int:
+	var n := 0
+	for need: float in rules.bonds["need"]:
+		if bonds[team].get(tribe, 0) >= need:
+			n += 1
+	return n
+
+
+func _bond(u: Body, tribe: String) -> float:
+	if u.c.tribe != tribe:
+		return 0.0
+	var n := level(u.team, tribe)
+	return rules.bonds[tribe]["gain"][n - 1] if n else 0.0
+
+
+func _open(n: int) -> bool:
+	return n == Rules.OWN_DECK or n == Rules.FOE_DECK or lands[n].kind != ""
+
+
+## Can a unit walk from one side's lands to the other's?
+func linked() -> bool:
+	var todo: Array[int] = rules.near(0).filter(_open)
+	var i := 0
+	while i < todo.size():
+		for e: Rules.Step in rules.next[todo[i]]:
+			if e.to != Rules.OWN_DECK and e.to != Rules.FOE_DECK and _open(e.to) and not todo.has(e.to):
+				todo.append(e.to)
+		i += 1
+	return rules.near(1).any(func(n: int) -> bool: return todo.has(n))
+
+
+func _note_link() -> void:
+	if not linked_at and linked():
+		linked_at = tick
+		events.append({"type": "link"})
+
+
+## What a land does to a team's units: `good` helps them, otherwise it hampers them
+func _power(l: Land, key: String, team: int, good: bool) -> float:
+	if l and l.kind and l.owner >= 0 and (l.owner == team) == good:
+		return rules.lands[l.kind].get(key, 0.0)
+	return 0.0
+
+
+## The land under a body's feet: what it does counts from the first step onto it
+func under(u: Body) -> Land:
+	for i in range(1, 6):
+		if lands[i].kind and rules.inside(i, u.x, u.y):
+			return lands[i]
+	return null
+
+
+# ---- playing a card
+
+func _add(team: int, card: String, at: int, x: float, y: float) -> Body:
+	var u := Body.new()
+	u.c = rules.cards[card]
+	u.id = _id
+	_id += 1
+	u.team = team
+	u.card = card
+	u.r = u.c.r
+	u.hp = u.c.hp
+	u.max_hp = u.c.hp
+	u.at = at
+	u.spawn = 6 if u.c.haste else 20
+	u.pick = rng.roll()
+	u.spot_x = (rng.roll() - 0.5) * 70
+	u.spot_y = (rng.roll() - 0.5) * 50
+	u.x = x
+	u.y = y
+	units.append(u)
+	return u
+
+
+## Returns "" when it was played, else the same words as problem()
+func play(team: int, slot: int, x: float, y: float) -> String:
+	var no := problem(team, slot, x, y)
+	if no:
+		return no
+	var h: HandCard = hands[team][slot]
+	var c := rules.cards[h.card]
+	var on := aura_at(team, x, y) if c.aura else null
+	var need := price(c, on)
+	mana[team] -= need
+	h.rest = need * rules.rest_per_mana
+	h.ready = tick + h.rest
+	if c.aura:
+		_enchant(on, h.card, c, team)
+	elif c.spell:
+		for u in units:
+			if u.team != team and u.hp > 0 and gap(u.x, u.y, x, y) <= c.radius + u.r:
+				_hurt(u, c.damage, "spell")
+		events.append({"type": "fire", "x": x, "y": y, "r": c.radius})
+	elif c.land:
+		_lay(team, node_at(x, y), c.land)
+	else:
+		var n := node_at(x, y)
+		var p := rules.places[n]
+		for i in maxi(c.count, 1):
+			var off := (i - 0.5) * 24 if c.count else 0.0
+			_add(team, h.card, n, clampf(x + off, p.x - p.w / 2 + c.r, p.x + p.w / 2 - c.r),
+				clampf(y, p.y - p.h / 2 + c.r, p.y + p.h / 2 - c.r))
+		events.append({"type": "summon", "x": x, "y": y, "team": team, "card": h.card})
+	return ""
+
+
+func _enchant(u: Body, card: String, c: CardDef, team: int) -> void:
+	u.auras[card] = tick + c.aura
+	if card == "double":
+		var twin := u.twin()
+		twin.id = _id
+		_id += 1
+		twin.x = u.x + 16
+		twin.y = u.y + 10
+		twin.hp = ceilf(u.hp / 2)
+		twin.spot_x = -u.spot_x
+		twin.spot_y = -u.spot_y
+		twin.leaves = tick + c.aura
+		units.append(twin)
+	events.append({"type": "aura", "x": u.x, "y": u.y, "team": team})
+
+
+func _lay(team: int, n: int, kind: String) -> void:
+	var covered := lands[n].kind != ""
+	if not covered: # a new land, not a cover
+		mana[team] = minf(rules.mana["max"], mana[team] + rules.mana["gift"])
+	# the middle belongs to nobody until someone stays on it
+	lands[n] = Land.new(n, kind, team if covered or n != 3 else -1)
+	for h: HandCard in hands[team]:
+		if rules.cards[h.card].land:
+			h.rest = rules.land_rest
+			h.ready = tick + rules.land_rest
+	lays[team] += 1
+	_note_link()
+	events.append({"type": "lay", "n": n, "team": team})
+
+
+# ---- fighting
+
+## kind: "arrow", "spell" or "" for a plain blow; by = the unit that did it.
+## Returns the damage that is left over, which can go on to the next one.
+func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
+	if e.is_deck:
+		e.hp = maxf(0, e.hp - dmg * (rules.rush_deck if tick >= rules.match_length - rules.rush_time else 1.0))
+		return 0
+	if kind == "arrow" and has(e, "ward") or kind == "spell" and has(e, "nullify"):
+		events.append({"type": "block", "x": e.x, "y": e.y, "team": e.team})
+		return 0
+	var cover := _power(under(e), "cover", e.team, true)
+	dmg = floorf(dmg * (cover if cover else 1.0) * (1.2 if has(e, "rage") else 1.0) * (1 - _bond(e, "human")) \
+		* (0.6 if has(e, "steady") else 1.0) * (0.65 if has(e, "nullify") else 1.0) * (1.5 if e.down > 0 else 1.0) + 0.5)
+	var low := minf(e.hp, 10) if has(e, "breath") else 0.0
+	var done := minf(dmg, e.hp - low)
+	e.hp -= done
+	e.flash = 4
+	if by:
+		if by.hp > 0:
+			by.hp = minf(by.max_hp, by.hp + done * (by.c.drain + (1.0 if has(by, "leech") else 0.0) + _bond(by, "dark")))
+		if has(by, "vines"):
+			e.rooted = tick + 30
+		if has(by, "plague"):
+			e.sick = tick + 80
+		if e.hp <= 0 and has(by, "loot"):
+			mana[by.team] = minf(rules.mana["max"], mana[by.team] + 2)
+		if done and has(e, "thorns"):
+			_hurt(by, done * 0.7)
+	return 0.0 if low else dmg - done
+
+
+func _reach(u: Body, e: Body) -> float:
+	var far := _power(under(u), "range", u.team, true) if u.c.ranged else 0.0
+	return (u.c.reach * 1.3 + 8 if has(u, "longshot") else u.c.reach) * (far if far else 1.0) + u.r + e.r
+
+
+## Two bodies can fight when they share a land, or the path that touches it
+func _can_fight(u: Body, e: Body) -> bool:
+	if e.hp <= 0 or not e.is_deck and e.spawn > 0:
+		return false
+	var d := dist(u, e)
+	if d <= _reach(u, e):
+		return true
+	if d > rules.sight + (60 if e.is_deck else 0):
+		return false
+	if e.is_deck:
+		var n := rules.home(e.team)
+		return u.at == n or u.to == n
+	return u.at == e.at or u.at == e.to or u.to >= 0 and (u.to == e.at or u.to == e.to)
+
+
+func _may_hit_deck(team: int) -> bool:
+	return rules.near(1 - team).any(func(n: int) -> bool: return lands[n].owner == team)
+
+
+func _find_target(u: Body) -> Body:
+	var foe: Body = null
+	var bait: Body = null
+	var foe_d := INF
+	var bait_d := INF
+	for e in units:
+		if e.team == u.team or not active(e) or has(e, "cloak"):
+			continue
+		var d := dist(u, e)
+		if d >= foe_d and not (e.c.taunt and d <= rules.taunt and d < bait_d) or not _can_fight(u, e):
+			continue
+		if d < foe_d:
+			foe_d = d
+			foe = e
+		if e.c.taunt and d <= rules.taunt and d < bait_d:
+			bait_d = d
+			bait = e
+	if bait or foe:
+		return bait if bait else foe
+	var deck := decks[1 - u.team]
+	return deck if _may_hit_deck(u.team) and _can_fight(u, deck) else null
+
+
+## Canyon: only the first few of a team fight, the rest wait behind
+func _crowded(u: Body) -> bool:
+	var l := under(u)
+	var most := _power(l, "crowd", u.team, false)
+	if not most:
+		return false
+	var n := 0
+	for v in units:
+		if v != u and v.team == u.team and v.atk and under(v) == l:
+			n += 1
+	return n >= most
+
+
+func _mates(u: Body, tribe: String) -> int:
+	var n := 0
+	for v in units:
+		if v != u and v.team == u.team and v.at == u.at and active(v) and v.c.tribe == tribe:
+			n += 1
+	return n
+
+
+## Next step of the cheapest way to a land this team lacks, or to the deck
+func _route(u: Body) -> Rules.Step:
+	var cost: Array[float] = []
+	cost.resize(7)
+	cost.fill(INF)
+	var first: Array[Rules.Step] = []
+	first.resize(7)
+	var done: Array[bool] = []
+	done.resize(7)
+	cost[u.at] = 0
+	var goal_deck := rules.home(1 - u.team)
+	var may_hit := _may_hit_deck(u.team)
+	while true:
+		var n := -1
+		for i in 7:
+			if not done[i] and cost[i] < INF and (n < 0 or cost[i] < cost[n]):
+				n = i
+		if n < 0:
+			return null
+		done[n] = true
+		if n == goal_deck and may_hit or n >= 1 and n <= 5 and lands[n].kind and lands[n].owner != u.team and may_take(u.team, n):
+			return first[n]
+		if n == goal_deck and n != u.at:
+			continue # no way through, but a way back
+		for e: Rules.Step in rules.next[n]:
+			if not _open(e.to) or e.to == goal_deck and not may_hit:
+				continue
+			# each body leans to one side a little, so that ties split up
+			var c := cost[n] + e.length + (u.pick if rules.places[e.to].x > 220 else 1 - u.pick) * 30
+			if c < cost[e.to]:
+				cost[e.to] = c
+				first[e.to] = first[n] if first[n] else e
+	return null
+
+
+func _walk(u: Body, x: float, y: float) -> void:
+	if u.rooted > tick:
+		return
+	var slow := 0.0 if has(u, "steady") else _power(under(u), "speed", u.team, false)
+	var s := u.c.speed / Rules.TPS * (slow if slow else 1.0) * (2.0 if has(u, "boots") else 1.5 if has(u, "moon") else 1.0) \
+		* (rules.outer_speed if u.via else 1.0)
+	var d := gap(x, y, u.x, u.y)
+	if d < 0.5:
+		return
+	s = minf(s, d)
+	u.run += s
+	u.x += (x - u.x) / d * s
+	u.y += (y - u.y) / d * s
+
+
+func _strike(u: Body, hit: AttackDef.Hit) -> void:
+	var dmg := hit.damage + (u.c.formation if u.c.formation and _mates(u, "human") else 0.0)
+	if u.c.horde:
+		dmg += mini(3, _mates(u, "goblin")) * u.c.horde
+	if u.c.charge and u.run >= 48:
+		dmg *= 2
+	u.run = 0
+	if u.atk and u.atk.mend:
+		for v in units:
+			if v != u and v.team == u.team and v.hp > 0 and dist(u, v) <= 60 + v.r:
+				v.hp = minf(v.max_hp, v.hp + u.atk.mend)
+	if has(u, "longshot"):
+		dmg *= 1.6
+	if has(u, "moon"):
+		dmg *= 1.6
+	if has(u, "vines"):
+		dmg *= 1.4
+	dmg *= 1 + _bond(u, "goblin")
+	if units.any(func(v: Body) -> bool: return v.team == u.team and v.at == u.at and has(v, "banner")):
+		dmg *= 1.5
+	if has(u, "cloak"):
+		dmg *= 3
+	u.auras.erase("cloak") # the first blow gives it away
+	var t := u.target
+	if hit.area:
+		for e in units:
+			if e.team != u.team and active(e) and dist(u, e) <= hit.area + e.r:
+				_hurt(e, dmg, "", u)
+		var d := decks[1 - u.team]
+		if t and t.is_deck and dist(u, d) <= hit.area + d.r:
+			_hurt(d, dmg)
+		events.append({"type": "area", "x": u.x, "y": u.y, "r": hit.area, "team": u.team})
+		return
+	if not t or t.hp <= 0 or dist(u, t) > _reach(u, t) + 14:
+		return
+	if u.c.ranged:
+		events.append({"type": "arrow", "x": u.x, "y": u.y, "tx": t.x, "ty": t.y, "team": u.team, "by": u.id})
+	var left := _hurt(t, dmg, "arrow" if u.c.ranged else "", u)
+	if not t.is_deck and u.atk and u.atk.root:
+		t.rooted = tick + u.atk.root
+	if not t.is_deck and u.c.spark:
+		t.marked = tick + u.c.spark
+	if has(u, "flame"):
+		for e in units:
+			if e != t and e.team != u.team and active(e) and dist(e, t) <= 34 + e.r:
+				_hurt(e, dmg, "", u)
+		events.append({"type": "area", "x": t.x, "y": t.y, "r": 34.0, "team": u.team})
+	if t.is_deck:
+		return
+	_push(u, t, hit.heavy)
+	if u.c.pierce and left > 0:
+		var back: Body = null
+		var least := INF
+		for e in units:
+			if e == t or e.team == u.team or not active(e):
+				continue
+			var d := dist(e, t)
+			if d <= rules.pierce + e.r + t.r and d < least and (e.x - t.x) * (t.x - u.x) + (e.y - t.y) * (t.y - u.y) > 0:
+				least = d
+				back = e
+		if back:
+			_hurt(back, left, "", u)
+
+
+func _push(u: Body, t: Body, heavy: bool) -> void:
+	var l := under(t)
+	var slip := _power(l, "slip", u.team, true) # on laid ice every hit pushes
+	if not (heavy or slip) or t.hp <= 0 or t.c.r >= 20 or has(t, "steady"):
+		return
+	var more := _power(l, "push", u.team, true)
+	var push := (16 if heavy else 5) * (more if more else 1.0)
+	var d := dist(u, t)
+	if d == 0:
+		d = 1
+	t.x += (t.x - u.x) / d * push
+	t.y += (t.y - u.y) / d * push
+	t.stun = 6
+	if heavy:
+		t.atk = null
+
+
+## Ticks of an attack that pass in one tick of the match
+func _pace(u: Body) -> int:
+	var k := (2.0 if has(u, "rage") else 1.0) * (1.6 if has(u, "boots") else 1.0) * (1 + _bond(u, "elf")) \
+		* (1.5 if u.c.wild and u.hp < u.max_hp / 2 else 1.0)
+	return int(floorf(tick * k)) - int(floorf((tick - 1) * k))
+
+
+func _explode(u: Body, dmg: float, radius: float, against: int) -> void:
+	for e in units:
+		if e.team == against and e != u and active(e) and dist(u, e) <= radius + e.r:
+			_hurt(e, dmg)
+	events.append({"type": "fire", "x": u.x, "y": u.y, "r": radius})
+
+
+## What works on a unit by itself, even while it is stunned
+func _wear(u: Body) -> void:
+	if u.hp > 0 and u.c.regen:
+		u.hp = minf(u.max_hp, u.hp + u.c.regen / Rules.TPS)
+	if u.hp > 0 and has(u, "renew"):
+		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.12 / Rules.TPS)
+	if u.sick > tick and tick % 10 == 0:
+		_hurt(u, 20)
+	if u.leaves <= tick:
+		u.hp = 0
+	if u.auras.has("bomb") and (u.hp <= 0 or u.auras["bomb"] <= tick):
+		u.auras.erase("bomb")
+		_explode(u, 160, 50, 1 - u.team)
+		var d := decks[1 - u.team]
+		if dist(u, d) <= 50 + d.r:
+			_hurt(d, 160)
+	if u.hp > 0:
+		return
+	if u.c.blast and not u.burst:
+		u.burst = true
+		_explode(u, u.c.blast, 45, 1 - u.team)
+	if u.marked > tick:
+		u.marked = 0
+		_explode(u, 50, 30, u.team)
+	if u.c.heir and u.leaves == Body.NEVER and not has(u, "undying"):
+		var heir := _add(u.team, u.c.heir, u.at, u.x, u.y)
+		heir.to = u.to
+		heir.via = u.via
+	if has(u, "undying"):
+		u.auras.erase("undying")
+		u.hp = u.max_hp / 2
+		u.atk = null
+		u.stun = 10
+		events.append({"type": "aura", "x": u.x, "y": u.y, "team": u.team})
+
+
+# ---- one tick
+
+func _step_unit(u: Body) -> void:
+	if u.flash > 0:
+		u.flash -= 1
+	if u.spawn > 0:
+		u.spawn -= 1
+		return
+	if u.stun > 0:
+		u.stun -= 1
+		return
+	if u.down > 0:
+		u.down -= 1
+		return
+	if u.atk:
+		_step_attack(u)
+		return
+	var t := _find_target(u)
+	u.target = t
+	if t:
+		_approach(u, t)
+		return
+	if u.to >= 0:
+		_travel(u)
+		return
+	var l := lands[u.at] if u.at >= 1 and u.at <= 5 else null
+	if l and l.owner != u.team and may_take(u.team, l.n):
+		_walk(u, rules.places[u.at].x + u.spot_x, rules.places[u.at].y + u.spot_y)
+		return
+	var step := _route(u)
+	if step:
+		u.to = step.to
+		u.via = step.via
+
+
+func _step_attack(u: Body) -> void:
+	for i in _pace(u):
+		if not u.atk:
+			return
+		for h in u.atk.hits:
+			if h.tick == u.t:
+				_strike(u, h)
+		u.t += 1
+		if u.t >= u.atk.length:
+			u.down = u.atk.fall
+			u.atk = null
+
+
+func _approach(u: Body, t: Body) -> void:
+	if u.c.hook and not u.hooked and not t.is_deck:
+		_throw_hook(u)
+	if _crowded(u):
+		return
+	if dist(u, t) > _reach(u, t):
+		_walk(u, t.x, t.y)
+		return
+	if u.c.rally and u.cycle == 1 and _mates(u, "human") >= u.c.rally:
+		u.cycle = 2
+	u.atk = u.c.attacks[u.cycle]
+	u.t = 0 if has(u, "steady") else -int(_power(under(u), "daze", u.team, false))
+	u.cycle = (u.cycle + 1) % u.c.attacks.size()
+
+
+## Once: the farthest foe in reach comes to him
+func _throw_hook(u: Body) -> void:
+	var far: Body = null
+	var most := -INF
+	for e in units:
+		if e.team == u.team or not active(e) or has(e, "cloak"):
+			continue
+		var d := dist(u, e)
+		if d <= u.c.hook + e.r and d > most:
+			most = d
+			far = e
+	if not far:
+		return
+	var d := most if most else 1.0
+	var k := 0.0 if has(far, "steady") else maxf(0, minf(60, d - u.r - far.r)) / d
+	events.append({"type": "arrow", "x": far.x, "y": far.y, "tx": u.x, "ty": u.y, "team": u.team, "by": 0})
+	far.x += (u.x - far.x) * k
+	far.y += (u.y - far.y) * k
+	far.stun = 6
+	far.atk = null
+	u.hooked = true
+
+
+func _travel(u: Body) -> void:
+	var p := rules.places[u.to]
+	if u.via and absf(u.y - p.y) > p.h / 2 - 12:
+		_walk(u, u.via, p.y)
+	else:
+		var k := 0.4 if u.to == Rules.OWN_DECK or u.to == Rules.FOE_DECK else 1.0
+		_walk(u, p.x + u.spot_x * k, p.y + u.spot_y * k)
+	if rules.inside(u.to, u.x, u.y, 14):
+		u.at = u.to
+		u.to = -1
+		u.via = 0
+
+
+func _separate() -> void:
+	var us: Array[Body] = units.filter(func(u: Body) -> bool: return u.hp > 0)
+	for i in us.size():
+		var a := us[i]
+		for j in range(i + 1, us.size()):
+			var b := us[j]
+			var d := dist(a, b)
+			var over := (a.r + b.r) * 0.9 - d
+			if over <= 0:
+				continue
+			var nx := (b.x - a.x) / d if d else 1.0
+			var ny := (b.y - a.y) / d if d else 0.0
+			var wa := b.r * b.r / (a.r * a.r + b.r * b.r)
+			# a small sideways part lets two walkers slip past each other
+			var p := over * 0.35
+			a.x -= (nx - ny * 0.3) * p * wa
+			a.y -= (ny + nx * 0.3) * p * wa
+			b.x += (nx - ny * 0.3) * p * (1 - wa)
+			b.y += (ny + nx * 0.3) * p * (1 - wa)
+	for u in us:
+		if u.to < 0:
+			var p := rules.places[u.at]
+			var m := u.r * 0.6
+			u.x = clampf(u.x, p.x - p.w / 2 + m, p.x + p.w / 2 - m)
+			u.y = clampf(u.y, p.y - p.h / 2 + m, p.y + p.h / 2 - m)
+		else:
+			u.x = clampf(u.x, u.r, 440 - u.r)
+			u.y = clampf(u.y, u.r, 640 - u.r)
+
+
+func _step_lands() -> void:
+	for i in range(1, 6):
+		var l := lands[i]
+		var on: Array[bool] = [false, false]
+		for u in units:
+			if u.at == l.n and u.to < 0 and active(u):
+				on[u.team] = true
+		var by := (0 if on[0] else 1) if on[0] != on[1] else -1
+		if by < 0 or by == l.owner or not may_take(by, l.n):
+			l.by = -1
+			l.hold = 0
+			continue
+		if l.by != by:
+			l.by = by
+			l.hold = 0
+		l.hold += 1
+		if l.hold >= rules.capture:
+			var before := l.owner
+			l.owner = by
+			l.by = -1
+			l.hold = 0
+			captures += 1
+			events.append({"type": "capture", "n": l.n, "team": by})
+			if before >= 0 and landless(before):
+				events.append({"type": "last", "team": before})
+
+
+func _step_decks() -> void:
+	for d in decks:
+		if d.wait > 0:
+			d.wait -= 1
+			continue
+		var t: Body = null
+		var least := INF
+		for u in units:
+			if u.team == d.team or not active(u) or has(u, "cloak"):
+				continue
+			var far := dist(u, d)
+			if far <= rules.deck["range"] + u.r and far < least:
+				least = far
+				t = u
+		if not t:
+			continue
+		_hurt(t, rules.deck["dmg"], "arrow")
+		d.wait = int(rules.last["cycle"] if landless(d.team) else rules.deck["cycle"])
+		events.append({"type": "arrow", "x": d.x, "y": d.y - 10, "tx": t.x, "ty": t.y, "team": d.team, "by": -1})
+
+
+func _gather() -> void:
+	for team in 2:
+		for tribe: String in rules.tribes:
+			var kinds: Dictionary[String, bool] = {}
+			for u in units:
+				if u.team == team and u.c.tribe == tribe and u.hp > 0:
+					kinds[u.card] = true
+			bonds[team][tribe] = kinds.size()
+
+
+func _finish() -> void:
+	var a := decks[0]
+	var b := decks[1]
+	if a.hp <= 0 or b.hp <= 0:
+		winner = 0 if a.hp > 0 else 1 if b.hp > 0 else DRAW
+		why = "deck"
+	elif tick >= rules.match_length:
+		var count: Array[int] = [0, 0]
+		for i in range(1, 6):
+			if lands[i].owner >= 0:
+				count[lands[i].owner] += 1
+		var lead := a.hp - b.hp
+		why = "time" if lead else "lands"
+		if not lead:
+			lead = count[0] - count[1]
+		winner = 0 if lead > 0 else 1 if lead < 0 else DRAW
+
+
+func _fill_mana() -> void:
+	for t in 2:
+		var land_mana := 0.0
+		for i in range(1, 6):
+			land_mana += _power(lands[i], "mana", t, true)
+		mana[t] = minf(rules.mana["max"], mana[t] + rules.mana["regen"] \
+			* (rules.last["mana"] if landless(t) else rules.last["behind"] if behind(t) else 1.0) \
+			+ (rules.mana["middle"] if lands[3].owner == t else 0.0) + land_mana)
+
+
+func step() -> void:
+	if winner >= 0:
+		return
+	tick += 1
+	_gather()
+	if tick == rules.match_length - rules.rush_time:
+		events.append({"type": "rush"})
+	if tick == rules.link_by and not linked_at and not lands[3].kind:
+		lands[3] = Land.new(3, table["start"], -1)
+		events.append({"type": "lay", "n": 3, "team": -1})
+		_note_link()
+	_fill_mana()
+	# alternate the order, so that neither side always strikes first
+	var order: Array[Body] = units.duplicate()
+	if tick % 2 == 0:
+		order.reverse()
+	for u in order:
+		if u.hp > 0:
+			_step_unit(u)
+	_step_decks()
+	_separate()
+	for u: Body in units.duplicate():
+		_wear(u)
+	for u in units:
+		if u.hp <= 0:
+			events.append({"type": "death", "x": u.x, "y": u.y, "team": u.team, "id": u.id})
+			u.target = null
+	units.assign(units.filter(func(u: Body) -> bool: return u.hp > 0))
+	_step_lands()
+	_finish()
