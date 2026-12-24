@@ -1,0 +1,6 @@
+# copies that the page needs beside it, and pictures made from files that are not in this public repository
+model.js
+fx.js
+tex/
+unit/
+__pycache__/
