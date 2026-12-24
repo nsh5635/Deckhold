@@ -1,26 +1,21 @@
 class_name ManaBar
 extends Control
-## The mana as ten crystals; a drop of light on the left carries the number.
+## The mana as a large number and ten thin strokes. A new one flashes; what the chosen card costs is white.
 
-const LEFT := 40.0
-const HALO := 6.0 ## room for the light round the crystals
+const LEFT := 42.0
+const TAG := 80.0
+const HIGH := 10.0
 var _mana: float = -1
 var _whole := -1
+var _need: int
 var _pop: float
 var _flash: Array[float] = []
 var _more: int ## how many percent faster the lands make it
 var _more_pop: float
-const TAG := 71.0
-var _look := ShaderMaterial.new()
-var _gems := ColorRect.new()
 
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	_look.shader = preload("res://shaders/mana.gdshader")
-	_gems.material = _look
-	_gems.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_gems)
 	_flash.resize(10)
 	_flash.fill(0)
 
@@ -38,46 +33,42 @@ func show_mana(v: float, need: int, dt: float, flow: float = 1, more: int = 0) -
 		_pop = 1
 	_whole = whole
 	for i in 10:
-		_flash[i] *= exp(-3.2 * dt) if i < whole else 0.0
-		if flow > 1 and i < whole: # it pours in: light runs along the crystals
-			_flash[i] = maxf(_flash[i], 0.45 * maxf(0, sin(Time.get_ticks_msec() * 0.004 * flow - i * 0.7)))
+		_flash[i] *= exp(-2.6 * dt) if i < whole else 0.0
+		if flow > 1 and i < whole: # it pours in: light runs along the strokes
+			_flash[i] = maxf(_flash[i], 0.6 * maxf(0, sin(Time.get_ticks_msec() * 0.004 * flow - i * 0.7)))
 	_pop *= exp(-5 * dt)
 	_mana = v
-	_gems.position = Vector2(LEFT, -HALO)
-	_gems.size = size + Vector2(-LEFT - TAG, HALO * 2)
-	_look.set_shader_parameter("size", _gems.size)
-	_look.set_shader_parameter("mana", v)
-	_look.set_shader_parameter("flash", _flash)
-	_look.set_shader_parameter("need", float(need))
+	_need = need
 	queue_redraw()
 
 
 func _draw() -> void:
-	var c := Vector2(18, size.y / 2)
-	var rich := _mana >= 9.99
-	var light := Color("ffc24a") if rich else Color("3f9bff")
-	var r := 17.0 + _pop * 4
-	for i in 5:
-		draw_circle(c, r + 2 + i * (1.6 + _pop * 2), Color(light, 0.13 + _pop * 0.12), true, -1, true)
-	draw_circle(c, r, Color("ecc566"), true, -1, true)
-	draw_circle(c, r - 2, Color("7a4510") if rich else Color("123a86"), true, -1, true)
-	draw_circle(c + Vector2(0, 2), r - 4.5, light.darkened(0.25), true, -1, true)
-	draw_circle(c + Vector2(-4, -7), 4.5, Color(1, 1, 1, 0.3), true, -1, true)
-	_draw_tag()
-	var text := str(maxi(0, _whole))
-	var px := 22 + roundi(_pop * 5)
-	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var at := c + Vector2(-w / 2, px * 0.355)
-	draw_string_outline(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.04, 0.06, 0.2, 0.85))
-	draw_string(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+	var mid := size.y / 2
+	var enough := _whole >= _need
+	Style.write(self, str(maxi(0, _whole)), Vector2(17, mid), 31 + roundi(_pop * 5), Style.SKY.lerp(Color.WHITE, 1 - _pop))
+	var wide := (size.x - LEFT - TAG) / 10
+	for i in 10:
+		var r := Rect2(LEFT + i * wide, mid - HIGH / 2, wide - 3, HIGH)
+		var full := clampf(_mana - i, 0, 1)
+		draw_style_box(Style.box(Style.FAINT if enough or i >= _need else Color(Style.CORAL, 0.38), HIGH / 2), r)
+		if full < 0.12:
+			continue
+		var spent := enough and i < _whole and i >= _whole - _need # these go when the card is laid
+		var color := (Color("d5ecff") if spent else Style.SKY) if full >= 1 else Color(Style.SKY, 0.5)
+		var light := _flash[i]
+		if light > 0.03:
+			for g in 3:
+				draw_style_box(Style.box(Color(Style.SKY, 0.2 * light), HIGH), r.grow(2 + g * 2.5))
+		var bar := r
+		bar.size.x *= full
+		draw_style_box(Style.box(color.lerp(Color.WHITE, light), HIGH / 2), bar.grow(light * 1.2))
+	_draw_tag(mid)
 
 
-## What the lands add, at the right end: it swells when a land is won or lost
-func _draw_tag() -> void:
-	var grow := 3 * _more_pop
-	var box := Rect2(size.x - TAG + 4, size.y / 2 - 12, TAG - 4, 24).grow(grow)
-	draw_style_box(Style.box(Color("1f7a52").lightened(0.35 * _more_pop) if _more else Color("4a3040"), 12, Color("8dffc8") if _more else Color("8a6a70"), 1), box)
-	Sign.paint(self, "land", Vector2(box.position.x + 13, size.y / 2 - 1), 0.72)
+## What the lands add, at the right end: it lights up when a land is won or lost
+func _draw_tag(mid: float) -> void:
+	var color := (Style.MINT if _more else Color(1, 1, 1, 0.45)).lerp(Color.WHITE, _more_pop)
+	var px := 15 + roundi(_more_pop * 3)
 	var text := "+%d%%" % _more
-	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	draw_string(Style.BOLD, Vector2(box.end.x - w - 5 - grow, size.y / 2 + 4.8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	Style.write(self, text, Vector2(size.x, mid), px, color, 1)
+	Style.icon(self, "land", Vector2(size.x - Style.wide(text, px) - 13, mid), 19, color)

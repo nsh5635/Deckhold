@@ -248,10 +248,10 @@ func _shot_extra() -> void:
 
 
 func _shot_chance() -> void:
-	_main.hud._choose(true)
+	_main.hud._start.chance = true
 	_main.hud.begin(0)
 	_go(1.2)
-	_main.hud._choose(false)
+	_main.hud._start.chance = false
 
 
 func _over(deck: String, team: int, seconds: float) -> void:

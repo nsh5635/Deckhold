@@ -3,7 +3,13 @@ extends Control
 ## One card of the fan: its face, and over it how long it still rests or that the mana is short.
 
 const SIZE := Vector2(110, 154)
+const CORNER := 12.0
 var _face: Texture2D
+var lit: bool: ## the one in the middle
+	set(v):
+		if v != lit:
+			lit = v
+			queue_redraw()
 var _part: float
 var _left: int
 var _poor: bool
@@ -31,49 +37,25 @@ func show_state(part: float, left: int, poor: bool, gift: int) -> void:
 
 
 func _draw() -> void:
-	if _bonus and not _gift: # a golden edge
-		draw_style_box(Style.box(Color("ffc83c", 0.35), 11), Rect2(Vector2(-5, -5), SIZE + Vector2(10, 10)))
-		draw_style_box(Style.box(Color("ffd25a"), 9), Rect2(Vector2(-2, -2), SIZE + Vector2(4, 4)))
-	if _gift: # drawn from the middle land
-		draw_style_box(Style.box(Color("ffd35a", 0.4), 12), Rect2(Vector2(-6, -6), SIZE + Vector2(12, 12)))
-		draw_style_box(Style.box(Color("ffe9a0", 0.9), 9), Rect2(Vector2(-2, -2), SIZE + Vector2(4, 4)))
-	draw_style_box(Style.box(Color(0, 0, 0, 0.3), 8), Rect2(Vector2(0, 3), SIZE))
-	draw_texture_rect(_face, Rect2(Vector2.ZERO, SIZE), false)
+	var all := Rect2(Vector2.ZERO, SIZE)
+	draw_style_box(Style.box(Color(0, 0, 0, 0.16), CORNER + 4), Rect2(Vector2(-4, 1), SIZE + Vector2(8, 9)))
+	draw_style_box(Style.box(Color(0, 0, 0, 0.22), CORNER + 2), Rect2(Vector2(-2, 1), SIZE + Vector2(4, 5)))
+	if _bonus or _gift: # an edge of light: this match only, or drawn from the middle land
+		draw_style_box(Style.box(Color(Style.SAND, 0.3), CORNER + 5), all.grow(5))
+		draw_style_box(Style.box(Style.SAND, CORNER + 2), all.grow(2))
+	elif lit:
+		draw_style_box(Style.box(Style.SKY, CORNER + 1.6), all.grow(1.6))
+	draw_texture_rect(_face, all, false)
 	if _bonus:
-		draw_style_box(Style.box(Color("b8860b"), 6, Color("fff0b0"), 1), Rect2(30, 92, 50, 17))
-		draw_string(Style.BOLD, Vector2(55 - Style.BOLD.get_string_size("보너스", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2, 105), "보너스", HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		draw_style_box(Style.box(Style.SAND, 8), Rect2(56, 7, 47, 17))
+		Style.write(self, "보너스", Vector2(79.5, 15.5), 12, Style.DEEP)
 	if _gift:
-		draw_style_box(Style.box(Color("c2410c"), 8, Color("ffe08a"), 1), Rect2(30, -5, 30, 23))
-		draw_string(Style.BOLD, Vector2(36, 12.5), "-%d" % _gift, HORIZONTAL_ALIGNMENT_LEFT, -1, 17)
-	var night := Color("140b18")
+		draw_style_box(Style.box(Style.SAND, 11), Rect2(30, -7, 34, 23))
+		Style.write(self, "-%d" % _gift, Vector2(47, 4.5), 17, Style.DEEP)
 	if _left > 0:
-		draw_style_box(Style.box(Color(night, 0.44), 7), Rect2(Vector2.ZERO, SIZE))
-		_pie(_part, Color(night, 0.62))
-		var w := Style.BOLD.get_string_size(str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
-		var at := Vector2((SIZE.x - w) / 2, 78)
-		draw_string_outline(Style.BOLD, at, str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 6, Color(0, 0, 0, 0.5))
-		draw_string(Style.BOLD, at, str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
+		draw_style_box(Style.box(Color(Style.COAL, 0.5), CORNER), all)
+		Style.low(self, all, CORNER, _part, Color(Style.COAL, 0.45))
+		Style.write(self, str(_left), Vector2(SIZE.x / 2, 62), 34, Style.INK, 0.5, 1)
 	elif _poor:
-		draw_style_box(Style.box(Color(night, 0.46), 7), Rect2(Vector2.ZERO, SIZE))
+		draw_style_box(Style.box(Color(Style.COAL, 0.5), CORNER), all)
 
-
-## The rest that is left, as a clock hand sweeping over the card
-func _pie(part: float, color: Color) -> void:
-	var c := SIZE / 2
-	var points := PackedVector2Array([c])
-	var turn := part * TAU
-	var stops: Array[float] = [0.0]
-	for corner: Vector2 in [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)]:
-		stops.append(fposmod(atan2(corner.x * c.x, -corner.y * c.y), TAU))
-	for s in stops:
-		if s < turn:
-			points.append(_edge(s))
-	points.append(_edge(turn))
-	if points.size() >= 3 and turn > 0.01:
-		draw_colored_polygon(points, color)
-
-
-func _edge(a: float) -> Vector2:
-	var way := Vector2(sin(a), -cos(a))
-	var k := minf(SIZE.x / 2 / maxf(absf(way.x), 0.0001), SIZE.y / 2 / maxf(absf(way.y), 0.0001))
-	return SIZE / 2 + way * k * 0.985

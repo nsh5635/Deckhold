@@ -1,16 +1,16 @@
 class_name HelpView
 extends Control
-## What the chosen card does, in signs: a row of pills, each a sign with a word or a number.
+## What the chosen card does, in signs: a row, each a sign with a word or a number.
 
-const RED := Color("a8323e") ## harms
-const GREEN := Color("2c7d52") ## helps
-const BLUE := Color("2f629e") ## moves, holds
-const GOLD := Color("9a6a1e") ## gains
-const VIOLET := Color("6a3f8e") ## time, magic
+const RED := Style.CORAL ## harms
+const GREEN := Style.MINT ## helps
+const BLUE := Style.SKY ## moves, holds
+const GOLD := Style.SAND ## gains
+const VIOLET := Color("cdb4ff") ## time, magic
 
 const OF := {
 	"swordsman": [["sword", "세 번째 두 번", RED], ["push", "밀기", BLUE]],
-	"wall_archer": [["bow", "멀리", RED], ["star", "세 번째 두 발", GOLD]],
+	"wall_archer": [["bow", "멀리", RED], ["magic", "세 번째 두 발", GOLD]],
 	"mace_knight": [["shield", "대신 맞기", GREEN], ["burst", "둘레 치기", RED]],
 	"pikeman": [["sword", "가까이", RED], ["two", "함께면 +3", GOLD]],
 	"goblin_knifer": [["two", "두 명", GOLD], ["fast", "빠름", BLUE]],
@@ -49,7 +49,7 @@ const OF := {
 	"land_lava": [["fire", "적이 1초 -2", RED]], "land_crystal": [["plus", "우리 1초 +1.5", GREEN]], "land_storm": [["bolt", "4초마다 벼락", VIOLET]],
 }
 
-const HIGH := 27.0
+const GAP := 14.0
 
 var _name: String
 var _pills: Array
@@ -57,7 +57,7 @@ var _pills: Array
 
 ## What a card does; an enchantment also says for how long
 static func of(c: CardDef) -> Array:
-	var all: Array = (OF.get(c.id, [["star", c.text, GOLD]]) as Array).duplicate()
+	var all: Array = (OF.get(c.id, [["magic", c.text, GOLD]]) as Array).duplicate()
 	if c.aura:
 		all.append(["clock", "%d초" % (c.aura / Rules.TPS), VIOLET])
 	return all
@@ -81,41 +81,25 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
-	var px := 14
-	var gap := 6.0
+	var px := 15
 	var wide := 0.0
-	while px > 9: # smaller letters if the row is too long
-		wide = _wide(_name, px) + gap if _name else 0.0
+	while px > 10: # smaller letters if the row is too long
+		wide = Style.wide(_name, px) + GAP if _name else 0.0
 		for p: Array in _pills:
-			wide += _pill(p, px) + gap
-		if wide - gap <= size.x:
+			wide += _wide(p, px) + GAP
+		if wide - GAP <= size.x:
 			break
 		px -= 1
-	var x := (size.x - wide + gap) / 2
+	var x := (size.x - wide + GAP) / 2
 	var mid := size.y / 2
 	if _name:
-		_text(_name, Vector2(x, mid), px, Color("ffe9b8"))
-		x += _wide(_name, px) + gap
+		Style.write(self, _name, Vector2(x, mid), px, Style.INK, 0)
+		x += Style.wide(_name, px) + GAP
 	for p: Array in _pills:
-		var w := _pill(p, px)
-		var color: Color = p[2]
-		var box := Style.box(color.darkened(0.25), int(HIGH / 2), Color(color.lightened(0.45), 0.9), 1)
-		draw_style_box(box, Rect2(x, mid - HIGH / 2, w, HIGH))
-		draw_circle(Vector2(x + HIGH / 2, mid), HIGH / 2 - 1.5, color.lightened(0.08), true, -1, true)
-		Sign.paint(self, p[0], Vector2(x + HIGH / 2, mid), 0.98)
-		_text(p[1], Vector2(x + HIGH + 3, mid), px, Color.WHITE)
-		x += w + gap
+		Style.icon(self, p[0], Vector2(x + px * 0.6, mid), px * 1.25, p[2])
+		Style.write(self, p[1], Vector2(x + px * 1.45, mid), px, Color(1, 1, 1, 0.86), 0, 0, Style.TEXT)
+		x += _wide(p, px) + GAP
 
 
-func _wide(text: String, px: int) -> float:
-	return Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-
-
-func _pill(p: Array, px: int) -> float:
-	return HIGH + 3 + _wide(p[1], px) + 10
-
-
-func _text(text: String, at: Vector2, px: int, color: Color) -> void:
-	at.y += px * 0.36
-	draw_string_outline(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(0, 0, 0, 0.5))
-	draw_string(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+func _wide(p: Array, px: int) -> float:
+	return px * 1.45 + Style.wide(p[1], px, Style.TEXT)

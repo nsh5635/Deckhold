@@ -32,11 +32,17 @@ static func picture(card: String) -> Texture2D:
 	return load(file) if ResourceLoader.exists(file) else null
 
 
+## The painted unit alone, or null: the pictures are not in the public repository
+static func portrait(unit: String) -> Texture2D:
+	var file := "%s/%s/card.jpg" % [UnitLibrary.FOLDER, unit]
+	return load(file) if ResourceLoader.exists(file) else null
+
+
 func bake() -> void:
 	for id in _rules.units:
-		var file := "%s/%s/card.jpg" % [UnitLibrary.FOLDER, id]
-		if ResourceLoader.exists(file):
-			_art[id] = load(file)
+		var art := portrait(id)
+		if art:
+			_art[id] = art
 	var units := _rules.units.filter(func(id: String) -> bool: return _rules.cards[id].is_unit())
 	_faces = await _bake(_rules.units, FACE, _paint_face)
 	_tokens = await _bake(units, TOKEN, _paint_token)
@@ -88,32 +94,35 @@ static func _words(c: Control, text: String, at: Vector2, px: int, color: Color,
 	c.draw_string(f, at + Vector2(-w / 2, px * 0.355), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
+## The picture fills the card and sinks into the dark below, where the name and the two numbers stand
 func _paint_face(c: Control, d: CardDef) -> void:
-	var dark: Color = Shapes.TRIBE_DARK["" if d.spell else d.tribe]
-	var light: Color = Shapes.TRIBE_LIGHT["" if d.spell else d.tribe]
-	var ink := Color("2b1d2c")
-	_box(c, Rect2(0, 0, 300, 420), 22, Color("3a2a26"))
-	_box(c, Rect2(10, 10, 280, 400), 14, Color("ecdfbd"))
-	_box(c, Rect2(24, 24, 252, 264), 9, dark)
+	var all := Rect2(Vector2.ZERO, FACE)
+	var corner := FACE.x * CardView.CORNER / CardView.SIZE.x
+	_box(c, all, roundi(corner), Style.CARD)
 	if _art.has(d.id):
-		var art := _art[d.id]
-		var s := art.get_size()
-		c.draw_texture_rect_region(art, Rect2(26, 26, 248, 260), Rect2(s.x * 0.03, s.y * 0.008, s.x * 0.94, s.y * 0.985))
+		Style.picture(c, _art[d.id], Rect2(0, 0, FACE.x, 330), corner, Color.WHITE, 1.02, Vector2(0.5, 0.1))
 	else:
-		c.draw_circle(Vector2(150, 164), 88, light, true, -1, true)
-		_words(c, d.mark, Vector2(150, 166), 104, Color("241a2b"))
-	_box(c, Rect2(24, 24, 252, 264), 9, Color.TRANSPARENT, Color("5b4433"), 3)
+		_words(c, d.mark, Vector2(150, 164), 104, Style.SOFT)
+	Style.fade(c, Rect2(0, 215, FACE.x, 100), Color(Style.CARD, 0), Style.CARD)
+	c.draw_rect(Rect2(0, 314, FACE.x, 40), Style.CARD)
+	_box(c, all, roundi(corner), Color.TRANSPARENT, Color(1, 1, 1, 0.16), 2)
+	var at := Vector2(24, 50)
+	for q: Array in [[26, 0.22], [14, 0.45]]:
+		c.draw_string_outline(Shapes.TEXT, at + Vector2(0, 22), str(d.cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 66, q[0], Color(Style.COAL, q[1]))
+	c.draw_string(Shapes.TEXT, at + Vector2(0, 22), str(d.cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 66)
 	if d.is_unit():
-		Crest.paint(c, d.tribe, Vector2(250, 50), 34)
-	_box(c, Rect2(16, 296, 268, 54), 9, Color("f8efd6"), Color("a98a4c"), 2)
-	_words(c, d.name, Vector2(150, 323), 36, ink, 252)
+		c.draw_circle(Vector2(256, 45), 27, Color(Style.COAL, 0.62), true, -1, true)
+		Crest.paint(c, d.tribe, Vector2(256, 45), 34)
+	_words(c, d.name, Vector2(150, 322), 38, Color.WHITE, 262)
+	var x := 34.0 if d.is_unit() else 104.0
 	if d.show:
-		_words(c, "공 %d" % roundi(d.show / 10), Vector2(84 if d.is_unit() else 150, 380), 34, Color("8a3416"))
+		Style.icon(c, "sword", Vector2(x + 14, 379), 36, Style.CORAL)
+		Style.write(c, str(roundi(d.show / 10)), Vector2(x + 40, 379), 35, Color.WHITE, 0)
 	if d.is_unit():
-		_words(c, "체 %d" % roundi(d.hp / 10), Vector2(212, 380), 34, Color("1c5a46"))
-	c.draw_circle(Vector2(48, 48), 36, Color("e8c469"), true, -1, true)
-	c.draw_circle(Vector2(48, 48), 32, Color("2f5f9e"), true, -1, true)
-	_words(c, str(d.cost), Vector2(48, 49), 44, Color.WHITE)
+		var text := str(roundi(d.hp / 10))
+		var w := Style.wide(text, 35)
+		Style.write(c, text, Vector2(268, 379), 35, Color.WHITE, 1)
+		Style.icon(c, "heart", Vector2(268 - w - 24, 379), 36, Style.MINT)
 
 
 static func _paint_token(c: Control, d: CardDef) -> void:

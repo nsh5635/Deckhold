@@ -63,7 +63,7 @@ def main():
         shutil.copy(src / name, out / name)
     page = (src / "index.html").read_text()
     page = swap(page, "<title>Deckhold Table</title>",
-                f'<title>덱홀드 카드 탁자</title>\n<meta name="claude:search" content="{SEARCH}">\n' + SHIM % json.dumps(names))
+                f'<title>DECKHOLD</title>\n<meta name="claude:search" content="{SEARCH}">\n' + SHIM % json.dumps(names))
     page = swap(page, '"args":[]', '"args":["--audio-driver","Dummy"]')
     (out / "index.html").write_text(page)
 

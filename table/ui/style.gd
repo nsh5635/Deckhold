@@ -1,24 +1,28 @@
 class_name Style
 extends RefCounted
-## Colours, letters and boxes of everything that is written on the screen.
+## Colours, letters, boxes and pictures of everything that is written on the screen: dark glass over the table,
+## thin lines, large numbers. No frames and no coloured plates; colour only says whose or what for.
 
-const INK := Color("f3e9d2")
-const SOFT := Color("dccfb2")
-const NIGHT := Color("2b1a30")
-const GOLD := Color("c9a35a")
-const JADE := Color("1f5f4b")
-const RUST := Color("7d3518")
-const WARN := Color("ff9b7a")
-const LAND := {"wheat": Color("8f7434"), "forest": Color("33604a"), "canyon": Color("8e4732"), "ice": Color("4d7f94"), "swamp": Color("5b4a78"),
-	"desert": Color("a8762c"), "graveyard": Color("4a5a56"), "lava": Color("943522"), "crystal": Color("7a4c9a"), "storm": Color("45587a")}
+const INK := Color("ffffff")
+const SOFT := Color(1, 1, 1, 0.68)
+const FAINT := Color(1, 1, 1, 0.14)
+const COAL := Color("0d1017") ## the glass
+const DEEP := Color("11131c") ## behind whole pages
+const CARD := Color("171b25")
+const MINT := Color("74e8c2") ## ours
+const CORAL := Color("ff8d74") ## theirs, or harm
+const SKY := Color("7cc4ff") ## mana, and what is chosen
+const SAND := Color("ffd998")
+const TEAM: Array[Color] = [MINT, CORAL]
 const BOLD := preload("res://fonts/deckhold_bold.otf")
 const TEXT := preload("res://fonts/deckhold_text.otf")
+static var _icons: Dictionary[String, Texture2D] = {}
 
 
-static func box(color: Color, corner: int, edge: Color = Color.TRANSPARENT, line: int = 0) -> StyleBoxFlat:
+static func box(color: Color, corner: float, edge: Color = Color.TRANSPARENT, line: int = 0) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
 	b.bg_color = color
-	b.set_corner_radius_all(corner)
+	b.set_corner_radius_all(roundi(corner))
 	b.border_color = edge
 	b.set_border_width_all(line)
 	b.content_margin_left = 14
@@ -28,13 +32,9 @@ static func box(color: Color, corner: int, edge: Color = Color.TRANSPARENT, line
 	return b
 
 
-## A dark plate in a gold frame
-static func frame(color: Color, corner: int, line: int = 2) -> StyleBoxFlat:
-	var b := box(color, corner, Color("d9b25a"), line)
-	b.shadow_color = Color(0, 0, 0, 0.45)
-	b.shadow_size = 3
-	b.shadow_offset = Vector2(0, 2)
-	return b
+## Dark glass, through which the table still shows
+static func glass(corner: float) -> StyleBoxFlat:
+	return box(Color(COAL, 0.74), corner)
 
 
 static func label(text: String, px: int, color: Color = INK, font: Font = BOLD) -> Label:
@@ -47,41 +47,96 @@ static func label(text: String, px: int, color: Color = INK, font: Font = BOLD) 
 	return l
 
 
-## Words that run over several lines
-static func words(text: String, px: int = 14) -> Label:
-	var l := label(text, px, SOFT, TEXT)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_constant_override("line_spacing", 3)
-	return l
+static func wide(text: String, px: int, font: Font = BOLD) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
-static func button(text: String, on: Callable, px: int = 15, high: int = 48, color: Color = NIGHT) -> Button:
+## Words round the middle of their height; side: 0 from the left, 0.5 round the point, 1 up to it.
+## shade: how dark the soft shadow is that lifts them off the table
+static func write(on: CanvasItem, text: String, at: Vector2, px: int, color: Color = INK, side: float = 0.5, shade: float = 0, font: Font = BOLD) -> void:
+	at += Vector2(-wide(text, px, font) * side, px * 0.36)
+	if shade > 0:
+		on.draw_string_outline(font, at + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(COAL, shade * 0.35 * color.a))
+		on.draw_string_outline(font, at + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 3, Color(COAL, shade * 0.6 * color.a))
+	on.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
+## One of art/icons, `high` wide and high, round the middle c
+static func icon(on: CanvasItem, what: String, c: Vector2, high: float, color: Color = INK) -> void:
+	if not _icons.has(what):
+		_icons[what] = load("res://art/icons/%s.svg" % what)
+	on.draw_texture_rect(_icons[what], Rect2(c - Vector2.ONE * high / 2, Vector2.ONE * high), false, color)
+
+
+## A picture with round corners that fills r; zoom > 1 comes nearer; at: which part is kept when it does not fit
+static func picture(on: CanvasItem, t: Texture2D, r: Rect2, corner: float, tint: Color = Color.WHITE, zoom: float = 1, at: Vector2 = Vector2(0.5, 0.5)) -> void:
+	if minf(r.size.x, r.size.y) <= corner: # not laid out yet
+		return
+	var s := t.get_size()
+	var k := maxf(r.size.x / s.x, r.size.y / s.y) * zoom
+	var part := r.size / (s * k)
+	var from := (Vector2.ONE - part) * at
+	var points := round_box(r, corner)
+	var uvs := PackedVector2Array()
+	for p in points:
+		uvs.append(from + (p - r.position) / r.size * part)
+	on.draw_polygon(points, PackedColorArray([tint]), uvs, t)
+
+
+static func round_box(r: Rect2, corner: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 4:
+		var c := Vector2(r.end.x - corner if i in [1, 2] else r.position.x + corner, r.end.y - corner if i > 1 else r.position.y + corner)
+		for j in 9:
+			out.append(c + Vector2.from_angle(PI + (i + j / 8.0) * PI / 2) * corner)
+	return out
+
+
+## Darkens the lower part of a round box: the rest a card still needs, running down
+static func low(on: CanvasItem, r: Rect2, corner: float, part: float, color: Color) -> void:
+	var b := box(color, corner)
+	var high := r.size.y * clampf(part, 0, 1)
+	var top := roundi(clampf(corner - (r.size.y - high), 0, corner))
+	b.corner_radius_top_left = top
+	b.corner_radius_top_right = top
+	on.draw_style_box(b, Rect2(r.position.x, r.end.y - high, r.size.x, high))
+
+
+## From one colour above to another below
+static func fade(on: CanvasItem, r: Rect2, above: Color, below: Color) -> void:
+	on.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([above, above, below, below]))
+
+
+## main: the one that is meant first, white; the others are glass
+static func button(text: String, on: Callable, main: bool = false, high: int = 54) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size.y = high
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", BOLD)
-	b.add_theme_font_size_override("font_size", px)
+	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_stylebox_override("normal", box(INK if main else Color(1, 1, 1, 0.12), 14))
+	b.add_theme_stylebox_override("hover", box(INK if main else Color(1, 1, 1, 0.16), 14))
+	b.add_theme_stylebox_override("pressed", box(Color(1, 1, 1, 0.8) if main else Color(1, 1, 1, 0.26), 14))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(state, INK)
-	paint(b, color)
+		b.add_theme_color_override(state, DEEP if main else INK)
 	b.pressed.connect(on)
 	return b
 
 
-## Thicker below, like a tile that can be pushed
-static func _raised(color: Color, foot: int) -> StyleBoxFlat:
-	var b := box(color, 11, Color("b88a3c"), 2)
-	b.border_width_bottom = foot
-	b.shadow_color = Color(0, 0, 0, 0.35)
-	b.shadow_size = 2
-	b.shadow_offset = Vector2(0, 2)
+## A button without any look of its own: whoever holds it paints it
+static func bare(on: Callable) -> Button:
+	var b := Button.new()
+	strip(b)
+	b.pressed.connect(on)
 	return b
 
 
-static func paint(b: Button, color: Color, ink: Color = INK) -> void:
-	b.add_theme_stylebox_override("normal", _raised(color, 4))
-	b.add_theme_stylebox_override("hover", _raised(color.lightened(0.05), 4))
-	b.add_theme_stylebox_override("pressed", _raised(color.lightened(0.15), 2))
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(state, ink)
+static func strip(b: Button) -> void:
+	b.focus_mode = Control.FOCUS_NONE
+	b.flat = true
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	b.button_down.connect(b.queue_redraw)
+	b.button_up.connect(b.queue_redraw)

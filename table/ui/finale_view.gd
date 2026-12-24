@@ -36,9 +36,9 @@ func _init(fight: FightView, again: Callable, menu: Callable) -> void:
 		_fill.draw_string(Style.BOLD, Vector2(0, PX * 0.86), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX))
 	add_child(_fill)
 	_buttons.add_theme_constant_override("separation", 10)
-	_again = Style.button("다시 하기", again, 18, 56, Style.JADE)
+	_again = Style.button("다시 하기", again, true, 58)
 	_buttons.add_child(_again)
-	_buttons.add_child(Style.button("상대 바꾸기", menu, 15, 48))
+	_buttons.add_child(Style.button("상대 바꾸기", menu))
 	add_child(_buttons)
 
 
@@ -56,8 +56,8 @@ func open() -> void:
 		_:
 			_how = "땅이 같아 성 체력으로 정했습니다" if g.winner < 2 else "땅도 성 체력도 같습니다"
 	_small = "%s   성 체력 %d 대 %d   시간 %s" % [lands, TopBar.points(g.decks[0]), TopBar.points(g.decks[1]), TopBar.clock(g.tick)]
-	_metal.set_shader_parameter("high", [Color("fff6c8"), Color("f0e4ea"), Color("f6f0e0")][g.winner])
-	_metal.set_shader_parameter("low", [Color("f0a01e"), Color("8a5a72"), Color("a08c68")][g.winner])
+	_metal.set_shader_parameter("high", [Color("ffffff"), Color("ffffff"), Color("ffffff")][g.winner])
+	_metal.set_shader_parameter("low", [Color("ffdc96"), Color("b9bccb"), Color("c9ccd8")][g.winner])
 	_t = -1
 	_scene.visible = false
 	visible = true
@@ -107,13 +107,13 @@ func _draw_words() -> void:
 	if _fill.visible: # the rim of the letters
 		_words.draw_set_transform(_fill.position, 0, _fill.scale)
 		var at := Vector2(0, PX * 0.86)
-		_words.draw_string_outline(Style.BOLD, at + Vector2(0, 6), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, 26, Color(0.05, 0.01, 0.06, 0.55 * _fill.modulate.a))
-		_words.draw_string_outline(Style.BOLD, at, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, 22, Color(Color("4a1c06") if won else Color("1c1226"), _fill.modulate.a))
-		_words.draw_string_outline(Style.BOLD, at, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, 9, Color(Color("ffdf8a") if won else Color("5c4a6a"), _fill.modulate.a))
+		_words.draw_string_outline(Style.BOLD, at + Vector2(0, 6), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, 30, Color(Style.COAL, 0.28 * _fill.modulate.a))
+		_words.draw_string_outline(Style.BOLD, at, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, 12, Color(Style.COAL, 0.4 * _fill.modulate.a))
 		_words.draw_set_transform(Vector2.ZERO)
 	var open_ := 1 - pow(1 - clampf((late - 0.6) / 0.35, 0, 1), 3)
 	if open_ > 0:
-		_draw_ribbon(open_, won)
+		_line(_how, 21, TOP + 34, Color(1, 1, 1, open_))
+		_line(_small, 14, TOP + 64, Color(1, 1, 1, 0.75 * open_))
 	var cover := smoothstep(-0.28, -0.04, _t) * smoothstep(0.45, 0.02, _t) # the picture changes behind it
 	if cover > 0:
 		_words.draw_rect(Rect2(Vector2.ZERO, size), Color(Color("fff4d4") if won else Color("0a0610"), cover))
@@ -121,27 +121,11 @@ func _draw_words() -> void:
 
 ## The words stand on a darker sky
 func _draw_dark(k: float) -> void:
-	var ink := Color(0.10, 0.03, 0.08)
+	var ink := Style.COAL
 	_words.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 320), Vector2(0, 320)]),
 		PackedColorArray([Color(ink, k), Color(ink, k), Color(ink, 0), Color(ink, 0)]))
 	_words.draw_polygon(PackedVector2Array([Vector2(0, size.y - 300), Vector2(size.x, size.y - 300), size, Vector2(0, size.y)]),
 		PackedColorArray([Color(ink, 0), Color(ink, 0), Color(ink, minf(1, k * 1.6)), Color(ink, minf(1, k * 1.6))]))
-
-
-func _draw_ribbon(k: float, won: bool) -> void:
-	var y := TOP + 24
-	var half := (size.x / 2 - 40) * k
-	var mid := size.x / 2
-	var color := Color("1c7a5e") if won else Color("5a2436") if _fight.game.winner == 1 else Color("4a4058")
-	for s: float in [-1, 1]:
-		var x := mid + s * half
-		_words.draw_colored_polygon(PackedVector2Array([Vector2(x - s * 14, y + 10), Vector2(x + s * 26, y + 10), Vector2(x + s * 14, y + 28), Vector2(x + s * 26, y + 46), Vector2(x - s * 14, y + 46)]), color.darkened(0.45))
-	_words.draw_rect(Rect2(mid - half, y, half * 2, 38), color)
-	for dy: float in [3.5, 34.5]:
-		_words.draw_line(Vector2(mid - half, y + dy), Vector2(mid + half, y + dy), Color("f0cd76"), 1.4, true)
-	if k > 0.8:
-		_line(_how, 19, y + 26, Color("fff6dd"))
-		_line(_small, 13, y + 64, Color("f6e6c0"))
 
 
 func _line(text: String, px: int, y: float, color: Color) -> void:
@@ -149,6 +133,4 @@ func _line(text: String, px: int, y: float, color: Color) -> void:
 	while w > size.x - 100 and px > 10:
 		px -= 1
 		w = Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var at := Vector2((size.x - w) / 2, y)
-	_words.draw_string_outline(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, 0.55))
-	_words.draw_string(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	Style.write(_words, text, Vector2(size.x / 2, y), px, color, 0.5, 0.8)

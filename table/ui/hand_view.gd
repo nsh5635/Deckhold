@@ -6,7 +6,7 @@ extends Control
 
 const STEP := 80.0
 const HIGH := 346.0
-const SLOT := 86.0 ## how high a card of the row is
+const SLOT := 78.0 ## how high a card of the row is
 const LIFT := 34.0 ## the card lands this far above the finger, so that the place can be seen
 const SAY := 1.8
 
@@ -35,6 +35,7 @@ var _cards: Array[CardView] = []
 var _slots: Array[SlotView] = []
 var _fan: Array[int] = [] ## which hand slot each card of the wheel is
 var _row: Array[int] = [] ## the same for the row
+var _lands: int ## how many of them are lands; they come first
 var _helper: Bot ## knows which unit an enchantment does most for
 var _mana := ManaBar.new()
 var _info := HelpView.new()
@@ -94,6 +95,8 @@ func deal() -> void:
 			add_child(v)
 		else:
 			kinds[0 if c.land else 2 if c.aura else 1].append(i)
+	_lands = kinds[0].size()
+	queue_redraw()
 	for i: int in kinds[0] + kinds[1] + kinds[2]:
 		_row.append(i)
 		var s := SlotView.new(_def(i), "" if _def(i).land else str(_def(i).cost))
@@ -103,14 +106,11 @@ func deal() -> void:
 
 func _draw() -> void:
 	var y := top()
-	draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(size.x, y), Vector2(size.x, y + 130), Vector2(size.x, size.y), Vector2(0, size.y), Vector2(0, y + 130)]),
-		PackedColorArray([Color("3b2142", 0.97), Color("3b2142", 0.97), Color("221229", 0.97), Color("120914", 0.98), Color("120914", 0.98), Color("221229", 0.97)]))
-	draw_rect(Rect2(0, y - 5, size.x, 5), Color("7a5620")) # the gold edge of the tray
-	draw_rect(Rect2(0, y - 4, size.x, 2), Color("f0cd76"))
-	draw_rect(Rect2(0, y, size.x, 4), Color(0, 0, 0, 0.3))
-	for q: Array in [[11.0, Color("7a5620")], [9.0, Color("f0cd76")], [5.5, Color("2fae8c")]]:
-		var k: float = q[0]
-		draw_colored_polygon(PackedVector2Array([Vector2(size.x / 2 - k * 1.7, y - 3), Vector2(size.x / 2, y - 3 - k * 0.8), Vector2(size.x / 2 + k * 1.7, y - 3), Vector2(size.x / 2, y - 3 + k * 0.8)]), q[1])
+	Style.fade(self, Rect2(0, y - 44, size.x, 74), Color(Style.COAL, 0), Color(Style.COAL, 0.86))
+	Style.fade(self, Rect2(0, y + 30, size.x, HIGH - 30), Color(Style.COAL, 0.86), Color(Style.COAL, 0.97))
+	var x := _slot_box(_lands).position.x - 7 if _lands < _slots.size() else 0.0
+	if x > 0: # between the lands and the magic
+		draw_rect(Rect2(x, y + 12, 1, 40), Color(1, 1, 1, 0.2))
 
 
 # ---- where everything lies
@@ -126,8 +126,9 @@ func _middle() -> int:
 
 
 func _slot_box(i: int) -> Rect2:
-	var wide := (size.x - 14) / _slots.size()
-	return Rect2(7 + i * wide, top() + 8, wide - 4, SLOT)
+	var gap := 8.0 # before the first spell
+	var wide := (size.x - 24 - gap) / maxi(1, _slots.size())
+	return Rect2(14 + i * wide + (gap if i >= _lands else 0.0), top() + 8, wide - 5, SLOT)
 
 
 func run(dt: float) -> void:
@@ -150,6 +151,7 @@ func run(dt: float) -> void:
 			v.position = Vector2(size.x / 2 - CardView.SIZE.x / 2 + d * STEP, fan + 16 + a * a * 5.5)
 			v.rotation = d * 0.11
 			v.scale = Vector2.ONE * (1 + maxf(0, 1 - a) * 0.17)
+		v.lit = a < 0.5
 		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)
 		v.show_state(rest / float(h.rest), ceili(rest / float(Rules.TPS)), mana < _def(_fan[i]).cost - h.gift, h.gift)
@@ -167,11 +169,11 @@ func run(dt: float) -> void:
 		_slots[n].visible = not (moved and _press.over)
 		_slots[n].show_state(maxi(0, h.ready - _fight.game.tick) / float(h.rest), mana < _def(i).cost, _chosen == i or taken)
 	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
-	_mana.position = Vector2(6, top() + 99)
-	_mana.size = Vector2(size.x - 12, 30)
+	_mana.position = Vector2(14, top() + 92)
+	_mana.size = Vector2(size.x - 28, 34)
 	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt, _fight.game.flow(), roundi((_fight.game.wealth(0) - 1) * 100))
-	_info.position = Vector2(12, top() + 129)
-	_info.size = Vector2(size.x - 24, 32)
+	_info.position = Vector2(14, top() + 127)
+	_info.size = Vector2(size.x - 28, 30)
 	_help()
 	if _press and _press.way == Way.CARD and _press.over:
 		_aim()

@@ -83,7 +83,7 @@ func _make_bed(n: int) -> Bed:
 	look.set_shader_parameter("dash", 0.09)
 	b.lot_words = Shapes.words(46, 0.003, b.lot)
 	b.lot_words.position.y = 0.002
-	b.sign_ = Shapes.sheet(Vector2(1.92, 0.176), 0.054, 0, self)
+	b.sign_ = Shapes.sheet(Vector2(1.92, 0.19), 0.095, 0, self)
 	b.sign_.position = at + Vector3(0, 0.1, SIGN)
 	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("edge", Color.TRANSPARENT)
 	b.sign_words = Shapes.words(42, 0.003, b.sign_)
@@ -391,12 +391,12 @@ func _warn(b: Bed, l: Land, g: MatchSim, now: float, level: int) -> void:
 	if not b.alarm.visible:
 		return
 	var left := ceili((g.rules.capture - l.hold) / float(Rules.TPS))
-	b.alarm.text = "빼앗겨요!\n%d" % left if level == 2 else "적이 와요!" if level == 1 else "차지하는 중\n%d" % left
-	b.alarm.modulate = Color("fff1d0") if level == 2 else Color("ffd873") if level == 1 else Color("d8ffef")
-	b.alarm.outline_modulate = Color("a81c08") if level == 2 else Color("7a3a08") if level == 1 else Color("0e4a3a")
+	b.alarm.text = "빼앗겨요!\n%d" % left if level == 2 else "!" if level == 1 else "차지하는 중\n%d" % left
+	b.alarm.modulate = Color.WHITE
+	b.alarm.outline_modulate = Color("d8402a") if level else Color("16735a")
 	var beat := absf(sin(now * (7 if level == 2 else 4)))
-	b.alarm.scale = Vector3.ONE * ((1.25 + 0.16 * beat) if level == 2 else 0.8 + 0.05 * beat)
-	(b.alarm_ring.material_override as ShaderMaterial).set_shader_parameter("edge", Color(Color("ff3a1c") if level == 2 else Color("ffb03c"), 0.35 + 0.65 * beat))
+	b.alarm.scale = Vector3.ONE * ((1.05 + 0.12 * beat) if level == 2 else 1.25 + 0.15 * beat if level == 1 else 0.8 + 0.05 * beat)
+	(b.alarm_ring.material_override as ShaderMaterial).set_shader_parameter("edge", Color(Color("ff5a3c"), 0.35 + 0.65 * beat))
 
 
 func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:
@@ -412,14 +412,17 @@ func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:
 		(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(LIT, 0.22) if lit else Color(0.05, 0.02, 0.09, 0.5))
 		return
 	var d: Dictionary = g.rules.lands[l.kind]
-	var text: String = d["name"] + ": "
+	var text: String = d["name"] + "  "
 	if l.owner < 0:
 		text += "먼저 카드를 놓으면 차지%s" % ["하고 카드 뽑기" if l.n == 3 and g.rules.middle_draw else ""] if open else "우리 땅 %d장부터 차지" % g.rules.middle_needs
 	else:
 		text += d["theirs"] if l.owner == 1 else d["ours"]
 		if l.n == 3 and g.rules.middle_draw:
-			text = "%s: %s %d초마다 카드 뽑기" % [d["name"], "상대가" if l.owner else "우리가", g.rules.middle_draw / Rules.TPS]
+			text = "%s  %s %d초마다 카드 뽑기" % [d["name"], "상대가" if l.owner else "우리가", g.rules.middle_draw / Rules.TPS]
 	b.sign_words.text = text
 	var wide := Shapes.TEXT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x * 0.003
 	b.sign_words.scale = Vector3.ONE * minf(1, 1.82 / wide)
-	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("fill", Color("1f5f4b") if l.owner == 0 else Color("8a3a1a") if l.owner == 1 else Color("4a3a54"))
+	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("fill", Color(Style.COAL, 0.82))
+	b.sign_words.modulate = Color.WHITE if l.owner < 0 else Style.TEAM[l.owner].lightened(0.5)
+	(b.sign_.mesh as PlaneMesh).size.x = minf(1.92, wide * b.sign_words.scale.x + 0.16)
+	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("size", (b.sign_.mesh as PlaneMesh).size)

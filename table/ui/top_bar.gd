@@ -6,8 +6,8 @@ signal stop_pressed
 signal eye_pressed
 signal auto_pressed
 
-const HIGH := 104.0
-const PLATE := Vector2(126, 46)
+const HIGH := 124.0
+const PLATE := 116.0 ## how wide the side of a player is
 var _fight: FightView
 var _shown: Array[float] = [1.0, 1.0] ## how full the health bars look
 var _hurt: Array[float] = [0.0, 0.0]
@@ -25,8 +25,8 @@ func _init(fight: FightView) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
 	for team in 2:
-		_bonds[team].add_theme_constant_override("h_separation", 4)
-		_bonds[team].add_theme_constant_override("v_separation", 3)
+		_bonds[team].add_theme_constant_override("h_separation", 10)
+		_bonds[team].add_theme_constant_override("v_separation", 2)
 		_bonds[team].mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(_bonds[team])
 	_bonds[1].alignment = FlowContainer.ALIGNMENT_END
@@ -36,7 +36,7 @@ func _init(fight: FightView) -> void:
 
 func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, HIGH), Vector2(0, HIGH)]),
-		PackedColorArray([Color("140b1a", 0.92), Color("140b1a", 0.92), Color("140b1a", 0), Color("140b1a", 0)]))
+		PackedColorArray([Color(Style.COAL, 0.88), Color(Style.COAL, 0.88), Color(Style.COAL, 0), Color(Style.COAL, 0)]))
 	if _alarm > 0.01: # a land is being taken: the edge of the table glows red
 		var end := size.y - HandView.HIGH
 		var red := Color("ff2a10", _alarm * 0.55)
@@ -47,75 +47,40 @@ func _draw() -> void:
 	if not _fight.game:
 		return
 	var mid := size.x / 2
-	_plate(0, Rect2(mid - 38 - PLATE.x, 10, PLATE.x, PLATE.y))
-	_plate(1, Rect2(mid + 38, 10, PLATE.x, PLATE.y))
-	_draw_clock(Vector2(mid, 35))
-	_draw_score(Vector2(mid, 78))
+	_plate(0, mid - 46 - PLATE)
+	_plate(1, mid + 46)
+	_draw_clock(mid)
 	_draw_countdown()
 
 
-## One side: its crown, its name, how much its castle still stands
-func _plate(team: int, r: Rect2) -> void:
-	var d := _fight.game.decks[team]
-	var c := Shapes.TEAM[team]
-	var shake := Vector2(randf_range(-2, 2), randf_range(-2, 2)) * _hurt[team]
-	r.position += shake
-	draw_style_box(Style.frame(c.darkened(0.72), 9), r)
-	var bar := Rect2(r.position + Vector2(8, 25), Vector2(r.size.x - 16, 13))
-	draw_style_box(Style.box(Color("0c0610"), 6), bar.grow(1.5))
+## One side: its name, how much its castle still stands, and that as a thin line
+func _plate(team: int, x: float) -> void:
+	var c := Style.TEAM[team]
+	var hurt := _hurt[team]
+	var at := Vector2(x, 0) + Vector2(randf_range(-2, 2), randf_range(-2, 2)) * hurt
+	Style.write(self, "우리" if team == 0 else "상대", at + Vector2(0 if team == 0 else PLATE, 29), 13, Style.SOFT, team, 0, Style.TEXT)
+	Style.write(self, str(points(_fight.game.decks[team])), at + Vector2(PLATE if team == 0 else 0, 26), 23, Style.INK.lerp(Style.CORAL, hurt), 1 - team)
+	var bar := Rect2(at + Vector2(0, 44), Vector2(PLATE, 5))
+	draw_style_box(Style.box(Color(1, 1, 1, 0.2), 3), bar)
 	var part := clampf(_shown[team], 0, 1)
-	if part > 0.03:
-		var full := Rect2(bar.position, Vector2(bar.size.x * part, bar.size.y))
+	if part > 0.02:
+		var full := Rect2(bar.position, Vector2(PLATE * part, 5))
 		if team == 0: # both run dry toward the edges of the screen
 			full.position.x = bar.end.x - full.size.x
-		draw_style_box(Style.box(c.lerp(Color.WHITE, _hurt[team] * 0.8), 6), full)
-		draw_style_box(Style.box(Color(1, 1, 1, 0.28), 3), Rect2(full.position + Vector2(3, 2), Vector2(maxf(0, full.size.x - 6), 3)))
-	var word := "우리" if team == 0 else "상대"
-	var number := str(points(d))
-	var w := Style.BOLD.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	var x := r.position.x + 9 if team == 0 else r.end.x - 9 - Style.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	draw_string(Style.BOLD, Vector2(x, r.position.y + 18.5), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, c.lightened(0.55))
-	x = r.end.x - 9 - w if team == 0 else r.position.x + 9
-	draw_string(Style.BOLD, Vector2(x, r.position.y + 20), number, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("fff6dd"))
+		draw_style_box(Style.box(c.lerp(Color.WHITE, hurt * 0.8), 3), full)
 
 
-func _draw_clock(c: Vector2) -> void:
+## The time, and under it the five lands: ours from the left, theirs from the right
+func _draw_clock(x: float) -> void:
 	var g := _fight.game
-	var rush := g.rushing()
-	var whole := g.rules.overtime if g.extra else g.rules.match_length
-	var left := g.ends_at() - g.tick
-	var r := 31.0
-	draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.4), true, -1, true)
-	draw_circle(c, r, Color("6b4a1c"), true, -1, true)
-	draw_circle(c, r - 1, Color("f0cd76"), true, -1, true)
-	draw_circle(c, r - 4, Color("4a1420") if rush else Color("2a1734"), true, -1, true)
-	draw_arc(c, r - 5.5, -PI / 2, -PI / 2 + TAU * maxf(0.001, left / float(whole)), 48, Style.WARN if rush else Color("7fe0ba"), 3, true)
-	var text := clock(left)
-	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	draw_string(Style.BOLD, c + Vector2(-w / 2, 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Style.WARN if rush else Color("fff6dd"))
-	for n in range(1, 6): # whose the five lands are
-		var l := g.lands[n]
-		var p := c + Vector2((n - 3) * 9.5, 13.5 - absf(n - 3) * 1.2)
-		var color := Color("56465e") if not l.kind else Color("e9dcc0") if l.owner < 0 else Shapes.TEAM[l.owner]
-		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4.6), p + Vector2(4, 0), p + Vector2(0, 4.6), p + Vector2(-4, 0)]), color)
-
-
-## How many lands each side holds, for they decide when the time is up; below it how fast mana comes
-func _draw_score(c: Vector2) -> void:
-	var g := _fight.game
-	draw_style_box(Style.frame(Color("241430"), 9, 1), Rect2(c - Vector2(36, 11), Vector2(72, 22)))
-	_centered("땅", 12, c + Vector2(0, 4.5), Color("f6e6c0"))
-	_centered(str(g.count(0)), 17, c + Vector2(-22, 6), Shapes.TEAM[0].lightened(0.35))
-	_centered(str(g.count(1)), 17, c + Vector2(22, 6), Shapes.TEAM[1].lightened(0.35))
+	Style.write(self, clock(g.ends_at() - g.tick), Vector2(x, 28), 31, Style.CORAL if g.rushing() else Style.INK)
+	var ours := g.count(0)
+	var free := 5 - g.count(1)
+	for n in 5:
+		draw_style_box(Style.box(Style.MINT if n < ours else Style.CORAL if n >= free else Color(1, 1, 1, 0.24), 3), Rect2(x - 38 + n * 15.6, 51, 13, 5))
 	if g.flow() > 1:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
-		draw_style_box(Style.box(Color("1f56b8").lerp(Color("3f8cff"), beat), 9, Color("bfe0ff"), 1), Rect2(c + Vector2(-42, 14), Vector2(84, 20)))
-		_centered("%s마나 %d배" % ["연장 " if g.extra else "", int(g.flow())], 12, c + Vector2(0, 28.5), Color.WHITE)
-
-
-func _centered(text: String, px: int, at: Vector2, color: Color) -> void:
-	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(Style.BOLD, at - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+		Style.write(self, "%s마나 %d배" % ["연장 " if g.extra else "", int(g.flow())], Vector2(x, 71), 14, Style.SKY.lerp(Color.WHITE, beat))
 
 
 ## The last five seconds in great numbers over the table
@@ -128,8 +93,8 @@ func _draw_countdown() -> void:
 	var k := fposmod(left / float(Rules.TPS), 1.0) # 1 when the number is new
 	var px := 110 + roundi(50 * k)
 	var at := Vector2(size.x / 2 - Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, 330 + px * 0.36)
-	draw_string_outline(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 16, Color(0.2, 0.02, 0.02, 0.75 * k))
-	draw_string(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(Color("ffd873"), 0.25 + 0.75 * k))
+	draw_string_outline(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 18, Color(Style.COAL, 0.4 * k))
+	draw_string(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1, 1, 1, 0.2 + 0.8 * k))
 
 
 func fresh() -> void:
@@ -148,6 +113,11 @@ func set_auto(on: bool) -> void:
 
 func _own_lands() -> int:
 	return _fight.game.lands.filter(func(l: Land) -> bool: return l and l.kind and l.owner == 0).size()
+
+
+## Whether great words stand over the table just now
+func telling() -> bool:
+	return _banner.visible
 
 
 func say(team: int, big: String, small: String) -> void:
@@ -192,14 +162,14 @@ static func points(d: Body) -> int:
 func run(dt: float) -> void:
 	var g := _fight.game
 	_banner.run(dt, size.x)
-	_banner.position.y = 116.0 if g.flow() > 1 else 104.0
+	_banner.position.y = 108
 	var worst := 0
 	for n in range(1, 6):
 		worst = maxi(worst, LandsView.danger(g, n))
 	_alarm = move_toward(_alarm, 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.012) if worst == 2 and g.winner < 0 else 0.0, dt * 5)
-	_pause.position = Vector2(5, 10)
-	_eye.position = Vector2(size.x - 51, 10)
-	_auto.position = Vector2(size.x - AutoButton.WIDE - 4, size.y - HandView.HIGH - AutoButton.WIDE - 8)
+	_pause.position = Vector2(2, 10)
+	_eye.position = Vector2(size.x - 50, 10)
+	_auto.position = Vector2(size.x - AutoButton.SIZE.x - 14, size.y - HandView.HIGH - AutoButton.SIZE.y - 8)
 	for team in 2:
 		var part := maxf(0, g.decks[team].hp / g.decks[team].max_hp)
 		if part < _shown[team] - 0.004:
@@ -208,7 +178,7 @@ func run(dt: float) -> void:
 		_hurt[team] = move_toward(_hurt[team], 0, dt * 2.5)
 		_show_bonds(g, team)
 		_bonds[team].size = Vector2(size.x / 2 - 48, 22)
-		_bonds[team].position = Vector2(6 if team == 0 else size.x / 2 + 42, 66)
+		_bonds[team].position = Vector2(14 if team == 0 else size.x / 2 + 34, 68)
 	queue_redraw()
 
 
@@ -225,14 +195,11 @@ func _show_bonds(g: MatchSim, team: int) -> void:
 		var level := g.level(team, tribe)
 		if not level:
 			continue
-		var chip := Style.label("%s %d%s" % [g.rules.bonds[tribe]["name"], g.bonds[team][tribe], " 2단계" if level > 1 else ""], 12)
-		var look := Style.box(Shapes.TRIBE_DARK[tribe], 9, Shapes.TEAM[team], 1)
-		look.content_margin_left = 21
-		look.content_margin_right = 7
-		look.content_margin_top = 2
-		look.content_margin_bottom = 2
-		chip.add_theme_stylebox_override("normal", look)
-		var crest := Crest.new(tribe, 17)
-		crest.position = Vector2(2, 1.5)
-		chip.add_child(crest)
+		var chip := Control.new()
+		var text := "%s %d%s" % [g.rules.bonds[tribe]["name"], g.bonds[team][tribe], " 2단계" if level > 1 else ""]
+		chip.custom_minimum_size = Vector2(20 + Style.wide(text, 13, Style.TEXT), 18)
+		chip.mouse_filter = MOUSE_FILTER_IGNORE
+		chip.draw.connect(func() -> void:
+			Crest.paint(chip, tribe, Vector2(8, 9), 17)
+			Style.write(chip, text, Vector2(19, 9), 13, Color(1, 1, 1, 0.86), 0, 0.8, Style.TEXT))
 		_bonds[team].add_child(chip)

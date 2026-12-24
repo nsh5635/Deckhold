@@ -9,6 +9,7 @@ const ROUND := 2.2 ## seconds for one gesture
 var _fight: FightView
 var _hand: HandView
 var _done: bool
+var quiet: bool ## great words stand over the table just now
 var _step: int
 var _t: float
 var _wait: float
@@ -49,7 +50,7 @@ func run(dt: float) -> void:
 		var f := FileAccess.open(FILE, FileAccess.WRITE)
 		if f:
 			f.store_string("{\"done\": true}")
-	modulate.a = move_toward(modulate.a, 0.0 if _hand.busy() or _fight.auto else 1.0, dt * 6) # not in the way of the real finger
+	modulate.a = move_toward(modulate.a, 0.0 if quiet or _hand.busy() or _fight.auto else 1.0, dt * 6) # not in the way of the real finger
 	queue_redraw()
 
 
@@ -91,8 +92,7 @@ func _draw() -> void:
 		2:
 			var at := _on_screen(LandsView.DECK_AT[1] + Vector3(0, 1.1, 0))
 			var y := at.y - 14 - absf(sin(_t * 4)) * 14
-			for grow: float in [4.0, 0.0]:
-				draw_colored_polygon(PackedVector2Array([Vector2(at.x - 17 - grow, y - 24 - grow), Vector2(at.x + 17 + grow, y - 24 - grow), Vector2(at.x, y + grow * 1.6)]), Color("3a1608") if grow else Color("ffcf4a"))
+			draw_polyline(PackedVector2Array([Vector2(at.x - 13, y - 13), Vector2(at.x, y), Vector2(at.x + 13, y - 13)]), Style.INK, 4, true)
 			_say("이 성을 부수면 승리!", Vector2(at.x, y - 48))
 
 
@@ -104,17 +104,21 @@ func _drag(from: Vector2, to: Vector2, words: String) -> void:
 	for i in 15: # the way, dot by dot
 		var k := i / 14.0
 		var on := k <= go
-		draw_circle(way.call(k), 5.5 if on else 4.5, Color("2a1420", 0.6), true, -1, true)
-		draw_circle(way.call(k), 4.0 if on else 3.0, Color("ffe27a") if on else Color(1, 1, 1, 0.75), true, -1, true)
+		draw_circle(way.call(k), 3.0, Style.MINT if on else Color(1, 1, 1, 0.6), true, -1, true)
 	var beat := 0.5 + 0.5 * sin(_t * 6)
-	draw_arc(to, 30 + 6 * beat, 0, TAU, 40, Color("2a1420", 0.5), 7, true)
-	draw_arc(to, 30 + 6 * beat, 0, TAU, 40, Color("7fffcf"), 4, true)
-	HowStrip.finger(self, way.call(go), t > 0.14 and t < 0.8, 1.35)
+	draw_arc(to, 30 + 6 * beat, 0, TAU, 48, Style.MINT, 3, true)
+	_finger(way.call(go), t > 0.14 and t < 0.8)
 	_say(words, Vector2(size.x / 2, minf(to.y, from.y) - 62))
 
 
 func _say(words: String, mid: Vector2) -> void:
 	var w := Style.BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	mid.x = clampf(mid.x, w / 2 + 26, size.x - w / 2 - 26)
-	draw_style_box(Style.frame(Color("1c7a5e"), 16), Rect2(mid.x - w / 2 - 16, mid.y - 17, w + 32, 34))
-	draw_string(Style.BOLD, mid + Vector2(-w / 2, 6.5), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+	draw_style_box(Style.box(Color(Style.COAL, 0.86), 20), Rect2(mid.x - w / 2 - 18, mid.y - 20, w + 36, 40))
+	Style.write(self, words, mid, 18)
+
+
+## Where the finger is: a light spot, larger while it holds the card
+func _finger(at: Vector2, press: bool) -> void:
+	draw_circle(at, 27 if press else 21, Color(1, 1, 1, 0.26), true, -1, true)
+	draw_circle(at, 15, Color(1, 1, 1, 0.94), true, -1, true)
