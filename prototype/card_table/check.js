@@ -40,11 +40,31 @@ const g = S.create(S.TABLES[0], 1);
 if (!g.problem(0, 0, 330, 163)) fail('unit placed on enemy land');
 if (g.play(0, 0, 110, 487)) fail('own land refused');
 if (!g.problem(0, 0, 110, 487)) fail('resting card played');
-if (g.problem(0, S.ALL.indexOf('firestorm'), 330, 163)) fail('spell refused');
+if (g.problem(0, S.START.indexOf('firestorm'), 330, 163)) fail('spell refused');
 { // a side that lost every land can still play at its deck and take land back
   const g = S.create(S.TABLES[0], 3); g.lands[1].owner = g.lands[2].owner = 1;
   if (!g.landless(0) || g.play(0, 0, 95, 625)) fail('no last stand at the deck');
   for (let i = 0; i < 400; i++) g.step();
   if (g.landless(0)) fail('land not taken back');
+}
+{ // land cards
+  const P = S.NODES, i = S.START.indexOf('land_forest'), w = S.START.indexOf('land_wheat');
+  const g = S.create(S.TABLES[1], 5), mana = g.mana[0];
+  if (!g.problem(0, i, P[4].x, P[4].y)) fail('laid over an enemy land');
+  if (!g.problem(0, i, P[0].x, P[0].y)) fail('laid over the deck');
+  g.lands[1].by = 1; g.lands[1].hold = 50;
+  if (g.play(0, i, P[1].x, P[1].y) || g.mana[0] !== mana) fail('land card not free');
+  if (g.lands[1].hold || !g.lands[1].laid) fail('laying does not stop a capture');
+  if (g.play(0, w, P[3].x, P[3].y) || g.lands[3].owner !== null) fail('empty middle refused');
+  g.play(1, 0, P[4].x, P[4].y); g.units[0].spawn = 0; g.units[0].at = 1; g.units[0].x = P[1].x; g.units[0].y = P[1].y - 40;
+  for (let k = 0; k < 70; k++) { g.units[0].hp = 600; g.step(); }
+  if (g.lands[1].owner !== 1 || g.lands[1].laid || g.lands[1].kind !== 'forest') fail('captured land card not torn up');
+}
+{ // a laid land that its own side then captures stays
+  const g = S.create(S.TABLES[0], 5), P = S.NODES;
+  g.play(0, S.START.indexOf('land_wheat'), P[3].x, P[3].y); g.play(0, 0, P[1].x, P[1].y);
+  g.units[0].at = 3; g.units[0].x = P[3].x; g.units[0].y = P[3].y;
+  for (let k = 0; k < 90; k++) g.step();
+  if (g.lands[3].owner !== 0 || !g.lands[3].laid) fail('own capture tore the land card');
 }
 console.log(bad ? bad + ' failures' : 'all checks pass'); process.exit(bad ? 1 : 0);

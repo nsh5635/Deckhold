@@ -37,7 +37,6 @@ const Sim = (() => {
     firestorm: {name: '불벼락', mark: '불', spell: 1, cost: 2, radius: 48, show: 100,
       text: '아무 땅에나 떨어뜨려 범위 안의 적을 태웁니다', dmg: 100},
   };
-  const ALL = Object.keys(CARDS);
 
   const LANDS = {
     wheat: {name: '밀밭', text: '효과 없음'},
@@ -46,14 +45,30 @@ const Sim = (() => {
     ice: {name: '얼음 호수', text: '두 배로 밀려남', push: 2},
     swamp: {name: '보랏빛 늪', text: '걸음 40% 느려짐', speed: 0.6},
   };
+  // Land cards of the hand: free to lay, over an own land or the empty middle.
+  // A laid land works only for the side that laid it, and is torn up when the
+  // other side captures it. The lands of the table itself work for both sides.
+  // text = on the card, ours / theirs = on the table
+  const LAY = {
+    forest: {text: '우리 유닛 피해 -10%, 궁수 사거리 +25%', ours: '우리 피해 -10%, 사거리 +25%', theirs: '상대 피해 -10%, 사거리 +25%'},
+    canyon: {text: '적은 한 번에 하나만 싸웁니다', ours: '적은 하나씩만 싸움', theirs: '우리는 하나씩만 싸움'},
+    ice: {text: '우리가 때릴 때마다 적이 밀려납니다', ours: '맞은 적이 밀려남', theirs: '맞은 우리가 밀려남'},
+    swamp: {text: '적의 걸음과 공격이 느려집니다', ours: '적이 느려짐', theirs: '우리가 느려짐'},
+    wheat: {text: '우리 마나가 5% 빨리 찹니다', ours: '우리 마나 회복 +5%', theirs: '상대 마나 회복 +5%'}};
+  const ALL = Object.keys(CARDS); // the cards that are not lands
+  for (const kind in LAY) CARDS['land_' + kind] = {name: LANDS[kind].name, mark: '땅', land: kind, cost: 0, rest: 20 * TPS, show: 0,
+    text: LAY[kind].text};
+  const LAID = {forest: {range: 1.25, cover: 0.9}, canyon: {crowd: 1}, ice: {push: 2, slip: 1}, swamp: {speed: 0.6, daze: 8}, wheat: {mana: 0.0009}};
+  const START = [...ALL.filter(c => c !== 'goblin_warrior' && c !== 'mace_knight'), 'land_forest', 'land_wheat']; // the player's first deck
   // lands: 1 and 2 are the player's, 3 the middle, 4 and 5 the opponent's
   const TABLES = [
     {name: '밀밭 들판', lands: ['wheat', 'forest', 'wheat', 'forest', 'wheat'],
-      ai: {pause: 150, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman']}},
+      ai: {pause: 120, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman']}},
     {name: '숲과 늪', lands: ['forest', 'wheat', 'swamp', 'wheat', 'forest'],
-      ai: {pause: 130, guard: true, front: false, deck: ALL.filter(c => c !== 'bone_ogre' && c !== 'firestorm')}},
+      ai: {pause: 120, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest']}},
     {name: '얼음 협곡', lands: ['ice', 'swamp', 'canyon', 'swamp', 'ice'],
-      ai: {pause: 40, guard: true, front: true, deck: ALL}},
+      ai: {pause: 40, guard: true, front: false,
+        deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest']}},
   ];
 
   const D0 = 0, D1 = 6; // nodes: 0 own deck, 1..5 lands, 6 opponent's deck
@@ -79,17 +94,23 @@ const Sim = (() => {
     return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
 
-  function create(table, seed = 1, decks = [ALL, table.ai.deck]) {
+  function create(table, seed = 1, decks = [START, table.ai.deck]) {
     const rand = rng(seed);
     const g = {tick: 0, table, units: [], events: [], winner: null, why: '', id: 1,
       mana: [MANA.start, MANA.start],
       hands: decks.map(d => d.map(card => ({card, ready: 0, rest: 1}))),
       decks: [0, 1].map(team => ({team, deck: 1, x: NODES[home(team)].x, y: NODES[home(team)].y, r: DECK.r, hp: DECK.hp, max: DECK.hp, wait: 0})),
       lands: [null, ...table.lands.map((kind, i) => ({n: i + 1, kind, ...LANDS[kind], owner: i < 2 ? 0 : i > 2 ? 1 : null, by: null, hold: 0}))],
-      stats: {captures: 0, plays: [0, 0]}};
+      stats: {captures: 0, plays: [0, 0], lays: [0, 0]}};
     const landless = team => !g.lands.some(l => l && l.owner === team);
+    const fixed = n => ({kind: table.lands[n - 1], laid: false, ...LANDS[table.lands[n - 1]]});
+    // What a land does to a team's units: `good` helps them, otherwise it hampers them
+    const power = (l, key, team, good) => !l ? 0 : !l.laid ? l[key] : (l.team === team) === good ? LAID[l.kind][key] : 0;
     const active = u => u.hp > 0 && u.spawn <= 0;
     const land = u => u.at >= 1 && u.at <= 5 ? g.lands[u.at] : null;
+
+    // The land under a body's feet: what it does counts from the first step onto it
+    const under = u => g.lands.find(l => l && inside(l.n, u.x, u.y)) || null;
 
     // Which node a card dropped at x, y would land on, or null
     function nodeAt(x, y) {
@@ -98,6 +119,7 @@ const Sim = (() => {
       return null;
     }
     const mayPlace = (team, n) => n === home(team) || !!(g.lands[n] && g.lands[n].owner === team);
+    const mayLay = (team, n) => !!g.lands[n] && (g.lands[n].owner === team || n === 3 && g.lands[n].owner === null);
     function problem(team, slot, x, y) {
       const h = g.hands[team][slot], c = CARDS[h.card];
       if (g.winner !== null) return '끝난 판이에요';
@@ -105,6 +127,10 @@ const Sim = (() => {
       if (g.mana[team] < c.cost) return '마나가 모자라요';
       const n = nodeAt(x, y);
       if (n === null) return '땅 카드 위에 놓아 주세요';
+      if (c.land) {
+        if (!mayLay(team, n)) return '우리 땅이나 빈 가운데 땅에 덮어 주세요';
+        return g.lands[n].laid && g.lands[n].team === team && g.lands[n].kind === c.land ? '이미 같은 땅이에요' : '';
+      }
       if (!c.spell && !mayPlace(team, n)) return '차지한 땅에만 놓을 수 있어요';
       return '';
     }
@@ -113,7 +139,7 @@ const Sim = (() => {
       if (why) return why;
       const h = g.hands[team][slot], c = CARDS[h.card];
       g.mana[team] -= c.cost;
-      h.rest = c.cost * REST_PER_MANA; h.ready = g.tick + h.rest;
+      h.rest = c.rest || c.cost * REST_PER_MANA; h.ready = g.tick + h.rest;
       g.stats.plays[team]++;
       if (c.spell) {
         for (const u of g.units) if (u.team !== team && u.hp > 0 && dist(u, {x, y}) <= c.radius + u.r) hurt(u, c.dmg);
@@ -121,6 +147,13 @@ const Sim = (() => {
         return '';
       }
       const n = nodeAt(x, y), N = NODES[n];
+      if (c.land) {
+        const l = g.lands[n];
+        g.lands[n] = {n, kind: c.land, name: c.name, text: team ? LAY[c.land].theirs : LAY[c.land].ours, laid: true, team, owner: l.owner, by: null, hold: 0};
+        g.stats.lays[team]++;
+        g.events.push({type: 'lay', n, team});
+        return '';
+      }
       for (let i = 0; i < (c.count || 1); i++) {
         const off = c.count ? (i - 0.5) * 24 : 0;
         g.units.push({id: g.id++, team, card: h.card, c, tribe: c.tribe, r: c.r, hp: c.hp, max: c.hp,
@@ -133,6 +166,7 @@ const Sim = (() => {
     }
 
     function hurt(e, dmg) {
+      if (!e.deck) dmg = Math.round(dmg * (power(under(e), 'cover', e.team, true) || 1));
       if (e.down > 0) dmg = Math.round(dmg * 1.5);
       const left = Math.max(0, dmg - e.hp);
       e.hp = Math.max(0, e.hp - dmg); e.flash = 4;
@@ -142,8 +176,8 @@ const Sim = (() => {
     // Two bodies can fight when they share a land, or the path that touches it
     const places = u => u.deck ? [home(u.team)] : u.to === null ? [u.at] : [u.at, u.to];
     const reach = (u, e) => {
-      const l = land(u);
-      return u.c.range * (u.c.ranged && l && l.range || 1) + u.r + e.r;
+      const l = under(u);
+      return u.c.range * (u.c.ranged && power(l, 'range', u.team, true) || 1) + u.r + e.r;
     };
     function canFight(u, e) {
       if (e.hp <= 0 || !e.deck && e.spawn > 0) return false;
@@ -163,9 +197,10 @@ const Sim = (() => {
 
     // Canyon: only the first few of a team fight, the rest wait behind
     function crowded(u) {
-      const l = land(u);
-      if (!l || !l.crowd) return false;
-      return g.units.filter(v => v !== u && v.team === u.team && v.at === u.at && v.to === null && v.atk).length >= l.crowd;
+      const l = under(u);
+      const most = power(l, 'crowd', u.team, false);
+      if (!most) return false;
+      return g.units.filter(v => v !== u && v.team === u.team && v.atk && under(v) === l).length >= most;
     }
     const mates = (u, tribe) => g.units.filter(v => v !== u && v.team === u.team && v.at === u.at && active(v) && v.tribe === tribe).length;
 
@@ -180,7 +215,7 @@ const Sim = (() => {
         done.add(n);
         const goal = n === home(1 - u.team) ? mayHitDeck(u.team) : n >= 1 && n <= 5 && g.lands[n].owner !== u.team;
         if (goal) return first[n];
-        if (n === home(1 - u.team)) continue;
+        if (n === home(1 - u.team) && n !== u.at) continue; // no way through, but a way back
         for (const e of NEXT[n]) {
           if (e.to === home(1 - u.team) && !mayHitDeck(u.team)) continue;
           // each body leans to one side a little, so that ties split up
@@ -191,8 +226,8 @@ const Sim = (() => {
     }
 
     function walk(u, x, y) {
-      const l = u.to === null ? land(u) : null;
-      let s = u.c.speed / TPS * (l && l.speed || 1) * (u.via ? OUTER_SPEED : 1);
+      const l = under(u);
+      let s = u.c.speed / TPS * (power(l, 'speed', u.team, false) || 1) * (u.via ? OUTER_SPEED : 1);
       const d = Math.hypot(x - u.x, y - u.y);
       if (d < 0.5) return true;
       s = Math.min(s, d);
@@ -214,9 +249,10 @@ const Sim = (() => {
       if (!t || t.hp <= 0 || dist(u, t) > reach(u, t) + 14) return;
       if (u.c.ranged) g.events.push({type: 'arrow', x: u.x, y: u.y, tx: t.x, ty: t.y, team: u.team});
       const left = hurt(t, dmg);
-      if (heavy && !t.deck && t.hp > 0 && t.c.r < 20) {
-        const l = land(t), push = 16 * (l && l.push || 1), d = dist(u, t) || 1;
-        t.x += (t.x - u.x) / d * push; t.y += (t.y - u.y) / d * push; t.stun = 6; t.atk = null;
+      const slip = !t.deck && power(under(t), 'slip', u.team, true); // on laid ice every hit pushes
+      if ((heavy || slip) && !t.deck && t.hp > 0 && t.c.r < 20) {
+        const l = under(t), push = (heavy ? 16 : 5) * (power(l, 'push', u.team, true) || 1), d = dist(u, t) || 1;
+        t.x += (t.x - u.x) / d * push; t.y += (t.y - u.y) / d * push; t.stun = 6; if (heavy) t.atk = null;
       }
       if (u.c.pierce && left > 0 && !t.deck) {
         const back = g.units.filter(e => e !== t && e.team !== u.team && active(e) && dist(e, t) <= PIERCE + e.r + t.r &&
@@ -241,7 +277,7 @@ const Sim = (() => {
         if (dist(u, t) <= reach(u, t)) {
           const list = u.c.attacks;
           if (u.c.rally && u.cycle === 1 && mates(u, 'human') >= u.c.rally) u.cycle = 2;
-          u.atk = list[u.cycle]; u.t = 0; u.cycle = (u.cycle + 1) % list.length;
+          u.atk = list[u.cycle]; u.t = -(power(under(u), 'daze', u.team, false) || 0); u.cycle = (u.cycle + 1) % list.length;
         } else walk(u, t.x, t.y);
         return;
       }
@@ -286,6 +322,7 @@ const Sim = (() => {
         if (++l.hold >= CAPTURE) {
           const before = l.owner;
           l.owner = by; l.by = null; l.hold = 0; g.stats.captures++;
+          if (l.laid && l.team !== by) g.lands[l.n] = {n: l.n, owner: l.owner, by: null, hold: 0, ...fixed(l.n)}; // a captured land card is torn up
           g.events.push({type: 'capture', n: l.n, team: by});
           if (before !== null && landless(before)) g.events.push({type: 'last', team: before});
         }
@@ -315,7 +352,8 @@ const Sim = (() => {
     g.step = () => {
       if (g.winner !== null) return;
       g.tick++;
-      for (const t of [0, 1]) g.mana[t] = Math.min(MANA.max, g.mana[t] + MANA.regen * (landless(t) ? LAST.mana : 1) + (g.lands[3].owner === t ? MANA.middle : 0));
+      for (const t of [0, 1]) g.mana[t] = Math.min(MANA.max, g.mana[t] + MANA.regen * (landless(t) ? LAST.mana : 1) + (g.lands[3].owner === t ? MANA.middle : 0) +
+        g.lands.reduce((sum, l) => sum + (power(l, 'mana', t, true) || 0), 0));
       // alternate the order, so that neither side always strikes first
       const order = g.tick % 2 ? g.units : [...g.units].reverse();
       for (const u of order) if (u.hp > 0) stepUnit(u);
@@ -324,7 +362,7 @@ const Sim = (() => {
       g.units = g.units.filter(u => u.hp > 0);
       stepLands(); finish();
     };
-    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.landless = landless; g.rand = rand;
+    g.play = play; g.problem = problem; g.nodeAt = nodeAt; g.mayPlace = mayPlace; g.mayLay = mayLay; g.landless = landless; g.rand = rand;
     return g;
   }
 
@@ -344,8 +382,17 @@ const Sim = (() => {
       if (g.rand() < 0.5) mine.reverse(); // no favourite among lands that are equally far
       const depth = l => team ? -NODES[l.n].y : NODES[l.n].y; // large = close to home
       const threat = skill.guard && mine.filter(l => foes.some(u => u.at === l.n || u.to === l.n)).sort((a, b) => depth(b) - depth(a))[0];
+      // Lay a land where a capture must be stopped, or on the land closest to the enemy
+      const lay = hand.findIndex(h => CARDS[h.card].land && h.ready <= g.tick);
+      if (lay >= 0) {
+        const kind = CARDS[hand[lay].card].land, fits = l => l && !(l.laid && l.team === team) && g.mayLay(team, l.n);
+        const save = mine.find(l => l.by !== null && l.hold > CAPTURE / 2 && !(l.laid && l.kind === kind));
+        const ahead = [...mine, g.lands[3]].filter(fits).sort((a, b) => depth(a) - depth(b))[0];
+        const l = save || ahead;
+        if (l && !g.play(team, lay, NODES[l.n].x, NODES[l.n].y)) return;
+      }
       if (wish < 0 || hand[wish].ready > g.tick) {
-        const can = hand.map((h, i) => i).filter(i => hand[i].ready <= g.tick && !CARDS[hand[i].card].spell);
+        const can = hand.map((h, i) => i).filter(i => hand[i].ready <= g.tick && !CARDS[hand[i].card].spell && !CARDS[hand[i].card].land);
         if (!can.length) return;
         wish = can[Math.floor(g.rand() * can.length)];
       }
@@ -357,6 +404,6 @@ const Sim = (() => {
       if (!g.play(team, wish, x, y)) { wish = -1; next = g.tick + skill.pause; }
     };
   }
-  return {LAST, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
+  return {START, LAST, LAY, TPS, CARDS, LANDS, TABLES, NODES, EDGES, ALL, MANA, DECK, MATCH, CAPTURE, create, bot, home};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

@@ -21,7 +21,7 @@
 
   function start(n) {
     tableNo = n;
-    g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0);
+    g = Sim.create(TABLES[n], Math.random() * 2 ** 31 | 0, [deck, TABLES[n].ai.deck]);
     bot = Sim.bot(g, 1, TABLES[n].ai);
     dial = dialTo = 0; fx = []; press = null; note.t = big.t = 0; debt = 0; running = true;
     for (const id of ['start', 'end', 'pause']) $(id).hidden = true;
@@ -39,6 +39,22 @@
     $('end').hidden = false;
   }
   $('tables').innerHTML = TABLES.map((t, i) => `<button data-n="${i}">${t.name}<small>${['쉬움', '보통', '어려움'][i]} · ${[...new Set(t.lands)].map(k => Sim.LANDS[k].name).join(', ')}</small></button>`).join('');
+  // Deck: eight of all cards
+  let deck = [...Sim.START];
+  function showDeck() {
+    $('deck').innerHTML = Object.entries(CARDS).map(([id, c]) => `<button data-c="${id}" aria-pressed="${deck.includes(id)}"${c.land ? ` style="--land:${LAND[c.land]}"` : ''}>${c.name}<small>${c.land ? '땅 카드' : '마나 ' + c.cost}</small></button>`).join('');
+    const left = 8 - deck.length;
+    $('count').textContent = left > 0 ? `${left}장 더 골라 주세요` : left < 0 ? `${-left}장 빼 주세요` : '8장이 모두 찼습니다';
+    for (const b of $('tables').children) b.disabled = left !== 0;
+  }
+  $('deck').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const id = b.dataset.c;
+    deck = deck.includes(id) ? deck.filter(c => c !== id) : [...deck, id];
+    $('info').textContent = `${CARDS[id].name}: ${CARDS[id].text}`;
+    showDeck(); $('deck').querySelector(`[data-c="${id}"]`).focus({preventScroll: true});
+  };
+  showDeck();
   $('tables').onclick = e => { const b = e.target.closest('button'); if (b) start(+b.dataset.n); };
   $('again').onclick = () => start(tableNo);
   $('other').onclick = $('quit').onclick = menu;
@@ -119,7 +135,12 @@
     if (lit) { box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = '#ffffff38'; cx.fill(); }
     text(l.name, x + 14, y + 20, 13, '#fffaf0', 'left');
     text(l.text, x + 14, y + N.h - 18, 12, '#fffaf0d9', 'left', 500);
-    if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + 20, 12, '#fffaf0', 'right');
+    if (l.laid) { // a land card from a hand: say whose it is
+      const t = l.team ? '상대 카드' : '우리 카드';
+      box(x + N.w - 78, y + 10, 66, 20, 5); cx.fillStyle = TEAM_DARK[l.team]; cx.fill();
+      text(t, x + N.w - 45, y + 20.5, 12, '#fffaf0');
+    }
+    if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + (l.laid ? 42 : 20), 12, '#fffaf0', 'right');
     if (l.by !== null) {
       cx.beginPath(); cx.arc(N.x, N.y, 34, -Math.PI / 2, -Math.PI / 2 + l.hold / Sim.CAPTURE * Math.PI * 2);
       cx.strokeStyle = TEAM[l.by]; cx.lineWidth = 8; cx.stroke();
@@ -163,8 +184,9 @@
         cx.strokeStyle = '#fff4d0'; cx.lineWidth = 3; cx.beginPath();
         const p = Math.min(1, k * 1.6), q = Math.max(0, p - 0.3);
         cx.moveTo(f.x + (f.tx - f.x) * q, f.y + (f.ty - f.y) * q); cx.lineTo(f.x + (f.tx - f.x) * p, f.y + (f.ty - f.y) * p); cx.stroke();
-      } else if (f.type === 'capture') {
+      } else if (f.type === 'capture' || f.type === 'lay') {
         const N = NODES[f.n]; box(N.x - N.w / 2 - k * 8, N.y - N.h / 2 - k * 8, N.w + k * 16, N.h + k * 16, 12);
+        if (f.type === 'lay') { cx.fillStyle = CREAM; cx.fill(); }
         cx.strokeStyle = TEAM[f.team]; cx.lineWidth = 6; cx.stroke();
       } else {
         const r = f.type === 'fire' ? f.r : f.type === 'area' ? f.r * Math.min(1, 0.5 + k) : f.type === 'summon' ? 10 + k * 26 : f.r * (1 + k);
@@ -181,14 +203,14 @@
     cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k);
     box(-w / 2 - 2, -t / 2 - 2, w + 4, t + 4, 9); cx.fillStyle = INK; cx.fill();
     box(-w / 2, -t / 2, w, t, 8); cx.fillStyle = CREAM; cx.fill();
-    box(-w / 2 + 5, -t / 2 + 5, w - 10, 76, 5); cx.fillStyle = c.spell ? '#6a3a2a' : '#4a5560'; cx.fill();
-    cx.beginPath(); cx.arc(0, -t / 2 + 40, c.spell ? 20 : 10 + c.r * 0.7, 0, 7); cx.fillStyle = TRIBE[c.tribe || 'spell']; cx.fill();
-    text(c.mark, 0, -t / 2 + 41, 20, INK);
+    box(-w / 2 + 5, -t / 2 + 5, w - 10, 76, 5); cx.fillStyle = c.land ? LAND[c.land] : c.spell ? '#6a3a2a' : '#4a5560'; cx.fill();
+    if (!c.land) { cx.beginPath(); cx.arc(0, -t / 2 + 40, c.spell ? 20 : 10 + c.r * 0.7, 0, 7); cx.fillStyle = TRIBE[c.tribe || 'spell']; cx.fill(); }
+    text(c.mark, 0, -t / 2 + 41, c.land ? 30 : 20, c.land ? '#fffaf0' : INK);
     text(c.name, 0, t / 2 - 24, c.name.length > 6 ? 11 : 13, INK);
     cx.beginPath(); cx.arc(-w / 2 + 14, -t / 2 + 14, 12, 0, 7); cx.fillStyle = '#2f5f9e'; cx.fill();
     text(c.cost, -w / 2 + 14, -t / 2 + 15, 15, '#fff');
-    text('공 ' + c.show / 10, c.spell ? 0 : -20, t / 2 - 9, 11, '#7d3518');
-    if (!c.spell) text('체 ' + c.hp / 10, 20, t / 2 - 9, 11, '#1f5f4b');
+    text(c.land ? '땅 카드' : '공 ' + c.show / 10, c.spell || c.land ? 0 : -20, t / 2 - 9, 11, c.land ? INK : '#7d3518');
+    if (!c.spell && !c.land) text('체 ' + c.hp / 10, 20, t / 2 - 9, 11, '#1f5f4b');
     if (poor || rest) { box(-w / 2, -t / 2, w, t, 8); cx.fillStyle = rest ? '#241a2bb0' : '#241a2b70'; cx.fill(); }
     if (rest) {
       cx.beginPath(); cx.moveTo(0, -18); cx.arc(0, -18, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rest / h.rest); cx.closePath(); cx.fillStyle = INK; cx.fill();
@@ -201,7 +223,7 @@
     cx.fillStyle = '#35253f'; cx.fillRect(0, 0, W, H);
     if (!g) return;
     const held = press && press.mode === 'card' ? press.card : -1, aim = held >= 0 ? {x: press.x, y: press.y - 26} : null;
-    const heldCard = held >= 0 ? CARDS[g.hands[0][held].card] : null, lit = n => !!heldCard && !heldCard.spell && g.mayPlace(0, n);
+    const heldCard = held >= 0 ? CARDS[g.hands[0][held].card] : null, lit = n => !!heldCard && !heldCard.spell && (heldCard.land ? g.mayLay(0, n) : g.mayPlace(0, n));
     drawPaths();
     for (const l of g.lands) if (l) drawLand(l, lit(l.n));
     drawDeck(g.decks[1], false); drawDeck(g.decks[0], lit(0));
@@ -239,14 +261,14 @@
     if (aim) {
       const ok = !g.problem(0, held, aim.x, aim.y);
       if (aim.y < 660) {
-        cx.beginPath(); cx.arc(aim.x, aim.y, heldCard.spell ? heldCard.radius : heldCard.r + 5, 0, 7);
+        cx.beginPath(); cx.arc(aim.x, aim.y, heldCard.radius || (heldCard.r || 20) + 5, 0, 7);
         cx.fillStyle = ok ? '#6fd0ae70' : '#ff7a5a70'; cx.fill(); cx.strokeStyle = ok ? '#d8ffef' : '#ffd0c4'; cx.lineWidth = 3; cx.stroke();
         text(heldCard.name, aim.x, aim.y - (heldCard.spell ? 60 : 38), 14, '#fff');
       } else drawCard(held, press.x, press.y - 30, 0, 1);
     }
   }
 
-  const LEN = {arrow: 0.28, fire: 0.6, area: 0.3, summon: 0.4, death: 0.35, capture: 0.7};
+  const LEN = {arrow: 0.28, fire: 0.6, area: 0.3, summon: 0.4, lay: 0.7, death: 0.35, capture: 0.7};
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
     if (running && g) {
