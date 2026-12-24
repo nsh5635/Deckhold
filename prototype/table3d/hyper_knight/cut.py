@@ -2,7 +2,7 @@
 import os, numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-D = W + '/'
+D = os.environ['KNIGHT_DIR'] + '/'
 v, f, uv, col = np.load(D + 'v.npy'), np.load(D + 'f.npy'), np.load(D + 'uv.npy').reshape(-1, 3, 2), np.load(D + 'fc.npy')
 C = v[f].mean(1); x, y, z = C.T
 mx, mn = col.max(1), col.min(1); sat = (mx - mn) / (mx + 1e-6)
