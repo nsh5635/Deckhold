@@ -9,6 +9,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import MODEL, { GROUND } from './model.js';
 import { MOVES } from './units/moves.js';
 import { effects, paper, rnd, pick, V } from './fx.js';
+import { phone } from './phone.js';
 import { people } from './play.js';
 
 /* global Sim */
@@ -348,7 +349,7 @@ function runAim() {
 }
 const ray = new T.Raycaster(), PLANE = new T.Plane(V(0, 1, 0), -.06), FLOOR = new T.Plane(V(0, 1, 0), 0);
 function under3(px, py) { // a place on the screen -> points of the rules; anywhere on a land counts as inside it
-  ray.setFromCamera({ x: px / innerWidth * 2 - 1, y: 1 - py / innerHeight * 2 }, camera); const p = ray.ray.intersectPlane(PLANE, V()); if (!p) return null; let x = p.x * 100 + 220, y = p.z * 100 + 325;
+  ray.setFromCamera({ x: px / phone.w * 2 - 1, y: 1 - py / phone.h * 2 }, camera); const p = ray.ray.intersectPlane(PLANE, V()); if (!p) return null; let x = p.x * 100 + 220, y = p.z * 100 + 325;
   for (let n = 1; n < 6; n++) { const N = Sim.NODES[n]; if (Math.abs(x - N.x) < 102 && Math.abs(y - N.y) < 76) { x = clamp(x, N.x - N.w / 2, N.x + N.w / 2); y = clamp(y, N.y - N.h / 2, N.y + N.h / 2); } } return { x, y };
 }
 
@@ -401,31 +402,31 @@ function remember() { // the camera has stopped: this is the angle from now on
 function stand() { steer = 0; cam = { ...STAND, t: Date.now() }; keep(); place('game'); }
 const RIM = [[-2.16, 2.36], [2.16, 2.36], [-2.12, -2.36], [2.12, -2.36], [-1.8, 3.42], [1.7, -3.2]].map(([x, z]) => V(x, 0, z)).concat(V(1.25, .95, -2.95));
 const HUB = V(); // the middle of the picture when the whole table shows; only from nearer can it be moved aside
-const middle = () => { const room = hud.room(); return innerHeight / 2 - (room.top + room.bottom) / 2; };
+const middle = () => { const room = hud.room(); return phone.h / 2 - (room.top + room.bottom) / 2; };
 function whole() { // the whole table between the clock above and the hand below, from the first angle: the measure for every other
-  const room = hud.room(), at = V(), s = new T.Spherical(9, STAND.polar, STAND.turn), c = new T.PerspectiveCamera(FOV, innerWidth / innerHeight, .1, 60), high = (room.bottom - room.top) / innerHeight, seen = () => { c.position.setFromSpherical(s).add(at); c.lookAt(at); c.updateMatrixWorld(); const q = RIM.map(p => p.clone().project(c)), x = q.map(p => p.x), y = q.map(p => p.y); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
+  const room = hud.room(), at = V(), s = new T.Spherical(9, STAND.polar, STAND.turn), c = new T.PerspectiveCamera(FOV, phone.w / phone.h, .1, 60), high = (room.bottom - room.top) / phone.h, seen = () => { c.position.setFromSpherical(s).add(at); c.lookAt(at); c.updateMatrixWorld(); const q = RIM.map(p => p.clone().project(c)), x = q.map(p => p.x), y = q.map(p => p.y); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
   for (let n = 0; n < 8; n++) { let lo = 3, hi = 40; for (let i = 0; i < 18; i++) { s.radius = (lo + hi) / 2; const [a, b, d, e] = seen(); if (b - a < 1.97 && e - d < high * 2) hi = s.radius; else lo = s.radius; }
     const [a, b, d, e] = seen(); ray.setFromCamera({ x: (a + b) / 2, y: (d + e) / 2 }, c); const p = ray.ray.intersectPlane(FLOOR, V()); if (p) at.copy(p); }
   HUB.copy(at); return { at, s };
 }
 function fitPlay() { const f = whole(); f.at.x += cam.dx; f.at.z += cam.dz; f.s.radius *= clamp(cam.zoom, range.near, range.far); f.s.phi = clamp(cam.polar, range.high, range.low); f.s.theta = clamp(cam.turn, -range.side, range.side); return { ...f, fov: FOV }; }
-function pose(name) { if (playing && name === 'game') return fitPlay(); const v = VIEWS[name], aspect = innerWidth / innerHeight, half = Math.tan(Math.PI / 12); return { fov: 30, at: v.at ? V(...v.at) : focus.clone(), s: new T.Spherical(v.dist ? v.dist * Math.max(1, .62 / aspect) : Math.max(2.12 / (half * aspect) + .9, 4.15 / half * .9), v.polar, v.turn) }; }
-function zoom(fov) { if (camera.fov === fov) return; camera.fov = fov; camera.updateProjectionMatrix(); fx.pm.uniforms.high.value = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(fov * Math.PI / 360)); }
+function pose(name) { if (playing && name === 'game') return fitPlay(); const v = VIEWS[name], aspect = phone.w / phone.h, half = Math.tan(Math.PI / 12); return { fov: 30, at: v.at ? V(...v.at) : focus.clone(), s: new T.Spherical(v.dist ? v.dist * Math.max(1, .62 / aspect) : Math.max(2.12 / (half * aspect) + .9, 4.15 / half * .9), v.polar, v.turn) }; }
+function zoom(fov) { if (camera.fov === fov) return; camera.fov = fov; camera.updateProjectionMatrix(); fx.pm.uniforms.high.value = phone.h * renderer.getPixelRatio() / (2 * Math.tan(fov * Math.PI / 360)); }
 function place(name, now) { if (steer) remember(); controls.enableDamping = !playing; controls.enablePan = playing && name === 'game'; controls.maxPolarAngle = playing && name === 'game' ? range.low : 1.42; controls.minPolarAngle = playing && name === 'game' ? range.high : .15; controls.maxAzimuthAngle = playing && name === 'game' ? range.side : Infinity; controls.minAzimuthAngle = -controls.maxAzimuthAngle; if (playing) { const far = whole().s.radius; controls.minDistance = name === 'game' ? far * range.near : 1.6; controls.maxDistance = far * range.far; } else { controls.minDistance = 1.6; controls.maxDistance = 26; } view = name; press(); const to = pose(name), slid = camera.view?.enabled ? camera.view.offsetY : 0; lens(); if (now || calm) { glide = null; zoom(to.fov); controls.target.copy(to.at); eye.setFromSpherical(to.s).add(to.at); camera.position.copy(eye); return; } glide = { t: 0, fov: camera.fov, slid, slide: camera.view?.enabled ? camera.view.offsetY : 0, a: controls.target.clone(), s: new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target)), to }; }
 let from = null; // where the camera stood before the hand touched the table
 controls.addEventListener('start', () => { if (playing && view === 'game') { from = { p: eye.clone(), at: controls.target.clone() }; if (glide) { zoom(FOV); lens(); } glide = null; steer = 9; return; } glide = null; if (view !== 'fight') view = ''; else held = 1e9; press(); }); controls.addEventListener('end', () => { held = 1; if (steer) steer = .4; });
 function still() { if (from && steer) { controls.target.copy(from.at); eye.copy(from.p); camera.position.copy(eye); steer = 0; } } // it was a tap, not a drag
  let held = 0;
 $('views').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.v) place(b.dataset.v); };
-function size() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); tall.value = innerHeight * renderer.getPixelRatio(); fx.pm.uniforms.high.value = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); const d = 2, half = Math.tan(camera.fov * Math.PI / 360) * d, k = Math.min(1, half * camera.aspect / .56) * (camera.aspect > 1 ? .55 : 1); fan.position.set(0, -half + .15 * k, -d); fan.scale.setScalar(k); if (view) place(view, true); lens(); }
-function lens() { if (playing) { if (view === 'game') camera.setViewOffset(innerWidth, innerHeight, 0, middle(), innerWidth, innerHeight); else camera.setViewOffset(innerWidth, innerHeight, 0, (innerHeight - hud.room().bottom) / 2, innerWidth, innerHeight); } else camera.clearViewOffset(); }
+function size() { renderer.setSize(phone.w, phone.h, false); camera.aspect = phone.w / phone.h; camera.updateProjectionMatrix(); tall.value = phone.h * renderer.getPixelRatio(); fx.pm.uniforms.high.value = phone.h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); const d = 2, half = Math.tan(camera.fov * Math.PI / 360) * d, k = Math.min(1, half * camera.aspect / .56) * (camera.aspect > 1 ? .55 : 1); fan.position.set(0, -half + .15 * k, -d); fan.scale.setScalar(k); if (view) place(view, true); lens(); }
+function lens() { if (playing) { if (view === 'game') camera.setViewOffset(phone.w, phone.h, 0, middle(), phone.w, phone.h); else camera.setViewOffset(phone.w, phone.h, 0, (phone.h - hud.room().bottom) / 2, phone.w, phone.h); } else camera.clearViewOffset(); }
 addEventListener('resize', size);
 function hottest(dt) { // the eye goes where the most blows fall, and does not jump about
   let best = null, top = -1; for (const a of actors) { if (!a.u) continue; let s = a === hottest.on ? 1.2 : 0; for (const b of actors) if (b.u) s += (b.team === a.team ? .4 : 1) * Math.exp(-a.pos.distanceTo(b.pos) * .8) * (b.u.atk ? 1.6 : 1); if (s > top) { top = s; best = a; } }
   hottest.on = best; if (!best) return; const p = V(), foe = actorOf(best.u.target); p.copy(best.pos); if (foe && foe.pos.distanceTo(p) < 3) p.lerp(foe.pos, .5); p.multiplyScalar(S); p.y = .26; focus.lerp(p, 1 - Math.exp(-1.7 * dt)); }
 function look(dt) {
   if (!steer) camera.position.copy(eye); // the hand moves the camera itself, between two pictures
-  hottest(dt); if (glide) { if (view === 'fight') glide.to.at.copy(focus); glide.t = Math.min(1, glide.t + dt / 1.1); const k = ease(glide.t), q = glide.to, s = new T.Spherical(mix(glide.s.radius, q.s.radius, k), mix(glide.s.phi, q.s.phi, k), mix(glide.s.theta, q.s.theta, k)); controls.target.lerpVectors(glide.a, q.at, k); camera.position.setFromSpherical(s).add(controls.target); zoom(mix(glide.fov, q.fov, k)); if (camera.view?.enabled) camera.setViewOffset(innerWidth, innerHeight, 0, mix(glide.slid, glide.slide, k), innerWidth, innerHeight); if (glide.t === 1) glide = null; }
+  hottest(dt); if (glide) { if (view === 'fight') glide.to.at.copy(focus); glide.t = Math.min(1, glide.t + dt / 1.1); const k = ease(glide.t), q = glide.to, s = new T.Spherical(mix(glide.s.radius, q.s.radius, k), mix(glide.s.phi, q.s.phi, k), mix(glide.s.theta, q.s.theta, k)); controls.target.lerpVectors(glide.a, q.at, k); camera.position.setFromSpherical(s).add(controls.target); zoom(mix(glide.fov, q.fov, k)); if (camera.view?.enabled) camera.setViewOffset(phone.w, phone.h, 0, mix(glide.slid, glide.slide, k), phone.w, phone.h); if (glide.t === 1) glide = null; }
   else if (view === 'fight') { const d = focus.clone().sub(controls.target); controls.target.add(d); camera.position.add(d); if ((held -= dt) < 0) { const s = new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target)); s.theta += calm ? 0 : dt * .045 * Math.cos(clock.now * .12); camera.position.setFromSpherical(s).add(controls.target); } }
   nearby.value = view === 'fight' && !glide ? camera.position.distanceTo(controls.target) - .55 : 0; if (playing) { const a = controls.target, free = view === 'game' ? clamp((1 - camera.position.distanceTo(a) / (controls.maxDistance / range.far)) / .4) : 1, x = clamp(a.x, -1.6 * free, 1.6 * free), z = clamp(a.z, HUB.z - 2.4 * free, HUB.z + 2.4 * free); camera.position.x += x - a.x; camera.position.z += z - a.z; a.x = x; a.z = z; } controls.update(dt); eye.copy(camera.position); if (steer && steer < 9 && (steer -= dt) <= 0) remember(); if (clock.shake > .001 && !steer) { camera.position.x += rnd(-1, 1) * clock.shake; camera.position.y += rnd(-1, 1) * clock.shake; clock.shake *= Math.exp(-9 * dt); }
   handUp += ((view === 'game' && !playing && !hud.open() ? 1 : 0) - handUp) * Math.min(1, dt * 6); fan.visible = handUp > .02; fan.rotation.x = (1 - handUp) * -1.2;
@@ -441,7 +442,7 @@ function tick(dt, draw = true) {
   fx.flyAll(actors.filter(a => a.bat).map(a => ({ p: a.pos, face: a.want }))); air(dt); runShots(dt); fx.runSparks(dt); fx.runMarks(dt); runSlips(dt); runHems(dt); flicker(); TW.sails.rotateZ(-dt * .9); runLands(dt); runAim(); look(dt); showBars(); if (draw) renderer.render(scene, camera);
 }
 let last = 0, slowly = 0, frames = 0;
-function frame(ms) { const gap = ms - last; last = ms; tick(Math.min(.05, gap / 1000 || 0)); if (gap < 200) { slowly += gap; if (++frames === 90) { if (slowly / 90 > 24 && sharp > 1.1) { sharp = Math.max(1, sharp - .35); renderer.setPixelRatio(sharp); renderer.setSize(innerWidth, innerHeight, false); fx.pm.uniforms.high.value *= sharp / (sharp + .35); tall.value = innerHeight * sharp; } slowly = frames = 0; } } } // a phone that cannot keep up gets a slightly softer picture
+function frame(ms) { const gap = ms - last; last = ms; tick(Math.min(.05, gap / 1000 || 0)); if (gap < 200) { slowly += gap; if (++frames === 90) { if (slowly / 90 > 24 && sharp > 1.1) { sharp = Math.max(1, sharp - .35); renderer.setPixelRatio(sharp); renderer.setSize(phone.w, phone.h, false); fx.pm.uniforms.high.value *= sharp / (sharp + .35); tall.value = phone.h * sharp; } slowly = frames = 0; } } } // a phone that cannot keep up gets a slightly softer picture
 
 async function build() {
   rules(); const load = new GLTFLoader(), names = Object.keys(MODEL);

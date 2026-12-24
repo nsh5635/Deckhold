@@ -7,6 +7,8 @@ const LAND = { wheat: '#8f7434', forest: '#33604a', canyon: '#8e4732', ice: '#4d
 const HAND = Sim.HAND, CARD_W = 84, STEP = 62;
 const time = n => { const s = Math.max(0, Math.floor(n / TPS)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 
+import { box, inside } from './phone.js';
+
 export function people(t) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let picked = 'own', tableNo = 0, dial = 0, dialTo = 0, chosen = -1, press = null, note = null, noteT = 0, bannerT = 0, cards = [], slots = [], running = false, last = 0;
@@ -44,7 +46,7 @@ export function people(t) {
   function layout() {
     const wide = $('fan').clientWidth;
     cards.forEach((el, i) => { const d = turn(i), a = Math.abs(d), h = t.game.hands[0][i], k = 1 + Math.max(0, 1 - a) * .3, gone = press?.mode === 'card' && press.card === i; el.style.visibility = a > 3.7 || gone && press.over ? 'hidden' : 'visible'; el.style.zIndex = gone ? 60 : 40 - Math.round(a * 4);
-      el.style.transform = gone ? `translate(${press.x - CARD_W / 2}px,${press.y - $('fan').getBoundingClientRect().top - 90}px)` : `translate(${wide / 2 - CARD_W / 2 + d * STEP}px,${a * a * 4.5}px) rotate(${d * .11}rad) scale(${k})`; wear(el, h, t.game.mana[0] < CARDS[h.card].cost); });
+      el.style.transform = gone ? `translate(${press.x - box($('fan')).left - CARD_W / 2}px,${press.y - box($('fan')).top - 90}px)` : `translate(${wide / 2 - CARD_W / 2 + d * STEP}px,${a * a * 4.5}px) rotate(${d * .11}rad) scale(${k})`; wear(el, h, t.game.mana[0] < CARDS[h.card].cost); });
     slots.forEach((el, n) => { const h = t.game.hands[0][HAND + n]; wear(el, h, t.game.mana[0] < CARDS[h.card].cost); el.classList.toggle('on', chosen === HAND + n || press?.mode === 'card' && press.card === HAND + n); });
   }
   function wear(el, h, poor) { const rest = Math.max(0, h.ready - t.game.tick), n = rest ? Math.ceil(rest / TPS) : ''; el.classList.toggle('poor', poor); el.classList.toggle('rest', !!rest); if (el.dataset.n !== String(n)) { el.dataset.n = n; const b = el.querySelector('b'); if (b) b.textContent = n; } el.style.setProperty('--r', rest ? rest / h.rest : 0); }
@@ -53,15 +55,15 @@ export function people(t) {
   const aim = (x, y) => t.point(x, y - 34), hold = (i, x, y) => { const card = t.game.hands[0][i].card, p = x === null ? null : aim(x, y); t.hold(p ? { card, x: p.x, y: p.y, ok: !t.game.problem(0, i, p.x, p.y) } : { card, x: null }); return p; };
   function put(i, p) { if (!p) return; const why = t.game.play(0, i, p.x, p.y); if (why) say(why); else { navigator.vibrate?.(10); chosen = -1; } }
   function drop() { press = null; t.steady = false; dialTo = Math.round(dialTo); t.hold(chosen >= 0 && t.playing ? { card: t.game.hands[0][chosen].card, x: null } : null); }
-  const dockTop = () => $('dock').getBoundingClientRect().top;
+  const dockTop = () => box($('dock')).top;
   addEventListener('pointerdown', e => {
     if (press?.table) press.mode = 'none'; // a second finger: the camera, not a tap
-    if (!running || press || open() || e.target.closest('button') || e.button) return; const slot = e.target.closest('.slot'), y0 = e.clientY; let card = slot ? +slot.id.slice(5) : -1;
-    if (!slot && y0 > dockTop()) { let best = 46; const mid = $('fan').getBoundingClientRect(); cards.forEach((_, i) => { const d = Math.abs(e.clientX - mid.left - mid.width / 2 - turn(i) * STEP); if (d < best) { best = d; card = i; } }); }
-    press = { id: e.pointerId, x: e.clientX, y: y0, x0: e.clientX, y0, dial0: dialTo, card, slot: !!slot, table: y0 <= dockTop(), mode: '' }; t.steady = !press.table;
+    if (!running || press || open() || e.target.closest('button') || e.button) return; const slot = e.target.closest('.slot'), [x0, y0] = inside(e.clientX, e.clientY); let card = slot ? +slot.id.slice(5) : -1;
+    if (!slot && y0 > dockTop()) { let best = 46; const mid = box($('fan')); cards.forEach((_, i) => { const d = Math.abs(x0 - mid.left - mid.width / 2 - turn(i) * STEP); if (d < best) { best = d; card = i; } }); }
+    press = { id: e.pointerId, x: x0, y: y0, x0, y0, dial0: dialTo, card, slot: !!slot, table: y0 <= dockTop(), mode: '' }; t.steady = !press.table;
   });
   addEventListener('pointermove', e => {
-    if (!press || e.pointerId !== press.id) return; const p = press, dx = e.clientX - p.x0, dy = e.clientY - p.y0; p.x = e.clientX; p.y = e.clientY;
+    if (!press || e.pointerId !== press.id) return; const p = press, [x, y] = inside(e.clientX, e.clientY), dx = x - p.x0, dy = y - p.y0; p.x = x; p.y = y;
     if (!p.mode && Math.hypot(dx, dy) > 9) p.mode = p.table ? 'none' : p.slot || p.card >= 0 && -dy > Math.abs(dx) ? 'card' : 'turn'; if (p.mode === 'turn' && -dy > 60 && p.card >= 0) p.mode = 'card';
     if (p.mode === 'card') chosen = -1; if (p.mode === 'turn') dial = dialTo = p.dial0 - dx / STEP; if (p.mode === 'card') { p.over = p.y < dockTop() + 6; p.at = p.over ? hold(p.card, p.x, p.y) : hold(p.card, null); }
   });
@@ -91,7 +93,7 @@ export function people(t) {
   }
   requestAnimationFrame(frame); choose(); show('start');
   return {
-    open, draw, done: false, room: () => ({ top: $('stop').getBoundingClientRect().bottom + 6, bottom: dockTop() - 6 }),
+    open, draw, done: false, room: () => ({ top: box($('stop')).bottom + 6, bottom: dockTop() - 6 }),
     fresh() { this.done = false; shown = {}; },
     event(e) {
       if (e.type === 'link') banner(0, '길이 이어졌습니다', '이제 유닛이 상대 땅으로 건너갑니다'); else if (e.type === 'rush') banner(1, '마지막 1분', '덱이 받는 피해가 3배가 됩니다');

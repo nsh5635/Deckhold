@@ -12,3 +12,4 @@
 - `knight_moves/` is the page where the knight's moves were chosen, `real_knight/` puts them on him, `real_motion/` does the same for the elf.
 - While playing, dragging the table up, down or sideways moves the camera a little, a wheel or two fingers move it nearer or farther, within limits (`range` in `scene.js`). Where it stops is kept in localStorage and, on the published page, in the document `settings/camera` of its database, which only the owner writes and everybody starts from.
 - `new_units/pack.py` brings a finished character (one glb with its pictures inside) to `web/units/`; the new ogre and vampire came this way.
+- `web/phone.js`: the game is upright, laid out for an iPhone 17 Pro Max (440 x 956 points). On a wider window it is shown in a frame of that size, scaled as a whole; use `phone.w`, `phone.h`, `inside()` and `box()` in place of the window's own measures.
