@@ -7,10 +7,10 @@ import { MOVES } from './moves.js';
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], V = (x, y, z) => new T.Vector3(x, y, z);
 const NAMES = { human: '기사', elf: '명사수', ogre: '오우거', vampire: '뱀파이어' };
 const KIND = { // reach: how close it fights; speed: units a second; rest: pause between blows
-  human: { team: 0, hp: 205, reach: .98, speed: .85, dmg: [13, 9], rest: [.1, .45], color: '#ffe9b0', tip: .29, size: 1, block: .32 },
-  elf: { team: 0, hp: 145, reach: 3.1, speed: 1.15, dmg: [12, 7], rest: [.05, .3], color: '#cdf59a', tip: 0, size: 1, block: .3 },
-  ogre: { team: 1, hp: 205, reach: 1.22, speed: .72, dmg: [15, 21], rest: [.25, .7], color: '#ffcf8a', tip: .46, size: 1.13, block: 0 },
-  vampire: { team: 1, hp: 140, reach: 1.05, speed: 1.05, dmg: [11, 7], rest: [.05, .35], color: '#ff6a72', tip: .5, size: 1, block: .22 } };
+  human: { team: 0, hp: 205, reach: .98, speed: .85, dmg: [13, 9], rest: [.1, .45], color: '#ffb52e', tip: .29, size: 1, block: .32 },
+  elf: { team: 0, hp: 145, reach: 3.1, speed: 1.15, dmg: [12, 7], rest: [.05, .3], color: '#8fdc3c', tip: 0, size: 1, block: .3 },
+  ogre: { team: 1, hp: 205, reach: 1.22, speed: .72, dmg: [15, 21], rest: [.25, .7], color: '#ff8a2a', tip: .46, size: 1.13, block: 0 },
+  vampire: { team: 1, hp: 140, reach: 1.05, speed: 1.05, dmg: [11, 7], rest: [.05, .35], color: '#e8203c', tip: .5, size: 1, block: .22 } };
 const HOME = { human: [-.9, -.3], elf: [-1.6, .5], ogre: [.95, .3], vampire: [1.45, -.6] };
 
 const renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
@@ -80,7 +80,7 @@ function spark(p, o) { const q = P.list[P.i = (P.i + 1) % MAX]; Object.assign(q,
 function burst(p, n, speed, o) { for (let i = 0; i < n; i++) { const a = rnd(6.28), e = rnd(-.4, 1), s = speed * rnd(.35, 1); spark(p, { ...o, color: Array.isArray(o.color) ? pick(o.color) : o.color, size: o.size * rnd(.6, 1.3), life: o.life * rnd(.6, 1.2), vx: Math.cos(a) * s * (1 - e * .4), vz: Math.sin(a) * s * (1 - e * .4), vy: s * (e * .8 + .25), spin: rnd(-7, 7) }); } }
 const dust = (p, n = 6, k = 1) => burst(V(p.x, .04, p.z), n, .7 * k, { color: ['#ecdcb8', '#dfca9c', '#f4e8cc'], size: .22 * k, grow: .5 * k, life: .65, drag: 3.2, alpha: .6, g: -.25 });
 function blow(p, color, heavy) { // the moment of contact: a star, chips, a ring
-  spark(p, { pic: STAR, color: '#fffbe6', size: heavy ? .62 : .42, grow: 1.4, life: .13, floor: false }); spark(p, { pic: STAR, color, size: heavy ? .85 : .58, grow: 1.2, life: .17, alpha: .8, floor: false }); spark(p, { pic: RING, color: '#fff4d2', size: .2, grow: heavy ? 4.2 : 2.8, life: .24, alpha: .8, floor: false });
+  spark(p, { pic: STAR, color: '#fffbe6', size: heavy ? .62 : .42, grow: 1.4, life: .13, floor: false }); spark(p, { pic: STAR, color, size: heavy ? .85 : .58, grow: 1.2, life: .17, alpha: .8, floor: false }); spark(p, { pic: RING, color: '#ffd873', size: .2, grow: heavy ? 4.2 : 2.8, life: .24, alpha: .8, floor: false });
   burst(p, heavy ? 16 : 10, 2.3, { pic: STAR, color: ['#fff3c4', color, '#ffb84d'], size: .075, life: .42, g: 5, drag: 1.4 }); burst(p, 4, .7, { color: '#efe2c4', size: .16, grow: .5, life: .4, drag: 3, alpha: .5 }); }
 function runSparks(dt) {
   for (let i = 0; i < MAX; i++) { const q = P.list[i], j = i * 3, k = i * 4; if (q.life <= 0) { P.dat[k + 1] = 0; P.dat[k] = 0; P.pos[j + 1] = -9; continue; }
@@ -106,10 +106,10 @@ function fly(p, face, spread) { flock.forEach((b, i) => { const a = b.a + clock.
 
 /* ---------- fighters ---------- */
 class Fighter {
-  constructor(name, gltf) {
+  constructor(name, gltf, skin) {
     Object.assign(this, { name, k: KIND[name], moves: MOVES[name], root: gltf.scene, pos: V(), push: V(), face: 0 }); this.mix = new T.AnimationMixer(this.root); this.act = {}; this.root.scale.setScalar(this.k.size); scene.add(this.root);
     for (const c of gltf.animations) { const a = this.act[c.name] = this.mix.clipAction(c); if (!this.moves[c.name].loop) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } }
-    this.flash = { value: 0 }; this.root.traverse(o => { if (o.isMesh) { const old = o.material; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.material = new T.MeshLambertMaterial({ map: old.map, side: T.DoubleSide, alphaTest: name === 'ogre' ? .5 : 0, emissive: '#ffffff', emissiveMap: old.map, emissiveIntensity: .16 }); o.material.shadowSide = T.FrontSide; o.material.onBeforeCompile = s => { s.uniforms.flash = this.flash; s.fragmentShader = 'uniform float flash;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1., .96, .86), flash);\n#include <opaque_fragment>'); }; this.body = o; } });
+    this.flash = { value: 0 }; this.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.material = new T.MeshLambertMaterial({ map: skin, side: T.DoubleSide, alphaTest: name === 'ogre' ? .5 : 0, emissive: '#ffffff', emissiveMap: skin, emissiveIntensity: .16 }); o.material.shadowSide = T.FrontSide; o.material.onBeforeCompile = s => { s.uniforms.flash = this.flash; s.fragmentShader = 'uniform float flash;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1., .96, .86), flash);\n#include <opaque_fragment>'); }; this.body = o; } });
     this.bone = n => this.root.getObjectByName(n); this.weapon = this.bone('weapon'); this.foot = this.bone('footR'); this.head = this.bone('head'); this.arrow = this.bone('arrow'); this.sweep = new Sweep(this.k.color);
     this.bar = document.createElement('div'); this.bar.className = 'bar' + (this.k.team ? ' foe' : ''); this.bar.innerHTML = '<i></i>'; $('bars').append(this.bar); }
   play(n, fade = .1, speed = 1) { const a = this.act[n]; if (this.now === a && a.loop === T.LoopRepeat) { a.timeScale = speed; return; } if (this.now && this.now !== a) this.now.fadeOut(fade); a.reset(); a.timeScale = speed; if (this.now) a.fadeIn(this.now === a ? .04 : fade); a.play(); this.now = a; this.clip = n; this.t = 0; this.done = this.moves[n].loop ? Infinity : this.moves[n].len / speed; this.hits = this.moves[n].hit.map(h => h / speed); this.speed = speed; }
@@ -204,4 +204,4 @@ function act(m) { if (!solo) return; if (solo.bat) turnBats(solo, false); solo.c
 for (const [n, t] of [['', '전투 보기'], ...Object.entries(NAMES)]) { const b = document.createElement('button'); b.textContent = t; b.dataset.n = n; b.onclick = () => show(n); $('who').append(b); }
 let last = 0; function frame(ms) { requestAnimationFrame(frame); const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; tick(dt); }
 function tick(dt) { let k = dt; for (const n in F) F[n].flash.value *= Math.exp(-15 * dt); if (clock.slow > 0) { clock.slow -= dt; k = dt * .08; } update(k); aim(dt); bars(); if (!window.duel?.dry) renderer.render(scene, camera); }
-const load = new GLTFLoader(); Promise.all(Object.keys(KIND).map(async n => { F[n] = new Fighter(n, await load.loadAsync(`./${n}.glb`)); })).then(() => { $('note').remove(); size(); show(''); aim(0, true); window.duel = { F, tick, show, act, clock, info: renderer.info, get stage() { return stage; }, camera }; if (!location.hash.includes('still')) requestAnimationFrame(frame); }).catch(e => { $('note').textContent = '불러오지 못했어요. 새로고침해 주세요.'; console.error(e); });
+const load = new GLTFLoader(); Promise.all(Object.keys(KIND).map(async n => { const [g, skin] = await Promise.all([load.loadAsync(`./${n}.glb`), new T.TextureLoader().loadAsync(`./${n}.webp`)]); skin.flipY = false; skin.colorSpace = T.SRGBColorSpace; skin.anisotropy = 4; F[n] = new Fighter(n, g, skin); })).then(() => { $('note').remove(); size(); show(''); aim(0, true); window.duel = { F, tick, show, act, clock, info: renderer.info, get stage() { return stage; }, camera }; if (!location.hash.includes('still')) requestAnimationFrame(frame); }).catch(e => { $('note').textContent = '불러오지 못했어요. 새로고침해 주세요.'; console.error(e); });

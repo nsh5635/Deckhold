@@ -9,5 +9,5 @@ pip install bpy opencv-python-headless shapely
 python build.py <폴더> human   # elf, ogre, vampire
 ```
 
-`.glb`와 `<이름>.json`의 동작 길이를 `../duel/`로 옮기면 화면에 나온다. `../duel/index.html`이 넷이 싸우는 화면이다.
+`python pack.py <폴더> ../duel`로 옮기면 화면에 나온다. `../duel/index.html`이 넷이 싸우는 화면이다.
 동작: idle, walk, ready(처음 마주칠 때), atk1, atk2, hit, block(기사 막기, 명사수 피하기), fall.
