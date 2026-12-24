@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>네 캐릭터 3D 전투</title>
+<style>
+:root{--ink:#3d2a2a;--paper:#f6e9cc;--gold:#c98f35}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#e9d9b4;color:var(--ink);font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#edge{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px #8a5a2a66}
+.bar{position:fixed;left:0;top:0;width:74px;margin-left:-37px;height:9px;border:2px solid var(--ink);border-radius:6px;background:#3d2a2a;overflow:hidden;pointer-events:none;will-change:transform}
+.bar i{display:block;height:100%;background:#3f9a83;transform-origin:left}.bar.foe i{background:#c4473a}
+#dock{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:center}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+button{font:600 15px/1 inherit;font-family:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:12px;min-height:44px;padding:0 13px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#moves button{background:#fff6df;border-width:1.5px;font-size:14px;padding:0 11px}
+#note{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;pointer-events:none}
+</style></head><body>
+<canvas id="c" aria-label="네 캐릭터가 싸우는 3D 화면"></canvas><div id="edge"></div><div id="bars"></div><div id="note" role="status">캐릭터를 불러오는 중</div>
+<div id="dock"><div class="row" id="moves"></div><div class="row" id="who"></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="duel.js"></script></body></html>

@@ -1,5 +1,5 @@
 """Builds the card table in Blender: cloth, five land cards, two decks with a paper
-castle each. Everything is cut paper: flat shapes with a little thickness.
+castle each. A soft paper diorama: rolling ground, round edges, nothing with a hard corner.
 
   python build.py OUT_DIR [--size 1024] [--samples 24] [--preview]
 
@@ -28,7 +28,7 @@ def rgb(h, k=1.0):
 
 class Piece:
     """Collects faces with a colour each; becomes one mesh."""
-    def __init__(s, name): s.name, s.v, s.f, s.c = name, [], [], []
+    def __init__(s, name, soft=True): s.name, s.soft, s.v, s.f, s.c = name, soft, [], [], []
     def face(s, pts, color):
         n = len(s.v); s.v += pts; s.f.append(tuple(range(n, n + len(pts)))); s.c.append(color)
     def sheet(s, shape, put, th, color, edge=None, back=False):
@@ -37,16 +37,23 @@ class Piece:
         for p in (shape.geoms if hasattr(shape, 'geoms') else [shape]):
             if p.geom_type != 'Polygon' or p.area < 1e-5: continue
             p = p.simplify(.002)
-            for t in constrained_delaunay_triangles(p).geoms:
+            b = min(.014, th * .6) if s.soft else 0; inner = p.buffer(-b, quad_segs=2) if b else p # the rim slopes down
+            if inner.is_empty or inner.geom_type != 'Polygon': b, inner = 0, p
+            low = {(round(x, 6), round(y, 6)) for g in [p.exterior, *p.interiors] for x, y in g.coords} if b else set()
+            for part in ([inner, p.difference(inner)] if b else [p]):
+                for t in constrained_delaunay_triangles(part).geoms:
+                    q = list(t.exterior.coords)[:3]
+                    if not t.exterior.is_ccw: q.reverse()
+                    s.face([put(x, y, th - b * ((round(x, 6), round(y, 6)) in low)) for x, y in q], color)
+            for t in (constrained_delaunay_triangles(p).geoms if back else ()):
                 q = list(t.exterior.coords)[:3]
                 if not t.exterior.is_ccw: q.reverse()
-                s.face([put(x, y, th) for x, y in q], color)
                 if back: s.face([put(x, y, 0) for x, y in reversed(q)], color)
             for ring in [p.exterior, *p.interiors]:
                 q = list(ring.coords)
                 if ring.is_ccw == (ring is not p.exterior): q.reverse()
                 for (x0, y0), (x1, y1) in zip(q, q[1:]):
-                    s.face([put(x0, y0, 0), put(x1, y1, 0), put(x1, y1, th), put(x0, y0, th)], edge)
+                    s.face([put(x0, y0, 0), put(x1, y1, 0), put(x1, y1, th - b), put(x0, y0, th - b)], edge)
     def lay(s, shape, z, th, color, edge=None): # lying on the card
         s.sheet(shape, lambda u, v, w: (u, v, z + w), th, color, edge)
     def stand(s, shape, x, y, z, color, turn=0, th=.014, lean=0, edge=None): # standing, seen from the player's side
@@ -62,6 +69,17 @@ class Piece:
         s.face([P(-w, -d, h), P(w, -d, h), P(w, d, h), P(-w, d, h)], top or color)
         for a, b in (((-w, -d), (w, -d)), ((w, -d), (w, d)), ((w, d), (-w, d)), ((-w, d), (-w, -d))):
             s.face([P(*a, 0), P(*b, 0), P(*b, h), P(*a, h)], color)
+    def lathe(s, x, y, rings, color, n=12, wave=0, turn=0): # rings: (radius, height) from the foot up; wave ruffles the first ring
+        pts = []
+        for k, (rad, z) in enumerate(rings):
+            pts.append([(x + rad * (1 + (wave * math.cos(i * math.pi) if k < 2 else 0)) * math.cos(turn + i * 2 * math.pi / n), y + rad * (1 + (wave * math.cos(i * math.pi) if k < 2 else 0)) * math.sin(turn + i * 2 * math.pi / n), z) for i in range(n)])
+        for a, b in zip(pts, pts[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                s.face([a[i], a[j], b[i]] if math.dist(b[i], b[j]) < 1e-6 else [a[i], a[j], b[j], b[i]], color)
+        if rings[-1][0] > 1e-4: s.face(pts[-1], color)
+    def ball(s, x, y, z, r, color, squash=.8, n=9):
+        s.lathe(x, y, [(max(1e-5 if i == 6 else 0, r * math.cos(a)), z + r * squash * (1 + math.sin(a))) for i, a in ((i, -math.pi / 3 + i * (math.pi * 5 / 6) / 6) for i in range(7))], color, n)
     def spire(s, x, y, z, r, h, color, n=4, turn=math.pi / 4):
         ring = [(x + r * math.cos(turn + i * 2 * math.pi / n), y + r * math.sin(turn + i * 2 * math.pi / n), z) for i in range(n)]
         for i in range(n):
@@ -76,10 +94,11 @@ class Piece:
             tri = [P(q * w / 2, -d / 2 * q, 0), P(q * w / 2, d / 2 * q, 0), P(q * w / 2, 0, h - .02)]
             s.face(tri, wall)
 
+ROOF = lambda r, z, h: [(r * .9, z), (r, z + .004), (r * .72, z + h * .22), (r * .4, z + h * .55), (r * .13, z + h * .88), (1e-5, z + h)] # flares at the eaves
 rrect = lambda w, h, r: sbox(-w / 2 + r, -h / 2 + r, w / 2 - r, h / 2 - r).buffer(r, quad_segs=5)
-def blob(cx, cy, rx, ry, jag=.12, n=26, seed=None):
+def blob(cx, cy, rx, ry, jag=.10, n=40, seed=None):
     r = random.Random(seed if seed is not None else rnd.random())
-    ph = [(k, r.uniform(0, 6.3), r.uniform(.3, 1) * jag / k ** .5) for k in (2, 3, 5, 7)]
+    ph = [(k, r.uniform(0, 6.3), r.uniform(.3, 1) * jag / k ** .5) for k in (2, 3, 4)]
     q = []
     for i in range(n):
         a = i / n * 2 * math.pi; m = 1 + sum(g * math.sin(k * a + p) for k, p, g in ph)
@@ -91,36 +110,46 @@ FIELD = rrect(W - .15, H - .15, .05)
 TOP = .047 # height of the ground of a card
 CREAM, GOLD = rgb('#e6d8b4'), rgb('#c99a3a')
 
-def card(name, ground):
+def smooth(a, b, v): v = max(0, min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v)
+def card(name, ground, height=None, paint=None):
+    """The card with its field. height(x, y) raises soft ground around the open middle; paint(x, y) colours it."""
     p = Piece(name)
     p.lay(rrect(W, H, .1), 0, .035, CREAM)
-    p.lay(rrect(W - .085, H - .085, .075).difference(rrect(W - .115, H - .115, .065)), .035, .003, GOLD)
+    p.lay(rrect(W - .085, H - .085, .075).difference(rrect(W - .115, H - .115, .065)), .035, .004, GOLD)
     p.lay(FIELD, .035, .012, ground)
+    p.z = lambda x, y: TOP
+    if height:
+        fx, fy, nx, ny = W / 2 - .08, H / 2 - .08, 60, 44
+        def z(x, y):
+            rim = min(smooth(0, .09, fx - abs(x)), smooth(0, .09, fy - abs(y)))
+            return TOP + .002 + rim * max(0, height(x, y)) * smooth(.35, 1.0, math.hypot(x / .85, (y + .04) / .58))
+        p.z = z
+        q = [[(-fx + 2 * fx * i / nx, -fy + 2 * fy * j / ny) for i in range(nx + 1)] for j in range(ny + 1)]
+        for j in range(ny):
+            for i in range(nx):
+                c = [q[j][i], q[j][i + 1], q[j + 1][i + 1], q[j + 1][i]]
+                p.face([(x, y, z(x, y)) for x, y in c], paint(sum(x for x, _ in c) / 4, sum(y for _, y in c) / 4))
     return p
+def blend(a, b, t): return tuple(u + (v - u) * t for u, v in zip(a, b))
+def waves(x, y, k=1): return .5 + .25 * math.sin(3.1 * x * k + 1.3) + .25 * math.sin(4.3 * y * k + 2.1 * x * k)
 cut = lambda s: s.intersection(FIELD)
 
 def pine(p, x, y, h, tone, turn):
-    greens = ['#3f7a55', '#55905c', '#336650']
-    sil = []
-    tiers, w = 4, h * .34
-    left = [(-.03 * h, 0), (-.03 * h, h * .14)]
-    for i in range(tiers):
-        b, k = h * (.14 + i * .2), 1 - i * .23
-        left += [(-w * k, b), (-w * k * .62, b + h * .035), (-w * k * .34, b + h * .2)]
-    left.append((0, h))
-    shape = Polygon(left + [(-u, v) for u, v in reversed(left[:-1])]).buffer(0)
-    trunk = sbox(-.03 * h, 0, .03 * h, h * .14)
-    for i in range(3):
-        a = turn + i * math.pi / 3
-        p.stand(shape.difference(trunk), x, y, TOP, rgb(greens[(tone + i) % 3]), a, .012)
-    p.block(x, y, TOP, .045 * h + .012, .045 * h + .012, h * .16, rgb('#5a4030'))
+    greens = ['#4f9060', '#66a366', '#417d5c']; z = p.z(x, y) - .01
+    p.lathe(x, y, [(.032 * h + .012, z), (.026 * h + .008, z + h * .3)], rgb('#6b4a36'), 8)
+    for i in range(4): # soft skirts, one over the other
+        b, k = z + h * (.14 + i * .2), 1 - i * .22
+        p.lathe(x, y, [(.10 * h * k, b + .03 * h), (.27 * h * k, b), (.215 * h * k, b + .07 * h), (.11 * h * k, b + .2 * h), (.012, b + (.27 + (.03 if i == 3 else 0)) * h)], blend(rgb(greens[tone % 3]), rgb('#a9cf83'), i * .13), 14, .07, turn + i * .4)
+def bush(p, x, y, r, color):
+    for dx, dy, k in ((0, 0, 1), (.8, .15, .72), (-.75, .1, .66), (.1, -.5, .6)): p.ball(x + dx * r, y + dy * r, p.z(x, y) - .3 * r, r * k, blend(color, rgb('#dfe9a8'), .12 * (1 - k)))
 
 def tuft(p, x, y, h, color, n=5, spread=.10, head=None, turn=0): # blades, or stalks with heads
     for i in range(n):
-        u = (i / (n - 1) - .5) * 2; tip = (u * spread * 1.5, h * (1 - .28 * u * u) * rnd.uniform(.88, 1.08)); b = u * spread * .5
+        u = (i / (n - 1) - .5) * 2; tip = (u * spread * 1.9, h * (1 - .28 * u * u) * rnd.uniform(.88, 1.08)); b = u * spread * .5
         t = .012 if head else .018
-        blade = Polygon([(b - t, 0), (b + t, 0), (tip[0] + .003, tip[1]), (tip[0] - .003, tip[1])])
-        p.stand(blade, x, y + rnd.uniform(-.02, .02), TOP, color, turn, .008)
+        bow = [(b + (tip[0] - b) * (k / 6) ** 2.2, tip[1] * k / 6) for k in range(7)] # stalks bend outward
+        blade = Polygon([(a - t * (1 - k / 7.5), c) for k, (a, c) in enumerate(bow)] + [(a + t * (1 - k / 7.5), c) for k, (a, c) in reversed(list(enumerate(bow)))]).buffer(0)
+        p.stand(blade, x, y + rnd.uniform(-.02, .02), p.z(x, y) - .005, color, turn, .008)
         if head:
             kind, hc = head
             if kind == 'reed': s = affinity.rotate(LineString([(0, 0), (0, h * .2)]).buffer(.016, quad_segs=3), -u * 14, origin=(0, 0))
@@ -128,77 +157,82 @@ def tuft(p, x, y, h, color, n=5, spread=.10, head=None, turn=0): # blades, or st
                 g = [(0, 0)]
                 for k in range(5): g += [(.026, .02 + k * .03), (.012, .035 + k * .03)]
                 g += [(0, .19)]; s = affinity.rotate(Polygon(g + [(-a, b2) for a, b2 in reversed(g[1:-1])]), -u * 20, origin=(0, 0))
-            p.stand(affinity.translate(s, tip[0], tip[1] - .03), x, y - .008, TOP, hc, turn, .012)
+            p.stand(affinity.translate(s, tip[0], tip[1] - .03).buffer(.004), x, y - .008, p.z(x, y), hc, turn, .022)
 
 def forest(name):
-    p = card(name, rgb('#5f8a57'))
-    for i, (c, s) in enumerate((('#6f9a5e', 1), ('#86ab66', .72))):
-        p.lay(cut(blob(0, -.05, .82 * s, .5 * s, .1, seed=3 + i)), TOP + i * .012, .012, rgb(c))
-    p.lay(cut(LineString([(-1, -.35), (-.4, -.2), (.1, -.1), (.5, .12), (1.1, .1)]).buffer(.1).difference(LineString([(0, 0), (0, .001)]).buffer(.001))), TOP + .024, .008, rgb('#b79f6c'))
-    spots = [(-.78, .5, .62), (-.52, .56, .72), (-.22, .54, .58), (.1, .57, .7), (.42, .53, .6), (.74, .5, .74), (-.82, .16, .52), (.82, .2, .5), (-.8, -.5, .4), (.8, -.42, .42)]
+    path = LineString([(-1, -.35), (-.7, -.3), (-.4, -.17), (0, -.12), (.35, 0), (.7, .1), (1.1, .08)])
+    def paint(x, y):
+        c = blend(rgb('#5f9358'), rgb('#9dbf6e'), waves(x, y, 1.6)); d = path.distance(Point(x, y))
+        return blend(rgb('#cdb27a'), c, smooth(.06, .11, d))
+    p = card(name, rgb('#5f8a57'), lambda x, y: .05 + .11 * waves(x, y) + .08 * smooth(.1, .6, y), paint)
+    spots = [(-.76, .47, .62), (-.5, .53, .74), (-.2, .5, .6), (.12, .54, .72), (.43, .49, .62), (.74, .47, .76), (-.8, .14, .5), (.82, .24, .5), (-.8, -.46, .42), (.8, -.42, .44)]
     for i, (x, y, h) in enumerate(spots): pine(p, x, y, h, i, rnd.uniform(0, 1))
-    for x, y in ((-.5, -.52), (.5, -.54), (.1, -.56), (.62, .2)): tuft(p, x, y, .13, rgb('#7fae62'), 7, .11)
+    for x, y, r in ((-.55, -.53, .07), (.5, -.55, .08), (.62, .3, .06), (-.63, .3, .06)): bush(p, x, y, r, rgb('#78ad62'))
+    for x, y in ((-.3, -.56), (.2, -.57), (-.84, -.15), (.86, -.08)): tuft(p, x, y, .13, rgb('#8fbd6a'), 7, .08)
+    for x, y in ((-.36, -.5), (.32, -.52), (.72, -.2)): # mushrooms
+        z = p.z(x, y); p.lathe(x, y, [(.012, z - .01), (.01, z + .04)], CREAM, 7); p.lathe(x, y, [(.012, z + .035), (.036, z + .036), (.03, z + .055), (1e-5, z + .07)], rgb('#c9573f'), 10)
     return p
 
 def wheat(name):
-    p = card(name, rgb('#d3a546'))
-    for i in range(9): # furrows
-        x = -1.1 + i * .27
-        p.lay(cut(LineString([(x, -.8), (x + .1, -.3), (x + .28, .1), (x + .62, .75)]).buffer(.055)), TOP, .008, rgb('#e2bd62' if i % 2 else '#c2923a'))
-    p.lay(cut(blob(0, -.06, .5, .3, .08, seed=5)), TOP + .008, .008, rgb('#e6c878'))
-    hill = lambda h, k, ph: Polygon([(-.9, 0)] + [(-.9 + i * .1, h * (.55 + .45 * math.sin(i * k + ph))) for i in range(19)] + [(.9, 0)])
-    p.stand(hill(.3, .42, .4), 0, .6, TOP, rgb('#b98a3c'), th=.016); p.stand(hill(.2, .5, 2.4), 0, .54, TOP, rgb('#dcae52'), th=.016)
-    for x, y in ((-.62, .36), (.7, .33)): # sheaves, round paper drums
-        for k in range(12):
-            a, b = k * math.pi / 6, (k + 1) * math.pi / 6; r = .1
-            q = [(x + r * math.cos(a), y - .07, TOP + r + r * math.sin(a)), (x + r * math.cos(b), y - .07, TOP + r + r * math.sin(b))]
-            p.face([q[0], q[1], (q[1][0], y + .09, q[1][2]), (q[0][0], y + .09, q[0][2])][::-1], rgb('#c4943a'))
-            p.face([q[1], q[0], (x, y - .07, TOP + r)][::-1], rgb('#ecd08a'))
-    gold = [rgb('#d9a83f'), rgb('#b98327'), rgb('#e8c469')]
-    for i, (x, y) in enumerate([(-.82, -.52), (-.62, -.57), (-.8, -.28), (.62, -.57), (.82, -.5), (.8, -.24), (-.85, .1), (.86, .06), (.4, -.6), (-.38, -.6)]):
-        tuft(p, x, y, rnd.uniform(.3, .4), gold[1], 5, .1, ('ear', gold[i % 3]))
+    def paint(x, y):
+        row = .5 + .5 * math.sin((x - .35 * y - .3 * y * y) * 34); mid = smooth(.5, .8, math.hypot(x / .85, (y + .04) / .58))
+        return blend(rgb('#ecd08a'), blend(rgb('#c9973a'), rgb('#e9c566'), row), mid)
+    p = card(name, rgb('#d3a546'), lambda x, y: .03 + .07 * waves(x, y) + .2 * smooth(.15, .55, y) * (.7 + .3 * math.sin(x * 4 + .6)), paint)
+    for x, y, a in ((-.55, .34, .3), (.68, .28, -.5)): # sheaves
+        z = p.z(x, y); c, n = math.cos(a), math.sin(a); k = 14
+        at = lambda q, w, e: (x + c * w - n * .1 * math.cos(q) * e, y + n * w + c * .1 * math.cos(q) * e, z + .085 + .1 * math.sin(q) * e)
+        for i in range(k):
+            q0, q1 = i * 2 * math.pi / k, (i + 1) * 2 * math.pi / k
+            for (w0, e0), (w1, e1) in zip([(-.1, .0), (-.1, .8), (-.08, 1), (.08, 1), (.1, .8)], [(-.1, .8), (-.08, 1), (.08, 1), (.1, .8), (.1, .0)]):
+                p.face([at(q0, w0, e0), at(q1, w0, e0), at(q1, w1, e1), at(q0, w1, e1)][::-1] if e0 else [at(q0, w1, e1), at(q1, w1, e1), at(q0, w0, 0)], rgb('#edd28c' if abs(w0 + w1) > .17 else '#cd9c40'))
+    gold = [rgb('#dcab42'), rgb('#bd8a2d'), rgb('#eccb72')]
+    for i, (x, y) in enumerate([(-.82, -.52), (-.62, -.57), (-.8, -.28), (.62, -.57), (.82, -.5), (.8, -.24), (-.85, .1), (.86, .02), (.4, -.58), (-.38, -.58), (-.2, .52), (.15, .55), (.42, .5)]):
+        tuft(p, x, y, rnd.uniform(.28, .4), gold[1], 5, .085, ('ear', gold[i % 3]))
     return p
 
 def canyon(name):
-    p = card(name, rgb('#c56a42'))
-    p.lay(cut(blob(0, 0, .62, .36, .1, seed=9)), TOP, .01, rgb('#dd8d5c'))
-    p.lay(cut(LineString([(-1, .12), (-.5, .2), (-.1, .33), (.35, .28), (1, .42)]).buffer(.055)), TOP, .012, rgb('#7c3a2b'))
-    bands = ['#a84e33', '#c9693f', '#93402b', '#d98455', '#b2573a', '#e39a68', '#a84e33', '#eab07c']
-    for cx, cy, rx, ry, n, sd in ((-.62, .47, .34, .2, 8, 1), (.18, .56, .3, .13, 5, 2), (.72, .4, .24, .22, 7, 3), (-.84, -.1, .15, .2, 4, 4), (.8, -.44, .2, .18, 5, 5), (-.68, -.55, .22, .12, 3, 6)):
-        for i in range(n):
-            k = 1 - i * .055 - (.10 if i >= n // 2 else 0)
-            p.lay(cut(blob(cx + .01 * math.sin(i * 2), cy, rx * k, ry * k, .16, 22, seed=sd * 10 + i // 2)), TOP + i * .058, .058, rgb(bands[i % 8]), rgb(bands[i % 8], 1.15))
+    river = LineString([(-1, .02), (-.6, .16), (-.2, .24), (.3, .2), (.6, .1), (1, .12)])
+    p = card(name, rgb('#c56a42'), lambda x, y: .03 + .1 * waves(x, y, 1.3),
+             lambda x, y: blend(rgb('#e0a070'), rgb('#c8734a'), waves(x, y, 1.8) * smooth(.4, .9, math.hypot(x / .85, y / .58))))
+    bands = ['#b5613f', '#cf7d52', '#a95338', '#dc9468', '#bd6a48', '#e6ab7c', '#b5613f', '#edbd90']
+    for cx, cy, rx, ry, n, sd in ((-.62, .46, .34, .2, 8, 1), (.16, .53, .3, .14, 5, 2), (.72, .4, .23, .22, 7, 3), (-.82, -.14, .14, .18, 4, 4), (.78, -.42, .19, .17, 5, 5), (-.66, -.52, .22, .12, 3, 6)):
+        for i in range(n): # weathered: every layer swells and narrows a little
+            k = 1 - i * .062 + .035 * math.sin(i * 2.2 + sd)
+            p.lay(cut(blob(cx + .012 * math.sin(i * 1.4), cy, rx * k, ry * k, .10, 34, seed=sd * 10)), TOP + i * .056, .062, rgb(bands[i % 8]), rgb(bands[i % 8], 1.08))
     for i in range(9):
-        x, y = rnd.uniform(-.5, .6), rnd.choice((-.5, -.42, .2)) + rnd.uniform(-.05, .05); r = rnd.uniform(.02, .045)
-        p.lay(blob(x, y, r, r * .8, .2, 6), TOP + .01, r, rgb('#b2573a'))
+        x, y = rnd.uniform(-.5, .6), rnd.choice((-.52, -.45, .26)) + rnd.uniform(-.05, .05); p.ball(x, y, p.z(x, y) - .015, rnd.uniform(.022, .045), rgb('#c0704c'), .7, 8)
+    for x, y in ((.42, -.5), (-.36, .3)): tuft(p, x, y, .12, rgb('#a6a05a'), 6, .06)
     return p
 
 def ice(name):
-    p = card(name, rgb('#5d93ab'))
-    pts = [(rnd.uniform(-1, 1), rnd.uniform(-.7, .7)) for _ in range(26)]
-    for i, c in enumerate(voronoi_diagram(MultiPoint(pts), envelope=sbox(-1.2, -.9, 1.2, .9)).geoms):
-        p.lay(cut(c.buffer(-.012)), TOP, .012 + .008 * (i % 3), rgb(('#a9d0de', '#bfdfe8', '#93c0d2')[i % 3]))
-    for cx, cy, rx, ry, n, sd in ((-.6, .52, .42, .16, 5, 1), (.55, .54, .44, .15, 6, 2), (-.86, -.42, .16, .26, 3, 3), (.84, -.5, .22, .2, 4, 4), (0, -.66, .3, .08, 2, 5)):
-        for i in range(n):
-            p.lay(cut(blob(cx, cy, rx * (1 - i * .1), ry * (1 - i * .1), .14, 15, seed=sd * 7 + i // 2)), TOP + .02 + i * .045, .045, rgb('#f4f8f8' if i % 2 else '#d5e8ee'), rgb('#b4d5e2'))
+    snow = lambda x, y: .10 * waves(x, y, 1.2) + .17 * smooth(.2, .6, y) * (.6 + .4 * math.sin(x * 5)) + .05 * smooth(-.3, -.6, y) - .035
+    p = card(name, rgb('#6fa5bc'))
+    for i, c in enumerate(voronoi_diagram(MultiPoint([(rnd.uniform(-1, 1), rnd.uniform(-.7, .7)) for _ in range(17)]), envelope=sbox(-1.2, -.9, 1.2, .9)).geoms):
+        p.lay(cut(c.buffer(-.05, quad_segs=4).buffer(.036, quad_segs=5)), TOP, .02, rgb(('#b4d8e4', '#c9e5ec', '#a1cbdb')[i % 3]))
+    q = card('snow', CREAM, lambda x, y: snow(x, y) + .06, lambda x, y: blend(rgb('#cfe4ee'), rgb('#fbfdfd'), waves(x, y, 1.7)))
+    for f, c in zip(q.f, q.c): # only the drifts, not the sheet of ice in the middle
+        pts = [q.v[k] for k in f]; m = [sum(v) / len(pts) for v in zip(*pts)]
+        if len(f) == 4 and math.hypot(m[0] / .80, (m[1] + .03) / .50) > 1 and m[2] > TOP + .02: p.face(pts, c)
+    p.z = q.z
     for x, y, h, t in ((-.42, .42, .42, .2), (-.3, .45, .26, -.3), (.3, .44, .34, .25), (.86, .28, .44, -.2), (.76, .32, .26, .3), (-.86, .1, .3, .2)): # crystals
-        base = [(x + .055 * math.cos(k * math.pi / 3), y + .045 * math.sin(k * math.pi / 3), TOP + .01) for k in range(6)]
-        mid = [(a + (a - x) * .3 + t * h * .5, b + (b - y) * .3, TOP + h * .68) for a, b, _ in base]; tip = (x + t * h * .8, y, TOP + h)
-        for k in range(6):
-            col = rgb(('#e3f3f8', '#9fcbdd', '#7fb3ca')[k % 3]); m = (k + 1) % 6
-            p.face([base[k], base[m], mid[m], mid[k]], col); p.face([mid[k], mid[m], tip], rgb('#f3fbfd'))
+        z = p.z(x, y) - .03; ring = lambda k, e, d: [(x + d + k * .055 * math.cos(i * math.pi / 3), y + k * .045 * math.sin(i * math.pi / 3), z + e) for i in range(6)]
+        rows = [ring(1, 0, 0), ring(1.12, h * .62, t * h * .5), ring(.6, h * .86, t * h * .68), ring(.12, h, t * h * .78)]
+        for a, b in zip(rows, rows[1:]):
+            for k in range(6): m = (k + 1) % 6; p.face([a[k], a[m], b[m], b[k]], rgb(('#e3f3f8', '#b3d8e6', '#97c6d9')[k % 3]))
+        p.face(rows[-1], rgb('#ffffff'))
+    for x, y, r in ((-.72, -.5, .09), (.7, -.48, .11), (.45, -.56, .06)): p.ball(x, y, TOP - .01, r, rgb('#f2f8fa'), .55, 12)
     return p
 
 def swamp(name):
-    p = card(name, rgb('#5f5580'))
-    p.lay(cut(blob(-.1, .02, .85, .5, .12, seed=21)), TOP, .01, rgb('#675688'))
+    p = card(name, rgb('#5f5580'), lambda x, y: .02 + .07 * waves(x, y, 1.4) + .06 * smooth(.2, .6, y), lambda x, y: blend(rgb('#5c5080'), rgb('#8a78a8'), waves(x, y, 1.5)))
     for i, (cx, cy, rx, ry) in enumerate(((-.45, .28, .38, .16), (.5, -.3, .42, .17), (-.55, -.4, .28, .13), (.62, .3, .24, .12))):
         b = cut(blob(cx, cy, rx, ry, .15, seed=30 + i))
-        p.lay(b.buffer(.025), TOP + .01, .01, rgb('#3f3658')); p.lay(b, TOP + .012, .012, rgb('#4f8584'))
-        p.lay(cut(blob(cx + .04, cy + .02, rx * .55, ry * .5, .2, seed=40 + i)), TOP + .024, .006, rgb('#6fa59b'))
+        zz = max(p.z(cx + a * rx, cy + e * ry) for a in (-.9, -.5, 0, .5, .9) for e in (-.9, 0, .9)) - TOP
+        p.lay(cut(b.buffer(.03)), TOP, zz + .012, rgb('#6d5f8e')); p.lay(b, TOP + zz + .008, .012, rgb('#5a9492'))
+        p.lay(cut(blob(cx + .04, cy + .02, rx * .55, ry * .5, .2, seed=40 + i)), TOP + zz + .018, .006, rgb('#7fb5aa'))
         for k in range(3):
             x, y = cx + rnd.uniform(-.7, .7) * rx, cy + rnd.uniform(-.6, .6) * ry
-            p.lay(Point(x, y).buffer(.045, quad_segs=4).difference(Polygon([(x, y), (x + .08, y + .02), (x + .08, y - .03)])), TOP + .032, .008, rgb('#8aa15b'))
+            p.lay(Point(x, y).buffer(.045, quad_segs=4).difference(Polygon([(x, y), (x + .08, y + .02), (x + .08, y - .03)])), TOP + zz + .022, .012, rgb('#9ab567'))
     def branch(x0, z0, a, l, w): # a dead tree
         x1, z1 = x0 + l * math.sin(a), z0 + l * math.cos(a)
         parts = [Polygon([(x0 - w * math.cos(a), z0 + w * math.sin(a)), (x0 + w * math.cos(a), z0 - w * math.sin(a)), (x1 + w * .5 * math.cos(a), z1 - w * .5 * math.sin(a)), (x1 - w * .5 * math.cos(a), z1 + w * .5 * math.sin(a))])]
@@ -208,13 +242,13 @@ def swamp(name):
     from shapely.ops import unary_union
     for x, y, l, t in ((-.74, .48, .24, .1), (.78, .5, .21, -.1), (.12, .57, .16, .2)):
         s = unary_union([q.buffer(.004) for q in branch(0, 0, t, l, .035)])
-        p.stand(s, x, y, TOP, rgb('#3a2f45'), 0, .018); p.stand(affinity.scale(s, .8, .85, origin=(0, 0)), x, y, TOP, rgb('#4a3c58'), math.pi / 2, .018)
+        s = s.buffer(.012).buffer(-.008); p.stand(s, x, y, p.z(x, y) - .02, rgb('#4d4058'), 0, .034); p.stand(affinity.scale(s, .8, .85, origin=(0, 0)), x, y, p.z(x, y) - .02, rgb('#5b4c68'), math.pi / 2, .034)
     for x, y in ((-.85, -.15), (-.8, -.55), (-.3, -.6), (.86, -.1), (.8, -.56), (.35, .52), (-.4, .55)):
         tuft(p, x, y, rnd.uniform(.3, .42), rgb('#57684f'), 5, .09, ('reed', rgb('#5b3a2c')))
     return p
 
 def deck(name, wall, roof, sheet, edge, dark, grim):
-    p = Piece(name); w, d, n, t = 1.16, 1.02, 15, .024
+    p = Piece(name, soft=False); w, d, n, t = 1.16, 1.02, 15, .024
     for i in range(n):
         s = affinity.translate(affinity.rotate(rrect(w, d, .09), rnd.uniform(-1.4, 1.4)), rnd.uniform(-.012, .012), rnd.uniform(-.012, .012))
         p.lay(s, i * t, t * .8, sheet, edge if i % 2 else sheet)
@@ -231,15 +265,15 @@ def deck(name, wall, roof, sheet, edge, dark, grim):
             u = (j + .5) / m - .5; p.block(mx + u * L * math.cos(a), my + u * L * math.sin(a), z + wh, L / m * .55, .035, .032, wall, a)
     door = lambda x, y, zz, w2, h2, turn=0: p.stand(Polygon([(-w2, 0), (w2, 0), (w2, h2), (0, h2 + w2 * 1.2), (-w2, h2)]), x, y, zz, dark, turn, .006, edge=dark)
     for x, y in ring:
-        s = .1 if grim else .085; p.block(x, y, z, s, s, wh + .07, wall, math.atan2(y, x))
+        s = .1 if grim else .085; e = z + wh + .07; p.lathe(x, y, [(s * .58, z), (s * .5, z + .05), (s * .5, e - .03), (s * .62, e - .01), (s * .62, e)], wall, 12)
         if grim:
             for q in range(4): a = math.atan2(y, x) + math.pi / 4 + q * math.pi / 2; p.block(x + .05 * math.cos(a), y + .05 * math.sin(a), z + wh + .07, .034, .034, .035, wall, a)
-        else: p.spire(x, y, z + wh + .07, .075, .11, roof)
+        else: p.lathe(x, y, ROOF(.068, e, .12), roof, 12)
     p.block(0, -R * .93, z, .2, .1, wh + .09, wall); door(0, -R * .93 - .055, z, .045, .09) # the gate
     for u in (-.075, 0, .075): p.block(u, -R * .93, z + wh + .09, .04, .1, .03, wall)
     def tower(x, y, s, h, r, turn=0):
-        p.block(x, y, z, s, s, h, wall, turn); p.block(x, y, z + h, s + .04, s + .04, .035, wall, turn)
-        p.spire(x, y, z + h + .035, (s + .06) * .72, r, roof, 4, math.pi / 4 + turn)
+        s *= 1.08
+        p.lathe(x, y, [(s * .6, z), (s * .5, z + .07), (s * .47, z + h - .05), (s * .6, z + h - .01), (s * .6, z + h + .03)], wall, 16); p.lathe(x, y, ROOF(s * .68, z + h + .025, r), roof, 16)
         for zz in (h * .38, h * .72):
             for q in range(4):
                 a = turn + q * math.pi / 2; door(x + (s / 2 + .003) * math.sin(a), y - (s / 2 + .003) * math.cos(a), z + zz, .013, .04, a)
@@ -279,13 +313,17 @@ def paper(name, image):
     return m
 
 def finish(p, at, turn=0):
+    if p.name.startswith('land'): p.v = [(x, y, z + .06 * (abs(x) / .98) ** 3 * (abs(y) / .7) ** 3) for x, y, z in p.v] # corners curl up
     me = bpy.data.meshes.new(p.name); me.from_pydata(p.v, [], p.f)
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); k = 0
     for f, c in zip(p.f, p.c):
         for _ in f: col.data[k].color = (*c, 1); k += 1
     ob = bpy.data.objects.new(p.name, me); sc.collection.objects.link(ob); ob.location = at; ob.rotation_euler[2] = turn
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT')
+    if not p.soft:
+        b = ob.modifiers.new('round', 'BEVEL'); b.width = .007; b.segments = 2; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(50); bpy.ops.object.modifier_apply(modifier='round')
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(62)); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=.0015); bpy.ops.object.mode_set(mode='OBJECT')
     im = bpy.data.images.new(p.name, SIZE, SIZE); me.materials.append(paper(p.name, im)); return ob, im
 
@@ -305,7 +343,7 @@ for ob, im in made:
     ob.data.materials[0] = m; ob.data.color_attributes.remove(ob.data.color_attributes['Col'])
     print(ob.name, 'triangles', sum(len(q.vertices) - 2 for q in ob.data.polygons), flush=True)
 
-def figure(name, height, th=.03):
+def figure(name, height, th=.022):
     """A cut-out with the printed picture on both sides. Its feet stand at the origin."""
     import cv2, numpy as np
     src = cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'figures', name + '.png'), cv2.IMREAD_UNCHANGED)
@@ -321,10 +359,17 @@ def figure(name, height, th=.03):
     foot = shape.bounds[3]; cx = shape.centroid.x; v, f, uv = [], [], []
     P = lambda q, y: ((q[0] - cx) * u, y, (foot - q[1]) * u); T = lambda q: (q[0] / ww, 1 - q[1] / hh)
     def add(pts, tex): n = len(v); v.extend(pts); f.append(tuple(range(n, n + len(pts)))); uv.extend(tex)
-    for t in constrained_delaunay_triangles(shape).geoms:
-        q = list(t.exterior.coords)[:3]
-        if t.exterior.is_ccw: q.reverse() # y points down in the picture
-        add([P(p, -th / 2) for p in q], [T(p) for p in q]); add([P(p, th / 2) for p in q[::-1]], [T(p) for p in q[::-1]])
+    # both faces swell softly toward the middle, like a cushion
+    from mathutils import Vector
+    from mathutils.geometry import delaunay_2d_cdt
+    deep = cv2.distanceTransform(mask, cv2.DIST_L2, 5); rim = [Vector(q) for q in list(shape.exterior.coords)[:-1]]
+    inside = [Vector((x + (y // 13 % 2) * 6.5, y)) for y in range(6, hh, 13) for x in range(6, ww, 13) if shape.buffer(-5).contains(Point(x + (y // 13 % 2) * 6.5, y))]
+    vs, _, fs, *_ = delaunay_2d_cdt(rim + inside, [(i, (i + 1) % len(rim)) for i in range(len(rim))], [], 1, 1e-5)
+    puff = lambda q: .045 * min(1, deep[min(hh - 1, int(q[1])), min(ww - 1, int(q[0]))] / 42) ** .6 if shape.exterior.distance(Point(q)) > .5 else 0
+    for t in fs:
+        q = [tuple(vs[k]) for k in t]
+        if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) > 0: q.reverse()
+        add([P(p, -th / 2 - puff(p)) for p in q], [T(p) for p in q]); add([P(p, th / 2 + puff(p)) for p in q[::-1]], [T(p) for p in q[::-1]])
     q = list(shape.exterior.coords)
     if shape.exterior.is_ccw: q.reverse()
     for a0, b0 in zip(q, q[1:]): add([P(a0, -th / 2), P(b0, -th / 2), P(b0, th / 2), P(a0, th / 2)][::-1], [T(a0), T(b0), T(b0), T(a0)][::-1])
@@ -332,7 +377,9 @@ def figure(name, height, th=.03):
     for i, t in enumerate(uv): l.data[i].uv = t
     m = bpy.data.materials.new('figure_' + name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .9
     t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(path); m.node_tree.links.new(t.outputs[0], b.inputs['Base Color']); me.materials.append(m)
-    ob = bpy.data.objects.new('figure_' + name, me); sc.collection.objects.link(ob); print(ob.name, 'triangles', sum(len(p.vertices) - 2 for p in me.polygons))
+    ob = bpy.data.objects.new('figure_' + name, me); sc.collection.objects.link(ob)
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT'); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(75)); print(ob.name, 'triangles', sum(len(p.vertices) - 2 for p in me.polygons))
 for n, h in (('human', .68), ('elf', .70), ('goblin', .92), ('dark', .74)): figure(n, h)
 
 bpy.ops.object.select_all(action='SELECT')
