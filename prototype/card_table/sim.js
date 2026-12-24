@@ -4,10 +4,10 @@
 // Team 0 = jade (player, bottom left), team 1 = rust (computer, top right).
 const Sim = (() => {
   const TPS = 20, CAPTURE = 3 * TPS, MATCH = 180 * TPS, REST_PER_MANA = 3 * TPS;
-  const MANA = {max: 10, start: 5, regen: 0.018, land: 0.0018, middle: 0.0022}; // land = for each land held, middle = more for land 3
+  const MANA = {max: 10, start: 5, regen: 0.018, gift: 3, middle: 0.003}; // gift = for a new land, middle = bonus for holding land 3
   const DECK = {hp: 3000, dmg: 70, range: 120, cycle: 20, r: 40};
   // A side without any land makes a last stand until it takes one back.
-  const LAST = {mana: 1.25, cycle: 14}; // mana speed, ticks between the deck's shots
+  const LAST = {mana: 1.4, cycle: 12}; // mana speed, ticks between the deck's shots
   const SIGHT = 130, TAUNT = 72, PIERCE = 24, OUTER_SPEED = 0.5;
 
   // hits: [tick, damage, areaRadius, heavy]
@@ -65,9 +65,9 @@ const Sim = (() => {
     {name: '밀밭 들판', start: 'wheat',
       ai: {pause: 120, guard: false, front: false, deck: ['swordsman', 'goblin_warrior', 'wall_archer', 'pikeman', 'land_forest']}},
     {name: '숲과 늪', start: 'forest',
-      ai: {pause: 120, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon']}},
+      ai: {pause: 110, guard: true, front: false, deck: ['swordsman', 'wall_archer', 'mace_knight', 'pikeman', 'goblin_knifer', 'goblin_warrior', 'land_swamp', 'land_forest', 'land_canyon']}},
     {name: '얼음 협곡', start: 'ice',
-      ai: {pause: 100, guard: true, front: false, rush: true,
+      ai: {pause: 85, guard: true, front: false, rush: true,
         deck: [...ALL.filter(c => c !== 'mace_knight' && c !== 'bone_ogre'), 'land_ice', 'land_forest', 'land_swamp']}},
   ];
 
@@ -162,6 +162,7 @@ const Sim = (() => {
       }
       const n = nodeAt(x, y), N = NODES[n];
       if (c.land) {
+        if (!g.lands[n].kind) g.mana[team] = Math.min(MANA.max, g.mana[team] + MANA.gift); // a new land, not a cover
         // the middle belongs to nobody until someone stays on it
         g.lands[n] = make(n, c.land, g.lands[n].kind ? team : n === 3 ? null : team);
         for (const card of g.hands[team]) if (CARDS[card.card].land) { card.rest = LAND_REST; card.ready = g.tick + LAND_REST; }
@@ -373,7 +374,7 @@ const Sim = (() => {
         g.events.push({type: 'lay', n: 3, team: null}); noteLink();
       }
       for (const t of [0, 1]) g.mana[t] = Math.min(MANA.max, g.mana[t] + MANA.regen * (landless(t) ? LAST.mana : 1) + (g.lands[3].owner === t ? MANA.middle : 0) +
-        g.lands.reduce((sum, l) => sum + (l && l.owner === t ? MANA.land + power(l, 'mana', t, true) : 0), 0));
+        g.lands.reduce((sum, l) => sum + power(l, 'mana', t, true), 0));
       // alternate the order, so that neither side always strikes first
       const order = g.tick % 2 ? g.units : [...g.units].reverse();
       for (const u of order) if (u.hp > 0) stepUnit(u);

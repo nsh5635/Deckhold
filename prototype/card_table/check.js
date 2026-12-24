@@ -59,7 +59,7 @@ if (g.problem(0, S.START.indexOf('firestorm'), 330, 163)) fail('spell refused');
   for (let k = 0; k < 400; k++) g.step();
   if (g.units[0].at !== 1 || g.units[0].to !== null) fail('unit left without a path');
   g.mana[0] = mana;
-  if (lay(forest, 3) || g.mana[0] !== mana) fail('land card not free');
+  if (lay(forest, 3) || g.mana[0] !== Math.min(10, mana + S.MANA.gift)) fail('no mana for a new land');
   if (g.lands[3].owner !== null || !g.linked()) fail('middle wrong after laying');
   if (!lay(wheat, 2)) fail('two lands in one turn');
   for (let k = 0; k < 260; k++) g.step();

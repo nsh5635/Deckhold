@@ -167,7 +167,7 @@
     if (lit) { box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = '#ffffff38'; cx.fill(); }
     text(l.name, x + 14, y + 20, 13, '#fffaf0', 'left');
     if (l.owner !== null) text(l.owner ? Sim.LANDS[l.kind].theirs : Sim.LANDS[l.kind].ours, x + 14, y + 40, 12, '#fffaf0', 'left', 500);
-    if (l.n === 3) text('마나 두 배', x + N.w - 14, y + 20, 12, '#fffaf0', 'right');
+    if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + 20, 12, '#fffaf0', 'right');
     if (l.owner === null) text('3초 머물면 차지', x + 14, y + 40, 12, '#fffaf0', 'left', 500);
     if (l.by !== null) {
       cx.beginPath(); cx.arc(N.x, N.y, 34, -Math.PI / 2, -Math.PI / 2 + l.hold / Sim.CAPTURE * Math.PI * 2);
