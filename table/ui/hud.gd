@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Everything a person reads and touches: the hand, the top bar and the three sheets.
 
 const LEVELS: Array[String] = ["쉬움", "보통", "어려움"]
+const FACES := {"own": "bone_ogre", "human": "mace_knight", "elf": "elf_archer", "goblin": "goblin_warrior", "dark": "vampire"} ## who stands for a deck
 const MY_LANDS: Array[String] = ["land_forest", "land_wheat", "land_swamp"]
 
 var _fight: FightView
@@ -14,7 +15,7 @@ var _end := Sheet.new()
 var _watch: Button
 var _picked := "own"
 var _table: int
-var _deck_buttons: Dictionary[String, Button] = {}
+var _deck_buttons: Dictionary[String, DeckButton] = {}
 var _deck_words := Style.words("")
 var _speed: Button
 var _result := Style.label("", 28)
@@ -37,7 +38,14 @@ func _ready() -> void:
 	_fill_end()
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
+	_top.auto_pressed.connect(func() -> void:
+		_fight.auto = not _fight.auto
+		_top.set_auto(_fight.auto)
+		_top.say(0, "자동 전투 켬" if _fight.auto else "자동 전투 끔", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요"))
 	_fight.told.connect(_top.tell)
+	_fight.told.connect(func(e: Dictionary) -> void:
+		if e["type"] == "draw" and e["team"] == 0:
+			_hand.drawn(e["slot"]))
 	_fight.finished.connect(_finish)
 	get_viewport().size_changed.connect(refit)
 	menu()
@@ -80,18 +88,11 @@ func _fill_start() -> void:
 	_start.put(Style.words("카드를 땅으로 끌어다 놓으면 싸웁니다. 땅을 깔아 길을 잇고, 상대 덱을 무너뜨리면 이깁니다."))
 	_start.put(Style.words("탁자를 끌면 보는 각도가 바뀌고, 휠이나 두 손가락으로 가까이 봅니다. 멈춘 각도를 기억합니다."))
 	_start.put(Style.label("내 덱", 17))
-	var grid := VBoxContainer.new()
-	_start.put(grid)
-	var row: HBoxContainer = null
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	_start.put(row)
 	for id: String in _fight.rules.ready:
-		if not row or row.get_child_count() == (3 if grid.get_child_count() > 1 else 2):
-			row = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 6)
-			grid.add_child(row)
-		var b := Style.button(_fight.rules.ready[id]["name"], _choose.bind(id), 15, 46)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_stretch_ratio = 2 if id == "own" else 1
-		b.custom_minimum_size.x = 80
+		var b := DeckButton.new(_fight.rules.ready[id]["name"], FACES[id], _choose.bind(id))
 		row.add_child(b)
 		_deck_buttons[id] = b
 	_start.put(_deck_words)
@@ -113,7 +114,7 @@ func _fill_start() -> void:
 func _choose(id: String) -> void:
 	_picked = id
 	for k in _deck_buttons:
-		Style.paint(_deck_buttons[k], Color("e6d5ab") if k == id else Style.NIGHT, Color("241a2b") if k == id else Style.INK)
+		_deck_buttons[k].chosen = k == id
 	var rules := _fight.rules
 	var deck: Dictionary = rules.ready[id]
 	var first: String = deck.get("text", "")

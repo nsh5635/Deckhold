@@ -39,6 +39,7 @@ var link_by: int
 var rush_time: int
 var rush_deck: float
 var middle_needs: int
+var middle_draw: int ## every so many ticks the owner of the middle draws a card; 0 = never. Only in this table, not in the web rules
 var aura_cost: Array[int] = []
 var hand: int
 var mana: Dictionary = {}
@@ -80,6 +81,7 @@ func _read(d: Dictionary) -> void:
 	rush_time = int(n["rush"]["time"])
 	rush_deck = float(n["rush"]["deck"])
 	middle_needs = int(n["middle_needs"])
+	middle_draw = int(n["middle_draw"])
 	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
 	hand = int(n["hand"])
 	mana = n["mana"]

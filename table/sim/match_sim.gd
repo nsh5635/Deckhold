@@ -23,6 +23,7 @@ var why: String
 var captures: int
 var lays: Array[int] = [0, 0]
 var linked_at: int
+var draw_at: int ## when the owner of the middle draws the next card
 var rng: SimRng
 var _id: int = 1
 
@@ -161,7 +162,7 @@ func problem(team: int, slot: int, x: float, y: float) -> String:
 	var on := aura_at(team, x, y) if c.aura else null
 	if c.aura and not on:
 		return "needs_unit"
-	var need := price(c, on)
+	var need := price(c, on) - h.gift
 	if mana[team] < need:
 		return "mana_other_tribe" if c.aura and need > c.cost else "mana"
 	if c.aura:
@@ -262,7 +263,8 @@ func play(team: int, slot: int, x: float, y: float) -> String:
 	var c := rules.cards[h.card]
 	var on := aura_at(team, x, y) if c.aura else null
 	var need := price(c, on)
-	mana[team] -= need
+	mana[team] -= need - h.gift
+	h.gift = 0
 	h.rest = need * rules.rest_per_mana
 	h.ready = tick + h.rest
 	if c.aura:
@@ -748,6 +750,8 @@ func _step_lands() -> void:
 			l.by = -1
 			l.hold = 0
 			captures += 1
+			if l.n == 3:
+				draw_at = tick + 1
 			events.append({"type": "capture", "n": l.n, "team": by})
 			if before >= 0 and landless(before):
 				events.append({"type": "last", "team": before})
@@ -782,6 +786,25 @@ func _gather() -> void:
 				if u.team == team and u.c.tribe == tribe and u.hp > 0:
 					kinds[u.card] = true
 			bonds[team][tribe] = kinds.size()
+
+
+## Whoever holds the middle land draws a card there: the unit that would rest longest comes back at once, a little cheaper
+func _draw_card() -> void:
+	var team := lands[3].owner
+	if not rules.middle_draw or team < 0 or tick < draw_at:
+		return
+	var best := -1
+	for i in hands[team].size():
+		var h: HandCard = hands[team][i]
+		if rules.cards[h.card].is_unit() and not h.gift and h.ready > tick + 20 and (best < 0 or h.ready > (hands[team][best] as HandCard).ready):
+			best = i
+	if best < 0:
+		return # everything is at hand: the right to draw is kept
+	var drawn: HandCard = hands[team][best]
+	drawn.ready = tick
+	drawn.gift = 1
+	draw_at = tick + rules.middle_draw
+	events.append({"type": "draw", "team": team, "slot": best, "card": drawn.card})
 
 
 func _finish() -> void:
@@ -824,6 +847,7 @@ func step() -> void:
 		events.append({"type": "lay", "n": 3, "team": -1})
 		_note_link()
 	_fill_mana()
+	_draw_card()
 	# alternate the order, so that neither side always strikes first
 	var order: Array[Body] = units.duplicate()
 	if tick % 2 == 0:

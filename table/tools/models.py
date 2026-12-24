@@ -1,4 +1,4 @@
-"""Three castles on a deck of cards, for the owner to choose from.  python castle.py OUT stone|crag|spell [jade|rust] [--size 2048]
+"""Models for the table, built and baked in Blender: three castles on decks of cards, and the things that lie on the table.  python castle.py OUT stone|crag|spell|props [jade|rust] [--size 2048]
 Writes OUT/<name>.glb and <name>.jpg, <name>.png (a close look). 1 unit = 100 points of the table."""
 import math, random, sys, os
 import bpy, numpy as np
@@ -10,8 +10,8 @@ def rgb(h, k=1.0): return tuple(min(1, ((v / 12.92 if v <= .04045 else ((v + .05
 mix = lambda a, b, t: tuple(u + (v - u) * t for u, v in zip(a, b))
 PLAIN, STONE, ROOF, WOOD, ROCK, GLOW = range(6)
 J = TEAM == 'jade'
-STONES = {'stone': rgb('#cbbfa6') if J else rgb('#8d7468'), 'crag': rgb('#d8cdb6') if J else rgb('#94796a'), 'spell': rgb('#8f9aa8') if J else rgb('#6d5a62')}[KIND]
-TILE = {'stone': rgb('#2f7f74') if J else rgb('#8a3324'), 'crag': rgb('#2c7a86') if J else rgb('#9a3a22'), 'spell': rgb('#24596a') if J else rgb('#5e2230')}[KIND]
+STONES = {'stone': rgb('#cbbfa6') if J else rgb('#8d7468'), 'crag': rgb('#d8cdb6') if J else rgb('#94796a'), 'spell': rgb('#8f9aa8') if J else rgb('#6d5a62')}.get(KIND, rgb('#b9a88c'))
+TILE = {'stone': rgb('#2f7f74') if J else rgb('#8a3324'), 'crag': rgb('#2c7a86') if J else rgb('#9a3a22'), 'spell': rgb('#24596a') if J else rgb('#5e2230')}.get(KIND, rgb('#b9a88c'))
 CLOTH = rgb('#1f8a72') if J else rgb('#b03a22'); GOLD = rgb('#d6a847'); DARK = rgb('#2a2228'); OAK = rgb('#7a5434'); LIT = rgb('#ffd27a'); MAGIC = rgb('#59f0d8') if J else rgb('#ff6a3c')
 V, F, C, K, U = [], [], [], [], []
 def face(p, c, kind=PLAIN, uv=None):
@@ -220,7 +220,108 @@ def spell():
     f = .05 - .19; plate(arch(.05, .08, sharp=.8), 0, f, base, 0, mix(STONES, (1, 1, 1), .28), .012); plate(arch(.036, .08, sharp=.8), 0, f, base, 0, MAGIC, .016, GLOW)
     for s in (1, -1): banner(s * .235, -.363, base + .0, s * .0, .0001, .0001) if False else None
 
-deck(); globals()[KIND]()
+def cup(x, y, h, c, n=22): lathe(x, y, [(0, .001), (.15 * h, .001), (.17 * h, .03 * h), (.05 * h, .12 * h), (.035 * h, .3 * h), (.07 * h, .36 * h), (.035 * h, .42 * h), (.12 * h, .5 * h), (.24 * h, .66 * h), (.27 * h, .85 * h), (.29 * h, h), (.26 * h, h), (.24 * h, .84 * h), (0, .8 * h)], c, PLAIN, n)
+def coin(x, y, z=0, r=.085, c=None): lathe(x, y, [(r, z), (r * 1.04, z + .006), (r * 1.04, z + .018), (r * .94, z + .024), (r * .8, z + .024), (r * .76, z + .018), (0, z + .018)], c or GOLD, PLAIN, 18)
+def bottle(x, y, s, liquid, round_=True):
+    cork, glass = rgb('#a97c4c'), mix(liquid, (1, 1, 1), .28)
+    low = [(0, .002), (.10, .002), (.19, .06), (.22, .15), (.19, .25), (.10, .32)] if round_ else [(0, .002), (.13, .002), (.14, .02), (.14, .27), (.10, .33)]
+    lathe(x, y, [(u * s, v * s) for u, v in low + [(.055, .36), (.05, .45)]], liquid, GLOW, 20); lathe(x, y, [(u * s, v * s) for u, v in [(.05, .45), (.075, .455), (.075, .485), (.05, .49)]], glass, PLAIN, 16)
+    lathe(x, y, [(u * s, v * s) for u, v in [(.045, .48), (.05, .55), (0, .555)]], cork, WOOD, 12); lathe(x, y, [(u * s, v * s) for u, v in [(.058, .345), (.066, .355), (.066, .372), (.058, .38)]], GOLD, PLAIN, 16)
+def candle(x, y, z, h, r=.075):
+    wax = rgb('#f1e2c0'); lathe(x, y, [(r, z), (r * 1.02, z + h * .8), (r * 1.08, z + h), (r * .8, z + h - .01), (0, z + h - .02)], wax, PLAIN, 16)
+    for a, l in ((.4, .5), (2.3, .7), (4.2, .35)): lathe(x + r * math.cos(a), y + r * math.sin(a), [(.004, z + h * (1 - l)), (.017, z + h * (1 - l) + .02), (.012, z + h * .97), (0, z + h)], wax, PLAIN, 7)
+    lathe(x, y, [(.006, z + h - .02), (.004, z + h + .035)], DARK, PLAIN, 6)
+def skull(x, y, z, r, turn=0):
+    bone = rgb('#e6d9bb'); n = 18; a, b = math.cos(turn), math.sin(turn); W = lambda p: (x + p[0] * a - p[1] * b, y + p[0] * b + p[1] * a, z + p[2])
+    rows = [[(r * .92 * math.sin(t) * math.cos(u), r * 1.12 * math.sin(t) * math.sin(u), r * (1.05 + .92 * math.cos(t))) for u in (k * 2 * pi / n for k in range(n))] for t in (i * pi / 10 for i in range(1, 10))]
+    for i in range(8):
+        for k in range(n): j = (k + 1) % n; face([W(rows[i + 1][k]), W(rows[i + 1][j]), W(rows[i][j]), W(rows[i][k])], bone)
+    face([W(p) for p in rows[0]], bone); face([W(p) for p in rows[-1][::-1]], bone)
+    jaw = [(-.5, 0), (.5, 0), (.58, .55), (-.58, .55)]; F0 = lambda u, v, w: W((u * r, -(.86 + w) * r, v * r))
+    face([F0(u, v, .12) for u, v in jaw], bone)
+    for i in range(4): o, q = jaw[i], jaw[(i + 1) % 4]; face([F0(*o, -.7), F0(*q, -.7), F0(*q, .12), F0(*o, .12)], bone)
+    for s in (1, -1): face([F0(s * .4 + .25 * math.cos(t), .98 + .24 * math.sin(t), .27 - .1 * abs(s * .4 + .25 * math.cos(t))) for t in (k * pi / 6 for k in range(12))], DARK)
+    face([F0(u, v, .3) for u, v in ((-.1, .58), (.1, .58), (0, .8))], DARK)
+    for k in range(-3, 4): face([F0(k * .13 + u, v, .135) for u, v in ((-.012, .04), (.012, .04), (.012, .38), (-.012, .38))], DARK)
+def book(x, y, z, w, d, h, c, turn=0): # closed, lying
+    page = rgb('#e8dab4'); block(x, y, z, w, d, h * .14, c, PLAIN, turn); block(x, y, z + h * .14, w * .94, d * .94, h * .72, page, PLAIN, turn, 1, page); block(x, y, z + h * .86, w, d, h * .14, c, PLAIN, turn, 1, c)
+    a, b = math.cos(turn), math.sin(turn); block(x - w / 2 * a, y - w / 2 * b, z, .02, d, h, mix(c, (0, 0, 0), .2), PLAIN, turn)
+    for s in (1, -1): block(x - s * d * .3 * b, y + s * d * .3 * a, z + h, w * .92, .02, .003, GOLD, PLAIN, turn)
+def open_book(x, y, w, d, turn):
+    a, b = math.cos(turn), math.sin(turn); W = lambda u, v, e: (x + u * a - v * b, y + u * b + v * a, e); page = rgb('#efe0b8'); ink = rgb('#6a4a3a')
+    block(x, y, 0, w * 2.06, d * 1.06, .03, rgb('#5a2a3a'), PLAIN, turn)
+    up = lambda t: .03 + .11 * math.sin(min(1, t * 1.25) * pi * .62 + .25) * (1 - t * .55) # height of a page, t = from the fold
+    n = 10
+    for s in (1, -1):
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n; q = [W(s * w * t0, -d / 2, up(t0)), W(s * w * t1, -d / 2, up(t1)), W(s * w * t1, d / 2, up(t1)), W(s * w * t0, d / 2, up(t0))]; face(q if s > 0 else q[::-1], page)
+            for v in (-d / 2, d / 2):
+                q = [W(s * w * t0, v, .03), W(s * w * t1, v, .03), W(s * w * t1, v, up(t1)), W(s * w * t0, v, up(t0))]; face(q if (v < 0) == (s > 0) else q[::-1], mix(page, ink, .22))
+        q = [W(s * w, -d / 2, .03), W(s * w, d / 2, .03), W(s * w, d / 2, up(1)), W(s * w, -d / 2, up(1))]; face(q if s > 0 else q[::-1], mix(page, ink, .22))
+    def mark(pts, c, k=PLAIN, side=1): face([W(side * w * u, d * v, up(u) + .004) for u, v in (pts if side > 0 else pts[::-1])], c, k)
+    for j in range(9): # lines of writing
+        v = .34 - j * .085
+        for i in range(8 if j % 4 != 3 else 5): u = .12 + i * .095; mark([(u, v), (u + .08, v), (u + .08, v + .028), (u, v + .028)], ink)
+    m = 24 # a circle of light on the other page
+    for r0, r1 in ((.36, .385), (.27, .285)):
+        for k in range(m): t0, t1 = k * 2 * pi / m, (k + 1) * 2 * pi / m; c = lambda r, t: (.54 - r * math.cos(t) * d / w * 1.0, r * math.sin(t)); mark([c(r0, t0), c(r1, t0), c(r1, t1), c(r0, t1)][::-1], MAGIC, GLOW, -1)
+    for tri in (0, pi / 3):
+        P = [(.27 * math.cos(tri + k * 2 * pi / 3 + pi / 2), .27 * math.sin(tri + k * 2 * pi / 3 + pi / 2)) for k in range(3)]
+        for o, q in zip(P, P[1:] + P[:1]):
+            L_ = math.dist(o, q); nx, ny = -(q[1] - o[1]) / L_ * .007, (q[0] - o[0]) / L_ * .007
+            for e in range(6): f = lambda t, s: (.54 - (o[0] + (q[0] - o[0]) * t + s * nx) * d / w, o[1] + (q[1] - o[1]) * t + s * ny); g = [f(e / 6, -1), f((e + 1) / 6, -1), f((e + 1) / 6, 1), f(e / 6, 1)]; mark(g[::-1], MAGIC, GLOW, -1)
+    face([W(.03, -d / 2 - .16, .012), W(.09, -d / 2 - .16, .012), W(.09, -d / 2 + .02, up(.1) + .004), W(.03, -d / 2 + .02, up(.03) + .004)], rgb('#b03a22')) # a ribbon
+def chest(x, y, turn):
+    a, b = math.cos(turn), math.sin(turn); W = lambda u, v: (x + u * a - v * b, y + u * b + v * a); iron = rgb('#c79a48')
+    block(x, y, 0, .74, .46, .30, OAK, WOOD, turn, 1, GOLD)
+    for u in (-.33, 0, .33): block(*W(u, 0), 0, .06, .485, .31, iron, PLAIN, turn, 1, GOLD)
+    for v in (.22, -.22): block(*W(0, v), .27, .76, .04, .045, iron, PLAIN, turn)
+    n = 8 # the lid stands open behind
+    for i in range(n):
+        t0, t1 = (i / n * pi, (i + 1) / n * pi); P = lambda t, k: (.26 + .17 * k * math.sin(t), .32 + .23 * (1 - math.cos(t)) * 1.0 - (1 - k) * .0)
+        for k, o in ((1, 1), (.8, -1)):
+            (v0, z0), (v1, z1) = P(t0, k), P(t1, k); q = [(*W(-.37, v0), z0), (*W(.37, v0), z0), (*W(.37, v1), z1), (*W(-.37, v1), z1)]; face(q[::-1] if o > 0 else q, OAK if o > 0 else mix(OAK, (0, 0, 0), .45), WOOD)
+    for i in range(46):
+        u, v = rnd.uniform(-.3, .3), rnd.uniform(-.17, .17); coin(*W(u, v), .28 + .15 * (1 - (u / .34) ** 2) * (1 - (v / .24) ** 2) * rnd.uniform(.7, 1), .06)
+    for u, v, c in ((-.18, -.06, '#e0344a'), (.15, .02, '#37b6ff'), (.02, -.1, '#46d98a')): lathe(*W(u, v), [(0, .38), (.05, .42), (.035, .45), (0, .452)], rgb(c), GLOW, 7)
+    for u, v in ((-.5, -.2), (-.42, -.34), (.5, -.3), (.1, -.42), (.22, -.36)): coin(*W(u, v))
+def dagger(x, y, turn, s=1.0):
+    a, b = math.cos(turn), math.sin(turn); W = lambda u, v, e: (x + (u * a - v * b) * s, y + (u * b + v * a) * s, e)
+    steel = rgb('#c3ccd6')
+    for k in (1, -1): q = [W(0, 0, .035), W(.62, 0, .018), W(.5, k * .05, .012), W(0, k * .055, .014)]; face(q if k < 0 else q[::-1], mix(steel, (1, 1, 1) if k > 0 else (0, 0, 0), .15))
+    block(*W(-.02, 0, 0)[:2], 0, .05 * s, .26 * s, .05, GOLD, PLAIN, turn); block(*W(-.15, 0, 0)[:2], .004, .24 * s, .05 * s, .042, rgb('#6a2a34'), WOOD, turn); lathe(*W(-.29, 0, 0)[:2], [(0, 0), (.04 * s, .01), (.045 * s, .03), (.03 * s, .055), (0, .06)], rgb('#d8344a'), GLOW, 10)
+def quill(x, y):
+    lathe(x, y, [(0, .001), (.13, .001), (.14, .03), (.12, .12), (.06, .16), (.06, .20), (.08, .21), (.05, .21), (0, .18)], rgb('#33284a'), PLAIN, 18); white = rgb('#f3ecdc'); n = 9
+    P = lambda t: (x - .02 - .26 * t, y + .03 + .12 * t, .16 + .62 * t - .12 * t * t)
+    for i in range(n):
+        t0, t1 = .12 + .88 * i / n, .12 + .88 * (i + 1) / n; w = lambda t: .075 * math.sin(min(1, (t - .1) / .9 * 1.05) * pi) ** .6 if t < .99 else .004; p, q = P(t0), P(t1)
+        for s in (1, -1): g = [p, q, (q[0] + .3 * w(t1) * s, q[1] - w(t1) * s, q[2] - .03), (p[0] + .3 * w(t0) * s, p[1] - w(t0) * s, p[2] - .03)]; c = mix(white, rgb('#8fb8d8'), .5 * (i % 2)); face(g, c); face(g[::-1], c)
+def orb(x, y):
+    for k in range(3): a = k * 2 * pi / 3 + .5; block(x + .15 * math.cos(a), y + .15 * math.sin(a), 0, .09, .05, .1, GOLD, PLAIN, a, .7)
+    lathe(x, y, [(.2, .08), (.22, .10), (.2, .13), (.15, .12)], GOLD, PLAIN, 22); n = 14
+    lathe(x, y, [(.27 * math.sin(t) + (0 if 0 < i < n else 0), .36 - .27 * math.cos(t)) for i, t in enumerate(k * pi / n for k in range(n + 1))], mix(MAGIC, rgb('#3a49c8'), .45), GLOW, 24)
+def scroll(x, y, turn, w=.62):
+    a, b = math.cos(turn), math.sin(turn); W = lambda u, v, e: (x + u * a - v * b, y + u * b + v * a, e); page = rgb('#e2cf9e'); n = 12
+    for r, v0 in ((.055, 0), (.045, -.34)):
+        for k in range(n):
+            t0, t1 = k * 2 * pi / n, (k + 1) * 2 * pi / n; f = lambda t, u: W(u, v0 + r * math.cos(t), r + r * math.sin(t)); face([f(t0, -w / 2), f(t0, w / 2), f(t1, w / 2), f(t1, -w / 2)][::-1], page)
+        for s in (1, -1): q = [W(s * w / 2, v0 + r * math.cos(k * 2 * pi / n), r + r * math.sin(k * 2 * pi / n)) for k in range(n)]; face(q if s > 0 else q[::-1], mix(page, OAK, .4))
+    face([W(-w / 2, -.34, .008), W(w / 2, -.34, .008), W(w / 2, 0, .008), W(-w / 2, 0, .008)], page); ink = rgb('#7a3a2a')
+    for i in range(7): u = -.24 + i * .075; face([W(u, -.19 + .05 * math.sin(i * 1.3), .011), W(u + .045, -.19 + .05 * math.sin(i * 1.3 + .7), .011), W(u + .045, -.17 + .05 * math.sin(i * 1.3 + .7), .011), W(u, -.17 + .05 * math.sin(i * 1.3), .011)], ink)
+    for s in (1, -1): p = [(.2 - s * .035, -.24), (.2 - s * .035 + .015, -.24), (.2 + s * .035 + .015, -.16), (.2 + s * .035, -.16)]; face([W(*o, .012) for o in p], rgb('#c0281e'))
+def props(): # x to the right, y away from the player; the flames are view/table_props.gd's
+    red, blue, green = rgb('#e0283c'), rgb('#2f8cff'), rgb('#3fd98a')
+    open_book(.5, -4.35, .66, .92, -.16); quill(1.52, -4.12)
+    bottle(-.62, -4.02, 1.05, red); bottle(-.34, -4.32, .8, blue, False); bottle(-.93, -4.36, .75, green, False)
+    lathe(-1.62, -4.32, [(0, 0), (.40, 0), (.43, .03), (.40, .05), (.12, .05), (0, .05)], GOLD, PLAIN, 26); candle(-1.72, -4.3, .05, .52, .085); candle(-1.5, -4.22, .05, .34, .08); candle(-1.56, -4.5, .05, .22, .08)
+    dagger(-.75, -4.9, .25, .9); scroll(1.35, -5.1, .3); cup(1.95, -3.72, .5, GOLD); coin(1.62, -3.75); coin(1.5, -3.86, .0); coin(1.56, -3.8, .024)
+    chest(-2.15, 3.45, .35); orb(.05, 3.85); book(2.45, 3.6, 0, .8, .58, .15, rgb('#7a2a34'), .2); book(2.42, 3.62, .15, .7, .5, .12, rgb('#2a4a7a'), -.12); skull(2.42, 3.62, .27, .15, -.25)
+    book(-1.1, 4.55, 0, .8, .56, .14, rgb('#3a5a3a'), -.3); candle(-1.1, 4.55, .14, .36, .08); candle(1.3, 4.6, 0, .6, .09)
+    for x, y, c in ((-2.36, -.62, red), (2.4, .5, blue), (-2.42, 1.0, green), (2.36, -1.3, red), (.2, -3.62, green)): lathe(x, y, [(0, .001), (.05, .03), (.036, .06), (0, .062)], c, GLOW, 7)
+    for x, y in ((-2.3, -.75), (2.32, .62), (2.4, .7), (-2.4, 1.14), (2.42, -1.42)): coin(x, y)
+
+if KIND != 'props': deck()
+globals()[KIND]()
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.world = bpy.data.worlds.new('w'); sc.view_settings.view_transform = 'Standard'
 me = bpy.data.meshes.new('castle'); me.from_pydata(V, [], F); col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); kd = me.attributes.new('kind', 'FLOAT', 'FACE'); lay = me.uv_layers.new(name='lay')
 cs, us = [], []
@@ -261,12 +362,12 @@ out = over(is_(GLOW), out, base); e, o = nd('Emission'), nd('OutputMaterial'); L
 sc.render.bake.margin = 4; bpy.ops.object.bake(type='EMIT')
 b = bpy.data.materials.new('baked'); b.use_nodes = True; bs = b.node_tree.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = .9; bs.inputs['Specular IOR Level'].default_value = .15
 x = b.node_tree.nodes.new('ShaderNodeTexImage'); x.image = im; b.node_tree.links.new(x.outputs[0], bs.inputs['Base Color']); me.materials[0] = b
-name = f'{KIND}_{TEAM}'; im.filepath_raw = f'{OUT}/{name}.jpg'; im.file_format = 'JPEG'; im.save()
+name = KIND if KIND == 'props' else f'{KIND}_{TEAM}'; im.filepath_raw = f'{OUT}/{name}.jpg'; im.file_format = 'JPEG'; im.save()
 me.uv_layers.remove(me.uv_layers['lay']); me.color_attributes.remove(me.color_attributes['Col'])
 bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', use_selection=True, export_materials='NONE')
 print(name, 'triangles', sum(len(q.vertices) - 2 for q in me.polygons), 'top', max(v[2] for v in V))
 if '--look' in sys.argv:
     li = bpy.data.lights.new('s', 'SUN'); li.energy = 3; li.angle = .1; li.color = (1, .88, .7); o = bpy.data.objects.new('s', li); sc.collection.objects.link(o); o.rotation_euler = Vector((-3, -1.6, 5)).to_track_quat('Z', 'Y').to_euler()
     sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.45, .42, .52, 1); bpy.ops.mesh.primitive_plane_add(size=30); p = bpy.data.materials.new('c'); p.use_nodes = True; p.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*rgb('#4a2440'), 1); bpy.context.object.data.materials.append(p)
-    ca = bpy.data.cameras.new('c'); ca.lens = 60; o = bpy.data.objects.new('c', ca); sc.collection.objects.link(o); o.location = (.9, -3.0, 2.5); o.rotation_euler = (Vector(o.location) - Vector((0, 0, .62))).to_track_quat('Z', 'Y').to_euler(); sc.camera = o
+    ca = bpy.data.cameras.new('c'); ca.lens = 60; o = bpy.data.objects.new('c', ca); sc.collection.objects.link(o); o.location = (.9, -3.0, 2.5) if KIND != 'props' else (0, -8.6, 4.2); o.rotation_euler = (Vector(o.location) - Vector((0, 0, .62) if KIND != 'props' else (0, -4.2, .1))).to_track_quat('Z', 'Y').to_euler(); sc.camera = o
     sc.cycles.samples = 24; sc.cycles.use_denoising = False; sc.render.resolution_x = sc.render.resolution_y = 760; sc.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True)

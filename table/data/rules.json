@@ -8,6 +8,7 @@
 		"link_by": 600,
 		"rush": {"time":1200,"deck":3},
 		"middle_needs": 2,
+		"middle_draw": 160,
 		"aura_cost": [2,4],
 		"hand": 8,
 		"mana": {"max":10,"start":5,"regen":0.018,"gift":3,"middle":0.002},

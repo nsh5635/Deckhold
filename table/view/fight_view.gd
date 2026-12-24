@@ -16,6 +16,8 @@ class Slip: ## a card on its way from the hand to the table
 	var team: int
 	var to: Vector3
 	var done: bool
+	var from: Vector3
+	var home: bool ## from the middle land to the hand
 
 class Before: ## a unit just before a step of the rules
 	var u: Body
@@ -96,8 +98,21 @@ func start(table: Dictionary, deck: Array, tribe: String = "", seed_: int = rand
 	_cast([deck, table["ai"]["deck"]])
 	game = MatchSim.new(rules, table, seed_, [deck, table["ai"]["deck"]])
 	_brains = [Bot.new(game, 1, table["ai"])]
+	auto = auto # goes on from match to match
 	_lands.build([tribe, table["ai"].get("foe", "")])
 	_lands.arrange(game.lands, true)
+
+
+## The computer plays the person's cards too, until it is switched off
+var auto := false:
+	set(on):
+		auto = on
+		if not playing:
+			return
+		if _brains.size() > 1:
+			_brains.pop_back()
+		if on:
+			_brains.append(Bot.new(game, 0, {"pause": 45, "guard": true, "front": true, "rush": true}))
 
 
 ## Two computer players on five lands, to look at
@@ -271,6 +286,8 @@ func _show(e: Dictionary) -> void:
 			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
 		"capture":
 			_show_captured(e["n"], e["team"])
+		"draw":
+			_draw_card(e["card"], e["team"])
 		"aura":
 			_show_aura(field.on(e["x"], e["y"]))
 	if playing:
@@ -356,12 +373,24 @@ func _make_slips() -> void:
 		_slips.append(s)
 
 
+## The owner of the middle draws a card from its pile
+func _draw_card(card: String, team: int) -> void:
+	_deal(card, team, 220, 325)
+	for s in _slips:
+		if s.t == 0:
+			s.home = true
+	var p := field.on(220, 325) + Vector3(0, 0.9, 0)
+	fx.ring(p, 0.4, 2.6, 0.5, Color("ffe08a"), true)
+	fx.burst(p, 26, 1.9, Fx.STAR, [Color("fff3c4"), Color("ffd873"), Shapes.TEAM[team]], 0.12, 0.8, 0, 2)
+
+
 func _deal(card: String, team: int, x: float, y: float) -> void:
 	var s := _slips[0]
 	for q in _slips:
 		if q.t > s.t:
 			s = q
 	s.t = 0
+	s.home = false
 	s.team = team
 	s.to = field.on(x, y)
 	s.done = false
@@ -374,6 +403,9 @@ func _run_slips(dt: float) -> void:
 		if not s.node.visible:
 			continue
 		s.t += dt
+		if s.home:
+			_run_home(s)
+			continue
 		var k := smoothstep(0, 0.5, s.t)
 		var side := 1 if s.team else -1
 		var from := Vector3(0.8, 1.7, -4.4) if s.team else Vector3(-0.4, 1.7, 4.6)
@@ -389,6 +421,17 @@ func _run_slips(dt: float) -> void:
 		for i in 26:
 			fx.spark(s.to + Vector3(randf_range(-0.34, 0.34), 0.03, randf_range(-0.46, 0.46)), i % 2, ([Color("fff3c4"), Color("ffd873"), c] as Array[Color]).pick_random(),
 				randf_range(0.06, 0.14), randf_range(0.6, 1.2), Vector3(0, randf_range(0.8, 2.2), 0), 0, 1, 0, 4)
+
+
+func _run_home(s: Slip) -> void:
+	var k := smoothstep(0.35, 0.95, s.t)
+	var out_ := smoothstep(0, 0.35, s.t)
+	var hand := Vector3(0, 1.2, -5.5) if s.team else Vector3(0, 1.6, 5.2)
+	s.node.position = LandsView.PILE.lerp(LandsView.PILE + Vector3(0, 0.55, 0), out_).lerp(hand, k)
+	s.node.basis = Basis.from_euler(Vector3(-0.5, (1 - out_) * PI * 2, 0)).scaled(Vector3.ONE * (0.7 + 0.7 * out_))
+	s.look.set_shader_parameter("tint", Color(1, 1, 1, 1 - smoothstep(0.85, 1.0, s.t)))
+	if s.t > 1.0:
+		s.t = 9
 
 
 # ---- health, aiming
@@ -497,6 +540,7 @@ func _run_air(dt: float) -> void:
 	if _air > 0:
 		return
 	_air = 0.05
+	_lands.breathe(now, fx)
 	for n in range(1, 6):
 		if game.lands[n].kind:
 			_breathe(game.lands[n].kind, rules.places[n])

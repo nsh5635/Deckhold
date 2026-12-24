@@ -10,6 +10,8 @@ func _initialize() -> void:
 	var rules := Rules.open(UnitLibrary.read_blows())
 	_check_cards(rules)
 	_check_rules(rules)
+	_check_draw(rules)
+	rules.middle_draw = 0 # the web prototype does not have this rule
 	var games: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/golden.json"))
 	var part := OS.get_cmdline_user_args()[0].split("/") if OS.get_cmdline_user_args() else PackedStringArray(["0", "1"])
 	for i in range(int(part[0]), games.size(), int(part[1])):
@@ -48,6 +50,22 @@ func _check_rules(rules: Rules) -> void:
 	_ok(g.play(0, 8, 330, 487) == "", "a land on the own side")
 	_ok(g.play(0, 0, 330, 163) == "not_ours", "no unit on a foreign land")
 	_ok(g.play(0, 11, 330, 487) == "needs_unit", "an enchantment needs a unit")
+	g.close()
+
+
+func _check_draw(rules: Rules) -> void:
+	var g := MatchSim.new(rules, rules.tables[0], 5, [rules.ready["own"]["cards"], rules.tables[0]["ai"]["deck"]])
+	g.mana[0] = 10
+	g.lands[3] = Land.new(3, "forest", 0)
+	_ok(g.play(0, 0, 220, 325) == "", "a unit on the middle that is ours")
+	var h: HandCard = g.hands[0][0]
+	g.step()
+	_ok(h.ready <= g.tick and h.gift == 1, "the owner of the middle draws the resting card")
+	var had := g.mana[0]
+	g.play(0, 0, 220, 325)
+	_ok(g.mana[0] == had - rules.cards[h.card].cost + 1 and h.gift == 0, "a drawn card is one mana cheaper, once")
+	g.step()
+	_ok(h.ready > g.tick, "the next draw takes its time")
 	g.close()
 
 

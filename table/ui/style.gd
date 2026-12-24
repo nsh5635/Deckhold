@@ -27,6 +27,15 @@ static func box(color: Color, corner: int, edge: Color = Color.TRANSPARENT, line
 	return b
 
 
+## A dark plate in a gold frame
+static func frame(color: Color, corner: int, line: int = 2) -> StyleBoxFlat:
+	var b := box(color, corner, Color("d9b25a"), line)
+	b.shadow_color = Color(0, 0, 0, 0.45)
+	b.shadow_size = 3
+	b.shadow_offset = Vector2(0, 2)
+	return b
+
+
 static func label(text: String, px: int, color: Color = INK, font: Font = BOLD) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -59,9 +68,19 @@ static func button(text: String, on: Callable, px: int = 15, high: int = 48, col
 	return b
 
 
+## Thicker below, like a tile that can be pushed
+static func _raised(color: Color, foot: int) -> StyleBoxFlat:
+	var b := box(color, 11, Color("b88a3c"), 2)
+	b.border_width_bottom = foot
+	b.shadow_color = Color(0, 0, 0, 0.35)
+	b.shadow_size = 2
+	b.shadow_offset = Vector2(0, 2)
+	return b
+
+
 static func paint(b: Button, color: Color, ink: Color = INK) -> void:
-	b.add_theme_stylebox_override("normal", box(Color(color, 0.92), 10, Color(GOLD, 0.5), 1))
-	b.add_theme_stylebox_override("hover", box(color.lightened(0.05), 10, Color(GOLD, 0.7), 1))
-	b.add_theme_stylebox_override("pressed", box(color.lightened(0.18), 10, GOLD, 1))
+	b.add_theme_stylebox_override("normal", _raised(color, 4))
+	b.add_theme_stylebox_override("hover", _raised(color.lightened(0.05), 4))
+	b.add_theme_stylebox_override("pressed", _raised(color.lightened(0.15), 2))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(state, ink)

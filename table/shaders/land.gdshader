@@ -19,8 +19,8 @@ void vertex() {
 	if (still.x > 0.0) {
 		vec3 w = VERTEX;
 		float k = smoothstep(0.1, 0.5, w.y) * still.x * smoothstep(still.w, still.w + 0.1, distance(w.xz, still.yz));
-		float gust = 0.6 + 0.4 * sin(wind * 0.5 + w.x);
-		VERTEX.x += sin(wind * 1.9 + w.x * 3.0 + w.z * 2.0) * k * gust;
+		float gust = 0.35 + 0.95 * pow(0.5 + 0.5 * sin(wind * 0.9 - w.x * 1.1 + w.z * 0.4), 2.0); // waves of wind
+		VERTEX.x += (sin(wind * 1.9 + w.x * 3.0 + w.z * 2.0) + 0.7) * k * gust;
 		VERTEX.z += cos(wind * 1.4 + w.z * 3.0) * k * 0.5;
 	}
 	up = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;

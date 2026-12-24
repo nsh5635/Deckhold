@@ -5,6 +5,7 @@ extends RefCounted
 var card: String
 var ready: int
 var rest: int = 1
+var gift: int ## drawn from the middle land: this much mana cheaper, once
 
 
 func _init(id: String) -> void:

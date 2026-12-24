@@ -2,11 +2,12 @@ class_name CardView
 extends Control
 ## One card of the fan: its face, and over it how long it still rests or that the mana is short.
 
-const SIZE := Vector2(84, 118)
+const SIZE := Vector2(110, 154)
 var _face: Texture2D
 var _part: float
 var _left: int
 var _poor: bool
+var _gift: int
 
 
 func _init(face: Texture2D) -> void:
@@ -17,26 +18,33 @@ func _init(face: Texture2D) -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
-func show_state(part: float, left: int, poor: bool) -> void:
-	if is_equal_approx(part, _part) and left == _left and poor == _poor:
+func show_state(part: float, left: int, poor: bool, gift: int) -> void:
+	if is_equal_approx(part, _part) and left == _left and poor == _poor and gift == _gift:
 		return
 	_part = part
 	_left = left
 	_poor = poor
+	_gift = gift
 	queue_redraw()
 
 
 func _draw() -> void:
+	if _gift: # drawn from the middle land
+		draw_style_box(Style.box(Color("ffd35a", 0.4), 12), Rect2(Vector2(-6, -6), SIZE + Vector2(12, 12)))
+		draw_style_box(Style.box(Color("ffe9a0", 0.9), 9), Rect2(Vector2(-2, -2), SIZE + Vector2(4, 4)))
 	draw_style_box(Style.box(Color(0, 0, 0, 0.3), 8), Rect2(Vector2(0, 3), SIZE))
 	draw_texture_rect(_face, Rect2(Vector2.ZERO, SIZE), false)
+	if _gift:
+		draw_style_box(Style.box(Color("c2410c"), 8, Color("ffe08a"), 1), Rect2(30, -5, 30, 23))
+		draw_string(Style.BOLD, Vector2(36, 12.5), "-%d" % _gift, HORIZONTAL_ALIGNMENT_LEFT, -1, 17)
 	var night := Color("140b18")
 	if _left > 0:
 		draw_style_box(Style.box(Color(night, 0.44), 7), Rect2(Vector2.ZERO, SIZE))
 		_pie(_part, Color(night, 0.62))
-		var w := Style.BOLD.get_string_size(str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
-		var at := Vector2((SIZE.x - w) / 2, 58)
-		draw_string_outline(Style.BOLD, at, str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 27, 5, Color(0, 0, 0, 0.5))
-		draw_string(Style.BOLD, at, str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 27)
+		var w := Style.BOLD.get_string_size(str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+		var at := Vector2((SIZE.x - w) / 2, 78)
+		draw_string_outline(Style.BOLD, at, str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 6, Color(0, 0, 0, 0.5))
+		draw_string(Style.BOLD, at, str(_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 36)
 	elif _poor:
 		draw_style_box(Style.box(Color(night, 0.46), 7), Rect2(Vector2.ZERO, SIZE))
 

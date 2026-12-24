@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7cg7da6u1fo0"
-path="res://.godot/imported/cloth.jpg-9a6a74fb9e0534d9609b391cd9013169.ctex"
+uid="uid://cxgr7bmvkoo0y"
+path="res://.godot/imported/wood.jpg-510343f9713a2e6542a7006c4fdc9eff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/table/cloth.jpg"
-dest_files=["res://.godot/imported/cloth.jpg-9a6a74fb9e0534d9609b391cd9013169.ctex"]
+source_file="res://art/table/wood.jpg"
+dest_files=["res://.godot/imported/wood.jpg-510343f9713a2e6542a7006c4fdc9eff.ctex"]
 
 [params]
 

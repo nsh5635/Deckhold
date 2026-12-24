@@ -3,11 +3,12 @@ extends Node3D
 ## The lands as they lie: any kind on any place, planks between them, whose they are, and the two decks.
 
 const PIECES := preload("res://art/table.glb")
-const SWAY := {"wheat": Vector4(0.03, -0.6, -0.38, 0.34), "forest": Vector4(0.016, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
+const SWAY := {"wheat": Vector4(0.055, -0.6, -0.38, 0.34), "forest": Vector4(0.03, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
 const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
 const HEM := Vector2(2.0, 1.44)
+const PILE := Vector3(0.62, 0.62, 0.1) ## the cards that wait over the middle land
 const INK := Color("eadcb8")
 const LIT := Color("d8ffef")
 
@@ -15,6 +16,7 @@ class Bed: ## one of the five places
 	var kind := "?"
 	var land: Node3D
 	var sails: Node3D
+	var life: LandLife
 	var drop: float = 9 ## seconds since it was laid
 	var lot: MeshInstance3D ## the empty place
 	var lot_words: Label3D
@@ -40,6 +42,8 @@ var _curtain := _wall(HEM.x / 2 - 0.03, HEM.y / 2 - 0.03)
 var _beds: Array[Bed] = [null]
 var _decks: Array[MeshInstance3D] = [null, null]
 var _castles: Array[String] = ["", ""]
+var _pile := Node3D.new()
+var _pile_words := Shapes.words(64, 0.0032, _pile)
 var _roads: Dictionary[int, Node3D] = {}
 
 
@@ -55,10 +59,13 @@ func _init(f: Field, r: Rules) -> void:
 		var look := Shapes.painted(load("res://art/table/%s.jpg" % id))
 		look.set_shader_parameter("thins", true)
 		look.set_shader_parameter("still", SWAY.get(id.trim_prefix("land_"), Vector4.ZERO))
+		if id == "land_swamp": # a place without sun
+			look.set_shader_parameter("gain", Vector3(0.42, 0.40, 0.62))
 		_looks[id] = look
 	model.free()
 	for n in range(1, 6):
 		_beds.append(_make_bed(n))
+	_make_pile()
 
 
 func _piece(id: String, parent: Node3D) -> MeshInstance3D:
@@ -207,6 +214,8 @@ func arrange(lands: Array[Land], fresh: bool = false) -> void:
 		if b.kind == "wheat":
 			b.sails = _piece("sails", b.land)
 			b.sails.position = SAILS
+		b.life = LandLife.new(b.kind)
+		b.land.add_child(b.life)
 		b.drop = 9.0 if fresh else 0.0
 		b.up = 1
 	var roads: Array[Vector2i] = []
@@ -284,6 +293,46 @@ func _stones(a: int, b: int, via: float) -> Node3D:
 	return g
 
 
+func breathe(now: float, fx: Fx) -> void:
+	for n in range(1, 6):
+		if _beds[n].land:
+			_beds[n].life.run(now, _beds[n].land.position / Shapes.S, fx)
+
+
+## Three card backs that hover over the middle: its owner draws from them
+func _make_pile() -> void:
+	add_child(_pile)
+	_pile.position = PILE
+	var shape := Shapes.plate(0.3, 0.42, 0.03)
+	var look := ShaderMaterial.new()
+	look.shader = Fx.MARK
+	look.set_shader_parameter("picture", preload("res://art/card_back.png"))
+	look.render_priority = 6
+	for i in 3:
+		var c := Shapes.node(shape, look, _pile, false)
+		c.position = Vector3((i - 1) * 0.07, 0, (i - 1) * 0.012)
+		c.rotation.z = (1 - i) * 0.16
+	_pile_words.rotation = Vector3.ZERO
+	_pile_words.position = Vector3(0, -0.3, 0.05)
+	_pile_words.outline_size = 18
+	_pile_words.outline_modulate = Color("1a0f20")
+	_pile_words.no_depth_test = true
+	_pile_words.render_priority = 12
+	_pile_words.outline_render_priority = 11
+
+
+func _run_pile(now: float, g: MatchSim, polar: float, turn: float) -> void:
+	var l := g.lands[3]
+	_pile.visible = l.kind != "" and l.owner >= 0 and g.rules.middle_draw > 0 and signs_on
+	if not _pile.visible:
+		return
+	_pile.position = PILE + Vector3(0, 0.04 * sin(now * 2), 0)
+	_pile.basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, polar - PI / 2) * Basis(Vector3.UP, 0.25 * sin(now * 1.3))
+	var left := ceili(maxi(0, g.draw_at - g.tick) / float(Rules.TPS))
+	_pile_words.text = str(left) if left else "뽑기"
+	_pile_words.modulate = Color("9dffd6") if l.owner == 0 else Color("ffb090")
+
+
 func captured(n: int) -> void:
 	_beds[n].glow = 1
 	_beds[n].up = 0
@@ -332,9 +381,10 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		hem.set_shader_parameter("taken", part)
 		var light: ShaderMaterial = b.curtain.material_override
 		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
-		light.set_shader_parameter("strength", minf(1.6, 0.42 + b.glow * 1.3 + part * 0.8))
+		light.set_shader_parameter("strength", minf(1.6, 0.42 + b.glow * 1.3 + part * 0.8) * (1.0 if signs_on else 0.35))
 		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5
 		_warn(b, l, g, now, danger(g, n) if warns else 0)
+	_run_pile(now, g, polar, turn)
 
 
 ## What stands in big letters over a land that is about to change hands
@@ -363,14 +413,16 @@ func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:
 		var closed := l.n == 3 and not open
 		b.lot_words.text = "상대 빈 자리" if l.n > 3 else "아직 못 까는 가운데\n우리 땅 %d장부터 (지금 %d장)" % [g.rules.middle_needs, g.held(0)] if closed else "땅을 깔 자리"
 		b.lot_words.modulate = Color("e6fff4") if lit else INK
-		(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(LIT, 0.22) if lit else Color(0, 0, 0, 0.22))
+		(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(LIT, 0.22) if lit else Color(0.05, 0.02, 0.09, 0.5))
 		return
 	var d: Dictionary = g.rules.lands[l.kind]
 	var text: String = d["name"] + ": "
 	if l.owner < 0:
-		text += "%d초 머물면 차지" % (g.rules.capture / Rules.TPS) if open else "우리 땅 %d장부터 차지" % g.rules.middle_needs
+		text += "%d초 머물면 차지%s" % [g.rules.capture / Rules.TPS, "하고 카드 뽑기" if l.n == 3 and g.rules.middle_draw else ""] if open else "우리 땅 %d장부터 차지" % g.rules.middle_needs
 	else:
 		text += d["theirs"] if l.owner == 1 else d["ours"]
+		if l.n == 3 and g.rules.middle_draw:
+			text = "%s: %s %d초마다 카드 뽑기" % [d["name"], "상대가" if l.owner else "우리가", g.rules.middle_draw / Rules.TPS]
 	b.sign_words.text = text
 	var wide := Shapes.TEXT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x * 0.003
 	b.sign_words.scale = Vector3.ONE * minf(1, 1.82 / wide)
