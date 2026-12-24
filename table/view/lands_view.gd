@@ -407,14 +407,14 @@ func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:
 	b.written = key
 	if not l.kind:
 		var closed := l.n == 3 and not open
-		b.lot_words.text = "상대 빈 자리" if l.n > 3 else "아직 못 까는 가운데\n우리 땅 %d장부터 (지금 %d장)" % [g.rules.middle_needs, g.held(0)] if closed else "땅을 깔 자리"
+		b.lot_words.text = "상대 빈 자리" if l.n > 3 else "아직 못 까는 가운데\n우리 땅 %d장부터 (지금 %d장)" % [g.rules.middle_needs, g.held(0)] if closed else "먼저 깔면\n우리 땅" if l.n == 3 else "땅을 깔 자리"
 		b.lot_words.modulate = Color("e6fff4") if lit else INK
 		(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(LIT, 0.22) if lit else Color(0.05, 0.02, 0.09, 0.5))
 		return
 	var d: Dictionary = g.rules.lands[l.kind]
 	var text: String = d["name"] + ": "
 	if l.owner < 0:
-		text += "%d초 머물면 차지%s" % [g.rules.capture / Rules.TPS, "하고 카드 뽑기" if l.n == 3 and g.rules.middle_draw else ""] if open else "우리 땅 %d장부터 차지" % g.rules.middle_needs
+		text += "먼저 카드를 놓으면 차지%s" % ["하고 카드 뽑기" if l.n == 3 and g.rules.middle_draw else ""] if open else "우리 땅 %d장부터 차지" % g.rules.middle_needs
 	else:
 		text += d["theirs"] if l.owner == 1 else d["ours"]
 		if l.n == 3 and g.rules.middle_draw:

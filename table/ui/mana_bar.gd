@@ -8,6 +8,9 @@ var _mana: float = -1
 var _whole := -1
 var _pop: float
 var _flash: Array[float] = []
+var _more: int ## how many percent faster the lands make it
+var _more_pop: float
+const TAG := 71.0
 var _look := ShaderMaterial.new()
 var _gems := ColorRect.new()
 
@@ -23,7 +26,11 @@ func _init() -> void:
 
 
 ## need: what the chosen card costs, 0 for nothing
-func show_mana(v: float, need: int, dt: float, flow: float = 1) -> void:
+func show_mana(v: float, need: int, dt: float, flow: float = 1, more: int = 0) -> void:
+	if more != _more:
+		_more_pop = 1
+		_more = more
+	_more_pop *= exp(-2.5 * dt)
 	var whole := floori(v + 0.0001)
 	if _whole >= 0 and whole > _whole:
 		for i in range(_whole, mini(whole, 10)):
@@ -37,7 +44,7 @@ func show_mana(v: float, need: int, dt: float, flow: float = 1) -> void:
 	_pop *= exp(-5 * dt)
 	_mana = v
 	_gems.position = Vector2(LEFT, -HALO)
-	_gems.size = size + Vector2(-LEFT, HALO * 2)
+	_gems.size = size + Vector2(-LEFT - TAG, HALO * 2)
 	_look.set_shader_parameter("size", _gems.size)
 	_look.set_shader_parameter("mana", v)
 	_look.set_shader_parameter("flash", _flash)
@@ -56,9 +63,21 @@ func _draw() -> void:
 	draw_circle(c, r - 2, Color("7a4510") if rich else Color("123a86"), true, -1, true)
 	draw_circle(c + Vector2(0, 2), r - 4.5, light.darkened(0.25), true, -1, true)
 	draw_circle(c + Vector2(-4, -7), 4.5, Color(1, 1, 1, 0.3), true, -1, true)
+	_draw_tag()
 	var text := str(maxi(0, _whole))
 	var px := 22 + roundi(_pop * 5)
 	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var at := c + Vector2(-w / 2, px * 0.355)
 	draw_string_outline(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.04, 0.06, 0.2, 0.85))
 	draw_string(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+
+
+## What the lands add, at the right end: it swells when a land is won or lost
+func _draw_tag() -> void:
+	var grow := 3 * _more_pop
+	var box := Rect2(size.x - TAG + 4, size.y / 2 - 12, TAG - 4, 24).grow(grow)
+	draw_style_box(Style.box(Color("1f7a52").lightened(0.35 * _more_pop) if _more else Color("4a3040"), 12, Color("8dffc8") if _more else Color("8a6a70"), 1), box)
+	Sign.paint(self, "land", Vector2(box.position.x + 13, size.y / 2 - 1), 0.72)
+	var text := "+%d%%" % _more
+	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	draw_string(Style.BOLD, Vector2(box.end.x - w - 5 - grow, size.y / 2 + 4.8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)

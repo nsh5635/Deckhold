@@ -96,6 +96,7 @@ func _fill_start() -> void:
 	_start.put(Style.label("덱홀드 카드 탁자", 28))
 	_start.put(HowStrip.new())
 	for pills: Array in [[["clock", "2분", HelpView.VIOLET], ["land", "땅이 많으면 승리", HelpView.GREEN], ["clock", "같으면 +1분", HelpView.VIOLET]],
+			[["land", "땅마다", HelpView.GREEN], ["mana", "+15% 빠르게", HelpView.BLUE]],
 			[["hand", "탁자 끌기: 각도", HelpView.BLUE], ["two", "두 손가락: 확대", HelpView.BLUE]]]:
 		var line := HelpView.new()
 		line.custom_minimum_size.y = 29

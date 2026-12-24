@@ -14,6 +14,11 @@ func _initialize() -> void:
 	_check_clock(rules)
 	_check_chance(rules)
 	_check_lands(rules)
+	_check_wealth(rules)
+	rules.land_mana = 0
+	rules.first_owns = false
+	rules.last["mana"] = 1.7
+	rules.last["behind"] = 1.4
 	rules.middle_draw = 0 # the web prototype does not have these rules
 	rules.match_length = 3600
 	rules.rush_time = 1200
@@ -138,6 +143,23 @@ func _check_lands(rules: Rules) -> void:
 	_ok(g.units.size() == 1, "but not twice in a row")
 	_until(g, MatchSim.RISEN + 5)
 	_ok(g.units.is_empty(), "and lies down again")
+	g.close()
+
+
+## The more lands, the faster the mana; the first card on the middle takes it
+func _check_wealth(rules: Rules) -> void:
+	var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie", "land_ice"], ["zombie", "land_ice"]])
+	_ok(is_equal_approx(g.wealth(0), 1.15), "one land: 15% more mana")
+	g.tick = 200
+	_ok(g.play(0, 1, 220, 325) == "middle_locked", "the middle needs two lands")
+	g.lands[2] = Land.new(2, "forest", 0)
+	_ok(g.play(0, 1, 220, 325) == "" and g.lands[3].owner == 0, "who lays the middle first owns it")
+	_ok(is_equal_approx(g.wealth(0), 1.45), "three lands: 45% more mana")
+	g.lands[3] = Land.new(3, "ice", -1)
+	g.mana[1] = 10
+	_ok(g.play(1, 0, 220, 325) == "not_ours", "one land is too few to take it")
+	g.mana[0] = 10
+	_ok(g.play(0, 0, 220, 325) == "" and g.lands[3].owner == 0, "the first unit on a free middle takes it")
 	g.close()
 
 

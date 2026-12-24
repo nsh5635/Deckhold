@@ -40,6 +40,8 @@ var link_by: int
 var rush_time: int
 var rush_deck: float
 var rush_mana: float ## mana fills so many times faster at the end
+var land_mana: float ## every land makes the mana come so much faster
+var first_owns: bool ## the first card on the middle makes it one's own; else someone has to stay there
 var overtime: int ## added when both hold as many lands. 0 = never: then health decides before lands, as in the web rules
 var overtime_mana: float
 var middle_needs: int
@@ -92,6 +94,8 @@ func _read(d: Dictionary) -> void:
 	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
 	hand = int(n["hand"])
 	mana = n["mana"]
+	first_owns = bool(n["first_owns"])
+	land_mana = float(mana["land"])
 	deck = n["deck"]
 	last = n["last"]
 	sight = float(n["sight"])

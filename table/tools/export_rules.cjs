@@ -8,6 +8,8 @@ const Sim = vm.runInNewContext(src.replace('dist(u, f) <= 48 +', 'dist(u, f) <= 
 const { OUT } = Sim;
 
 // Only here: two minutes, faster mana at the end, lands decide, overtime (numbers.match, rush, overtime); golden.json is played with the old clock
+// The owner's wishes of 12-25: every land makes the mana 15% faster (mana.land; the help for the side that is behind is smaller for it),
+// and whoever puts a card on the middle first owns it at once (first_owns)
 // What the 3D table changes in the rules: longer arms, nobody walks into the trees at the edge, a larger firestorm
 Sim.CARDS.firestorm.radius = 74;
 for (const c of Object.values(Sim.CARDS)) if (c.hp && !c.ranged) c.range += 26;
@@ -34,7 +36,7 @@ const isLand = c => c.startsWith('land_');
 const newCards = Object.fromEntries(Object.entries(NEW_LANDS).map(([k, l]) => ['land_' + k, { ...Sim.CARDS.land_forest, name: l.name, land: k, text: l.text }]));
 const data = {
   numbers: { capture: Sim.CAPTURE, match: 2400, rest_per_mana: OUT.REST_PER_MANA, land_rest: Sim.LAND_REST, land_first: OUT.LAND_FIRST, link_by: OUT.LINK_BY, rush: { time: 800, deck: Sim.RUSH.deck, mana: 2 }, overtime: { time: 1200, mana: 3 }, middle_needs: OUT.MIDDLE_NEEDS, middle_draw: 160,
-    aura_cost: Sim.AURA_COST, hand: Sim.HAND, mana: Sim.MANA, deck: Sim.DECK, last: Sim.LAST, sight: OUT.SIGHT, taunt: OUT.TAUNT, pierce: OUT.PIERCE, outer_speed: 0.5 },
+    aura_cost: Sim.AURA_COST, hand: Sim.HAND, mana: { ...Sim.MANA, land: 0.15 }, deck: Sim.DECK, last: { ...Sim.LAST, mana: 1.5, behind: 1.25 }, first_owns: true, sight: OUT.SIGHT, taunt: OUT.TAUNT, pierce: OUT.PIERCE, outer_speed: 0.5 },
   places: Sim.NODES, edges: Sim.EDGES, cards: { ...Sim.CARDS, ...newCards }, units: Sim.UNITS, lands: { ...Sim.LANDS, ...NEW_LANDS }, tribes: Sim.TRIBES, bonds: Sim.BONDS, ready: { own: { ...OWN, lands: five('own') }, ...Object.fromEntries(Object.entries(Sim.READY).map(([k, cards]) => [k, { name: Sim.TRIBES[k], cards, lands: five(k) }])) },
   tables: Sim.TABLES.map(t => ({ ...t, ai: { ...t.ai, deck: [...t.ai.deck.filter(c => !isLand(c)), ...five(t.ai.foe)] } })),
 };

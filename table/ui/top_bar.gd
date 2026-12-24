@@ -161,9 +161,14 @@ func tell(e: Dictionary) -> void:
 		"capture":
 			var name_: String = _fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"]
 			if e["team"] == 0:
-				say(0, "%s 차지!" % name_, "이제 우리 땅이 %d장입니다" % _own_lands())
+				say(0, "%s 차지!" % name_, "땅 %d장, 마나가 %d%% 더 빨리 찹니다" % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
 			else:
 				say(1, "%s 빼앗겼습니다" % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
+		"lay":
+			if e["n"] == 3 and e["team"] == 0:
+				say(0, "가운데 땅 선점!", "8초마다 카드를 뽑고, 마나가 %d%% 더 빨리 찹니다" % roundi((_fight.game.wealth(0) - 1) * 100))
+			elif e["n"] == 3 and e["team"] == 1:
+				say(1, "상대가 가운데를 선점했습니다", "유닛을 보내 3초 머물면 빼앗습니다")
 		"rush":
 			say(1, "마지막 %d초" % (_fight.rules.rush_time / Rules.TPS), "마나가 %d배 빠르게 찹니다. 성이 받는 피해는 %d배" % [int(_fight.rules.rush_mana), int(_fight.rules.rush_deck)])
 		"overtime":

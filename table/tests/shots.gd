@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -177,6 +177,21 @@ func _shot_lands() -> void:
 	_main.fight._show({"type": "bolt", "x": 330, "y": 170, "n": 5})
 	_main.fight._show({"type": "raise", "x": 110, "y": 490, "team": 0})
 	_go(0.1)
+
+
+## The middle is laid first and is ours at once
+func _shot_middle() -> void:
+	_main.hud._hand.drop()
+	_main.hud.deck = "own"
+	_main.hud.begin(0)
+	var g: MatchSim = _main.fight.game
+	_go(6)
+	g.play(0, 8, 330, 487)
+	_go(1)
+	g.lands[3] = Land.new(3, "", -1)
+	g.hands[0][9].ready = 0
+	g.play(0, 9, 220, 325)
+	_go(1.5)
 
 
 ## What the hand shows in the first match

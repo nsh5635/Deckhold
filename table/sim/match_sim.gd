@@ -102,6 +102,11 @@ func flow() -> float:
 	return rules.overtime_mana if extra else rules.rush_mana if rushing() else 1.0
 
 
+## The more lands, the faster the mana: 1.0 without any
+func wealth(team: int) -> float:
+	return 1 + rules.land_mana * count(team)
+
+
 ## All lands of a side, the middle too
 func count(team: int) -> int:
 	var n := 0
@@ -137,7 +142,12 @@ func may_take(team: int, n: int) -> bool:
 
 
 func may_place(team: int, n: int) -> bool:
-	return n == rules.home(team) or n >= 1 and n <= 5 and lands[n].owner == team
+	return n == rules.home(team) or n >= 1 and n <= 5 and (lands[n].owner == team or _free(team, n))
+
+
+## A land that is nobody's and goes to whoever puts a card there first
+func _free(team: int, n: int) -> bool:
+	return rules.first_owns and lands[n].kind != "" and lands[n].owner < 0 and may_take(team, n)
 
 
 ## Lands go on the own side, or on the middle
@@ -306,6 +316,11 @@ func play(team: int, slot: int, x: float, y: float) -> String:
 	else:
 		var n := node_at(x, y)
 		var p := rules.places[n]
+		if n >= 1 and n <= 5 and lands[n].owner < 0:
+			lands[n].owner = team
+			captures += 1
+			draw_at = tick + rules.middle_draw
+			events.append({"type": "capture", "n": n, "team": team})
 		for i in maxi(c.count, 1):
 			var off := (i - 0.5) * 24 if c.count else 0.0
 			_add(team, h.card, n, clampf(x + off, p.x - p.w / 2 + c.r, p.x + p.w / 2 - c.r),
@@ -334,8 +349,9 @@ func _lay(team: int, n: int, kind: String) -> void:
 	var covered := lands[n].kind != ""
 	if not covered: # a new land, not a cover
 		mana[team] = minf(rules.mana["max"], mana[team] + rules.mana["gift"])
-	# the middle belongs to nobody until someone stays on it
-	lands[n] = Land.new(n, kind, team if covered or n != 3 else -1)
+	lands[n] = Land.new(n, kind, team if covered or n != 3 or rules.first_owns else -1)
+	if n == 3 and not covered:
+		draw_at = tick + rules.middle_draw
 	for h: HandCard in hands[team]:
 		if rules.cards[h.card].land:
 			h.rest = rules.land_rest
@@ -894,7 +910,7 @@ func _fill_mana() -> void:
 		var land_mana := 0.0
 		for i in range(1, 6):
 			land_mana += _power(lands[i], "mana", t, true)
-		mana[t] = minf(rules.mana["max"], mana[t] + rules.mana["regen"] * k \
+		mana[t] = minf(rules.mana["max"], mana[t] + rules.mana["regen"] * k * wealth(t) \
 			* (rules.last["mana"] if landless(t) else rules.last["behind"] if behind(t) else 1.0) \
 			+ (rules.mana["middle"] * k if lands[3].owner == t else 0.0) + land_mana * k)
 

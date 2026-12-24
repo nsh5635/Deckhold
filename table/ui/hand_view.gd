@@ -169,7 +169,7 @@ func run(dt: float) -> void:
 	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
 	_mana.position = Vector2(6, top() + 99)
 	_mana.size = Vector2(size.x - 12, 30)
-	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt, _fight.game.flow())
+	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt, _fight.game.flow(), roundi((_fight.game.wealth(0) - 1) * 100))
 	_info.position = Vector2(12, top() + 129)
 	_info.size = Vector2(size.x - 24, 32)
 	_help()
