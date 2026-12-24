@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>오우거와 뱀파이어 동작 고르기</title>
+<meta name="claude:search" content="카드 게임의 새 오우거와 뱀파이어에게 입힐 동작을 고르는 3D 화면. 왼쪽은 아직 움직이지 않는 새 캐릭터, 오른쪽은 무기를 든 나무 인형이 모션 묶음의 후보 동작을 보여 준다. 동작과 후보를 단추로 고르고 끌어서 돌려 본다.">
+<style>
+:root{color-scheme:dark;--ink:#2b1a30;--paper:#f3e9d2;--gold:#e6d5ab}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#43294a;color:var(--paper);font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;display:block;touch-action:none}
+.tag{position:fixed;left:0;top:0;padding:3px 11px;border-radius:9px;background:var(--ink);font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap}
+#dock{position:fixed;inset:auto 0 0;padding:10px 8px calc(9px + env(safe-area-inset-bottom));background:var(--ink);display:grid;gap:7px;justify-items:center}
+#note{width:100%;max-width:560px;min-height:44px;padding:0 4px;font-size:15px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;max-width:560px}
+#picks,#who{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+button{min-height:44px;padding:0 4px;border:0;border-radius:9px;background:#513a58;color:var(--paper);font:700 14px/1.15 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:#241a2b}
+#picks button[aria-pressed=true],#slow[aria-pressed=true]{background:#6fd0ae}
+button:focus-visible{outline:3px solid #6fd0ae;outline-offset:1px}
+#wait{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#43294a}
+#wait[hidden]{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" role="img" aria-label="새 캐릭터와 후보 동작을 하는 나무 인형"></canvas>
+<div class="tag" id="tag0">뼈몽둥이 오우거</div><div class="tag" id="tag1">후보</div>
+<div id="dock">
+<div id="note" aria-live="polite"></div>
+<div class="row" id="who"></div>
+<div class="row" id="picks"></div>
+<div class="row" id="moves"></div>
+</div>
+<div id="wait" role="status">캐릭터와 인형을 세우는 중입니다</div>
+<script type="module" src="moves.js"></script>
+</body></html>
