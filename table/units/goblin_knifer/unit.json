@@ -4,15 +4,15 @@
 	"weapon": "weapon",
 	"tip": 0.321,
 	"way": [0.002, -1.0, 0.007],
-	"pace": 1.824,
+	"pace": 0.267,
 	"blows": {"one": ["atk1", "atk2"], "many": ["atk1", "atk2"]},
 	"mirror": 0.8,
 	"moves": {
 		"idle": {"len": 2.5, "hit": [], "loop": true},
-		"walk": {"len": 0.933, "hit": [], "loop": true},
+		"walk": {"len": 1.333, "hit": [], "loop": true},
 		"hit": {"len": 0.617, "hit": [], "loop": false},
 		"fall": {"len": 2.4, "hit": [], "loop": false},
-		"ready": {"len": 1.4, "hit": [-0.08], "loop": false},
+		"ready": {"len": 1.4, "hit": [0.12], "loop": false},
 		"atk1": {"len": 0.867, "hit": [0.25], "loop": false},
 		"atk2": {"len": 1.0, "hit": [0.23], "loop": false}
 	}

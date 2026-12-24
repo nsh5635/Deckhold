@@ -16,6 +16,6 @@
 		"fall": {"len": 2.4, "hit": [], "loop": false},
 		"ready": {"len": 2.1, "hit": [0.23], "loop": false},
 		"atk1": {"len": 1.067, "hit": [0.27], "loop": false},
-		"atk2": {"len": 1.2, "hit": [0.27], "loop": false}
+		"atk2": {"len": 1.2, "hit": [0.28], "loop": false}
 	}
 }
