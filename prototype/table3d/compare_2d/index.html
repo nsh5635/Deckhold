@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>엘프 2D와 3D 비교</title>
+<meta name="claude:search" content="같은 엘프 여궁수를 2D 그림 인형과 3D 모델로 나란히 카드 탁자 위에 세워 비교하는 화면. 게임 크기, 가까이, 낮은 시점으로 보고, 방향 네 가지와 걷기, 활쏘기 등 전투 동작을 단추로 골라 본다.">
+<style>
+:root{color-scheme:dark;--ink:#2b1a30;--paper:#f3e9d2;--gold:#e6d5ab}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#43294a;color:var(--paper);font:16px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;display:block;touch-action:none}
+.tag{position:fixed;left:0;top:0;padding:3px 11px;border-radius:9px;background:var(--ink);font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap;will-change:transform}
+#dock{position:fixed;inset:auto 0 0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:var(--ink);display:grid;gap:6px;justify-items:center}
+.row{display:flex;gap:5px;width:100%;max-width:560px}
+button{flex:1 1 auto;min-height:44px;padding:0 4px;border:0;border-radius:9px;background:#513a58;color:var(--paper);font:700 14px/1.15 inherit;font-family:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:#241a2b}
+button:focus-visible{outline:3px solid #6fd0ae;outline-offset:1px}
+#wait{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#43294a}
+#wait[hidden]{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" role="img" aria-label="카드 탁자 위에 선 2D 엘프와 3D 엘프"></canvas>
+<div class="tag" id="tag2">2D 그림</div><div class="tag" id="tag3">3D</div>
+<div id="dock">
+<div class="row" id="views"><button data-v="game">게임 크기</button><button data-v="near">가까이</button><button data-v="low">낮은 시점</button><button id="slow" aria-pressed="false">느리게</button></div>
+<div class="row" id="ways"><button data-w="auto">방향 자동</button><button data-w="0">오른쪽</button><button data-w="2">왼쪽</button><button data-w="1">위로</button><button data-w="3">아래로</button></div>
+<div class="row" id="moves"><button data-m="auto">이어서</button><button data-m="walk">걷기</button><button data-m="ready">준비</button><button data-m="atk1">활쏘기</button><button data-m="atk2">돌며<br>쏘기</button><button data-m="hit">맞기</button><button data-m="fall">쓰러<br>지기</button></div>
+</div>
+<div id="wait" role="status">엘프 둘을 탁자에 세우는 중입니다</div>
+<script type="module" src="compare.js"></script>
+</body></html>
