@@ -6,6 +6,12 @@
   const LAND = {wheat: '#a98d45', forest: '#3f6b50', canyon: '#9a5340', ice: '#6f9db0', swamp: '#665482'};
   const TRIBE = {human: '#cfd6dc', goblin: '#a9c46a', ogre: '#c59a72', spell: '#e8a13c'};
   const FONT = '"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  // Pictures; whatever is missing or still loading is drawn as a plain shape
+  const CARD_ART = ['mace_knight'], UNIT_ART = [], ART = {};
+  for (const n of ['cloth.jpg', 'castle0.png', 'castle1.png', ...Object.keys(LAND).map(k => `land_${k}.jpg`),
+    ...CARD_ART.map(k => `card_${k}.jpg`), ...UNIT_ART.map(k => `unit_${k}.png`)]) {
+    const im = new Image(); im.onload = () => { ART[n.split('.')[0]] = im; }; im.src = 'art/' + n;
+  }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let g = null, bot = null, tableNo = 0, running = false, speed = 1, scale = 1, last = 0, debt = 0;
   let dial = 0, dialTo = 0, press = null, note = {text: '', t: 0}, big = {text: '', sub: '', t: 0, team: 0}, fx = [];
@@ -126,21 +132,32 @@
     cx.setLineDash([]);
   }
 
+  const shadow = (blur = 0, y = 0) => { const k = cv.width / W; cx.shadowColor = blur ? '#0009' : '#0000'; cx.shadowBlur = blur * k; cx.shadowOffsetY = y * k; };
+  function cover(im, x, y, w, h) { // fill the box, cutting what sticks out
+    const k = Math.max(w / im.width, h / im.height), sw = w / k, sh = h / k;
+    cx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h);
+  }
+
   function drawLand(l, lit) {
     const N = NODES[l.n], x = N.x - N.w / 2, y = N.y - N.h / 2;
-    box(x, y, N.w, N.h, 10); cx.fillStyle = CREAM; cx.fill();
+    shadow(12, 5); box(x, y, N.w, N.h, 10); cx.fillStyle = CREAM; cx.fill(); shadow();
     box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = LAND[l.kind]; cx.fill();
+    if (ART['land_' + l.kind]) {
+      cx.save(); cx.clip(); cover(ART['land_' + l.kind], x + 6, y + 6, N.w - 12, N.h - 12);
+      cx.fillStyle = '#1a122066'; cx.fillRect(x + 6, y + 6, N.w - 12, 48); cx.restore(); // so that the words read
+    }
+    cx.strokeStyle = GOLD; cx.lineWidth = 1; cx.stroke();
     cx.lineWidth = l.owner === null ? 0 : 5;
     if (l.owner !== null) { box(x + 2.5, y + 2.5, N.w - 5, N.h - 5, 8); cx.strokeStyle = TEAM[l.owner]; cx.stroke(); }
     if (lit) { box(x + 6, y + 6, N.w - 12, N.h - 12, 5); cx.fillStyle = '#ffffff38'; cx.fill(); }
     text(l.name, x + 14, y + 20, 13, '#fffaf0', 'left');
-    text(l.text, x + 14, y + N.h - 18, 12, '#fffaf0d9', 'left', 500);
+    text(l.text, x + 14, y + 40, 12, '#fffaf0', 'left', 500);
     if (l.laid) { // a land card from a hand: say whose it is
       const t = l.team ? '상대 카드' : '우리 카드';
       box(x + N.w - 78, y + 10, 66, 20, 5); cx.fillStyle = TEAM_DARK[l.team]; cx.fill();
       text(t, x + N.w - 45, y + 20.5, 12, '#fffaf0');
     }
-    if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + (l.laid ? 42 : 20), 12, '#fffaf0', 'right');
+    if (l.n === 3) text('마나 회복 +', x + N.w - 14, y + (l.laid ? N.h - 18 : 20), 12, '#fffaf0', 'right');
     if (l.by !== null) {
       cx.beginPath(); cx.arc(N.x, N.y, 34, -Math.PI / 2, -Math.PI / 2 + l.hold / Sim.CAPTURE * Math.PI * 2);
       cx.strokeStyle = TEAM[l.by]; cx.lineWidth = 8; cx.stroke();
@@ -149,6 +166,15 @@
 
   function drawDeck(d, lit) {
     const N = NODES[Sim.home(d.team)], x = N.x - N.w / 2, y = N.y - N.h / 2, part = Math.max(0, d.hp / d.max);
+    const im = ART['castle' + d.team];
+    if (im) { // the pile under the castle gets thinner as it takes damage
+      const w = d.team ? 74 : 94, k = w / im.width, sh = d.team ? 300 + 50 * part : 405 + 115 * part, h = sh * k, foot = N.y + N.h / 2;
+      if (lit) { cx.shadowColor = '#d8ffef'; cx.shadowBlur = 40; }
+      cx.drawImage(im, 0, 0, im.width, sh, N.x - w / 2, foot - h, w, h); shadow();
+      box(N.x - 25, foot - 21, 50, 22, 6); cx.fillStyle = TEAM_DARK[d.team]; cx.fill();
+      text(Math.ceil(Math.max(0, d.hp) / 10), N.x, foot - 9, 17, '#fffaf0');
+      return;
+    }
     const layers = Math.ceil(part * 6); // the pile gets thinner as it takes damage
     for (let i = 0; i < layers; i++) {
       box(x, y + 12 - i * 3, N.w, N.h - 14, 8); cx.fillStyle = i % 2 ? TEAM_DARK[d.team] : CREAM; cx.fill();
@@ -160,8 +186,35 @@
     text(Math.ceil(Math.max(0, d.hp) / 10), N.x, top + 35, 20, '#fffaf0');
   }
 
+  // A paper figure on a base in the team's colour. It leans into a blow and rocks as it walks.
+  function drawFigure(u, im) {
+    const h = u.r * 3.6, w = h * im.width / im.height, foot = u.y + u.r * 0.7;
+    cx.beginPath(); cx.ellipse(u.x, foot, u.r * 1.15, u.r * 0.5, 0, 0, 7);
+    cx.fillStyle = TEAM[u.team]; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = TEAM_DARK[u.team]; cx.stroke();
+    const t = u.target, aim = t ? t.x - u.x : u.to !== null ? NODES[u.to].x - u.x : 0;
+    if (Math.abs(aim) > 4) u.face = Math.sign(aim);
+    const face = u.face || (u.team ? -1 : 1);
+    let lean = 0, push = 0;
+    if (u.atk) {
+      const hit = u.atk.hits.find(k => u.t <= k[0] + 3) || u.atk.hits[0], d = u.t - hit[0];
+      if (d < 0) lean = -0.16 * Math.min(1, (u.t + 4) / 8); else { lean = 0.3 * Math.max(0, 1 - d / 7); push = 5 * Math.max(0, 1 - d / 7); }
+      if (u.atk.spin) lean = 0;
+    } else if (!calm && u.spawn <= 0 && !u.stun) lean = Math.sin(g.tick * 0.7 + u.id) * 0.07;
+    cx.save(); cx.translate(u.x + push * face, foot);
+    // rises from the lying card; turns about itself in a spin; lies down after a fall
+    const rise = u.spawn > 0 ? Math.max(0.15, 1 - u.spawn / 20) : 1, spin = u.atk && u.atk.spin ? Math.cos(u.t * 1.05) : 1;
+    cx.scale(face * (Math.abs(spin) < 0.15 ? 0.15 : spin), rise); cx.rotate(u.down > 0 ? 1.2 : lean);
+    if (u.flash > 0) cx.filter = 'brightness(1.8)';
+    cx.drawImage(im, -w / 2, -h, w, h); cx.filter = 'none'; cx.restore();
+    const y = foot - h - 7;
+    cx.fillStyle = INK; cx.fillRect(u.x - u.r - 1, y, u.r * 2 + 2, 6);
+    cx.fillStyle = TEAM[u.team]; cx.fillRect(u.x - u.r, y + 1, u.r * 2 * u.hp / u.max, 4);
+  }
+
   function drawUnit(u) {
     cx.globalAlpha = u.spawn > 0 ? 0.45 : 1;
+    const im = ART['unit_' + u.card];
+    if (im) { drawFigure(u, im); cx.globalAlpha = 1; return; }
     cx.beginPath(); cx.arc(u.x, u.y, u.r, 0, 7); cx.fillStyle = u.flash > 0 ? '#ffffff' : TRIBE[u.tribe]; cx.fill();
     cx.lineWidth = 4; cx.strokeStyle = TEAM[u.team]; cx.stroke();
     cx.lineWidth = 1.5; cx.strokeStyle = INK; cx.beginPath(); cx.arc(u.x, u.y, u.r + 2.5, 0, 7); cx.stroke();
@@ -201,11 +254,14 @@
   function drawCard(i, x, y, a, k) {
     const h = g.hands[0][i], c = CARDS[h.card], w = 84, t = 116, rest = Math.max(0, h.ready - g.tick), poor = g.mana[0] < c.cost;
     cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k);
-    box(-w / 2 - 2, -t / 2 - 2, w + 4, t + 4, 9); cx.fillStyle = INK; cx.fill();
+    shadow(10, 3); box(-w / 2 - 3, -t / 2 - 3, w + 6, t + 6, 9); cx.fillStyle = '#2b2420'; cx.fill(); shadow();
     box(-w / 2, -t / 2, w, t, 8); cx.fillStyle = CREAM; cx.fill();
     box(-w / 2 + 5, -t / 2 + 5, w - 10, 76, 5); cx.fillStyle = c.land ? LAND[c.land] : c.spell ? '#6a3a2a' : '#4a5560'; cx.fill();
-    if (!c.land) { cx.beginPath(); cx.arc(0, -t / 2 + 40, c.spell ? 20 : 10 + c.r * 0.7, 0, 7); cx.fillStyle = TRIBE[c.tribe || 'spell']; cx.fill(); }
-    text(c.mark, 0, -t / 2 + 41, c.land ? 30 : 20, c.land ? '#fffaf0' : INK);
+    const im = ART[c.land ? 'land_' + c.land : 'card_' + h.card];
+    if (im) { cx.save(); cx.clip(); cover(im, -w / 2 + 5, -t / 2 + 5, w - 10, 76); cx.restore(); }
+    cx.strokeStyle = '#4b3a2c'; cx.lineWidth = 1.5; cx.stroke();
+    if (!c.land && !im) { cx.beginPath(); cx.arc(0, -t / 2 + 40, c.spell ? 20 : 10 + c.r * 0.7, 0, 7); cx.fillStyle = TRIBE[c.tribe || 'spell']; cx.fill(); }
+    if (!im) text(c.mark, 0, -t / 2 + 41, 20, INK);
     text(c.name, 0, t / 2 - 24, c.name.length > 6 ? 11 : 13, INK);
     cx.beginPath(); cx.arc(-w / 2 + 14, -t / 2 + 14, 12, 0, 7); cx.fillStyle = '#2f5f9e'; cx.fill();
     text(c.cost, -w / 2 + 14, -t / 2 + 15, 15, '#fff');
@@ -221,6 +277,7 @@
 
   function draw(dt) {
     cx.fillStyle = '#35253f'; cx.fillRect(0, 0, W, H);
+    if (ART.cloth) cover(ART.cloth, 0, 0, W, H);
     if (!g) return;
     const held = press && press.mode === 'card' ? press.card : -1, aim = held >= 0 ? {x: press.x, y: press.y - 26} : null;
     const heldCard = held >= 0 ? CARDS[g.hands[0][held].card] : null, lit = n => !!heldCard && !heldCard.spell && (heldCard.land ? g.mayLay(0, n) : g.mayPlace(0, n));
@@ -254,7 +311,7 @@
     }
     // the chosen card's rule, then the fan
     const info = CARDS[g.hands[0][held >= 0 ? held : middle()].card];
-    cx.fillStyle = '#241a2b'; cx.fillRect(0, 652, W, H - 652);
+    cx.fillStyle = '#150e1a8c'; cx.fillRect(0, 652, W, H - 652);
     text(note.t > 0 ? note.text : info.text, 220, 672, 13, note.t > 0 ? '#ff9b7a' : '#eadcb8', 'center', note.t > 0 ? 700 : 500);
     const order = g.hands[0].map((_, i) => i).filter(i => i !== held).sort((a, b) => Math.abs(turn(b)) - Math.abs(turn(a)));
     for (const i of order) { const s = spot(i); if (Math.abs(s.d) < 3.9) drawCard(i, s.x, s.y, s.a, s.k); }
