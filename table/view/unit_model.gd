@@ -16,6 +16,7 @@ var color: Color
 var weapon: String ## bone that holds the weapon
 var tip: float ## from the hand to the end of the weapon
 var way: Vector3 ## where the weapon points in the hand
+var lunges: bool ## steps into a blow; archers do not
 var pace: float ## how far one second of walking goes
 var late: float ## seconds a blow lands after its tick
 var thud: float ## when a falling body reaches the ground

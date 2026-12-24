@@ -123,6 +123,14 @@ func end() -> void:
 		_flock.visible = false
 
 
+func leave() -> void:
+	_disc.queue_free()
+	_sweep.queue_free()
+	if _flock:
+		_flock.queue_free()
+	super()
+
+
 # ---- moves
 
 func play(clip: String, fade: float = 0.1, speed: float = 1.0) -> void:
@@ -154,11 +162,13 @@ func bone(i: int) -> Vector3:
 
 
 func _tip(k: float) -> Vector3:
+	if _weapon < 0: # bare hands: just before him
+		return spot + Vector3(sin(_face), 0.5, cos(_face)) * size * 0.5
 	return _bones.global_transform * (_bones.get_bone_global_pose(_weapon) * (model.way * model.tip * k)) / Shapes.S
 
 
 func muzzle() -> Vector3:
-	return bone(_weapon)
+	return bone(_weapon) if _weapon >= 0 else super()
 
 
 func greet(foe: Fighter) -> void:
@@ -288,7 +298,7 @@ func _live(dt: float, f: float) -> void:
 			_due_clip = ""
 	if not busy() and not bats:
 		if _speed > 0.1:
-			play("walk", 0.15, clampf(_speed / model.pace, 0.7, 1.8))
+			play("walk", 0.15, clampf(_speed / model.pace, 0.5, 1.8))
 		else:
 			play("guard" if model.moves.has("guard") and met and goal else "idle", 0.2)
 	if _speed > 0.15 and not bats:
@@ -368,7 +378,7 @@ func _greeting(before: float) -> void:
 
 func _place(dt: float) -> void:
 	var lunge := 0.0
-	if striking() and model.tip > 0:
+	if striking() and model.lunges:
 		lunge = sin(PI * clampf(_t / (_hits[0] * 2), 0, 1)) * 0.13
 	var around := sin(stage.now * 0.9 + _side) * 0.09 if u and u.target else 0.0
 	_face += angle_difference(_face, want) * (1 - exp(-10 * dt))

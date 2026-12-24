@@ -48,6 +48,11 @@ func end() -> void:
 	gone = true
 
 
+## Taken off the table for good, with all that lies beside him
+func leave() -> void:
+	queue_free()
+
+
 func mid(up: float = 0.62) -> Vector3:
 	return spot + Vector3(0, up * size, 0)
 

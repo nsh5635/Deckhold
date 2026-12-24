@@ -94,7 +94,7 @@
 		"dark": {"gain":[0.08,0.16],"name":"피의 갈증","text":"피해만큼 회복"}
 	},
 	"ready": {
-		"own": {"name":"3D 캐릭터","text":"3D로 움직이는 네 명이 모두 있는 섞은 덱","cards":["mace_knight","elf_archer","bone_ogre","vampire","pikeman","scout","zombie","firestorm","ward","longshot","leech"]},
+		"own": {"name":"섞은 덱","text":"네 종족이 고루 든 덱","cards":["mace_knight","elf_archer","bone_ogre","vampire","pikeman","scout","zombie","firestorm","ward","longshot","leech"]},
 		"human": {"name":"인간","cards":["swordsman","wall_archer","mace_knight","pikeman","healer","hook","goblin_knifer","firestorm","ward","banner","steady"]},
 		"elf": {"name":"엘프","cards":["elf_archer","elf_blade","elf_tree","druid","scout","rider","pikeman","firestorm","longshot","vines","renew"]},
 		"goblin": {"name":"고블린","cards":["goblin_warrior","goblin_knifer","bone_ogre","spiker","shaman","bomber","wall_archer","firestorm","rage","flame","double"]},

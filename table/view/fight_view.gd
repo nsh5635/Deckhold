@@ -42,7 +42,8 @@ var held_ok: bool
 
 var _lands: LandsView
 var _props := TableProps.new()
-var _models: Dictionary[String, UnitModel] = {}
+var _bodies: Dictionary[String, Dictionary] = {} ## what the unit folders say
+var _models: Dictionary[String, UnitModel] = {} ## of this match only, a phone cannot hold them all
 var _spare: Dictionary[String, Array] = {}
 var _by_id: Dictionary[int, Fighter] = {}
 var _brains: Array[Bot] = []
@@ -71,21 +72,13 @@ func _ready() -> void:
 	world.scale = Vector3.ONE * S
 	add_child(world)
 	add_child(fx)
-	var defs := UnitLibrary.read_all()
-	for id in defs:
-		var m := UnitModel.open(id, defs[id])
-		if m and rules.cards.has(id):
-			_models[id] = m
+	_bodies = UnitLibrary.read_all()
 	_make_slips()
 	_make_bars()
 	_aim = _make_ring(Color("a8ffd8"))
 	_home = _make_ring(Color("d8ffef"))
 	_home.position = Vector3(-1.25, 0.5, 2.95)
 	_home.scale = Vector3.ONE * 1.36
-
-
-func has_body(card: String) -> bool:
-	return _models.has(card)
 
 
 func eye() -> Vector3:
@@ -98,6 +91,7 @@ func eye() -> Vector3:
 func start(table: Dictionary, deck: Array, seed_: int = randi()) -> void:
 	_clear()
 	playing = true
+	_cast([deck, table["ai"]["deck"]])
 	game = MatchSim.new(rules, table, seed_, [deck, table["ai"]["deck"]])
 	_brains = [Bot.new(game, 1, table["ai"])]
 	_lands.arrange(game.lands, true)
@@ -109,6 +103,7 @@ func demo(seed_: int = randi()) -> void:
 	playing = false
 	var mine: Array = ["mace_knight", "elf_archer", "mace_knight", "elf_archer", "firestorm", "ward", "banner", "renew"]
 	var theirs: Array = ["bone_ogre", "vampire", "vampire", "bone_ogre", "firestorm", "rage", "leech", "undying"]
+	_cast([mine, theirs])
 	game = MatchSim.new(rules, rules.tables[0], seed_, [mine, theirs])
 	for n in range(1, 6):
 		game.lands[n] = Land.new(n, Field.KINDS[n - 1], 0 if n < 3 else 1 if n > 3 else -1)
@@ -144,6 +139,29 @@ func _rest(f: Fighter) -> void:
 	if not f.gone:
 		f.end()
 	_spare.get_or_add(f.card, []).append(f)
+
+
+## Loads the characters of both decks and lets go of those that are not in this match
+func _cast(decks: Array) -> void:
+	var wanted := {}
+	for deck: Array in decks:
+		for card: String in deck:
+			if _bodies.has(card):
+				wanted[card] = true
+	for card: String in _spare.keys():
+		if not wanted.has(card):
+			for f: Fighter in _spare[card]:
+				f.leave()
+			_spare.erase(card)
+	for card: String in _models.keys():
+		if not wanted.has(card):
+			_models.erase(card)
+	for card: String in wanted:
+		if not _models.has(card):
+			var m := UnitModel.open(card, _bodies[card])
+			if m:
+				m.lunges = not rules.cards[card].ranged
+				_models[card] = m
 
 
 func fighter_of(u: Body) -> Fighter:

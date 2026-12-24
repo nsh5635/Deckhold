@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: menu play drag fight token pause end. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: menu play drag fight goblin dark human pause end. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -21,7 +21,7 @@ func _run() -> void:
 		await process_frame
 	_main.set_process(false)
 	_main.hud.set_process(false)
-	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "fight", "token", "pause", "end"]):
+	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "fight", "goblin", "dark", "human", "pause", "end"]):
 		await call("_shot_" + name_)
 		await _save(name_)
 	quit()
@@ -77,8 +77,16 @@ func _shot_fight() -> void:
 	_go(6)
 
 
-func _shot_token() -> void:
+func _shot_goblin() -> void:
 	_begin(1, "goblin", 26)
+
+
+func _shot_dark() -> void:
+	_begin(1, "dark", 26)
+
+
+func _shot_human() -> void:
+	_begin(2, "human", 26)
 
 
 func _shot_pause() -> void:

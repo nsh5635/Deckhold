@@ -10,7 +10,7 @@ const { OUT } = Sim;
 // What the 3D table changes in the rules: longer arms, and nobody walks into the trees at the edge
 for (const c of Object.values(Sim.CARDS)) if (c.hp && !c.ranged) c.range += 26;
 for (let n = 1; n < 6; n++) { Sim.NODES[n].w -= 36; Sim.NODES[n].h -= 38; }
-const OWN = { name: '3D 캐릭터', text: '3D로 움직이는 네 명이 모두 있는 섞은 덱', cards: ['mace_knight', 'elf_archer', 'bone_ogre', 'vampire', 'pikeman', 'scout', 'zombie', 'firestorm', 'ward', 'longshot', 'leech'] };
+const OWN = { name: '섞은 덱', text: '네 종족이 고루 든 덱', cards: ['mace_knight', 'elf_archer', 'bone_ogre', 'vampire', 'pikeman', 'scout', 'zombie', 'firestorm', 'ward', 'longshot', 'leech'] };
 const data = {
   numbers: { capture: Sim.CAPTURE, match: Sim.MATCH, rest_per_mana: OUT.REST_PER_MANA, land_rest: Sim.LAND_REST, land_first: OUT.LAND_FIRST, link_by: OUT.LINK_BY, rush: Sim.RUSH, middle_needs: OUT.MIDDLE_NEEDS,
     aura_cost: Sim.AURA_COST, hand: Sim.HAND, mana: Sim.MANA, deck: Sim.DECK, last: Sim.LAST, sight: OUT.SIGHT, taunt: OUT.TAUNT, pierce: OUT.PIERCE, outer_speed: 0.5 },
