@@ -1,6 +1,6 @@
 class_name IconButton
 extends Button
-## A round button with a gold ring and a drawn sign: pause, eye, table, auto.
+## A round button with a gold ring and a drawn sign: pause, eye, table.
 
 var sign_: String:
 	set(v):
@@ -10,12 +10,10 @@ var lit: bool:
 	set(v):
 		lit = v
 		queue_redraw()
-var _word: String
 
 
-func _init(what: String, on: Callable, size_: float = 46, word: String = "") -> void:
+func _init(what: String, on: Callable, size_: float = 46) -> void:
 	sign_ = what
-	_word = word
 	custom_minimum_size = Vector2(size_, size_)
 	size = custom_minimum_size
 	focus_mode = FOCUS_NONE
@@ -45,10 +43,6 @@ func _draw() -> void:
 	draw_circle(c, r - 3.4, (Color("1c8a68") if lit else Color("3c2347")).lightened(0.15 if is_pressed() else 0.0), true, -1, true)
 	draw_circle(c - Vector2(0, r * 0.28), r * 0.56, Color(1, 1, 1, 0.06), true, -1, true)
 	var ink := Color("fff3d2")
-	if _word:
-		c.y -= 5
-		var w := Style.BOLD.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(Style.BOLD, Vector2(size.x / 2 - w / 2, size.y - 10), _word, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)
 	var k := size.x / 46
 	match sign_:
 		"pause":
@@ -67,10 +61,3 @@ func _draw() -> void:
 			else: # five lands
 				for p: Vector2 in [Vector2(-9, -9), Vector2(1, -9), Vector2(-4, -3), Vector2(-9, 3), Vector2(1, 3)]:
 					draw_style_box(Style.box(ink, 1), Rect2(c + p * k, Vector2(8, 4.6) * k))
-		"auto": # two swords that turn round each other while it is on
-			var turn := now * 2.4 if lit else 0.0
-			for s: float in [-1, 1]:
-				var way := Vector2.from_angle(-PI / 2 + s * 0.8 + turn)
-				var side := way.orthogonal()
-				draw_line(c - way * 9 * k, c + way * 11 * k, ink, 2.6 * k, true)
-				draw_line(c - way * 4 * k - side * 4 * k, c - way * 4 * k + side * 4 * k, Color("ffd873"), 2.4 * k, true)

@@ -5,6 +5,8 @@ extends RefCounted
 ## every calculation when you change something.
 ## Distances are points of a 440 wide field. Team 0 = jade (the player), team 1 = rust.
 
+const BOLT := 80 ## ticks between two strokes of lightning
+const RISEN := 160 ## how long the dead of a graveyard fight
 const DRAW := 2
 
 ## What happened during the last step, for the view: Dictionaries with a "type"
@@ -377,7 +379,8 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 
 func _reach(u: Body, e: Body) -> float:
 	var far := _power(under(u), "range", u.team, true) if u.c.ranged else 0.0
-	return (u.c.reach * 1.3 + 8 if has(u, "longshot") else u.c.reach) * (far if far else 1.0) + u.r + e.r
+	var short := _power(under(u), "short", u.team, false) if u.c.ranged else 0.0 # sand in the eyes
+	return (u.c.reach * 1.3 + 8 if has(u, "longshot") else u.c.reach) * (far if far else 1.0) * (short if short else 1.0) + u.r + e.r
 
 
 ## Two bodies can fight when they share a land, or the path that touches it
@@ -596,6 +599,12 @@ func _wear(u: Body) -> void:
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.12 / Rules.TPS)
 	if u.sick > tick and tick % 10 == 0:
 		_hurt(u, 20)
+	var land := under(u)
+	if u.hp > 0 and tick % 10 == 0:
+		var burn := _power(land, "burn", u.team, false)
+		if burn:
+			_hurt(u, burn / 2)
+		u.hp = minf(u.max_hp, u.hp + _power(land, "mend", u.team, true) / 2)
 	if u.leaves <= tick:
 		u.hp = 0
 	if u.auras.has("bomb") and (u.hp <= 0 or u.auras["bomb"] <= tick):
@@ -622,6 +631,34 @@ func _wear(u: Body) -> void:
 		u.atk = null
 		u.stun = 10
 		events.append({"type": "aura", "x": u.x, "y": u.y, "team": u.team})
+	elif u.leaves == Body.NEVER and _power(land, "raise", u.team, false) and tick >= land.raise_at:
+		_raise(land, u)
+
+
+## Who falls on a foreign graveyard rises again for its owner, half as strong and not for long
+func _raise(l: Land, fallen: Body) -> void:
+	l.raise_at = tick + int(rules.lands[l.kind]["raise"])
+	var u := _add(l.owner, "zombie", l.n, fallen.x, fallen.y)
+	u.hp = u.max_hp / 2
+	u.leaves = tick + RISEN
+	events.append({"type": "raise", "x": u.x, "y": u.y, "team": u.team})
+
+
+## Lightning strikes the strongest foe on a hill of storms
+func _thunder() -> void:
+	if tick % BOLT:
+		return
+	for i in range(1, 6):
+		var dmg := _power(lands[i], "bolt", lands[i].owner, true)
+		if not dmg:
+			continue
+		var on: Body = null
+		for u in units:
+			if u.team != lands[i].owner and u.hp > 0 and u.spawn <= 0 and under(u) == lands[i] and (not on or u.hp > on.hp):
+				on = u
+		if on:
+			_hurt(on, dmg, "spell")
+			events.append({"type": "bolt", "x": on.x, "y": on.y, "n": i})
 
 
 # ---- one tick
@@ -884,6 +921,7 @@ func step() -> void:
 			_step_unit(u)
 	_step_decks()
 	_separate()
+	_thunder()
 	for u: Body in units.duplicate():
 		_wear(u)
 	for u in units:

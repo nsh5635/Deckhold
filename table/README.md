@@ -18,6 +18,17 @@
 - 빛은 `shaders/light.gdshaderinc`에서 직접 셈합니다. 이 렌더러는 화면 색으로 빛을 더해서, 그대로 두면 하얗게 뜹니다.
 - 카메라 범위(위아래 10°~66°, 좌우 15°, 거리 0.6~1.2배)는 `view/camera_rig.gd` 맨 위에 있습니다.
 
+- 지금 규칙: 2분, 마지막 40초 마나 2배, 땅이 많으면 승리, 같으면 1분 연장(마나 3배). 땅은 열 가지, 덱마다 다섯 장. 웹 규칙에 없는 것은 `tools/export_rules.cjs`에 따로 적혀 있고, 30판 검사에는 쓰이지 않습니다.
+
+## 그림과 모델 만들기
+
+| 도구 | 만드는 것 |
+|---|---|
+| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 다섯 가지 (Blender의 bpy) |
+| `tools/land_cards.gd` | 땅 카드 그림 |
+| `tools/card_paintings.py` | 마법과 부여마법 카드 그림의 바탕 |
+| `tools/cut_heroes.py` | 승리와 패배 장면에 쓰는 캐릭터 그림 `units/<카드>/hero.webp` (저장소에 넣지 않음) |
+
 ## 검사
 
     for i in 0 1 2 3; do godot --headless --path table -s tests/run_tests.gd -- $i/4 & done; wait

@@ -173,6 +173,8 @@ func _cast(decks: Array) -> void:
 		for card: String in deck:
 			if _bodies.has(card):
 				wanted[card] = true
+			if card == "land_graveyard" or card == "warden": # the dead that rise
+				wanted["zombie"] = true
 	for card: String in _spare.keys():
 		if not wanted.has(card):
 			for f: Fighter in _spare[card]:
@@ -292,6 +294,10 @@ func _show(e: Dictionary) -> void:
 			fx.dust(p, 10, 1.2)
 		"fire":
 			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
+		"bolt":
+			_show_bolt(field.on(e["x"], e["y"]))
+		"raise":
+			_show_risen(field.on(e["x"], e["y"]))
 		"capture":
 			_show_captured(e["n"], e["team"])
 		"draw":
@@ -333,6 +339,34 @@ func _show_arrow(e: Dictionary) -> void:
 			fx.spark(f.muzzle(), Fx.RING, f.tint.lightened(0.6), 0.1, 0.2, Vector3.ZERO, 2.4)
 		elif f:
 			fx.shoot(f.muzzle(), to, 0.2, [f.tint, Color("fff3c4")], 0.06)
+
+
+## Lightning from the clouds over the hill
+func _show_bolt(p: Vector3) -> void:
+	var to := p + Vector3(0, 0.4, 0)
+	var from := to + Vector3(randf_range(-0.8, 0.8), 5, -1.0)
+	for branch in 2:
+		var last := from
+		for i in range(1, 9):
+			var k := i / 8.0
+			var q := from.lerp(to, k) + Vector3(randf_range(-0.28, 0.28), 0, randf_range(-0.1, 0.1)) * (1 if i < 8 else 0) + Vector3(0.5, 0, 0) * k * branch
+			fx.shoot(last, q, 0.05, [Color("ffffff"), Color("9fc4ff")], 0)
+			for j in 5:
+				fx.spark(last.lerp(q, j / 5.0), Fx.PUFF, Color("cfe2ff") if j % 2 else Color.WHITE, 0.16 if branch == 0 else 0.08, 0.28, Vector3.ZERO, -0.3)
+			last = q
+	fx.flair.flash(to, Color("b8d4ff"), 4.0, 0.3)
+	fx.flair.pillar(p, Color("a8c8ff"), 0.3, 5, 0.25)
+	fx.crack(p, 1.4, 0.2, 1.6)
+	fx.ring(p, 0.3, 3.2, 0.35, Color("dfeaff"))
+	fx.burst(to, 16, 2.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.1, 0.5, 0, 1.5, 4)
+	fx.jolt(0.03)
+
+
+func _show_risen(p: Vector3) -> void:
+	fx.flair.circle(p, Color("6dffb0"), 1.7, 1.4, -1.6)
+	fx.flair.pillar(p, Color("58e89a"), 0.36, 1.9, 0.9)
+	fx.dust(p, 12, 0.7)
+	fx.burst(p + Vector3(0, 0.3, 0), 14, 1.0, Fx.PUFF, [Color("6dffb0"), Color("2f7a5a")], 0.2, 0.9, 0.4, 1.5)
 
 
 func _show_aura(p: Vector3) -> void:
@@ -637,6 +671,23 @@ func _breathe(kind: String, place: Rules.Place) -> void:
 				fx.spark(p + Vector3(0, randf_range(0.1, 0.4), 0), Fx.PUFF, Color("a7f0c0") if luck < 0.11 else Color("c79bf0"), randf_range(0.05, 0.09), 2.4, Vector3(0, randf_range(0.05, 0.2), 0), 0, 0, 0, 0, 0.8)
 			elif luck < 0.32:
 				fx.spark(p + Vector3(0, 0.13, 0), Fx.PUFF, Color("b9a7d6"), 0.5, 3, Vector3(0.1, 0, 0), 0.22, 0, 0, 0, 0.13)
+		"desert":
+			if luck < 0.22:
+				fx.spark(p + Vector3(0, 0.12, 0), Fx.PUFF, Color("f6d38c"), 0.3, 1.6, Vector3(randf_range(0.7, 1.3), 0.06, 0), 0.4, 0.2, 0, 0, 0.24)
+		"graveyard":
+			if luck < 0.14:
+				fx.spark(p + Vector3(0, randf_range(0.1, 0.3), 0), Fx.PUFF, Color("7dffc0"), randf_range(0.05, 0.1), 2.6, Vector3(0, randf_range(0.1, 0.3), 0), 0, 0, 0, 0, 0.7)
+		"lava":
+			if luck < 0.5:
+				fx.spark(p + Vector3(0, 0.12, 0), Fx.PUFF, Color("ff8a2a") if luck < 0.3 else Color("ffd05a"), randf_range(0.03, 0.06), 1.8, Vector3(randf_range(-0.2, 0.2), randf_range(0.4, 0.9), 0), 0, 0.2)
+			elif luck < 0.62: # the mountain smokes
+				fx.spark(field.at(place.x - 48, place.y - 56) + Vector3(randf_range(-0.05, 0.05), 0.8, 0), Fx.PUFF, Color("5a4048") if luck < 0.58 else Color("ff7a2a"), 0.22, 2.2, Vector3(0.15, 0.6, 0), 0.4, 0.2, 0, 0, 0.55)
+		"crystal":
+			if luck < 0.3:
+				fx.spark(p + Vector3(0, randf_range(0.1, 0.9), 0), Fx.STAR, [Color("c8a0ff"), Color("8fe8ff"), Color.WHITE].pick_random(), randf_range(0.05, 0.11), 1.0, Vector3(0, 0.08, 0), 0, 0, 0, 1)
+		"storm":
+			if luck < 0.85: # rain
+				fx.spark(p + Vector3(0, 1.7, 0), Fx.PUFF, Color("b8d0f0"), 0.035, 0.5, Vector3(-0.5, -3.4, 0), 0, 0, 0, 0, 0.6)
 		"canyon":
 			if luck < 0.12:
 				fx.spark(p + Vector3(0, 0.13, 0), Fx.PUFF, Color("f0cfa2"), 0.22, 1.8, Vector3(randf_range(0.2, 0.6), 0.1, 0), 0.3, 0.3, 0, 0, 0.28)
@@ -726,35 +777,3 @@ func _end(dt: float) -> void:
 	_over += dt
 	if _over > 5:
 		demo()
-
-
-# ---- for the last scene
-
-func has_body(card: String) -> bool:
-	return _models.has(card)
-
-
-## Everybody leaves the table
-func empty() -> void:
-	for f in fighters:
-		_rest(f)
-	fighters.clear()
-	_by_id.clear()
-	_later.clear()
-	fx.clear()
-
-
-## Somebody who only acts
-func actor(card: String, team: int) -> Fighter:
-	var u := Body.new()
-	u.c = rules.cards[card]
-	u.id = 100000 + fighters.size()
-	u.card = card
-	u.team = team
-	u.r = u.c.r
-	u.hp = u.c.hp
-	u.max_hp = u.hp
-	u.x = 220
-	u.y = 325
-	_enter(u)
-	return fighters[-1]

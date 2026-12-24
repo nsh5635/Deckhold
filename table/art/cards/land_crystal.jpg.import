@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwfmcq465q2oy"
-path="res://.godot/imported/props.jpg-b344143a3a9222b2d9ce0499cacbd028.ctex"
+uid="uid://dsef8cigiyih4"
+path="res://.godot/imported/land_crystal.jpg-b92fff6263cd0c43a2b8a0ae716df44a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/props.jpg"
-dest_files=["res://.godot/imported/props.jpg-b344143a3a9222b2d9ce0499cacbd028.ctex"]
+source_file="res://art/cards/land_crystal.jpg"
+dest_files=["res://.godot/imported/land_crystal.jpg-b92fff6263cd0c43a2b8a0ae716df44a.ctex"]
 
 [params]
 

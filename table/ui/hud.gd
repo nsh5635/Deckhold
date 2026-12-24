@@ -10,6 +10,7 @@ var _top: TopBar
 var _start := Sheet.new()
 var _pause := Sheet.new()
 var _end: FinaleView
+var _guide: GuideHand
 var _watch: Button
 var deck := "own" ## a key of rules.ready; the lobby will choose it
 var _table: int
@@ -26,10 +27,11 @@ func _init(fight: FightView) -> void:
 func _ready() -> void:
 	_hand = HandView.new(_fight)
 	_top = TopBar.new(_fight)
+	_guide = GuideHand.new(_fight, _hand)
 	_end = FinaleView.new(_fight, func() -> void: begin(_table), menu)
 	_watch = Style.button("직접 하기", menu)
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 10)
-	for c: Control in [_hand, _top, _watch, _start, _pause, _end]:
+	for c: Control in [_hand, _top, _guide, _watch, _start, _pause, _end]:
 		add_child(c)
 	_fill_start()
 	_fill_pause()
@@ -60,6 +62,7 @@ func _process(dt: float) -> void:
 		_hand.run(dt)
 	if _top.visible:
 		_top.run(dt)
+		_guide.run(dt)
 
 
 func _notification(what: int) -> void:
@@ -91,8 +94,13 @@ func _show(sheet: Sheet) -> void:
 
 func _fill_start() -> void:
 	_start.put(Style.label("덱홀드 카드 탁자", 28))
-	_start.put(Style.words("카드를 땅으로 끌어다 놓으면 싸웁니다. 땅을 깔아 길을 잇고, 상대 성을 무너뜨리면 이깁니다. 2분이 지나면 땅을 더 많이 차지한 쪽이 이기고, 땅이 같으면 1분 연장합니다."))
-	_start.put(Style.words("탁자를 끌면 보는 각도가 바뀌고, 휠이나 두 손가락으로 가까이 봅니다. 멈춘 각도를 기억합니다."))
+	_start.put(HowStrip.new())
+	for pills: Array in [[["clock", "2분", HelpView.VIOLET], ["land", "땅이 많으면 승리", HelpView.GREEN], ["clock", "같으면 +1분", HelpView.VIOLET]],
+			[["hand", "탁자 끌기: 각도", HelpView.BLUE], ["two", "두 손가락: 확대", HelpView.BLUE]]]:
+		var line := HelpView.new()
+		line.custom_minimum_size.y = 29
+		line.tell("", pills)
+		_start.put(line)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	_start.put(row)
@@ -134,7 +142,7 @@ func begin(table: int) -> void:
 		_fight.start(rules.tables[table], cards)
 		_hand.bonus = cards[-1]
 	else:
-		_fight.start(rules.tables[table], rules.with_lands(rules.ready[deck]["cards"], Rules.MY_LANDS), deck if rules.tribes.has(deck) else "")
+		_fight.start(rules.tables[table], rules.with_lands(rules.ready[deck]["cards"], rules.ready[deck]["lands"]), deck if rules.tribes.has(deck) else "")
 		_hand.bonus = ""
 	_fight.camera.fight = false
 	_top.set_eye(false)
@@ -144,6 +152,7 @@ func begin(table: int) -> void:
 		_top.say(0, "보너스 카드: %s" % rules.cards[_hand.bonus].name, "이번 판에만 함께 싸웁니다")
 	_show(null)
 	refit()
+	_guide.begin()
 
 
 func watch() -> void:

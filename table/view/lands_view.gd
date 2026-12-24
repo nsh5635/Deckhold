@@ -4,6 +4,7 @@ extends Node3D
 
 const PIECES := preload("res://art/table.glb")
 const SWAY := {"wheat": Vector4(0.055, -0.6, -0.38, 0.34), "forest": Vector4(0.03, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
+const GLOOM := {"graveyard": Vector3(0.62, 0.68, 0.76), "storm": Vector3(0.72, 0.78, 0.94), "crystal": Vector3(0.85, 0.8, 0.95)} ## lands without sun
 const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
@@ -46,7 +47,6 @@ var _castles: Array[String] = ["", ""]
 var _pile := Node3D.new()
 var _pile_words := Shapes.words(64, 0.0032, _pile)
 var _roads: Dictionary[int, Node3D] = {}
-var _bare: Array[int] = [] ## places that are out of sight
 
 
 func _init(f: Field, r: Rules) -> void:
@@ -144,11 +144,6 @@ func _make_bed(n: int) -> Bed:
 
 ## Puts up the castles of this match; only these two are in memory
 func build(tribes: Array[String]) -> void:
-	for n in _bare:
-		if _beds[n].land:
-			_beds[n].land.visible = true
-	_bare = []
-	_beds[3].flag.position.y = 0.04
 	for team in 2:
 		if _decks[team]:
 			_decks[team].visible = true
@@ -166,21 +161,6 @@ func build(tribes: Array[String]) -> void:
 		_decks[team].position = DECK_AT[team]
 		_decks[team].rotation.y = -0.04 if team else 0.03
 		model.free()
-
-
-## Takes the lands of one side and its castle out of sight, for the last scene
-func clear(places: Array[int], team: int) -> void:
-	_bare = places
-	_decks[team].visible = false
-	for i in _roads:
-		if rules.edges[i].slice(0, 2).any(func(n: float) -> bool: return places.has(int(n)) or int(n) == rules.home(team)):
-			_roads[i].visible = false
-	_beds[3].flag.position.y = -5
-	for n in places:
-		var b := _beds[n]
-		for part: Node3D in [b.land, b.lot, b.sign_, b.hem, b.curtain, b.alarm, b.alarm_ring, b.flag]:
-			if part:
-				part.visible = false
 
 
 ## A castle breaks: k from 0, whole, to 1, sunk into its own dust
@@ -245,7 +225,10 @@ func arrange(lands: Array[Land], fresh: bool = false) -> void:
 		b.land = Node3D.new()
 		add_child(b.land)
 		b.land.position = b.lot.position * Vector3(1, 0, 1)
-		_piece("land_" + b.kind, b.land)
+		if _shapes.has("land_" + b.kind):
+			_piece("land_" + b.kind, b.land)
+		else:
+			_model(b.kind, b.land, "land")
 		if b.kind == "wheat":
 			b.sails = _piece("sails", b.land)
 			b.sails.position = SAILS
@@ -294,12 +277,15 @@ func _road(a: int, b: int, via: float) -> Node3D:
 	return n
 
 
-func _model(id: String, parent: Node3D) -> MeshInstance3D:
+func _model(id: String, parent: Node3D, folder: String = "road") -> MeshInstance3D:
 	if not _shapes.has(id):
-		var model := (load("res://art/road/%s.glb" % id) as PackedScene).instantiate()
+		var model := (load("res://art/%s/%s.glb" % [folder, id]) as PackedScene).instantiate()
 		_shapes[id] = (model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 		model.free()
-		_looks[id] = Shapes.painted(load("res://art/road/%s.jpg" % id))
+		_looks[id] = Shapes.painted(load("res://art/%s/%s.jpg" % [folder, id]))
+		_looks[id].set_shader_parameter("thins", folder == "land")
+		if GLOOM.has(id):
+			_looks[id].set_shader_parameter("gain", GLOOM[id])
 	return _piece(id, parent)
 
 
@@ -351,8 +337,6 @@ func captured(n: int) -> void:
 ## lit: whether a held card may go on that place. polar, turn: the camera
 func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: float) -> void:
 	for n in range(1, 6):
-		if _bare.has(n):
-			continue
 		var b := _beds[n]
 		var l := g.lands[n]
 		var may: bool = lit.call(n)

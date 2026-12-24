@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjgfibgfrk2k6"
-path="res://.godot/imported/dice.png-4589149ecfddba020221cf473ff433a4.ctex"
+uid="uid://dqwpiorhhomgr"
+path="res://.godot/imported/land_desert.jpg-1da99517498c0752bc2cdf1504666356.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/dice.png"
-dest_files=["res://.godot/imported/dice.png-4589149ecfddba020221cf473ff433a4.ctex"]
+source_file="res://art/cards/land_desert.jpg"
+dest_files=["res://.godot/imported/land_desert.jpg-1da99517498c0752bc2cdf1504666356.ctex"]
 
 [params]
 

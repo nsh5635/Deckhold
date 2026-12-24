@@ -72,7 +72,12 @@
 		"land_canyon": {"name":"붉은 협곡","mark":"땅","land":"canyon","cost":0,"show":0,"text":"적은 한 번에 하나만 싸웁니다"},
 		"land_ice": {"name":"얼음 호수","mark":"땅","land":"ice","cost":0,"show":0,"text":"우리가 때릴 때마다 적이 밀려납니다"},
 		"land_swamp": {"name":"보랏빛 늪","mark":"땅","land":"swamp","cost":0,"show":0,"text":"적의 걸음과 공격이 느려집니다"},
-		"land_wheat": {"name":"밀밭","mark":"땅","land":"wheat","cost":0,"show":0,"text":"우리 마나가 10% 더 빨리 찹니다"}
+		"land_wheat": {"name":"밀밭","mark":"땅","land":"wheat","cost":0,"show":0,"text":"우리 마나가 10% 더 빨리 찹니다"},
+		"land_desert": {"name":"황금 사막","mark":"땅","land":"desert","cost":0,"show":0,"text":"적 궁수의 사거리가 35% 짧아집니다"},
+		"land_graveyard": {"name":"잊힌 묘지","mark":"땅","land":"graveyard","cost":0,"show":0,"text":"여기서 쓰러진 적이 잠시 우리 좀비로 일어납니다"},
+		"land_lava": {"name":"용암 지대","mark":"땅","land":"lava","cost":0,"show":0,"text":"적은 서 있기만 해도 1초마다 2씩 다칩니다"},
+		"land_crystal": {"name":"수정 동굴","mark":"땅","land":"crystal","cost":0,"show":0,"text":"우리 유닛이 1초마다 2씩 회복합니다"},
+		"land_storm": {"name":"폭풍 언덕","mark":"땅","land":"storm","cost":0,"show":0,"text":"4초마다 가장 튼튼한 적에게 벼락이 떨어집니다"}
 	},
 	"units": ["swordsman","wall_archer","mace_knight","pikeman","goblin_knifer","goblin_warrior","bone_ogre","firestorm","healer","hook","spiker","shaman","bones","warden","bat","bomber","elf_archer","elf_blade","elf_tree","druid","scout","rider","zombie","vampire","werewolf"],
 	"lands": {
@@ -80,7 +85,12 @@
 		"canyon": {"name":"붉은 협곡","crowd":1,"text":"적은 한 번에 하나만 싸웁니다","ours":"적은 하나씩만 싸움","theirs":"우리는 하나씩만 싸움"},
 		"ice": {"name":"얼음 호수","push":2,"slip":1,"text":"우리가 때릴 때마다 적이 밀려납니다","ours":"맞은 적이 밀려남","theirs":"맞은 우리가 밀려남"},
 		"swamp": {"name":"보랏빛 늪","speed":0.6,"daze":8,"text":"적의 걸음과 공격이 느려집니다","ours":"적이 느려짐","theirs":"우리가 느려짐"},
-		"wheat": {"name":"밀밭","mana":0.0018,"text":"우리 마나가 10% 더 빨리 찹니다","ours":"우리 마나 회복 +10%","theirs":"상대 마나 회복 +10%"}
+		"wheat": {"name":"밀밭","mana":0.0018,"text":"우리 마나가 10% 더 빨리 찹니다","ours":"우리 마나 회복 +10%","theirs":"상대 마나 회복 +10%"},
+		"desert": {"name":"황금 사막","short":0.65,"text":"적 궁수의 사거리가 35% 짧아집니다","ours":"적 활 사거리 -35%","theirs":"우리 활 사거리 -35%"},
+		"graveyard": {"name":"잊힌 묘지","raise":100,"text":"여기서 쓰러진 적이 잠시 우리 좀비로 일어납니다","ours":"쓰러진 적이 우리 좀비로","theirs":"쓰러진 우리가 적 좀비로"},
+		"lava": {"name":"용암 지대","burn":20,"text":"적은 서 있기만 해도 1초마다 2씩 다칩니다","ours":"적이 1초마다 -2","theirs":"우리가 1초마다 -2"},
+		"crystal": {"name":"수정 동굴","mend":20,"text":"우리 유닛이 1초마다 2씩 회복합니다","ours":"우리가 1초마다 +2","theirs":"상대가 1초마다 +2"},
+		"storm": {"name":"폭풍 언덕","bolt":60,"text":"4초마다 가장 튼튼한 적에게 벼락이 떨어집니다","ours":"4초마다 적에게 벼락 6","theirs":"4초마다 우리에게 벼락 6"}
 	},
 	"tribes": {
 		"human": "강철 왕국",
@@ -96,11 +106,11 @@
 		"dark": {"gain":[0.08,0.16],"name":"피의 갈증","text":"피해만큼 회복"}
 	},
 	"ready": {
-		"own": {"name":"섞은 덱","text":"네 세력이 고루 든 덱","cards":["mace_knight","elf_archer","bone_ogre","vampire","pikeman","scout","zombie","firestorm","ward","longshot","leech"]},
-		"human": {"name":"강철 왕국","cards":["swordsman","wall_archer","mace_knight","pikeman","healer","hook","goblin_knifer","firestorm","ward","banner","steady"]},
-		"elf": {"name":"은빛 숲","cards":["elf_archer","elf_blade","elf_tree","druid","scout","rider","pikeman","firestorm","longshot","vines","renew"]},
-		"goblin": {"name":"붉은 송곳니","cards":["goblin_warrior","goblin_knifer","bone_ogre","spiker","shaman","bomber","wall_archer","firestorm","rage","flame","double"]},
-		"dark": {"name":"밤의 궁정","cards":["zombie","vampire","werewolf","bones","warden","bat","swordsman","firestorm","leech","undying","moon"]}
+		"own": {"name":"섞은 덱","text":"네 세력이 고루 든 덱","cards":["mace_knight","elf_archer","bone_ogre","vampire","pikeman","scout","zombie","firestorm","ward","longshot","leech"],"lands":["land_forest","land_wheat","land_swamp","land_desert","land_graveyard"]},
+		"human": {"name":"강철 왕국","cards":["swordsman","wall_archer","mace_knight","pikeman","healer","hook","goblin_knifer","firestorm","ward","banner","steady"],"lands":["land_forest","land_crystal","land_wheat","land_canyon","land_storm"]},
+		"elf": {"name":"은빛 숲","cards":["elf_archer","elf_blade","elf_tree","druid","scout","rider","pikeman","firestorm","longshot","vines","renew"],"lands":["land_forest","land_ice","land_crystal","land_desert","land_wheat"]},
+		"goblin": {"name":"붉은 송곳니","cards":["goblin_warrior","goblin_knifer","bone_ogre","spiker","shaman","bomber","wall_archer","firestorm","rage","flame","double"],"lands":["land_canyon","land_lava","land_desert","land_storm","land_wheat"]},
+		"dark": {"name":"밤의 궁정","cards":["zombie","vampire","werewolf","bones","warden","bat","swordsman","firestorm","leech","undying","moon"],"lands":["land_swamp","land_graveyard","land_lava","land_ice","land_wheat"]}
 	},
-	"tables": [{"name":"밀밭 들판","start":"wheat","ai":{"pause":130,"guard":false,"front":false,"foe":"goblin","deck":["goblin_warrior","goblin_knifer","spiker","shaman","swordsman","land_forest"]}},{"name":"숲과 늪","start":"forest","ai":{"pause":132,"guard":true,"front":false,"foe":"elf","deck":["elf_archer","elf_blade","elf_tree","druid","scout","rider","pikeman","firestorm","longshot","vines","renew","land_swamp","land_forest","land_canyon"]}},{"name":"얼음 협곡","start":"ice","ai":{"pause":78,"guard":true,"front":false,"rush":true,"foe":"dark","deck":["zombie","vampire","werewolf","bones","warden","bat","swordsman","firestorm","leech","undying","moon","land_ice","land_forest","land_swamp"]}}]
+	"tables": [{"name":"밀밭 들판","start":"wheat","ai":{"pause":130,"guard":false,"front":false,"foe":"goblin","deck":["goblin_warrior","goblin_knifer","spiker","shaman","swordsman","land_canyon","land_lava","land_desert","land_storm","land_wheat"]}},{"name":"숲과 늪","start":"forest","ai":{"pause":132,"guard":true,"front":false,"foe":"elf","deck":["elf_archer","elf_blade","elf_tree","druid","scout","rider","pikeman","firestorm","longshot","vines","renew","land_forest","land_ice","land_crystal","land_desert","land_wheat"]}},{"name":"얼음 협곡","start":"ice","ai":{"pause":78,"guard":true,"front":false,"rush":true,"foe":"dark","deck":["zombie","vampire","werewolf","bones","warden","bat","swordsman","firestorm","leech","undying","moon","land_swamp","land_graveyard","land_lava","land_ice","land_wheat"]}}]
 }

@@ -8,6 +8,11 @@ const BIRDS := { ## how many, wing length, ring, height, speed, colours
 	"canyon": [2, 0.24, 0.62, 1.2, 0.36, ["7a4a2c", "9a6238"]],
 	"ice": [4, 0.13, 0.66, 1.0, 0.5, ["ffffff", "e6f1fa"]],
 	"swamp": [6, 0.125, 0.6, 0.95, 0.68, ["1a1322", "2a1c34"]],
+	"desert": [2, 0.22, 0.62, 1.2, 0.34, ["5a3a22", "3a2618"]],
+	"graveyard": [5, 0.12, 0.6, 1.0, 0.6, ["14101a", "231a2c"]],
+	"lava": [3, 0.13, 0.5, 1.1, 0.8, ["2a1216", "ff7a2a"]],
+	"crystal": [6, 0.07, 0.6, 0.6, 0.55, ["8fe8ff", "d8a0ff", "ffffff"]],
+	"storm": [3, 0.15, 0.66, 1.1, 0.7, ["e6edf6", "aab6c8"]],
 }
 const EYES := [Vector3(-0.8, 0.2, -0.42), Vector3(0.62, 0.17, -0.5), Vector3(0.84, 0.15, 0.12)]
 
@@ -19,11 +24,14 @@ var _kind: String
 func _init(kind: String) -> void:
 	_kind = kind
 	_fly(BIRDS[kind])
-	if kind != "swamp":
+	if kind == "graveyard":
+		_mist()
+	elif kind == "swamp":
+		_mist()
+		_graves()
+	else:
 		for i in 2:
 			_blow(i)
-	else:
-		_haunt()
 
 
 static func _bird(wing: float) -> ArrayMesh:
@@ -86,7 +94,8 @@ func _blow(n: int) -> void:
 	r.rotation.y = randf_range(-0.15, 0.15)
 
 
-func _haunt() -> void:
+## Fog on the ground and two that find no rest
+func _mist() -> void:
 	for i in 2:
 		var mist := PlaneMesh.new()
 		mist.size = Vector2(1.9, 1.34)
@@ -104,6 +113,9 @@ func _haunt() -> void:
 		look.set_shader_parameter("start", i * 0.5)
 		look.render_priority = 5
 		Shapes.node(quad, look, self, false).position = Vector3(-0.42 if i else 0.4, 0.1, -0.3 if i else 0.16)
+
+
+func _graves() -> void:
 	var stone := Shapes.painted(null, Color("8b8698"))
 	for g: Array in [[Vector3(-0.72, 0.08, 0.2), 0.16, 0.12], [Vector3(-0.5, 0.08, 0.36), -0.12, -0.1], [Vector3(0.74, 0.09, -0.2), 0.1, 0.2]]:
 		var grave := Node3D.new()

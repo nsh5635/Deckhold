@@ -6,7 +6,7 @@ const TITLES: Array[String] = ["승리", "패배", "무승부"]
 const PX := 104
 const TOP := 176.0 ## the foot of the letters
 var _fight: FightView
-var _shade := ColorRect.new() ## colours the scene
+var _scene := LastScene.new()
 var _words := Control.new()
 var _metal := ShaderMaterial.new()
 var _fill := Control.new()
@@ -23,12 +23,7 @@ func _init(fight: FightView, again: Callable, menu: Callable) -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
-	_shade.set_anchors_preset(PRESET_FULL_RECT)
-	_shade.mouse_filter = MOUSE_FILTER_IGNORE
-	var dye := CanvasItemMaterial.new()
-	dye.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
-	_shade.material = dye
-	add_child(_shade)
+	add_child(_scene)
 	_words.set_anchors_preset(PRESET_FULL_RECT)
 	_words.mouse_filter = MOUSE_FILTER_IGNORE
 	_words.draw.connect(_draw_words)
@@ -64,12 +59,14 @@ func open() -> void:
 	_metal.set_shader_parameter("high", [Color("fff6c8"), Color("f0e4ea"), Color("f6f0e0")][g.winner])
 	_metal.set_shader_parameter("low", [Color("f0a01e"), Color("8a5a72"), Color("a08c68")][g.winner])
 	_t = -1
+	_scene.visible = false
 	visible = true
 	run()
 
 
 func close() -> void:
 	visible = false
+	get_viewport().disable_3d = false
 
 
 func run() -> void:
@@ -77,31 +74,36 @@ func run() -> void:
 		return
 	_t = _fight.finale.t - Finale.TURN
 	var won := _fight.game.winner == 0
-	var dark := smoothstep(0, 0.4, _t) # after the change of the picture
-	_shade.color = Color.WHITE.lerp(Color("fff0d8") if won else Color("9aa2c8"), dark)
-	_buttons.visible = _t > 1.1
+	if _t >= 0: # the table rests while the pictures play
+		if not _scene.visible:
+			_scene.open(_fight.game)
+			_scene.visible = true
+			get_viewport().disable_3d = true
+		_scene.run(_t)
+	var late := _t - (LastScene.BREAK if _fight.game.winner == 1 else 0.4) # the words wait for the pictures
+	_buttons.visible = late > 1.1
 	_buttons.size = Vector2(minf(340, size.x - 60), 0)
-	var rise := 1 - pow(1 - clampf((_t - 1.1) / 0.45, 0, 1), 3)
+	var rise := 1 - pow(1 - clampf((late - 1.1) / 0.45, 0, 1), 3)
 	_buttons.position = Vector2((size.x - _buttons.size.x) / 2, size.y - 170 + (1 - rise) * 190)
 	var w := Style.BOLD.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
-	var k := clampf((_t - 0.15) / 0.34, 0, 1)
+	var k := clampf((late - 0.15) / 0.34, 0, 1)
 	var big := lerpf(2.6, 1.0, 1 - pow(1 - k, 3)) if won else 1.0 # strikes like a stamp; a lost one sinks down
 	var drop := 0.0 if won else -170 * pow(1 - k, 2)
-	var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7 * maxf(0, 1 - absf(_t - 0.52) / 0.16)
+	var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7 * maxf(0, 1 - absf(late - 0.52) / 0.16)
 	_fill.visible = k > 0
 	_fill.modulate.a = k
 	_fill.scale = Vector2.ONE * big
 	_fill.position = Vector2(size.x / 2 - w * big / 2, TOP - PX * 0.86 * (0.6 + 0.4 * big) + drop) + shake
-	_metal.set_shader_parameter("gleam", fmod(maxf(0, _t - 0.7) * 260, 900.0) - 60 if _t > 0.7 else -200.0)
+	_metal.set_shader_parameter("gleam", fmod(maxf(0, late - 0.7) * 260, 900.0) - 60 if late > 0.7 else -200.0)
 	_fill.queue_redraw()
 	_words.queue_redraw()
 
 
 func _draw_words() -> void:
 	var won := _fight.game.winner == 0
-	var c := Vector2(size.x / 2, TOP - 36)
-	if _t > 0.3:
-		_draw_light(c, won, smoothstep(0.3, 0.9, _t))
+	var late := _t - (LastScene.BREAK if _fight.game.winner == 1 else 0.4)
+	if late > 0:
+		_draw_dark(smoothstep(0, 0.6, late) * (0.45 if won else 0.8))
 	if _fill.visible: # the rim of the letters
 		_words.draw_set_transform(_fill.position, 0, _fill.scale)
 		var at := Vector2(0, PX * 0.86)
@@ -109,7 +111,7 @@ func _draw_words() -> void:
 		_words.draw_string_outline(Style.BOLD, at, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, 22, Color(Color("4a1c06") if won else Color("1c1226"), _fill.modulate.a))
 		_words.draw_string_outline(Style.BOLD, at, _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, 9, Color(Color("ffdf8a") if won else Color("5c4a6a"), _fill.modulate.a))
 		_words.draw_set_transform(Vector2.ZERO)
-	var open_ := 1 - pow(1 - clampf((_t - 0.6) / 0.35, 0, 1), 3)
+	var open_ := 1 - pow(1 - clampf((late - 0.6) / 0.35, 0, 1), 3)
 	if open_ > 0:
 		_draw_ribbon(open_, won)
 	var cover := smoothstep(-0.28, -0.04, _t) * smoothstep(0.45, 0.02, _t) # the picture changes behind it
@@ -117,17 +119,13 @@ func _draw_words() -> void:
 		_words.draw_rect(Rect2(Vector2.ZERO, size), Color(Color("fff4d4") if won else Color("0a0610"), cover))
 
 
-func _draw_light(c: Vector2, won: bool, k: float) -> void:
-	if not won: # a dark cloud behind the words
-		_words.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 300), Vector2(0, 300)]),
-			PackedColorArray([Color(0.04, 0.02, 0.08, 0.85 * k), Color(0.04, 0.02, 0.08, 0.85 * k), Color(0.04, 0.02, 0.08, 0), Color(0.04, 0.02, 0.08, 0)]))
-		return
-	for i in 14: # rays that turn slowly
-		var a := i * TAU / 14 + _t * 0.22
-		var wide := 0.10 + 0.05 * (i % 2)
-		var far := (330.0 if i % 2 else 260.0) * k
-		_words.draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - wide) * far, c + Vector2.from_angle(a + wide) * far]),
-			PackedColorArray([Color(1, 0.86, 0.45, 0.5 * k), Color(1, 0.8, 0.35, 0), Color(1, 0.8, 0.35, 0)]))
+## The words stand on a darker sky
+func _draw_dark(k: float) -> void:
+	var ink := Color(0.10, 0.03, 0.08)
+	_words.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 320), Vector2(0, 320)]),
+		PackedColorArray([Color(ink, k), Color(ink, k), Color(ink, 0), Color(ink, 0)]))
+	_words.draw_polygon(PackedVector2Array([Vector2(0, size.y - 300), Vector2(size.x, size.y - 300), size, Vector2(0, size.y)]),
+		PackedColorArray([Color(ink, 0), Color(ink, 0), Color(ink, minf(1, k * 1.6)), Color(ink, minf(1, k * 1.6))]))
 
 
 func _draw_ribbon(k: float, won: bool) -> void:

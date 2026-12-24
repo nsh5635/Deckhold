@@ -7,6 +7,7 @@ var kind: String
 var owner: int = -1
 var by: int = -1 ## who is taking it
 var hold: int
+var raise_at: int ## a graveyard gives nobody back before this tick
 
 
 func _init(place: int, what: String, whose: int) -> void:

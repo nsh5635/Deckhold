@@ -9,7 +9,8 @@ const GOLD := Color("c9a35a")
 const JADE := Color("1f5f4b")
 const RUST := Color("7d3518")
 const WARN := Color("ff9b7a")
-const LAND := {"wheat": Color("8f7434"), "forest": Color("33604a"), "canyon": Color("8e4732"), "ice": Color("4d7f94"), "swamp": Color("5b4a78")}
+const LAND := {"wheat": Color("8f7434"), "forest": Color("33604a"), "canyon": Color("8e4732"), "ice": Color("4d7f94"), "swamp": Color("5b4a78"),
+	"desert": Color("a8762c"), "graveyard": Color("4a5a56"), "lava": Color("943522"), "crystal": Color("7a4c9a"), "storm": Color("45587a")}
 const BOLD := preload("res://fonts/deckhold_bold.otf")
 const TEXT := preload("res://fonts/deckhold_text.otf")
 

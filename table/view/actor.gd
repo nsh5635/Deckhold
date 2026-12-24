@@ -33,9 +33,6 @@ var _due_speed: float
 var _cue: int
 var _roar: float
 var _far: float
-var _acts: Array ## moves of the last scene
-var _act: int
-var _once: bool
 var _dust: float
 var _side: float
 
@@ -114,7 +111,6 @@ func begin(body: Body, where: Vector3) -> void:
 	_far = 0
 	_speed = 0
 	_side = randf() * 6
-	_acts = []
 	_player.stop()
 	play("idle", 0)
 
@@ -192,26 +188,6 @@ func cheer() -> void:
 	_cue = 0
 	want = 0
 	play("ready", 0.15)
-
-
-func perform(moves: Array, once: bool) -> void:
-	_acts = moves
-	_once = once
-	_act = 0
-	age = 2
-	met = true
-	_face = want
-	play(moves[0], 0)
-
-
-## The next move of the last scene
-func _go_on() -> void:
-	if _once and _act >= _acts.size() - 1:
-		return
-	_act = (_act + 1) % _acts.size()
-	play(_acts[_act], 0.2)
-	if model.moves[_clip].loop:
-		_done = model.moves[_clip].length # then the next
 
 
 func _set_bats(on: bool, quiet: bool = false) -> void:
@@ -320,10 +296,7 @@ func _live(dt: float, f: float) -> void:
 		if _due_in <= 0:
 			play(_due_clip, 0.09, _due_speed)
 			_due_clip = ""
-	if _acts:
-		if not busy():
-			_go_on()
-	elif not busy() and not bats:
+	if not busy() and not bats:
 		if _speed > 0.1:
 			play("walk", 0.15, clampf(_speed / model.pace, 0.5, 1.8))
 		else:

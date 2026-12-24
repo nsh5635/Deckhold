@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end break won lost time extra chance. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -163,6 +163,56 @@ func _shot_won() -> void:
 
 func _shot_lost() -> void:
 	await _over("elf", 0, 5.5)
+
+
+## The five newer lands
+func _shot_lands() -> void:
+	_begin(0, "dark", 3)
+	var g: MatchSim = _main.fight.game
+	var kinds: Array[String] = ["graveyard", "lava", "crystal", "desert", "storm"]
+	for n in range(1, 6):
+		g.lands[n] = Land.new(n, kinds[n - 1], 0 if n < 4 else 1)
+	_main.fight._lands.arrange(g.lands, true)
+	_go(3.95)
+	_main.fight._show({"type": "bolt", "x": 330, "y": 170, "n": 5})
+	_main.fight._show({"type": "raise", "x": 110, "y": 490, "team": 0})
+	_go(0.1)
+
+
+## What the hand shows in the first match
+func _shot_guide() -> void:
+	_main.hud._guide._done = false
+	_main.hud.deck = "own"
+	_main.hud.begin(0)
+	_go(6)
+	for i in 28:
+		_main.hud._process(0.05)
+
+
+func _shot_guide2() -> void:
+	var g: MatchSim = _main.fight.game
+	_until_laid(g)
+	_go(1)
+	for i in 28:
+		_main.hud._process(0.05)
+
+
+func _until_laid(g: MatchSim) -> void:
+	while not g.lays[0]:
+		_go(0.5)
+		g.play(0, 8, 330, 487)
+
+
+func _shot_leap() -> void:
+	await _over("human", 1, 2.42)
+
+
+func _shot_crack() -> void:
+	await _over("elf", 0, 2.9)
+
+
+func _shot_shards() -> void:
+	await _over("elf", 0, 3.45)
 
 
 func _shot_time() -> void:

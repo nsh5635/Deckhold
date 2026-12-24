@@ -4,7 +4,7 @@ extends RefCounted
 ## folder in units/ may bring its own blows, so that they fit its movements.
 
 const TPS := 20
-const MY_LANDS: Array[String] = ["land_forest", "land_wheat", "land_swamp"]
+const LANDS_OF_DECK := 5
 const FILE := "res://data/rules.json"
 const OWN_DECK := 0 ## node of team 0's deck; lands are 1 to 5
 const FOE_DECK := 6 ## node of team 1's deck
@@ -141,7 +141,7 @@ func inside(n: int, x: float, y: float, margin: float = 0.0) -> bool:
 	return absf(x - p.x) <= p.w / 2 - margin and absf(y - p.y) <= p.h / 2 - margin
 
 
-## A deck of chance for one match: seven units and the firestorm, three enchantments of peoples that are in it,
+## A deck of chance for one match: seven units and the firestorm, three enchantments of peoples that are in it, five lands,
 ## and as the last card one of the strong ones as a bonus
 func random_deck() -> Array[String]:
 	var all := units.filter(func(id: String) -> bool: return cards[id].is_unit())
@@ -155,10 +155,12 @@ func random_deck() -> Array[String]:
 	var charms := cards.keys().filter(func(id: String) -> bool:
 		return cards[id].aura > 0 and picked.any(func(u: String) -> bool: return cards[u].tribe == cards[id].tribe))
 	charms.shuffle()
-	return with_lands(picked + ["firestorm"] + charms.slice(0, 3) + [bonus], MY_LANDS)
+	var grounds := cards.keys().filter(func(id: String) -> bool: return cards[id].land != "")
+	grounds.shuffle()
+	return with_lands(picked + ["firestorm"] + charms.slice(0, 3) + [bonus], grounds.slice(0, LANDS_OF_DECK))
 
 
-## All eleven cards and three lands of a ready deck, in the order of the hand
+## All eleven cards and the five lands of a ready deck, in the order of the hand
 func with_lands(list: Array, own_lands: Array) -> Array[String]:
 	var out: Array[String] = []
 	out.assign(list.slice(0, hand) + own_lands + list.slice(hand))

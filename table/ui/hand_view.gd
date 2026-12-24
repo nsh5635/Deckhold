@@ -37,7 +37,7 @@ var _fan: Array[int] = [] ## which hand slot each card of the wheel is
 var _row: Array[int] = [] ## the same for the row
 var _helper: Bot ## knows which unit an enchantment does most for
 var _mana := ManaBar.new()
-var _info := Style.words("", 13)
+var _info := HelpView.new()
 var _dial: float
 var _dial_to: float
 var _chosen := -1
@@ -52,9 +52,6 @@ func _init(fight: FightView) -> void:
 	_fight = fight
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
-	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_info.add_theme_constant_override("line_spacing", 0)
 	add_child(_mana)
 	add_child(_info)
 
@@ -175,10 +172,7 @@ func run(dt: float) -> void:
 	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt, _fight.game.flow())
 	_info.position = Vector2(12, top() + 129)
 	_info.size = Vector2(size.x - 24, 32)
-	var words := _words()
-	if _info.text != words:
-		_info.text = words
-	_info.add_theme_color_override("font_color", (Color("a8ffd8") if _note_good else Style.WARN) if _note_for > 0 else Color("eadcb8"))
+	_help()
 	if _press and _press.way == Way.CARD and _press.over:
 		_aim()
 
@@ -187,9 +181,23 @@ func _why(word: String, i: int) -> String:
 	return "다른 종족이라 마나 %d가 들어요" % _fight.rules.aura_cost[1] if word == "mana_other_tribe" else WHY.get(word, word) if word else ""
 
 
-func _words() -> String:
+## Where the first land that is ready lies in the row, for the guide
+func spot_of_land() -> Vector2:
+	for n in _slots.size():
+		if _def(_row[n]).land and (_hand()[_row[n]] as HandCard).ready <= _fight.game.tick:
+			return _slot_box(n).get_center()
+	return Vector2.INF
+
+
+func busy() -> bool:
+	return _press != null
+
+
+## The line under the mana: signs for the card in the hand, or whether it may go where the finger is
+func _help() -> void:
 	if _note_for > 0:
-		return _note
+		_info.tell("", [["yes" if _note_good else "no", _note, HelpView.GREEN if _note_good else HelpView.RED]])
+		return
 	var g := _fight.game
 	var held := _press if _press and _press.way == Way.CARD else null
 	var i := held.card if held else _chosen if _chosen >= 0 else _middle()
@@ -197,16 +205,23 @@ func _words() -> String:
 	if held and held.over and _fight.held_at != Vector2.INF:
 		var u := g.aura_at(0, _fight.held_at.x, _fight.held_at.y) if c.aura else null
 		if u:
-			return "%s에게 %s, 마나 %d" % [u.c.name, c.name, g.price(c, u)]
+			_info.tell(u.c.name, [["yes", c.name, HelpView.GREEN], ["mana", str(g.price(c, u)), HelpView.BLUE]])
+			return
 		var no := g.problem(0, i, _fight.held_at.x, _fight.held_at.y)
 		if no:
-			return _why(no, i)
+			_info.tell("", [["no", _why(no, i), HelpView.RED]])
+			return
+		if c.spell and not c.aura:
+			var n := _caught(c)
+			_info.tell("", [["fire", "적 %d명" % n, HelpView.RED if n else HelpView.BLUE], ["hand", "손을 떼면 발사", HelpView.GOLD]])
+			return
+		if not c.aura:
+			_info.tell("", [["yes", "손을 떼면 놓기", HelpView.GREEN]] + HelpView.of(c))
+			return
 	if not g.lays[0] and not held and _chosen < 0:
-		return "땅 카드를 빈 자리로 끌어 길을 이으세요"
-	if c.spell and not c.aura and (held or _chosen >= 0):
-		var n := _caught(c) if held and held.over else 0
-		return "여기 떨어뜨리면 적 %d명이 맞아요" % n if n else "%s: 탁자를 누른 채 움직여 자리를 정하고, 손을 떼면 떨어집니다" % c.name
-	return "%s: %s" % [c.name, c.text]
+		_info.tell("", [["land", "땅 카드를 빈 자리로", HelpView.GREEN], ["hand", "끌어 놓기", HelpView.GOLD]])
+		return
+	_info.tell(c.name, HelpView.of(c))
 
 
 ## How many foes stand where the spell is aimed

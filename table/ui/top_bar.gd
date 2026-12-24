@@ -15,7 +15,7 @@ var _bonds: Array[HFlowContainer] = [HFlowContainer.new(), HFlowContainer.new()]
 var _bond_key: Array[String] = ["", ""]
 var _pause := IconButton.new("pause", stop_pressed.emit)
 var _eye := IconButton.new("eye", eye_pressed.emit)
-var _auto := IconButton.new("auto", auto_pressed.emit, 60, "자동")
+var _auto := AutoButton.new(auto_pressed.emit)
 var _banner := Banner.new()
 var _alarm: float ## how red the edge of the screen is
 
@@ -194,7 +194,7 @@ func run(dt: float) -> void:
 	_alarm = move_toward(_alarm, 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.012) if worst == 2 and g.winner < 0 else 0.0, dt * 5)
 	_pause.position = Vector2(5, 10)
 	_eye.position = Vector2(size.x - 51, 10)
-	_auto.position = Vector2(size.x - 70, size.y - HandView.HIGH - 74)
+	_auto.position = Vector2(size.x - AutoButton.WIDE - 4, size.y - HandView.HIGH - AutoButton.WIDE - 8)
 	for team in 2:
 		var part := maxf(0, g.decks[team].hp / g.decks[team].max_hp)
 		if part < _shown[team] - 0.004:

@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_check_draw(rules)
 	_check_clock(rules)
 	_check_chance(rules)
+	_check_lands(rules)
 	rules.middle_draw = 0 # the web prototype does not have these rules
 	rules.match_length = 3600
 	rules.rush_time = 1200
@@ -79,10 +80,65 @@ func _check_chance(rules: Rules) -> void:
 	for i in 40:
 		var deck := rules.random_deck()
 		var twice := deck.any(func(id: String) -> bool: return deck.count(id) > 1)
-		if deck.size() != 15 or twice or deck.filter(func(id: String) -> bool: return rules.cards[id].is_unit()).size() != 8 or rules.cards[deck[-1]].cost < 5:
+		if deck.size() != 17 or twice or deck.filter(func(id: String) -> bool: return rules.cards[id].is_unit()).size() != 8 or rules.cards[deck[-1]].cost < 5:
 			_ok(false, "a deck of chance: %s" % [deck])
 			return
 	_ok(true, "")
+
+
+## What each of the five new lands does to those who stand on it
+func _check_lands(rules: Rules) -> void:
+	for key: String in rules.ready:
+		var five: Array = rules.ready[key]["lands"]
+		_ok(five.size() == 5 and five.all(func(c: String) -> bool: return rules.cards.has(c) and rules.lands.has(rules.cards[c].land)), key + ": five lands")
+	var on := func(kind: String, owner: int) -> MatchSim:
+		var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
+		g.lands[2] = Land.new(2, kind, owner)
+		return g
+	var stand := func(g: MatchSim, team: int, card: String) -> Body:
+		var u := g._add(team, card, 2, rules.places[2].x, rules.places[2].y)
+		u.spawn = 0
+		return u
+	var g: MatchSim = on.call("lava", 0)
+	var foe: Body = stand.call(g, 1, "zombie")
+	_until(g, 20)
+	_ok(is_equal_approx(foe.max_hp - foe.hp, 20), "lava burns 2 in a second")
+	g.close()
+	g = on.call("lava", 1)
+	foe = stand.call(g, 1, "zombie")
+	_until(g, 20)
+	_ok(foe.hp == foe.max_hp, "lava spares its owner")
+	g.close()
+	g = on.call("crystal", 0)
+	var own: Body = stand.call(g, 0, "zombie")
+	own.hp -= 100
+	_until(g, 20)
+	_ok(is_equal_approx(own.max_hp - own.hp, 80), "the crystal cave mends 2 in a second")
+	g.close()
+	g = on.call("storm", 0)
+	foe = stand.call(g, 1, "zombie")
+	var small: Body = stand.call(g, 1, "goblin_knifer")
+	g.tick = MatchSim.BOLT - 1
+	g.step()
+	_ok(is_equal_approx(foe.max_hp - foe.hp, 60) and small.hp == small.max_hp, "the storm strikes the strongest foe")
+	g.close()
+	g = on.call("desert", 0)
+	var bow: Body = stand.call(g, 1, "elf_archer")
+	own = stand.call(g, 0, "elf_archer")
+	_ok(g._reach(bow, own) < g._reach(own, bow) - 40, "bows of the foe do not reach far in the desert")
+	g.close()
+	g = on.call("graveyard", 0)
+	foe = stand.call(g, 1, "swordsman")
+	foe.hp = 0
+	g.step()
+	_ok(g.units.size() == 1 and g.units[0].team == 0 and g.units[0].card == "zombie", "who falls in the graveyard rises for its owner")
+	foe = stand.call(g, 1, "swordsman")
+	foe.hp = 0
+	g.step()
+	_ok(g.units.size() == 1, "but not twice in a row")
+	_until(g, MatchSim.RISEN + 5)
+	_ok(g.units.is_empty(), "and lies down again")
+	g.close()
 
 
 func _until(g: MatchSim, tick: int) -> void:
@@ -117,7 +173,7 @@ func _check_clock(rules: Rules) -> void:
 
 func _check_match(rules: Rules, want: Dictionary) -> void:
 	var table: Dictionary = rules.tables[int(want["table"])]
-	var g := MatchSim.new(rules, table, int(want["seed"]), [want["deck"], table["ai"]["deck"]])
+	var g := MatchSim.new(rules, table, int(want["seed"]), [want["deck"], want["foe"]])
 	var brains: Array[Bot] = [Bot.new(g, 0, {"pause": 60, "guard": true, "front": want["front"], "rush": want["rush"]}), Bot.new(g, 1, table["ai"])]
 	var label := "match %d" % int(want["seed"])
 	for snap: Array in want["snaps"]:
