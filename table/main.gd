@@ -8,6 +8,8 @@ var hud: Hud
 var _sharp := 1.0
 var _slow: float
 var _count: int
+var _hidden: bool
+var _warm := 3.0 ## the table is drawn so long behind the first page, so that the first match does not stutter
 
 
 func _ready() -> void:
@@ -73,6 +75,16 @@ func _set_sharpness() -> void:
 func _process(dt: float) -> void:
 	if not fight or get_tree().paused:
 		return
+	if _warm > 0:
+		_warm -= dt
+	var hidden := _warm <= 0 and hud and hud.covered()
+	if hidden: # a page lies over everything: the phone may rest
+		get_viewport().disable_3d = true
+		_hidden = true
+		return
+	if _hidden: # only once: the last scene has its own say later
+		get_viewport().disable_3d = false
+		_hidden = false
 	fight.run(minf(dt, 0.05))
 	if dt < 0.2:
 		_slow += dt

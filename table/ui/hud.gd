@@ -5,13 +5,20 @@ extends CanvasLayer
 var _fight: FightView
 var _hand: HandView
 var _top: TopBar
-var _start: StartView
+var _title := TitleView.new()
+var _lobby: LobbyView
+var _versus: VersusView
+var _decks: DeckView
+var _people: BookView
+var _book: BookView
+var _card: CardSheet
+var _now: Page ## the page that covers the table, if any
+var _from: Page ## where the way back from the decks leads
 var _pause := Sheet.new()
 var _end: FinaleView
 var _guide: GuideHand
 var _watch: Button
-var deck := "own" ## a key of rules.ready; the lobby will choose it
-var _table: int
+var choice: Choice
 var _speed: Button
 
 
@@ -20,19 +27,27 @@ func _init(fight: FightView) -> void:
 
 
 func _ready() -> void:
-	_start = StartView.new(_fight.rules)
-	_start.chosen.connect(begin)
-	_start.watched.connect(watch)
+	var rules := _fight.rules
+	choice = Choice.new(rules)
+	_lobby = LobbyView.new(choice, rules, _fight.faces)
+	_versus = VersusView.new(choice, rules)
+	_decks = DeckView.new(choice, rules, _fight.faces)
+	_people = BookView.people(rules, _fight.faces)
+	_book = BookView.things(rules, _fight.faces)
+	_card = CardSheet.new(rules, _fight.faces)
 	_hand = HandView.new(_fight)
 	_top = TopBar.new(_fight)
 	_guide = GuideHand.new(_fight, _hand)
-	_end = FinaleView.new(_fight, func() -> void: begin(_table), menu)
-	_watch = Style.button("직접 하기", menu)
+	_end = FinaleView.new(_fight, func() -> void: begin(choice.table), func() -> void: _open(_versus))
+	_watch = Style.button("로비로 돌아가기", menu)
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 16)
 	for state: String in ["normal", "hover"]:
 		_watch.add_theme_stylebox_override(state, Style.glass(14))
-	for c: Control in [_hand, _top, _guide, _watch, _start, _pause, _end]:
+	for c: Control in [_hand, _top, _guide, _watch, _title, _lobby, _versus, _decks, _people, _book, _pause, _end, _card]:
 		add_child(c)
+		if c is Page:
+			(c as Page).go.connect(_go)
+			(c as Page).asked.connect(_card.open)
 	_fill_pause()
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
@@ -46,7 +61,7 @@ func _ready() -> void:
 			_hand.drawn(e["slot"]))
 	_fight.finished.connect(_finish)
 	get_viewport().size_changed.connect(refit)
-	menu()
+	_open(_title)
 
 
 func _process(dt: float) -> void:
@@ -81,8 +96,12 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_start, _pause]:
+	for s: Control in [_title, _lobby, _versus, _decks, _people, _book, _pause]:
 		s.visible = s == sheet
+	_card.visible = false
+	_now = sheet as Page
+	if _now:
+		_now.open()
 	_end.close()
 	_hand.visible = _fight.playing
 	_top.visible = _fight.playing
@@ -91,13 +110,53 @@ func _show(sheet: Control) -> void:
 	_hand.live = _fight.playing and not sheet
 
 
+## Nothing of the table can be seen
+func covered() -> bool:
+	return _now != null
+
+
 # ---- before the match
 
+## Where a button of a page leads
+func _go(where: String) -> void:
+	match where:
+		"lobby":
+			_open(_lobby)
+		"versus":
+			_open(_versus)
+		"deck":
+			_from = _now
+			_open(_decks)
+		"units":
+			_from = _lobby
+			_open(_people)
+		"book":
+			_from = _lobby
+			_open(_book)
+		"back":
+			_open(_from)
+		"watch":
+			watch()
+		"match":
+			begin(choice.table)
+
+
+func _open(page: Page) -> void:
+	get_tree().paused = false
+	if _fight.playing or not _fight.game:
+		_fight.demo()
+	_fight.camera.fight = false
+	_show(page)
+	refit()
+
+
 func begin(table: int) -> void:
-	_table = table
+	choice.table = table
 	get_tree().paused = false
 	var rules := _fight.rules
-	if _start.chance:
+	var deck := choice.deck
+	var chance := deck == Choice.CHANCE
+	if chance:
 		var cards := rules.random_deck()
 		_fight.start(rules.tables[table], cards)
 		_hand.bonus = cards[-1]
@@ -108,7 +167,7 @@ func begin(table: int) -> void:
 	_top.set_eye(false)
 	_top.fresh()
 	_hand.deal()
-	if _start.chance:
+	if chance:
 		_top.say(0, "보너스 카드: %s" % rules.cards[_hand.bonus].name, "이번 판에만 함께 싸웁니다")
 	_show(null)
 	refit()
@@ -121,12 +180,7 @@ func watch() -> void:
 
 
 func menu() -> void:
-	get_tree().paused = false
-	if _fight.playing or not _fight.game:
-		_fight.demo()
-	_fight.camera.fight = false
-	_show(_start)
-	refit()
+	_open(_lobby)
 
 
 # ---- during the match
@@ -167,7 +221,7 @@ func _fill_pause() -> void:
 		_fight.pace = 3 - _fight.pace
 		_speed.text = "속도: 보통" if _fight.pace == 1 else "속도: 2배")
 	_pause.put(_speed)
-	_pause.put(Style.button("그만두고 처음으로", menu))
+	_pause.put(Style.button("그만두고 로비로", menu))
 
 
 # ---- after the match

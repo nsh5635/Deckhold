@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -41,7 +41,7 @@ func _go(seconds: float) -> void:
 
 
 func _begin(table: int, deck: String, seconds: int) -> void:
-	_main.hud.deck = deck
+	_main.hud.choice.deck = deck
 	_main.hud.begin(table)
 	var g: MatchSim = _main.fight.game
 	for i in seconds:
@@ -55,7 +55,66 @@ func _begin(table: int, deck: String, seconds: int) -> void:
 	_go(1)
 
 
+func _page(where: String, table: int = 0, deck: String = "own") -> void:
+	_main.hud.choice.table = table
+	_main.hud.choice.deck = deck
+	_main.hud.choice.changed.emit()
+	_main.hud._go(where)
+	await create_timer(0.5).timeout # it comes up softly
+
+
+func _shot_title() -> void:
+	await create_timer(0.5).timeout
+
+
+func _shot_lobby() -> void:
+	await _page("lobby")
+
+
+func _shot_lobby2() -> void:
+	await _page("lobby", 1, "elf")
+
+
+func _shot_lobby3() -> void:
+	await _page("lobby", 2, Choice.CHANCE)
+
+
+func _shot_versus() -> void:
+	await _page("versus", 0)
+
+
+func _shot_versus2() -> void:
+	await _page("versus", 1, "human")
+
+
+func _shot_versus3() -> void:
+	await _page("versus", 2, Choice.CHANCE)
+
+
+func _shot_deck() -> void:
+	await _page("deck", 0, "goblin")
+
+
+func _shot_deck2() -> void:
+	await _page("deck", 0, Choice.CHANCE)
+
+
+func _shot_units() -> void:
+	await _page("units")
+
+
+func _shot_book() -> void:
+	await _page("book")
+
+
+func _shot_card() -> void:
+	_main.hud._card.open("vampire")
+	await process_frame
+
+
+## The table that plays by itself
 func _shot_menu() -> void:
+	_main.hud.watch()
 	_go(12)
 
 
@@ -182,7 +241,7 @@ func _shot_lands() -> void:
 ## The middle is laid first and is ours at once
 func _shot_middle() -> void:
 	_main.hud._hand.drop()
-	_main.hud.deck = "own"
+	_main.hud.choice.deck = "own"
 	_main.hud.begin(0)
 	var g: MatchSim = _main.fight.game
 	_go(6)
@@ -199,7 +258,7 @@ func _shot_middle() -> void:
 ## What the hand shows in the first match
 func _shot_guide() -> void:
 	_main.hud._guide._done = false
-	_main.hud.deck = "own"
+	_main.hud.choice.deck = "own"
 	_main.hud.begin(0)
 	_go(6)
 	for i in 28:
@@ -248,10 +307,9 @@ func _shot_extra() -> void:
 
 
 func _shot_chance() -> void:
-	_main.hud._start.chance = true
+	_main.hud.choice.deck = Choice.CHANCE
 	_main.hud.begin(0)
 	_go(1.2)
-	_main.hud._start.chance = false
 
 
 func _over(deck: String, team: int, seconds: float) -> void:
@@ -262,7 +320,7 @@ func _over(deck: String, team: int, seconds: float) -> void:
 
 
 func _shot_same() -> void: ## the moment that is also pictured from the web page
-	_main.hud.deck = "own"
+	_main.hud.choice.deck = "own"
 	_main.hud.begin(0)
 	_go(6)
 	var g: MatchSim = _main.fight.game

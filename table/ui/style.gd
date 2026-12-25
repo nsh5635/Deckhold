@@ -13,6 +13,8 @@ const MINT := Color("74e8c2") ## ours
 const CORAL := Color("ff8d74") ## theirs, or harm
 const SKY := Color("7cc4ff") ## mana, and what is chosen
 const SAND := Color("ffd998")
+const CREAM := Color("fff3d6") ## titles, and the lines round what leads on
+const BROWN := Color("43230a")
 const TEAM: Array[Color] = [MINT, CORAL]
 const BOLD := preload("res://fonts/deckhold_bold.otf")
 const TEXT := preload("res://fonts/deckhold_text.otf")
@@ -59,6 +61,30 @@ static func write(on: CanvasItem, text: String, at: Vector2, px: int, color: Col
 		on.draw_string_outline(font, at + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(COAL, shade * 0.35 * color.a))
 		on.draw_string_outline(font, at + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 3, Color(COAL, shade * 0.6 * color.a))
 	on.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
+## Great letters round a middle point, with air between them, a firm edge and a foot below
+static func title(on: CanvasItem, text: String, mid: Vector2, px: int, air: float, edge: Color, thick: int, foot: float = 0, color: Color = CREAM) -> void:
+	var all := -air
+	for l in text:
+		all += wide(l, px) + air
+	for pass_ in 3: # every edge lies below every letter
+		var at := mid + Vector2(-all / 2, px * 0.36)
+		for l in text:
+			if pass_ == 2:
+				on.draw_string(BOLD, at, l, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+			elif pass_ == 1 or foot > 0:
+				on.draw_string_outline(BOLD, at + Vector2(0, foot * (1 - pass_)), l, HORIZONTAL_ALIGNMENT_LEFT, -1, px, thick, edge if pass_ else edge.darkened(0.35))
+			at.x += wide(l, px) + air
+
+
+## A picture that fills r whatever its shape; at: which part is kept. Gives back where the whole picture would lie
+static func cover(on: CanvasItem, t: Texture2D, r: Rect2, at: Vector2 = Vector2(0.5, 0.5), tint: Color = Color.WHITE) -> Rect2:
+	var s := t.get_size()
+	var k := maxf(r.size.x / s.x, r.size.y / s.y)
+	var from := (s - r.size / k) * at
+	on.draw_texture_rect_region(t, r, Rect2(from, r.size / k), tint)
+	return Rect2(r.position - from * k, s * k)
 
 
 ## One of art/icons, `high` wide and high, round the middle c

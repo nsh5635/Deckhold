@@ -22,6 +22,10 @@ func face(card: String) -> Texture2D:
 	return _faces.get(card, _empty)
 
 
+func has(card: String) -> bool:
+	return _faces.has(card)
+
+
 func token(card: String) -> Texture2D:
 	return _tokens.get(card, _empty)
 
@@ -40,7 +44,7 @@ static func portrait(unit: String) -> Texture2D:
 
 func bake() -> void:
 	for id in _rules.units:
-		var art := portrait(id)
+		var art := portrait(id) if _rules.cards[id].is_unit() else picture(id)
 		if art:
 			_art[id] = art
 	var units := _rules.units.filter(func(id: String) -> bool: return _rules.cards[id].is_unit())

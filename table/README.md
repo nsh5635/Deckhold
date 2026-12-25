@@ -11,7 +11,7 @@
 | `sim/` | 규칙. 화면을 모름. 1초에 20번 |
 | `data/` | 카드, 땅, 숫자. `tools/export_rules.cjs`가 웹 규칙에서 뽑음 |
 | `view/` | 탁자, 땅, 유닛, 효과, 카메라 |
-| `ui/` | 손패, 단추, 창 |
+| `ui/` | 손패, 단추, 창. 전투 전 화면은 `title_view`(첫 화면), `lobby_view`(로비), `versus_view`(상대), `deck_view`(덱), `book_view`(캐릭터, 도감). 고른 덱과 상대는 `choice`가 기억함 |
 | `units/` | 캐릭터. **폴더만 넣으면 들어감** ([units/README.md](units/README.md)) |
 | `shaders/`, `art/`, `fonts/` | 빛과 재질, 그림, 글꼴(Pretendard, OFL) |
 
@@ -43,5 +43,8 @@
     table/tools/web/build.sh <저장소 밖 새 폴더>
 
 `site/` 안의 파일을 감독님만 열리는 아티팩트에 올립니다. 모델이 들어 있으니 누구나 보는 곳에는 올리지 않습니다.
+
+`xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/taps.gd`는
+첫 화면에서 로비, 덱, 상대, 전투, 다시 상대까지 모든 단추를 실제로 눌러 봅니다.
 
 캐릭터를 넣은 뒤에는 `tests/cast.gd`로 모든 동작을 한 장에 늘어놓아 봅니다(빨간 점이 무기 끝).
