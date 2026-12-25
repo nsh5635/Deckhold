@@ -1,7 +1,11 @@
 class_name CardFaces
 extends Node
-## Paints the front of every card once, when the game opens: for the hand, for cards that fly to the table,
-## and for the small standing cards of units without a body.
+## The front of every card: for the hand, for cards that fly to the table, and for the small standing cards of units
+## without a body. While we work on the game they are painted once, when it opens. An app brings them along as
+## pictures (tools/bake_cards.gd): a phone then neither paints them nor reads them back from its graphics chip,
+## and holds only those that were seen.
+
+const BAKED := "res://art/baked/"
 
 const FACE := Vector2i(300, 420)
 const TOKEN := Vector2i(220, 300)
@@ -19,15 +23,24 @@ func _init(rules: Rules) -> void:
 
 
 func face(card: String) -> Texture2D:
-	return _faces.get(card, _empty)
+	return _brought(_faces, card, "face")
 
 
 func has(card: String) -> bool:
-	return _faces.has(card)
+	return _faces.has(card) or ResourceLoader.exists(BAKED + "face_%s.png" % card)
 
 
 func token(card: String) -> Texture2D:
-	return _tokens.get(card, _empty)
+	return _brought(_tokens, card, "token")
+
+
+func _brought(from: Dictionary[String, Texture2D], card: String, kind: String) -> Texture2D:
+	if not from.has(card):
+		var file := BAKED + "%s_%s.png" % [kind, card]
+		if not ResourceLoader.exists(file):
+			return _empty
+		from[card] = load(file)
+	return from[card]
 
 
 ## The picture of a land, a spell or an enchantment, or null
@@ -42,7 +55,9 @@ static func portrait(unit: String) -> Texture2D:
 	return load(file) if ResourceLoader.exists(file) else null
 
 
-func bake() -> void:
+func bake(anew: bool = false) -> void:
+	if not anew and not OS.has_feature("editor") and ResourceLoader.exists(BAKED + "face_%s.png" % _rules.units[0]):
+		return
 	for id in _rules.units:
 		var art := portrait(id) if _rules.cards[id].is_unit() else picture(id)
 		if art:
@@ -51,6 +66,14 @@ func bake() -> void:
 	_faces = await _bake(_rules.units, FACE, _paint_face)
 	_tokens = await _bake(units, TOKEN, _paint_token)
 	_art.clear()
+
+
+## Writes what was painted into a folder, for an app
+func save(folder: String) -> void:
+	for card in _faces:
+		_faces[card].get_image().save_png("%s/face_%s.png" % [folder, card])
+	for card in _tokens:
+		_tokens[card].get_image().save_png("%s/token_%s.png" % [folder, card])
 
 
 func _bake(cards: Array, size: Vector2i, paint: Callable) -> Dictionary[String, Texture2D]:

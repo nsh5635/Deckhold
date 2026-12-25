@@ -17,9 +17,14 @@ mkdir -p "$1"
 out=$(cd "$1" && pwd)
 case "$out/" in "$(dirname "$root")"/*) echo "the folder must be outside the repository" >&2; exit 2;; esac
 [ -e "$root/export_presets.cfg" ] && { echo "export_presets.cfg already exists; move it away first" >&2; exit 2; }
-trap 'rm -f "$root/export_presets.cfg"' EXIT
+trap 'rm -rf "$root/export_presets.cfg" "$root/art/baked"' EXIT
+godot=${GODOT:-godot}
+screen=; [ -n "${DISPLAY:-}" ] || screen="xvfb-run -a"
+$screen "$godot" --path "$root" --rendering-driver opengl3 -s tools/bake_cards.gd # a phone gets its cards painted
+ls "$root/art/baked/"face_*.png > /dev/null
+"$godot" --headless --path "$root" --import
 cp "$root/tools/android/export_presets.cfg" "$root/export_presets.cfg"
 [ $name = DECKHOLD ] || sed -i 's/arm64-v8a=true/arm64-v8a=false/; s/x86_64=false/x86_64=true/; s/extra_args=""/extra_args="--verbose"/' "$root/export_presets.cfg"
 GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$DECKHOLD_KEY GODOT_ANDROID_KEYSTORE_RELEASE_USER=$DECKHOLD_KEY_USER \
 GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$DECKHOLD_KEY_PASS \
-	"${GODOT:-godot}" --headless --path "$root" --export-release Android "$out/$name.apk"
+	"$godot" --headless --path "$root" --export-release Android "$out/$name.apk"

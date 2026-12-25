@@ -8,3 +8,4 @@ units/*/*.webp
 units/*/*.jpg
 units/*/*.import
 __pycache__/
+art/baked/
