@@ -38,6 +38,13 @@
 첫 줄은 웹 규칙으로 둔 30판을 똑같이 두어 매 순간이 같은지 봅니다. 웹 규칙이 바뀌면
 `node table/tools/export_rules.cjs <sim.js>`로 숫자와 30판을 다시 뽑고 `sim/match_sim.gd`를 맞춥니다.
 
+## 안드로이드 앱
+
+    DECKHOLD_KEY=<열쇠 파일> DECKHOLD_KEY_USER=<이름> DECKHOLD_KEY_PASS=<암호> table/tools/android/build.sh <저장소 밖 새 폴더>
+
+`DECKHOLD.apk` 하나가 휴대폰(arm64)과 컴퓨터의 에뮬레이터(x86_64)에서 모두 돌아갑니다. 서명 열쇠는 저장소에 넣지 않습니다.
+모델이 들어 있으니 누구나 받는 곳에는 올리지 않습니다.
+
 ## 아이폰에서 열기
 
     table/tools/web/build.sh <저장소 밖 새 폴더>

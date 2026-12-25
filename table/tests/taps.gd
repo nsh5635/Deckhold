@@ -61,7 +61,12 @@ func _run() -> void:
 	hud.pause()
 	hud.menu()
 	_is("given up", hud._now == hud._lobby and not _main.fight.playing)
+	for row: Array in [["units", hud._lobby], ["versus", hud._lobby], ["lobby", hud._title]]:
+		hud._go(row[0])
+		hud._back()
+		_is("the phone's back button from " + row[0], hud._now == row[1])
 	hud.choice.take_deck(Choice.CHANCE)
+	hud._go("lobby")
 	await _tap(hud._lobby._on)
 	await _tap(hud._versus._on)
 	_is("a deck of chance", hud._hand.bonus != "")

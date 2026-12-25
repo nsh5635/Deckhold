@@ -1,6 +1,7 @@
 .godot/
 export_presets.cfg
 !tools/web/export_presets.cfg
+!tools/android/export_presets.cfg
 # the repository is public: models and their pictures stay in the project folder (units/README.md)
 units/*/*.glb
 units/*/*.webp

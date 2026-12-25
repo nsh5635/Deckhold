@@ -83,6 +83,28 @@ func _process(dt: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		pause()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+
+
+## The back button of an Android phone
+func _back() -> void:
+	if _card.visible:
+		_card.visible = false
+	elif _now == _title:
+		get_tree().quit()
+	elif _now == _lobby:
+		_open(_title)
+	elif _now == _versus or _watch.visible:
+		_open(_lobby)
+	elif _now:
+		_open(_from)
+	elif _end.visible:
+		_open(_versus)
+	elif _pause.visible:
+		_resume()
+	else:
+		pause()
 
 
 ## Tells the camera which part of the screen is free for the table
