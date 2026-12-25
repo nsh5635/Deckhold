@@ -1,11 +1,17 @@
 #!/bin/sh
-# Builds the Android app: one APK for phones (arm64) and for emulators on a computer (x86_64).
-# Usage: table/tools/android/build.sh <new folder outside the repository>
+# Builds the Android app: DECKHOLD.apk for phones (arm64).
+# Usage: table/tools/android/build.sh <new folder outside the repository> [emulator]
+# With "emulator" it makes DECKHOLD_emulator.apk for a virtual phone on a computer (x86_64) instead: the same game,
+# another engine file. Both in one APK would make every phone carry 25 MB it never uses.
 # Needs Godot 4.7.2 + Android templates, a Java and Android SDK set in its editor settings, and the signing key:
 #   DECKHOLD_KEY=<file> DECKHOLD_KEY_USER=<alias> DECKHOLD_KEY_PASS=<password>
 # The key stays outside the repository. With another key the app no longer installs over the old one.
 set -eu
-[ $# -eq 1 ] || { echo "usage: $0 <new folder>" >&2; exit 2; }
+case "$#${2:-}" in
+1) name=DECKHOLD;;
+2emulator) name=DECKHOLD_emulator;;
+*) echo "usage: $0 <new folder> [emulator]" >&2; exit 2;;
+esac
 root=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$1"
 out=$(cd "$1" && pwd)
@@ -13,6 +19,7 @@ case "$out/" in "$(dirname "$root")"/*) echo "the folder must be outside the rep
 [ -e "$root/export_presets.cfg" ] && { echo "export_presets.cfg already exists; move it away first" >&2; exit 2; }
 trap 'rm -f "$root/export_presets.cfg"' EXIT
 cp "$root/tools/android/export_presets.cfg" "$root/export_presets.cfg"
+[ $name = DECKHOLD ] || sed -i 's/arm64-v8a=true/arm64-v8a=false/; s/x86_64=false/x86_64=true/' "$root/export_presets.cfg"
 GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$DECKHOLD_KEY GODOT_ANDROID_KEYSTORE_RELEASE_USER=$DECKHOLD_KEY_USER \
 GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$DECKHOLD_KEY_PASS \
-	"${GODOT:-godot}" --headless --path "$root" --export-release Android "$out/DECKHOLD.apk"
+	"${GODOT:-godot}" --headless --path "$root" --export-release Android "$out/$name.apk"

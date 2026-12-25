@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://varrqwypjswl"
-path="res://.godot/imported/gangway.jpg-99d3a0c3772e816e6a4a5ffb634a5dc6.ctex"
+path.s3tc="res://.godot/imported/gangway.jpg-99d3a0c3772e816e6a4a5ffb634a5dc6.s3tc.ctex"
+path.etc2="res://.godot/imported/gangway.jpg-99d3a0c3772e816e6a4a5ffb634a5dc6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/road/gangway.jpg"
-dest_files=["res://.godot/imported/gangway.jpg-99d3a0c3772e816e6a4a5ffb634a5dc6.ctex"]
+dest_files=["res://.godot/imported/gangway.jpg-99d3a0c3772e816e6a4a5ffb634a5dc6.s3tc.ctex", "res://.godot/imported/gangway.jpg-99d3a0c3772e816e6a4a5ffb634a5dc6.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.9
 compress/uastc_level=0

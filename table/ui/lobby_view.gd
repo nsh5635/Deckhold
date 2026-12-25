@@ -7,7 +7,6 @@ const CARD := Vector2(80, 112)
 var _choice: Choice
 var _rules: Rules
 var _faces: CardFaces
-var _hall: Texture2D
 var _on: GoldButton
 var _fan := Style.bare(func() -> void: go.emit("deck"))
 var _sides: Array[RoundButton] = []
@@ -26,13 +25,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces) -> void:
 	add_child(_fan)
 	_on = GoldButton.new("전투 시작", "swords", func() -> void: go.emit("versus"), 34)
 	add_child(_on)
-	choice.changed.connect(_take)
-	_take()
-
-
-func _take() -> void:
-	_hall = load("res://art/ui/hall_%s.jpg" % _rules.tables[_choice.table]["start"])
-	queue_redraw()
+	choice.changed.connect(queue_redraw)
 
 
 func _place() -> void:
@@ -44,7 +37,7 @@ func _place() -> void:
 
 
 func _draw() -> void:
-	var at := Style.cover(self, _hall, Rect2(Vector2.ZERO, size), Vector2(0.5, 0.35))
+	var at := Style.cover(self, art("hall_" + _rules.tables[_choice.table]["start"]), Rect2(Vector2.ZERO, size), Vector2(0.5, 0.35))
 	Style.fade(self, Rect2(0, 0, size.x, 150), Color("0a1220", 0.6), Color("0a1220", 0))
 	Style.fade(self, Rect2(0, size.y - 400, size.x, 401), Color("08130f", 0), Color("08130f", 0.95))
 	Style.title(self, "DECKHOLD", Vector2(size.x / 2, 74), 40, 5, Color("1c2a3a"), 12)

@@ -3,8 +3,6 @@ extends Page
 ## The opponent above, our knight below, and between them the choice of whom to fight with which deck.
 
 const LEVELS: Array[String] = ["쉬움", "보통", "어려움"]
-const KNIGHT := preload("res://art/ui/knight.jpg")
-const FOES := {"goblin": preload("res://art/ui/foe_goblin.jpg"), "elf": preload("res://art/ui/foe_elf.jpg"), "dark": preload("res://art/ui/foe_dark.jpg")}
 const SHADES := {"goblin": Color("4a1504"), "elf": Color("1c1147"), "dark": Color("4a0508")} ## behind the words over each of them
 const TEAL := Color("04302f")
 const LOW := 52.0 ## the knight stands so much below the line, so that the letters do not hide the eyes
@@ -71,13 +69,14 @@ func _draw() -> void:
 	_paint_foe(foe, _side * (1 - k) * size.x, up)
 	var a := Vector2(0, size.y * 0.28)
 	var b := Vector2(size.x, size.y * 0.515)
-	var foot := a.y + LOW + size.x * KNIGHT.get_height() / KNIGHT.get_width()
+	var knight := art("knight")
+	var foot := a.y + LOW + size.x * knight.get_height() / knight.get_width()
 	draw_rect(Rect2(0, foot - 60, size.x, maxf(0, size.y - foot + 60)), TEAL)
 	var points := PackedVector2Array([a, b, Vector2(size.x, foot), Vector2(0, foot)])
 	var uvs := PackedVector2Array()
 	for p in points:
 		uvs.append(Vector2(p.x / size.x, (p.y - a.y - LOW) / (foot - a.y - LOW)))
-	draw_polygon(points, PackedColorArray([Color.WHITE]), uvs, KNIGHT)
+	draw_polygon(points, PackedColorArray([Color.WHITE]), uvs, knight)
 	for line: Array in [[26, 0.16], [14, 0.35], [6, 1.0]]:
 		draw_line(a - Vector2(20, 10.7 * size.y / 956), b + Vector2(20, 10.7 * size.y / 956), Color("fff1c9", line[1]), line[0], true)
 	Style.fade(self, Rect2(0, size.y - 380, size.x, 200), Color(TEAL, 0), Color(TEAL, 0.9))
@@ -98,7 +97,7 @@ func _draw() -> void:
 
 
 func _paint_foe(who: String, x: float, up: float) -> void:
-	var t: Texture2D = FOES[who]
+	var t: Texture2D = art("foe_" + who)
 	draw_texture_rect(t, Rect2(x, up, size.x, size.x * t.get_height() / t.get_width()), false)
 
 

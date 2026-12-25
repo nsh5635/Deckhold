@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7at3b1yd8qe4"
-path="res://.godot/imported/sails.jpg-d2c019d7e1b0643d4b74d2d58488cc03.ctex"
+path.s3tc="res://.godot/imported/sails.jpg-d2c019d7e1b0643d4b74d2d58488cc03.s3tc.ctex"
+path.etc2="res://.godot/imported/sails.jpg-d2c019d7e1b0643d4b74d2d58488cc03.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/table/sails.jpg"
-dest_files=["res://.godot/imported/sails.jpg-d2c019d7e1b0643d4b74d2d58488cc03.ctex"]
+dest_files=["res://.godot/imported/sails.jpg-d2c019d7e1b0643d4b74d2d58488cc03.s3tc.ctex", "res://.godot/imported/sails.jpg-d2c019d7e1b0643d4b74d2d58488cc03.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.9
 compress/uastc_level=0

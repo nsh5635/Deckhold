@@ -2,7 +2,6 @@ class_name PlainPage
 extends Page
 ## A quiet page behind the hall: its name, the way back, and a column that can be moved with the finger.
 
-const HALL := preload("res://art/ui/hall_wheat.jpg")
 const EDGE := 20
 const TOP := 104.0
 var column := VBoxContainer.new()
@@ -35,7 +34,7 @@ func _place() -> void:
 
 
 func _draw() -> void:
-	Style.cover(self, HALL, Rect2(Vector2.ZERO, size), Vector2(0.5, 0.35), Color(0.2, 0.24, 0.26))
+	Style.cover(self, art("hall_wheat"), Rect2(Vector2.ZERO, size), Vector2(0.5, 0.35), Color(0.2, 0.24, 0.26))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Style.DEEP, 0.72))
 	Style.title(self, _title, Vector2(size.x / 2, 62), 25, 1, Color(0, 0, 0, 0.5), 6)
 

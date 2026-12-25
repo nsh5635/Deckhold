@@ -42,8 +42,18 @@
 
     DECKHOLD_KEY=<열쇠 파일> DECKHOLD_KEY_USER=<이름> DECKHOLD_KEY_PASS=<암호> table/tools/android/build.sh <저장소 밖 새 폴더>
 
-`DECKHOLD.apk` 하나가 휴대폰(arm64)과 컴퓨터의 에뮬레이터(x86_64)에서 모두 돌아갑니다. 서명 열쇠는 저장소에 넣지 않습니다.
+`DECKHOLD.apk`는 휴대폰(arm64)용입니다. 끝에 `emulator`를 붙이면 컴퓨터의 가상 폰(x86_64)용 `DECKHOLD_emulator.apk`가 나옵니다. 서명 열쇠는 저장소에 넣지 않습니다.
 모델이 들어 있으니 누구나 받는 곳에는 올리지 않습니다.
+
+### 무게
+
+    xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/weight.gd
+
+화면마다 메모리, 그림 메모리, 삼각형 수, 걸린 시간을 적습니다. 가볍게 지키는 법:
+
+- 탁자 위 3D 그림은 `compress/mode=2`(그래픽 칩이 바로 읽는 압축)로 들여옵니다. `mode=1`은 파일은 작아도 메모리를 8배 쓰고, 여는 데 오래 걸립니다.
+- 새 모델은 `tools/slim.mjs`로 삼각형을 줄입니다. 캐릭터 하나에 7천~1만 개면 충분합니다.
+- 첫 화면이나 로비 같은 큰 그림은 `preload`하지 않고 `Page.art()`로, 그 화면이 보일 때만 불러옵니다.
 
 ## 아이폰에서 열기
 

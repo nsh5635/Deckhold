@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://defas43k2bmfl"
-path="res://.godot/imported/stone_rust.jpg-68488ef4d1bb7c7e17c977c365d14168.ctex"
+path.s3tc="res://.godot/imported/stone_rust.jpg-68488ef4d1bb7c7e17c977c365d14168.s3tc.ctex"
+path.etc2="res://.godot/imported/stone_rust.jpg-68488ef4d1bb7c7e17c977c365d14168.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/castle/stone_rust.jpg"
-dest_files=["res://.godot/imported/stone_rust.jpg-68488ef4d1bb7c7e17c977c365d14168.ctex"]
+dest_files=["res://.godot/imported/stone_rust.jpg-68488ef4d1bb7c7e17c977c365d14168.s3tc.ctex", "res://.godot/imported/stone_rust.jpg-68488ef4d1bb7c7e17c977c365d14168.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.9
 compress/uastc_level=0
