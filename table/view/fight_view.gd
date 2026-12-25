@@ -323,7 +323,9 @@ func _show_arrow(e: Dictionary) -> void:
 	var by := int(e["by"])
 	if by < 0:
 		var top := _lands.deck_top(e["team"]) / S + Vector3(0, 0.4, 0)
-		var bolt: Array[Color] = [Color("8dffe0"), Color("3fd9b0")] if e["team"] == 0 else [Color("ffc07a"), Color("ff6a3c")]
+		var bolt: Array[Color] = [Color("8dffe0"), Color("3fd9b0")]
+		if e["team"] != 0:
+			bolt = [Color("ffc07a"), Color("ff6a3c")]
 		fx.flair.flash(top, bolt[1], 1.8, 0.25)
 		fx.shoot(top, to, 0.24, bolt, 0.12)
 		after(0.24, func() -> void:
