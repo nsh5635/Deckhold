@@ -67,8 +67,11 @@ func _bake(cards: Array, size: Vector2i, paint: Callable) -> Dictionary[String, 
 		c.size = size
 		c.draw.connect(paint.bind(c, _rules.cards[cards[i]]))
 		view.add_child(c)
+	print_verbose("deckhold: %s cards laid out" % size)
 	await RenderingServer.frame_post_draw
+	print_verbose("deckhold: drawn")
 	var sheet := view.get_texture().get_image()
+	print_verbose("deckhold: read back")
 	view.queue_free()
 	if not sheet: # no screen: a test
 		return out

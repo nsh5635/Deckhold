@@ -20,17 +20,26 @@ func _ready() -> void:
 	var rules := Rules.open(UnitLibrary.read_blows())
 	var faces := CardFaces.new(rules)
 	add_child(faces)
+	_note("rules")
 	await faces.bake()
+	_note("cards")
 	_light()
 	var rig := CameraRig.new()
 	fight = FightView.new(rules, faces, rig)
 	fight.process_mode = PROCESS_MODE_PAUSABLE
+	_note("table")
 	add_child(rig)
 	add_child(fight)
 	rig.make_current()
 	hud = Hud.new(fight)
 	add_child(hud)
+	_note("pages")
 	$Wait.queue_free()
+
+
+## How far the opening has come, for the log of a virtual phone (--verbose)
+static func _note(what: String) -> void:
+	print_verbose("deckhold: %s ready at %d ms" % [what, Time.get_ticks_msec()])
 
 
 ## The game is made for a phone held upright; a wider window shows it as an iPhone 17 Pro Max, sides dark
