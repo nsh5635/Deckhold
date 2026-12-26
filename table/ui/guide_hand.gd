@@ -108,7 +108,7 @@ func _drag(from: Vector2, to: Vector2, words: String) -> void:
 	var beat := 0.5 + 0.5 * sin(_t * 6)
 	draw_arc(to, 30 + 6 * beat, 0, TAU, 48, Style.MINT, 3, true)
 	_finger(way.call(go), t > 0.14 and t < 0.8)
-	_say(words, Vector2(size.x / 2, minf(to.y, from.y) - 62))
+	_say(words, Vector2(size.x / 2, to.y + 74)) # below the land: above it stands what the middle asks for
 
 
 func _say(words: String, mid: Vector2) -> void:

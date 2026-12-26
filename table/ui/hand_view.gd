@@ -187,7 +187,8 @@ func _why(word: String, i: int) -> String:
 func spot_of_land() -> Vector2:
 	for n in _slots.size():
 		if _def(_row[n]).land and (_hand()[_row[n]] as HandCard).ready <= _fight.game.tick:
-			return _slot_box(n).get_center()
+			var b := _slot_box(n)
+			return b.position + Vector2.ONE * b.size.x / 2 # its picture; the name below stays free
 	return Vector2.INF
 
 

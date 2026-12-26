@@ -30,6 +30,7 @@ func _init(choice: Choice, rules: Rules) -> void:
 	_right = RoundButton.new("right", "", _turn.bind(1), dark, Style.CREAM)
 	_deck = Style.button("덱 바꾸기", func() -> void: go.emit("deck"))
 	_deck.add_theme_font_size_override("font_size", 15)
+	_deck.custom_minimum_size.y = 40
 	for state: String in ["normal", "hover", "pressed"]:
 		_deck.add_theme_stylebox_override(state, Style.box(Color(TEAL, 0.95 if state == "pressed" else 0.7), 12, Style.MINT, 2))
 	_on = GoldButton.new("대결 시작", "swords", func() -> void: go.emit("match"))
