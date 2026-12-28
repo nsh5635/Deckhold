@@ -132,7 +132,10 @@ func _slot_box(i: int) -> Rect2:
 
 
 func run(dt: float) -> void:
+	var was := roundi(_dial)
 	_dial += (_dial_to - _dial) * minf(1, dt * 14)
+	if roundi(_dial) != was:
+		Sound.play("flick")
 	_note_for -= dt
 	var mana := _fight.game.mana[0]
 	var fan := top() + 160
@@ -384,6 +387,8 @@ func drawn(slot: int) -> void:
 func _say(text: String, good: bool = false) -> void:
 	_note = text
 	_note_good = good
+	if not good:
+		Sound.play("no")
 	_note_for = SAY
 
 

@@ -129,6 +129,7 @@ func run(dt: float, here: bool = true) -> void:
 		if _cards.size() > 1:
 			_pop = 0
 			turned.emit()
+			Sound.play("flick")
 	match _phase:
 		Phase.GATHER:
 			_t += dt / GATHER

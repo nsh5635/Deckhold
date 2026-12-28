@@ -134,6 +134,7 @@ func _take() -> void:
 	if _t < _over or not _left:
 		return
 	_buzz.play("collect")
+	Sound.play("pack_collect")
 	_n += 1
 	if _n < _left.size():
 		_set_out()
@@ -179,6 +180,7 @@ func run(dt: float) -> void:
 		for b in _beats:
 			if b[0] >= before and b[0] < _t:
 				_buzz.play(b[1])
+				_sound(b[1])
 		_t = minf(_t, _over + REST)
 	tear.visible = _wait and _t == 0
 	take.visible = _t >= _over
@@ -200,6 +202,14 @@ func run(dt: float) -> void:
 	_rose.run(Sparks.part(_t, legend["f"], 1.0) if legend else 0.0, _t * 0.22, 0.96 * (1 - Sparks.soft(Sparks.part(_t, legend["go"], 0.5))) if legend else 0.0)
 	for c: Control in [_back, _under, _body, _light, _shards, _front]:
 		c.queue_redraw()
+
+
+## What is heard with a trembling; the bang and the first moments of the tearing are one sound
+func _sound(what: String) -> void:
+	if what in ["gather", "burst", "common", "rare", "epic", "legend_wait", "legend"]:
+		Sound.play("pack_" + what)
+	if what.begins_with("legend"):
+		Sound.hush(4.5 if what == "legend" else 2.5)
 
 
 func _kick(at: float, strong: float, d: float) -> void:

@@ -46,6 +46,7 @@ func _blast(top: Vector3) -> void:
 	fx.burst(p, 18, 2.8, Fx.PUFF, [Color("ff7a2a"), Color("ffc04a"), Color("6b5560")], 0.2, 0.9, 0.5, 1.6)
 	fx.burst(p, 9, 3.4, Fx.STAR, [Color("cbb288"), Color("8a6e50")], 0.12, 1.1, 0, 0.4, 7)
 	fx.jolt(0.06)
+	_stage.sound("boom")
 
 
 ## How much slower the world goes just now

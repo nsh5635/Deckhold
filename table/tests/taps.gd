@@ -139,8 +139,14 @@ func _walk(hud: Hud) -> void:
 	await _tap(hud._menus["settings"].rows[0])
 	_is("no trembling", not Profile.new().buzz)
 	await _tap(hud._menus["settings"].rows[0])
+	for q: Array in [[1, 0.0, 0], [1, 0.8, 8], [2, 0.3, 3], [2, 0.6, 6]]:
+		var bar: Control = hud._menus["settings"].rows[q[0]]
+		await create_timer(0.3).timeout
+		await _tap_at(bar.global_position + Vector2(170 + q[1] * (bar.size.x - 250), 40))
+		var kept := Profile.new()
+		_is("loudness %s" % [q], [kept.effects, kept.tunes][q[0] - 1] == q[2] and AudioServer.is_bus_mute(AudioServer.get_bus_index(["Effects", "Music"][q[0] - 1])) == (q[2] == 0))
 	for i: int in [0, 2, 1]:
-		var row: Control = hud._menus["settings"].rows[1]
+		var row: Control = hud._menus["settings"].rows[3]
 		await create_timer(0.3).timeout
 		await _tap_at(row.global_position + Vector2(160 + (i + 0.5) * (row.size.x - 178) / 3, 40))
 		_is("words %s" % ScreenFit.NAMES[i], Profile.new().bigness == i and root.content_scale_size == Vector2i((ScreenFit.LEAST * ScreenFit.SIZES[i]).round()))
@@ -180,6 +186,8 @@ func _shop(hud: Hud) -> void:
 	_is("all ten lie there", hud._pack._t > hud._pack._over)
 	var felt := hud._pack._buzz.felt
 	_is("it trembled for every card", felt.slice(0, 4) == ["tap", "gather", "tear", "burst"] and felt.size() >= 14)
+	var heard := Sound._one.heard
+	_is("and every card was heard", heard.has("coin") and heard.has("pack_gather") and heard.has("pack_burst") and heard.filter(func(s: String) -> bool: return s in ["pack_common", "pack_rare", "pack_epic", "pack_legend"]).size() >= 8)
 	await _tap(hud._pack.take)
 	_is("back in the shop", hud._now == shop)
 	await _tap(shop.buys["any 10"])
