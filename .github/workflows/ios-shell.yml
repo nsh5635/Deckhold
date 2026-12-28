@@ -1,0 +1,39 @@
+# The empty iPhone app (table/tools/ios/shell.sh). Everything here is public: never put the game's models or its finished app in it.
+name: ios-shell
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-6t3czi]
+    paths: [.github/workflows/ios-shell.yml, table/tools/ios/shell.sh, table/tools/ios/export_presets.cfg]
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: macos-latest # a standard machine: free for public repositories
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: table
+          persist-credentials: false
+      - name: Godot
+        run: |
+          set -eu
+          from=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$from/Godot_v4.7.2-stable_macos.universal.zip" & a=$!
+          curl -fsSLO "$from/Godot_v4.7.2-stable_export_templates.tpz" & b=$!
+          wait $a; wait $b
+          unzip -q Godot_v4.7.2-stable_macos.universal.zip
+          to="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          mkdir -p "$to"
+          unzip -qj Godot_v4.7.2-stable_export_templates.tpz templates/ios.zip templates/version.txt -d "$to"
+      - name: Empty app
+        run: |
+          xcodebuild -version
+          GODOT="$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" table/tools/ios/shell.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell
+          path: ${{ runner.temp }}/out/shell.zip
+          retention-days: 1
