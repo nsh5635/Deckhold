@@ -10,7 +10,7 @@ permissions:
 jobs:
   try:
     runs-on: macos-26-intel # Godot's library for virtual iPhones is Intel only. A standard machine: free for public repositories
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
