@@ -15,6 +15,7 @@ func _init(packs: Packs, rules: Rules) -> void:
 
 func tell(key: String) -> void:
 	_key = key
+	_high = 520 if key == Packs.ANY else 450 # all the cards have more names
 	_title = "%s 확률" % _packs.pack(key)["name"]
 	show()
 	_place()
@@ -43,7 +44,9 @@ func _draw() -> void:
 	draw_rect(Rect2(x + 40, y, w - 80, 1), Color(Goth.GILT, 0.5))
 	y += 12
 	for i in range(_packs.grades.size() - 1, -1, -1): # who can come
-		var names := _packs.pool(_key, i) + (_packs.pool("", i) if _key != Packs.ANY else [] as Array[String])
+		var names := _packs.pool(_key, i)
+		if _key != Packs.ANY:
+			names += _packs.pool("", i)
 		var text := "%s: %s" % [_packs.grades[i]["name"], ", ".join(names.map(func(id: String) -> String: return _rules.cards[id].name))]
 		var high := Style.TEXT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 12).y
 		draw_multiline_string(Style.TEXT, Vector2(x + 44, y + 12), text, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 12, -1, Color(_packs.grades[i]["color"], 0.9))
