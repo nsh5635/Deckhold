@@ -12,6 +12,8 @@ uniform vec4 still = vec4(0.0); // how far it sways, and round which building no
 uniform bool thins = false; // tall things between the eye and the fight are thinned out
 global uniform float wind;
 global uniform float near_fight;
+global uniform float cine;
+varying vec3 at_table;
 varying float up;
 
 void vertex() {
@@ -23,6 +25,7 @@ void vertex() {
 		VERTEX.x += (sin(wind * 1.9 + w.x * 3.0 + w.z * 2.0) + 0.7) * k * gust;
 		VERTEX.z += cos(wind * 1.4 + w.z * 3.0) * k * 0.5;
 	}
+	at_table = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	soft = soft_light((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -35,6 +38,11 @@ void fragment() {
 	vec2 at = repeat.x > 1.0 ? 1.0 - abs(mod(UV, 2.0) - 1.0) : UV;
 	ALBEDO = textureGrad(picture, at, dFdx(UV), dFdy(UV)).rgb * tint.rgb * to_screen(gain);
 	EMISSION = ALBEDO * to_screen(soft) + glow;
+	if (cine > 0.5) { // pools of light from the windows wander over the table
+		vec2 q = at_table.xz * 1.5 + wind * 0.05;
+		float pool = smoothstep(-0.2, 1.1, sin(q.x * 1.7 + sin(q.y * 1.3)) + sin(q.y * 2.1 + sin(q.x * 0.9)) * 0.7);
+		EMISSION *= mix(vec3(0.44, 0.50, 0.68), vec3(1.12, 1.02, 0.86), pool);
+	}
 }
 
 void light() {

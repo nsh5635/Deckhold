@@ -9,6 +9,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float mirror = 1.35;
 uniform float cutout = 0.0;
 instance uniform float flash = 0.0;
+global uniform float cine;
 varying vec3 base; // linear, what is seen without the lamp
 varying vec3 skin;
 varying vec3 shine;
@@ -49,6 +50,11 @@ void fragment() {
 	shine = mix(vec3(0.04), color, orm.b);
 	vec3 back = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	base = skin * (soft_light(up) + room(up, 1.0) * mirror) + shine * room(back, rough * rough) * mirror * mix(1.0, 0.8, rough);
+	if (cine > 0.5) { // a cool edge from the dark hall behind, a warm one from the windows, deeper shade below
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
+		base *= mix(0.34, 0.80, smoothstep(-0.7, 0.8, up.y));
+		base += edge * (vec3(0.10, 0.42, 0.75) * smoothstep(-0.1, 0.8, NORMAL.x) + vec3(1.5, 0.85, 0.36) * smoothstep(-0.1, 0.8, -NORMAL.x + up.y * 0.4));
+	}
 	base = mix(base, vec3(1.0, 0.92, 0.72), flash);
 	ALBEDO = vec3(0.0);
 	SPECULAR = 0.0;

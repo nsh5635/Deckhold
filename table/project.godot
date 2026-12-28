@@ -67,3 +67,7 @@ near_fight={
 "type": "float",
 "value": 0.0
 }
+cine={
+"type": "float",
+"value": 0.0
+}

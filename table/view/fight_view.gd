@@ -31,6 +31,7 @@ var field := Field.new()
 var faces: CardFaces
 var camera: CameraRig
 var fx := Fx.new()
+var cine := Cine.new(self) ## a draft, off
 var world := Node3D.new() ## measured in body heights
 var game: MatchSim
 var playing := false ## a person holds the jade cards; otherwise two computer players
@@ -78,6 +79,7 @@ func _ready() -> void:
 	world.scale = Vector3.ONE * S
 	add_child(world)
 	add_child(fx)
+	add_child(cine)
 	_bodies = UnitLibrary.read_all()
 	_make_slips()
 	_make_bars()
@@ -727,6 +729,7 @@ func run(dt: float) -> void:
 	var real := dt
 	if finale:
 		dt *= finale.pace()
+	dt *= cine.pace()
 	now += dt
 	RenderingServer.global_shader_parameter_set("wind", fmod(now, 1000.0))
 	_acc += dt * (pace if playing else 1.0)
@@ -756,6 +759,7 @@ func run(dt: float) -> void:
 	fx.shake = 0
 	camera.run(real)
 	fx.run(dt, camera.basis)
+	cine.run(dt, real)
 	_lands.signs_on = not camera.fight and not camera.staged
 	_lands.warns = playing and game.winner < 0
 	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn)

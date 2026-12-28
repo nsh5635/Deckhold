@@ -90,6 +90,7 @@ func wound(share: float, by: Fighter, arrow: bool) -> void:
 	_mark_tribe(dir, heavy)
 	stage.fx.blow(mid(randf_range(0.55, 0.8)) - dir * 0.22, by.tint if by else Color("ffd873"), heavy and not arrow)
 	push += dir * (0.5 if arrow else 1.9 if heavy else 1.1) * (0.5 if size > 1.4 else 1.0)
+	stage.cine.strike(self, by, share, false)
 	hold = 0.06 if by and not arrow else 0.0
 	if by and not arrow:
 		by.hold = 0.09 if heavy else 0.05
@@ -110,6 +111,7 @@ func fall(dir: Vector3) -> void:
 	u = null
 	hold = 0.1
 	push += dir * 1.3
+	stage.cine.strike(self, null, 1, true)
 	_warded(null)
 	_let_go()
 

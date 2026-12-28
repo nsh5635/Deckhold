@@ -96,11 +96,15 @@ func _glare(picture: Texture2D, core: float, at: Vector3, color: Color, size: fl
 
 
 func flash(at: Vector3, color: Color, size: float, life: float = 0.22, grow: float = 0.0) -> void:
+	if _fx.quiet: # the richer look has a light of its own
+		color.a *= 0.3
 	_glare(GLOW, 0.7, at, color, size, life, grow, Lie.EYE, 0, 0)
 
 
 ## A cut through the air; turn = which way it goes on the screen
 func cut(at: Vector3, color: Color, size: float, turn: float, life: float = 0.2) -> void:
+	if _fx.quiet:
+		color.a *= 0.35
 	_glare(SLASH, 0.9, at, color, size, life, size * 1.6, Lie.EYE, turn, 5)
 
 

@@ -34,6 +34,7 @@ class Shot:
 var now: float
 var flair := Flair.new(self)
 var shake: float
+var quiet := false
 var _next: int
 var _many := MultiMesh.new()
 var _look := ShaderMaterial.new()
@@ -103,8 +104,10 @@ func burst(p: Vector3, n: int, speed: float, pic: int, colors: Array[Color], siz
 
 const DUST: Array[Color] = [Color("ecdcb8"), Color("dfca9c"), Color("f4e8cc")]
 
+const SMOKE: Array[Color] = [Color("4a4d6a"), Color("6d6a86"), Color("8f86a0")]
+
 func dust(p: Vector3, n: int = 6, k: float = 1.0) -> void:
-	burst(p + Vector3(0, 0.04, 0), n, 0.7 * k, PUFF, DUST, 0.22 * k, 0.65, 0.5 * k, 3.2, -0.25, 0.6)
+	burst(p + Vector3(0, 0.04, 0), n, 0.7 * k, PUFF, DUST if not quiet else SMOKE, 0.22 * k, 0.65, 0.5 * k, 3.2, -0.25, 0.6 if not quiet else 0.3)
 
 
 ## The moment of contact: a star, chips, a ring
@@ -115,11 +118,13 @@ func blow(p: Vector3, color: Color, heavy: bool) -> void:
 	flair.cut(p, color.lightened(0.25), 1.15 if heavy else 0.8, randf() * TAU)
 	spark(p, RING, Color("ffd873"), 0.2, 0.24, Vector3.ZERO, 4.2 if heavy else 2.8, 1, 0, 0, 0.8)
 	burst(p, 16 if heavy else 10, 2.3, STAR, [Color("fff3c4"), color, Color("ffb84d")], 0.075, 0.42, 0, 1.4, 5)
-	burst(p, 4, 0.7, PUFF, [Color("efe2c4")], 0.16, 0.4, 0.5, 3, 0, 0.5)
+	burst(p, 0 if quiet else 4, 0.7, PUFF, [Color("efe2c4")], 0.16, 0.4, 0.5, 3, 0, 0.5)
 
 
 ## A ring or a crack lying on the ground; up = it faces the eye instead
 func mark(p: Vector3, art: Texture2D, size: float, grow: float, life: float, color: Color = Color.WHITE, up: bool = false) -> void:
+	if quiet and up:
+		color.a *= 0.3
 	var m: Mark = null
 	for q in _marks:
 		if q.life <= 0:
