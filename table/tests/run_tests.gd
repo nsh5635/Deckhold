@@ -12,6 +12,9 @@ func _initialize() -> void:
 	_check_pictures(rules)
 	_check_letters()
 	_check_profile()
+	_check_packs(rules)
+	_check_own_cards(rules)
+	_check_buzz()
 	_check_rules(rules)
 	_check_draw(rules)
 	_check_clock(rules)
@@ -65,6 +68,12 @@ func _check_letters() -> void:
 		if c > 127 and not (Style.BOLD.has_char(c) and Style.TEXT.has_char(c)) and not none.contains(words[i]):
 			none += words[i]
 	_ok(none == "", "letters that the font does not have: " + none)
+	none = ""
+	for i in words.length():
+		var c := words.unicode_at(i)
+		if c >= 0xAC00 and c <= 0xD7A3 and not Goth.SERIF.has_char(c) and not none.contains(words[i]):
+			none += words[i]
+	_ok(none == "", "letters that the font of the headings does not have: " + none)
 
 
 func _check_profile() -> void:
@@ -83,6 +92,93 @@ func _check_profile() -> void:
 	var again := Profile.new(file)
 	_ok(again.level == 2 and again.gold == me.gold and again.name == me.name and again.best == 20, "kept")
 	DirAccess.remove_absolute(file)
+
+
+## Ten cards, one of them good, and a people's pack holds that people and two cards of none
+func _check_packs(rules: Rules) -> void:
+	var packs := Packs.new(rules)
+	var counts := [0, 0, 0, 0]
+	for id: String in rules.cards:
+		counts[packs.grade(id)] += 1
+	_ok(counts == [25, 15, 10, 5], "how many cards each grade has: %s" % [counts])
+	for row: String in ["rare", "epic", "legend"]:
+		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
+	for last: bool in [false, true]:
+		var sum := 0.0
+		for x in packs.odds(last):
+			sum += x
+		_ok(is_equal_approx(sum, 1), "the odds are whole")
+	_ok(packs.odds(true)[0] == 0, "the last card is never a common one")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	for p: Dictionary in packs.data["packs"]:
+		var key: String = p["key"]
+		for g in packs.grades.size():
+			_ok(not packs.pool(key, g).is_empty() and not packs.pool("", g).is_empty(), "%s: there are cards of grade %d" % [key, g])
+		var seen := [0, 0, 0, 0]
+		var wrong := ""
+		for i in 1000:
+			var cards := packs.open(key, dice)
+			if cards.size() != 10 or packs.grade(cards[-1]) < packs.least:
+				wrong = "%s" % [cards]
+			if key != Packs.ANY:
+				var none := cards.filter(func(id: String) -> bool: return rules.cards[id].tribe == "").size()
+				if none != packs.neutral or not cards.all(func(id: String) -> bool: return rules.cards[id].tribe in ["", key]):
+					wrong = "%s" % [cards]
+			for id in cards:
+				seen[packs.grade(id)] += 1
+		_ok(wrong == "", "%s: a wrong pack %s" % [key, wrong])
+		for g in 4:
+			var want := (packs.odds()[g] * 9 + packs.odds(true)[g]) / 10
+			_ok(absf(seen[g] / 10000.0 - want) < 0.02, "%s: grade %d comes as often as the sheet says: %.3f, %.3f" % [key, g, seen[g] / 10000.0, want])
+
+
+## Who begins gets the first deck, who played before keeps the old ones, and only owned cards can be played
+func _check_own_cards(rules: Rules) -> void:
+	var file := "user://own_test%d.json" % OS.get_process_id()
+	var chosen := "user://own_choice%d.json" % OS.get_process_id()
+	var packs := Packs.new(rules)
+	var starter: Dictionary = packs.data["starter"]
+	var me := Profile.new(file)
+	var choice := Choice.new(rules, me, starter, chosen)
+	_ok(me.cards.size() == 16 and me.own_cards == starter["cards"] and choice.deck == Choice.OWN, "the first deck")
+	_ok(me.cards.keys().all(func(id: String) -> bool: return packs.grade(id) <= 1), "is made of plain and rare cards")
+	_ok(choice.dealt().size() == 16 and choice.dealt().all(func(id: String) -> bool: return me.count(id) > 0), "and can be played")
+	for tribe: String in rules.tribes:
+		_ok(not choice.can(tribe) and choice.missing(tribe).size() > 0, tribe + ": locked at first")
+	_ok(choice.others("scout").is_empty(), "nothing to change yet")
+	me.gain(["vampire", "land_lava", "cloak"])
+	_ok(choice.others("scout") == ["vampire"] and choice.others("land_ice") == ["land_lava"] and choice.others(me.own_cards[8]) == ["cloak"], "a card changes only for one of its kind")
+	choice.swap("scout", "vampire")
+	_ok("vampire" in me.own_cards and "scout" not in me.own_cards and me.count("scout") == 1, "changed, and the old one is still owned")
+	var again := Profile.new(file)
+	_ok(again.cards == me.cards and Choice.new(rules, again, starter, chosen).hand() == choice.hand(), "kept")
+	again.own_cards[0] = "mace_knight"
+	Choice.new(rules, again, starter, chosen)
+	_ok(again.own_cards == starter["cards"], "a deck with a card that is not owned is put right")
+	_ok(not me.pay("gold", 601) and me.gold == 600 and me.pay("gold", 600) and me.gold == 0 and not me.pay("gems", -5), "nobody pays what is not there")
+	me.gain(rules.cards.keys())
+	_ok(choice.decks().all(choice.can) and me.count("vampire") == 2, "with every card every deck is open")
+	DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(chosen)
+	# an account of the version before, in which every card was free
+	FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify({"name": "가나", "gold": 1234, "level": 3}))
+	FileAccess.open(chosen, FileAccess.WRITE).store_string(JSON.stringify({"deck": "goblin", "table": 2}))
+	me = Profile.new(file)
+	choice = Choice.new(rules, me, starter, chosen)
+	_ok(me.gold == 1234 and me.level == 3 and choice.table == 2, "an old account keeps what it had")
+	_ok(choice.deck == "goblin" and choice.can("goblin") and me.own_cards == rules.ready["own"]["cards"], "and its decks")
+	_ok(me.cards.values().all(func(n: int) -> bool: return n == 1), "each card once")
+	DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(chosen)
+	# decks of chance out of few cards
+	_ok(not rules.can_chance(starter["cards"] + starter["lands"]), "the first cards are too few for a deck of chance")
+
+
+func _check_buzz() -> void:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Buzzer.FILE))
+	for what: String in ["tap", "gather", "tear", "burst", "common", "rare", "epic", "legend_wait", "legend", "collect"]:
+		_ok(all.has(what) and (all[what] as Array).all(func(s: Dictionary) -> bool: return s["ms"] > 0 and s["strength"] > 0 and s["strength"] <= 1), "the trembling of " + what)
 
 
 func _check_cards(rules: Rules) -> void:

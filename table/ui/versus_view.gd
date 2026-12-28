@@ -15,6 +15,7 @@ var _right: RoundButton
 var _deck: Button
 var _row := Style.bare(func() -> void: go.emit("deck"))
 var _before: String ## who leaves
+var _faces: Dictionary[String, Texture2D] = {} ## of the cards in the row, only while the page is seen
 var _side := 1.0 ## where the next one comes from
 var _t := 1.0
 
@@ -24,15 +25,13 @@ func _init(choice: Choice, rules: Rules) -> void:
 	_choice = choice
 	_rules = rules
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var dark := Color(0.1, 0.02, 0.05, 0.6)
-	_back = RoundButton.new("left", "", func() -> void: go.emit("lobby"), Color(0, 0, 0, 0), Color(0, 0, 0, 0))
-	_left = RoundButton.new("left", "", _turn.bind(-1), dark, Style.CREAM)
-	_right = RoundButton.new("right", "", _turn.bind(1), dark, Style.CREAM)
-	_deck = Style.button("덱 바꾸기", func() -> void: go.emit("deck"))
-	_deck.add_theme_font_size_override("font_size", 15)
-	_deck.custom_minimum_size.y = 40
-	for state: String in ["normal", "hover", "pressed"]:
-		_deck.add_theme_stylebox_override(state, Style.box(Color(TEAL, 0.95 if state == "pressed" else 0.7), 12, Style.MINT, 2))
+	_back = RoundButton.new("left", "", func() -> void: go.emit("lobby"), 48)
+	_left = RoundButton.new("left", "", _turn.bind(-1), 54)
+	_right = RoundButton.new("right", "", _turn.bind(1), 54)
+	_deck = Style.bare(func() -> void: go.emit("deck"))
+	_deck.draw.connect(func() -> void:
+		Goth.plate(_deck, Rect2(Vector2.ZERO, _deck.size), Color("1c4a39"), Color("0a1d18"), 0.15 if _deck.is_pressed() else 0.0)
+		Style.write(_deck, "덱 바꾸기", _deck.size / 2, 15, Style.CREAM))
 	_on = GoldButton.new("대결 시작", "swords", func() -> void: go.emit("match"))
 	for c: Control in [_row, _back, _left, _right, _deck, _on]:
 		add_child(c)
@@ -40,12 +39,14 @@ func _init(choice: Choice, rules: Rules) -> void:
 
 
 func _place() -> void:
-	_back.put(Vector2(34, 62))
-	_left.put(Vector2(42, 148))
-	_right.put(Vector2(size.x - 42, 148))
-	lay(_deck, Rect2(size.x - 120, size.y - 276, 100, 40))
-	lay(_row, Rect2(20, size.y - 222, size.x - 40, 62))
-	lay(_on, Rect2(20, size.y - 136, size.x - 40, 78))
+	var at := ScreenFit.column(size.x, 20)
+	_back.put(Vector2(at.x + 14, ScreenFit.top + 6))
+	_left.put(Vector2(at.x + 22, ScreenFit.top + 92))
+	_right.put(Vector2(at.x + at.y - 22, ScreenFit.top + 92))
+	lay(_deck, Rect2(at.x + at.y - 122, size.y - 228 - at.y * 0.155, 126, 42))
+	var high := at.y * 0.155
+	lay(_row, Rect2(at.x, size.y - 172 - high, at.y, high))
+	lay(_on, Rect2(size.x / 2 - 200, size.y - 136, 400, 82))
 
 
 func _turn(by: int) -> void:
@@ -84,17 +85,30 @@ func _draw() -> void:
 	Style.fade(self, Rect2(0, size.y - 180, size.x, 181), Color(TEAL, 0.9), Color("021a1b"))
 	var shade: Color = SHADES[foe]
 	var y := maxf(208, size.y * 0.222)
-	_word(_rules.tribes[foe], Vector2(20, y), 32, shade)
-	_word("%s, %s" % [_rules.tables[_choice.table]["name"], LEVELS[_choice.table]], Vector2(21, y + 30), 16, shade)
+	_word(_rules.tribes[foe], Vector2(ScreenFit.column(size.x, 20).x, y), 32, shade)
+	_word("%s, %s" % [_rules.tables[_choice.table]["name"], LEVELS[_choice.table]], Vector2(ScreenFit.column(size.x, 21).x, y + 30), 16, shade)
 	draw_set_transform_matrix(Transform2D(Vector2(1, -0.06), Vector2(-0.2, 1), (a + b) / 2 + Vector2(0, -2)))
 	Style.title(self, "VS", Vector2.ZERO, 54, 0, Color("33190a"), 15, 4)
 	draw_set_transform(Vector2.ZERO)
-	_word("내 덱: %s" % _choice.deck_name(), Vector2(20, size.y - 256), 23, TEAL)
-	var wide := (size.x - 40 - 7 * 7) / 8
+	var at := ScreenFit.column(size.x, 20)
+	_word(_choice.deck_name() if _choice.deck == Choice.OWN else "내 덱: %s" % _choice.deck_name(), Vector2(at.x, size.y - 256), 23, TEAL)
+	var wide := (at.y - 7 * 7) / 8
 	var cards := _choice.hand()
 	for i in _rules.hand:
-		var picture: Texture2D = CardCell.picture_of(_rules.cards[cards[i]]) if cards else FanView.BACK
-		CardCell.frame(self, picture, Rect2(20 + i * (wide + 7), size.y - 222, wide, 60), 7)
+		var picture: Texture2D = _face(cards[i]) if cards else FanView.BACK
+		CardCell.frame(self, picture, Rect2(at.x + i * (wide + 7), size.y - 222, wide, wide * 1.4), 7)
+
+
+func _face(card: String) -> Texture2D:
+	if not _faces.has(card):
+		_faces[card] = CardCell.picture_of(_rules.cards[card])
+	return _faces[card]
+
+
+func _notification(what: int) -> void:
+	super(what)
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+		_faces.clear()
 
 
 func _paint_foe(who: String, x: float, up: float) -> void:

@@ -10,7 +10,7 @@ var rows: Array[Button] = []
 func _init(title: String, tab: String) -> void:
 	super(title)
 	home = "lobby"
-	_low = NavBar.HIGH
+	_low = NavBar.HIGH + 6
 	nav = NavBar.new(tab)
 	nav.go.connect(go.emit)
 	add_child(nav)
@@ -36,12 +36,12 @@ func row(title: String, tell: String, sign_: String, where: String = "") -> void
 			go.emit(where))
 	b.disabled = where == ""
 	b.draw.connect(func() -> void:
-		var at := Vector2(b.size.x - 26, b.size.y / 2)
+		var at := Vector2(b.size.x - 30, b.size.y / 2)
 		if where:
 			Style.icon(b, "right", at, 22, Style.SAND)
 		else:
-			b.draw_style_box(Style.box(Color(1, 1, 1, 0.1), 11), Rect2(b.size.x - 74, at.y - 12, 60, 24))
-			Style.write(b, "준비 중", Vector2(b.size.x - 44, at.y), 12, Style.SOFT))
+			Goth.plate(b, Rect2(b.size.x - 100, at.y - 14, 84, 28), Color("262b2e"), Color("14181a"))
+			Style.write(b, "준비 중", Vector2(b.size.x - 58, at.y), 12, Color("b9ae93")))
 
 
 ## Something that is on or off
@@ -50,20 +50,43 @@ func switch(title: String, tell: String, sign_: String, is_on: Callable, turn: C
 	b.pressed.connect(b.queue_redraw)
 	b.draw.connect(func() -> void:
 		var on: bool = is_on.call()
-		var r := Rect2(b.size.x - 70, b.size.y / 2 - 15, 54, 30)
-		b.draw_style_box(Style.box(Color("1f8a68") if on else Color(1, 1, 1, 0.16), 15), r)
+		var r := Rect2(b.size.x - 76, b.size.y / 2 - 15, 54, 30)
+		b.draw_style_box(Style.box(Color("1f7a4c") if on else Color("23282b"), 15, Goth.GILT, 2), r)
 		b.draw_circle(Vector2(r.end.x - 15 if on else r.position.x + 15, r.get_center().y), 11.5, Style.CREAM, true, -1, true))
+
+
+## A few ways, one of them taken
+func pick(title: String, sign_: String, names: Array[String], which: Callable, take: Callable) -> void:
+	var b := _strip(title, "", sign_, func() -> void: pass)
+	var at := [0.0]
+	b.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton:
+			at[0] = e.position.x)
+	b.pressed.connect(func() -> void: # the name under the finger, or the next one beside them
+		var i := floori((at[0] - 160) * names.size() / (b.size.x - 178))
+		take.call(i if i >= 0 and i < names.size() else (which.call() + 1) % names.size())
+		b.queue_redraw())
+	b.draw.connect(func() -> void:
+		var wide := (b.size.x - 178) / names.size()
+		for i in names.size():
+			var r := Rect2(160 + i * wide, 24, wide - 4, 32)
+			var on: bool = which.call() == i
+			Goth.plate(b, r, Color("ffe9a6") if on else Color("262b2e"), Color("c78f35") if on else Color("14181a"))
+			Style.write(b, names[i], r.get_center(), 14, Goth.INK if on else Color("b9ae93")))
 
 
 func _strip(title: String, tell: String, sign_: String, on: Callable) -> Button:
 	var b := Style.bare(on)
 	b.mouse_filter = MOUSE_FILTER_PASS
-	b.custom_minimum_size.y = 74
+	b.custom_minimum_size.y = 80
 	b.draw.connect(func() -> void:
-		b.draw_style_box(Style.box(Color(1, 1, 1, 0.16 if b.is_pressed() else 0.07), 14, Color(Style.SAND, 0.28), 1), Rect2(Vector2.ZERO, b.size))
-		Style.icon(b, sign_, Vector2(34, 37), 28, Style.SAND)
-		Style.write(b, title, Vector2(66, 26), 18, Style.CREAM, 0)
-		Style.write(b, tell, Vector2(66, 50), 14, Style.SOFT, 0, 0, Style.TEXT))
+		var lit := b.is_pressed() and not b.disabled
+		Goth.panel(b, Rect2(Vector2.ZERO, b.size), 24, Color("4a5a56") if lit else Color("2a3536"), Color("0f1617"), 0.1)
+		if lit:
+			Goth.light(b, Vector2(40, 40), 44, 0.7)
+		Style.icon(b, sign_, Vector2(40, 40), 28, Goth.PALE)
+		Style.write(b, title, Vector2(72, 29 if tell else 40), 18, Style.CREAM, 0)
+		Style.write(b, tell, Vector2(72, 53), 14, Color("d6cdb6"), 0, 0, Style.TEXT))
 	rows.append(b)
 	column.add_child(b)
 	return b

@@ -22,10 +22,10 @@ func open() -> void:
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
 
 
-## One of art/ui. Whole pictures are large: a page holds them only while it is seen
+## One of art/ui, or of another folder of art as in "scene/hall". Whole pictures are large: a page holds them only while it is seen
 func art(what: String) -> Texture2D:
 	if not _art.has(what):
-		_art[what] = load("res://art/ui/%s.jpg" % what)
+		_art[what] = load("res://art/%s.jpg" % (what if "/" in what else "ui/" + what))
 	return _art[what]
 
 

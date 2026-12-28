@@ -7,10 +7,14 @@ var _rules: Rules
 var _faces: CardFaces
 var _card: CardDef
 var _face: Texture2D
+var _packs: Packs
+var _me: Profile
 
 
-func _init(rules: Rules, faces: CardFaces) -> void:
+func _init(rules: Rules, faces: CardFaces, packs: Packs, me: Profile) -> void:
 	_rules = rules
+	_packs = packs
+	_me = me
 	_faces = faces
 	color = Color(Style.COAL, 0.92)
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -55,7 +59,10 @@ func _draw() -> void:
 	var wide := minf(size.x - 40, (size.y - 200) * SHAPE)
 	var r := Rect2((size.x - wide) / 2, (size.y - wide / SHAPE) / 2 - 16, wide, wide / SHAPE)
 	draw_texture_rect(_face, r, false)
+	var grade: Dictionary = _packs.grades[_packs.grade(_card.id)]
+	var n := _me.count(_card.id)
+	Style.write(self, "%s · %s" % [grade["name"], "가진 카드 %d장" % n if n else "아직 없는 카드"], Vector2(size.x / 2, r.end.y + 26), 18, Color(grade["color"]))
 	var low := "아무 곳이나 누르면 닫힙니다"
 	if _card.aura:
 		low = "%s 유닛에게는 마나 %d, 다른 세력에게는 %d" % [_rules.tribes[_card.tribe], _rules.aura_cost[0], _rules.aura_cost[1]]
-	Style.write(self, low, Vector2(size.x / 2, r.end.y + 34), 15, Style.SOFT, 0.5, 0, Style.TEXT)
+	Style.write(self, low, Vector2(size.x / 2, r.end.y + 54), 15, Style.SOFT, 0.5, 0, Style.TEXT)

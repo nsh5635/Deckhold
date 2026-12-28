@@ -1,12 +1,19 @@
 class_name NavBar
 extends Control
-## The five places at the foot of the screen; the middle one is the lobby.
+## The five places at the foot of the screen, painted signs in an arcade of stone; the middle one is the lobby. The sign
+## that was touched glows softly round its outline, the place where one is keeps a little of that light.
 
 signal go(where: String)
 
-const HIGH := 100.0
-const PLACES: Array[Array] = [["shop", "상점", 38], ["army", "컬렉션", 38], ["battle", "전투", 48], ["season", "시즌", 38], ["social", "소셜", 38]]
-const MIDDLE := 112.0
+const HIGH := 116.0
+const PLACES: Array[Array] = [["shop", "상점"], ["army", "컬렉션"], ["battle", "전투"], ["season", "시즌"], ["social", "소셜"]]
+const WIDE := 440.0 ## the picture of the arcade, its first arch, and from arch to arch
+const FIRST := 12.0
+const ARCH := 83.0
+const HERE := 0.42
+const SIGN := 60.0
+static var _touched := "" ## the same light goes on when another page comes up
+static var _when := -9.0
 var tabs: Array[Button] = []
 var _here: String
 
@@ -14,7 +21,11 @@ var _here: String
 func _init(here: String) -> void:
 	_here = here
 	for i in PLACES.size():
-		var b := Style.bare(func() -> void: go.emit("lobby" if PLACES[i][0] == "battle" else PLACES[i][0]))
+		var place: String = PLACES[i][0]
+		var b := Style.bare(func() -> void: go.emit("lobby" if place == "battle" else place))
+		b.button_down.connect(func() -> void:
+			_touched = place
+			_when = Time.get_ticks_msec() / 1000.0)
 		b.draw.connect(_paint.bind(b, i))
 		tabs.append(b)
 		add_child(b)
@@ -22,23 +33,51 @@ func _init(here: String) -> void:
 	ready.connect(_place) # its size may have come before it was in the tree
 
 
+func _scale() -> float:
+	return minf(1, size.x / WIDE)
+
+
 func _place() -> void:
-	var side := (size.x - MIDDLE) / 4
+	var k := _scale()
 	for i in tabs.size():
-		Page.lay(tabs[i], Rect2(i * side + (MIDDLE - side if i > 2 else 0.0), 0, MIDDLE if i == 2 else side, HIGH))
+		Page.lay(tabs[i], Rect2(size.x / 2 + (FIRST - WIDE / 2 + i * ARCH) * k, 0, ARCH * k, HIGH))
+
+
+func _process(_dt: float) -> void:
+	if is_visible_in_tree() and _since() < Goth.STAY + Goth.FADE + 0.1:
+		for b in tabs:
+			b.queue_redraw()
+
+
+static func _since() -> float:
+	return Time.get_ticks_msec() / 1000.0 - _when
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0c1f22"))
-	draw_rect(Rect2(0, 0, size.x, 1.5), Color(Style.SAND, 0.6))
+	var k := _scale()
+	var t := Goth.art("nav")
+	var dots := t.get_width() / WIDE
+	Style.fade(self, Rect2(0, -14, size.x, 14), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5))
+	var left := (size.x - WIDE * k) / 2
+	draw_texture_rect(t, Rect2(left, 0, WIDE * k, HIGH), false)
+	var x := 0.0
+	while x < left - 0.5: # a wider screen gets more arches
+		var part := minf(ARCH, left - x)
+		draw_texture_rect_region(t, Rect2(left - x - part, 0, part, HIGH), Rect2((FIRST + ARCH - part) * dots, 0, part * dots, t.get_height()))
+		draw_texture_rect_region(t, Rect2(left + WIDE + x, 0, part, HIGH), Rect2((FIRST + ARCH) * dots, 0, part * dots, t.get_height()))
+		x += part
+	Style.fade(self, Rect2(0, -2, size.x, 4), Color("ffe39a"), Color("8a5a1c"))
+	Style.fade(self, Rect2(0, 2, size.x, 5), Color(0, 0, 0, 0.6), Color(0, 0, 0, 0))
 
 
 func _paint(b: Button, i: int) -> void:
-	var on: bool = PLACES[i][0] == _here
-	if on or b.is_pressed():
-		b.draw_rect(Rect2(Vector2.ZERO, b.size), Color("12604a") if on else Color(1, 1, 1, 0.07))
-	if on:
-		b.draw_rect(Rect2(0, 0, b.size.x, 3), Style.GOLD)
-	var high: float = PLACES[i][2]
-	Style.icon(b, "nav_" + PLACES[i][0], Vector2(b.size.x / 2, 56 - high / 2), high)
-	Style.write(b, PLACES[i][1], Vector2(b.size.x / 2, 69), 13, Color("ffe6a8") if on else Color("d5dfdc"))
+	var place: String = PLACES[i][0]
+	var touch := Goth.wake(_since()) if place == _touched else 0.0
+	var lit := maxf(HERE if place == _here else 0.0, touch)
+	var c := Vector2(b.size.x / 2, 49)
+	if lit > 0:
+		Goth.light(b, c + Vector2(0, 8), 62, lit * 0.5)
+		b.draw_texture_rect(Goth.art("glow_" + place), Rect2(c - Vector2.ONE * SIGN * 0.72, Vector2.ONE * SIGN * 1.44), false, Color(Goth.LIGHT, lit))
+	var t := Goth.art("nav_" + place)
+	Goth.ware(b, t, Rect2(c - Vector2.ONE * SIGN / 2, Vector2.ONE * SIGN).grow(SIGN * 0.025 * touch))
+	Style.write(b, PLACES[i][1], Vector2(c.x, 93), 13, Goth.PALE if place == _here else Color("dcd6c4"), 0.5, 1)

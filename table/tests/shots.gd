@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -21,6 +21,7 @@ func _run() -> void:
 		await process_frame
 	_main.set_process(false)
 	_main.hud.set_process(false)
+	_main.hud.me.gain(_main.fight.rules.cards.keys().filter(func(id: String) -> bool: return not _main.hud.me.count(id)))
 	RenderingServer.render_loop_enabled = false # only what is saved is drawn
 	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "magic", "near", "fight", "goblin", "dark", "human", "pause", "end"]):
 		await call("_shot_" + name_)
@@ -113,6 +114,90 @@ func _shot_gather() -> void:
 
 func _shot_shop() -> void:
 	await _page("shop")
+
+
+func _shot_shop2() -> void:
+	await _page("shop")
+	_main.hud._shop._scroll.scroll_vertical = 9999
+	_main.hud._shop._say("보석이 모자랍니다. 전투에서 이기면 모입니다")
+
+
+func _shot_odds() -> void:
+	await _page("shop")
+	_main.hud._shop.odds.tell("elf")
+
+
+func _shot_locked() -> void:
+	for id: String in ["rider", "elf_tree", "druid"]:
+		_main.hud.me.cards.erase(id)
+	await _page("deck", 0, Choice.OWN)
+	_main.hud._decks._pick("elf")
+	await create_timer(0.4).timeout
+
+
+func _shot_own() -> void:
+	await _page("deck", 0, Choice.OWN)
+
+
+func _shot_swap() -> void:
+	await _page("deck", 0, Choice.OWN)
+	_main.hud._decks.swap.ask(_main.hud.choice.hand()[0])
+	await create_timer(0.4).timeout
+
+
+## The opening of a pack with a card of every grade, at one moment of it
+func _moment(which: Callable, key: String = Packs.ANY) -> void:
+	var v: PackView = _main.hud._pack
+	var list := []
+	for id: String in ["swordsman", "goblin_knifer", "land_forest", "zombie", "scout", "bones", "hook", "bat", "healer", "vampire"]:
+		list.append({"card": id, "grade": _main.hud._shop._packs.grade(id), "fresh": id in ["hook", "vampire"]})
+	v.bring(key, [list])
+	_main.hud._open(v)
+	v.modulate.a = 1
+	v.set_process(false)
+	await create_timer(0.8).timeout
+	v.run(0)
+	v._wait = false
+	var to: float = which.call(v._cards)
+	while v._t < to:
+		v.run(minf(0.05, to - v._t + 0.0001))
+	v._wait = to == 0
+
+
+func _shot_altar() -> void:
+	await _moment(func(_c: Array) -> float: return 0.0)
+
+
+func _shot_gather2() -> void:
+	await _moment(func(_c: Array) -> float: return 1.7, "goblin")
+
+
+func _shot_burst2() -> void:
+	await _moment(func(_c: Array) -> float: return PackView.BANG + 0.45)
+
+
+func _shot_common() -> void:
+	await _moment(func(c: Array) -> float: return c[2]["f"] + 0.12)
+
+
+func _shot_rare() -> void:
+	await _moment(func(c: Array) -> float: return c[6]["f"] + 0.3)
+
+
+func _shot_epic() -> void:
+	await _moment(func(c: Array) -> float: return c[8]["f"] + 0.25)
+
+
+func _shot_wait() -> void:
+	await _moment(func(c: Array) -> float: return c[9]["f"] - 0.25)
+
+
+func _shot_legend() -> void:
+	await _moment(func(c: Array) -> float: return c[9]["f"] + 1.3)
+
+
+func _shot_ten() -> void:
+	await _moment(func(_c: Array) -> float: return _main.hud._pack._over + 0.7)
 
 
 func _shot_army() -> void:

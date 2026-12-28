@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 // The hall behind the lobby: an island with a castle floats in the window. Grain, trees and banners move in the wind,
-// the river runs and falls, candles flicker, birds circle. p is a place on the screen in points, 440 wide.
+// the river runs and falls, candles flicker, birds circle. p is a place on the screen in points, 440 wide, the middle of a wider one.
 // mask: red moves in the wind, green is water, blue is how far the water has come, alpha is the island itself.
 uniform sampler2D hall_picture : filter_linear, repeat_disable;
 uniform sampler2D island : filter_linear, repeat_disable;
@@ -48,8 +48,10 @@ vec4 birds(vec2 p){
 	return vec4(0.);
 }
 void fragment(){
-	vec2 p=UV*size;
-	vec3 c=hall(p);
+	vec2 at=UV*size;
+	float wide=max(size.x/440.,1.); // on a tablet the hall grows, the island stays as it is in the middle
+	vec2 p=vec2(at.x-(size.x-440.)*.5,at.y);
+	vec3 c=hall(vec2(220.,270.)+(p-vec2(220.,270.))/wide);
 	vec4 b=birds(p-vec2(0.,lift)); bool back=b.r<0.; vec3 bc=abs(b.rgb);
 	if(b.a>0.&&back)c=mix(c,bc,b.a);
 	float bob=3.4*sin(t*.75);
@@ -87,7 +89,7 @@ void fragment(){
 		c+=vec3(.8,.93,1.)*(1.-f)*smoothstep(3.2,1.,length(u-o));}
 	if(b.a>0.&&!back)c=mix(c,bc,b.a);
 	for(int k=0;k<16;k++){float n=float(k),f=fract(t*(.018+.022*h1(n))+h1(n+2.));
-		vec2 o=vec2(440.*h1(n+5.)+16.*sin(t*.4+n*3.),760.-600.*f); if(abs(p.y-o.y)>90.)continue; float d=length(p-o),z=.7+1.1*h1(n+11.);
+		vec2 o=vec2(220.+440.*wide*(h1(n+5.)-.5)+16.*sin(t*.4+n*3.),760.-600.*f); if(abs(p.y-o.y)>90.)continue; float d=length(p-o),z=.7+1.1*h1(n+11.);
 		c+=vec3(1.,.8,.38)*(exp(-d*d/(z*z))+.28*exp(-d*d/(26.*z)))*sin(3.1416*f)*(.6+.4*sin(t*2.+n*5.));}
 	c=mix(c,vec3(.035,.06,.10),.80*(1.-smoothstep(20.,205.,p.y)));
 	c=mix(c,vec3(.025,.075,.06),.86*smoothstep(520.,800.,p.y+956.-size.y));
