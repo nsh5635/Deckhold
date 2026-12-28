@@ -179,6 +179,7 @@ func _buy(p: Dictionary, n: int) -> void:
 			_me.gain([id])
 		packs.append(pack)
 	_me.keep()
+	Sound.play("coin")
 	bought.emit(p["key"], packs)
 
 
@@ -189,6 +190,7 @@ func _change(ware: Dictionary) -> void:
 		return
 	_me.gold += int(ware["count"])
 	_me.keep()
+	Sound.play("coin")
 	_say("금화 %s을 받았습니다" % Profile.number(int(ware["count"])))
 
 

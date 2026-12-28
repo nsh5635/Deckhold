@@ -12,6 +12,7 @@ var _warm := 3.0 ## the table is drawn so long behind the first page, so that th
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	add_child(Sound.new()) # before the buttons, which it listens to
 	Engine.max_fps = 60 # a phone with a faster screen would only grow warm
 	get_window().size_changed.connect(_fit_window)
 	_fit_window()

@@ -23,6 +23,8 @@ var draws: int
 var streak: int ## wins in a row
 var read: int ## how many of the news were seen
 var buzz := true ## the phone trembles when a card turns
+var effects := 8 ## how loud, 0 to 10
+var tunes := 7
 var bigness := 1 ## how large words and buttons are: 0 small, 1 as made, 2 large
 var cards := {} ## every card that is owned, and how many of it
 var own_cards := [] ## the person's own deck: eight for the hand, then the enchantments
@@ -63,7 +65,7 @@ func _init(file: String = FILE) -> void:
 
 
 static func _kept() -> Array[String]:
-	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "bigness", "cards", "own_cards", "own_lands"]
+	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "cards", "own_cards", "own_lands"]
 
 
 ## Experience for the next level

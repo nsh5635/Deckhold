@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_check_packs(rules)
 	_check_own_cards(rules)
 	_check_buzz()
+	_check_sounds()
 	_check_rules(rules)
 	_check_draw(rules)
 	_check_clock(rules)
@@ -179,6 +180,23 @@ func _check_buzz() -> void:
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Buzzer.FILE))
 	for what: String in ["tap", "gather", "tear", "burst", "common", "rare", "epic", "legend_wait", "legend", "collect"]:
 		_ok(all.has(what) and (all[what] as Array).all(func(s: Dictionary) -> bool: return s["ms"] > 0 and s["strength"] > 0 and s["strength"] <= 1), "the trembling of " + what)
+
+
+func _check_sounds() -> void:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Sound.FILE))
+	for part: String in all:
+		if part == "_":
+			continue
+		for what: String in all[part]:
+			var row: Dictionary = all[part][what]
+			_ok(row["db"] <= 0 and (part == "music" or row["most"] > 0 and row["gap"] > 0) \
+				and (row["files"] as Array).all(func(f: String) -> bool: return ResourceLoader.exists("res://audio/%s.ogg" % f)), "the sound " + what)
+	var called := RegEx.create_from_string("(?:Sound\\.play|\\bsound)\\(\"(\\w+)\"")
+	for folder: String in ["ui", "view"]:
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.get_extension() == "gd":
+				for m in called.search_all(FileAccess.get_file_as_string("res://%s/%s" % [folder, file])):
+					_ok(all["effects"].has(m.get_string(1)) or m.get_string(1).ends_with("_"), "%s plays the sound %s" % [file, m.get_string(1)])
 
 
 func _check_cards(rules: Rules) -> void:

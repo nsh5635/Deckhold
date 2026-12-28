@@ -38,9 +38,12 @@
 |---|---|
 | `data/rewards.json` | 처음 가진 것, 이기고 질 때 받는 금화, 경험치, 보석, 트로피, 레벨마다 필요한 경험치 |
 | `data/shop.json` | 카드 등급, 등급이 나올 확률, 팩 값, 보석과 금화 상품, 처음 받는 덱. **등급, 확률, 값은 모두 초안이고 실제 결제는 없음** |
+| `data/sounds.json` | 소리마다 어느 파일을, 얼마나 크게, 한꺼번에 몇 개까지 내는지 |
 | `data/buzz.json` | 팩을 열 때의 진동: 언제, 얼마나 길고 세게 |
 | `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
+
+소리는 `ui/sound.gd`가 냅니다. `Sound.play("이름")`은 효과음, `Sound.tune("이름")`은 음악이고, 단추 소리는 저절로 납니다. `audio/`의 파일은 `tools/sounds.py <원본 폴더>`로 만듭니다(예전 게임 RealmBlitz의 `sfx`, `music`, Higgsfield로 만든 것). 유튜브 오디오 라이브러리 곡인 `intro_bgm`, `loading_bgm`, `battle_bgm`은 넣지 않습니다. 로비 음악 `hall`은 새 고딕 음악이 나올 때까지 쓰는 임시입니다.
 
 진동은 안드로이드의 `VIBRATE` 권한을 쓰고, 설정에서 끌 수 있습니다.
 

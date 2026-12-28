@@ -343,6 +343,7 @@ func _hit_ground() -> void:
 	stage.fx.dust(g, 16, 1.6)
 	stage.fx.burst(g + Vector3(0, 0.05, 0), 10, 2.6, Fx.PUFF, [Color("a88a63"), Color("8a6e50"), Color("cbb288")], 0.09, 0.8, 0, 0.4, 6, 1, g.y)
 	stage.fx.jolt(0.035)
+	stage.sound("slam")
 
 
 func _greeting(before: float) -> void:

@@ -40,6 +40,7 @@ var was_x: Dictionary[int, float] = {}
 var was_y: Dictionary[int, float] = {}
 var fighters: Array[Fighter] = []
 var finale: Finale ## from the moment a match with a person is decided
+var heard := false ## no page lies over the table, so its sounds may be heard
 var held_card: String ## a card in the person's hand that is being placed
 var held_at := Vector2.INF ## points of the rules
 var held_ok: bool
@@ -90,6 +91,12 @@ func _ready() -> void:
 
 func eye() -> Vector3:
 	return camera.position
+
+
+## A sound of the table
+func sound(what: String) -> void:
+	if heard:
+		Sound.play(what)
 
 
 # ---- a match
@@ -290,6 +297,7 @@ func _show(e: Dictionary) -> void:
 			var p := field.on(e["x"], e["y"])
 			fx.flair.flash(p + Vector3(0, 0.3, 0), Color("ffcf7a"), 2.6, 0.3)
 			fx.crack(p, 2.0, 0.2, 1.6)
+			sound("slam")
 			fx.ring(p, 0.4, 4.4, 0.4, Color("ffe3a0"))
 			fx.dust(p, 10, 1.2)
 		"fire":
@@ -312,6 +320,7 @@ func _show_laid(n: int, team: int) -> void:
 	_lands.arrange(game.lands)
 	var p := rules.places[n]
 	after(0.32, func() -> void:
+		sound("lay")
 		fx.ring(field.on(p.x, p.y), 1, 4.4, 0.6, Color("fff3c4") if team < 0 else Shapes.TEAM[team])
 		for i in 18:
 			fx.dust(field.on(p.x + randf_range(-100, 100), p.y + (72 if i % 2 else -72)), 1)
@@ -321,6 +330,7 @@ func _show_laid(n: int, team: int) -> void:
 func _show_arrow(e: Dictionary) -> void:
 	var to := field.on(e["tx"], e["ty"]) + Vector3(0, 0.65, 0)
 	var by := int(e["by"])
+	sound("bow")
 	if by < 0:
 		var top := _lands.deck_top(e["team"]) / S + Vector3(0, 0.4, 0)
 		var bolt: Array[Color] = [Color("8dffe0"), Color("3fd9b0")]
@@ -345,6 +355,7 @@ func _show_arrow(e: Dictionary) -> void:
 
 ## Lightning from the clouds over the hill
 func _show_bolt(p: Vector3) -> void:
+	sound("thunder")
 	var to := p + Vector3(0, 0.4, 0)
 	var from := to + Vector3(randf_range(-0.8, 0.8), 5, -1.0)
 	for branch in 2:
@@ -365,6 +376,7 @@ func _show_bolt(p: Vector3) -> void:
 
 
 func _show_risen(p: Vector3) -> void:
+	sound("raise")
 	fx.flair.circle(p, Color("6dffb0"), 1.7, 1.4, -1.6)
 	fx.flair.pillar(p, Color("58e89a"), 0.36, 1.9, 0.9)
 	fx.dust(p, 12, 0.7)
@@ -372,6 +384,7 @@ func _show_risen(p: Vector3) -> void:
 
 
 func _show_aura(p: Vector3) -> void:
+	sound("bless")
 	fx.flair.circle(p, Color("ffd873"), 1.9, 1.3, 2.4)
 	fx.flair.pillar(p, Color("ffdf8a"), 0.42, 2.4, 0.9)
 	fx.flair.flash(p + Vector3(0, 0.6, 0), Color("ffe9a8"), 2.4, 0.4)
@@ -397,6 +410,7 @@ func _show_fire(p: Vector3, r: float) -> void:
 				fx.flair.flash(to + Vector3(0, 0.2, 0), Color("ff9a3c"), 1.9, 0.25)
 				fx.dust(to, 5, 1.2)
 				fx.burst(to, 12, 2.8, Fx.PUFF, [Color("ffb43c"), Color("ff7a2a"), Color("ffe08a")], 0.12, 0.6, 0, 1, 5))
+	sound("fire")
 	after(0.34, _burn_down.bind(p, r))
 
 
@@ -422,6 +436,7 @@ func _burn_down(p: Vector3, r: float) -> void:
 
 func _show_captured(n: int, team: int) -> void:
 	_lands.captured(n)
+	sound("lost" if playing and team == 1 else "taken")
 	var p := rules.places[n]
 	var c := Shapes.TEAM[team]
 	fx.flair.circle(field.on(p.x, p.y), c.lightened(0.3), 3.0, 1.8, 1.0)
@@ -456,6 +471,7 @@ func _make_slips() -> void:
 ## The owner of the middle draws a card from its pile
 func _draw_card(card: String, team: int) -> void:
 	_deal(card, team, 220, 325)
+	sound("flick")
 	for s in _slips:
 		if s.t == 0:
 			s.home = true
@@ -496,6 +512,8 @@ func _run_slips(dt: float) -> void:
 		if s.done or s.t <= 0.5:
 			continue
 		s.done = true
+		if rules.cards[s.card].is_unit():
+			sound("summon")
 		var c := Shapes.TEAM[s.team]
 		var own: Color = Shapes.TRIBE_LIGHT[rules.cards[s.card].tribe]
 		fx.flair.circle(s.to, own, 1.7, 1.2, 2.2)
@@ -568,6 +586,7 @@ func _hurt_deck(d: Body) -> void:
 		return
 	var at := (LandsView.DECK_AT[d.team] + Vector3(randf_range(-0.35, 0.35), randf_range(0.4, 0.9), 0.35 if d.team == 0 else -0.1)) / S
 	fx.flair.flash(at, Color("ffd08a"), 1.7, 0.2)
+	sound("stone")
 	fx.flair.number(at + Vector3(0, 0.5, 0), str(roundi(lost / 10)), Color("ff8a5a") if d.team == 0 else Color("ffe27a"), 1.5)
 	fx.burst(at, 9, 2.2, Fx.PUFF, [Color("a89a88"), Color("7d7068"), Color("d8ccb8")], 0.12, 0.8, 0, 0.6, 7)
 	fx.dust(at, 4, 1.1)

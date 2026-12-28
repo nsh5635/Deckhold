@@ -17,6 +17,7 @@ var _pause := IconButton.new("pause", stop_pressed.emit)
 var _eye := IconButton.new("eye", eye_pressed.emit)
 var _auto := AutoButton.new(auto_pressed.emit)
 var _banner := Banner.new()
+var _count: int ## the last second that was heard
 var _alarm: float ## how red the edge of the screen is
 
 
@@ -140,8 +141,10 @@ func tell(e: Dictionary) -> void:
 			elif e["n"] == 3 and e["team"] == 1:
 				say(1, "상대가 가운데를 선점했습니다", "유닛을 보내 3초 머물면 빼앗습니다")
 		"rush":
+			Sound.play("horn")
 			say(1, "마지막 %d초" % (_fight.rules.rush_time / Rules.TPS), "마나가 %d배 빠르게 찹니다. 성이 받는 피해는 %d배" % [int(_fight.rules.rush_mana), int(_fight.rules.rush_deck)])
 		"overtime":
+			Sound.play("horn")
 			say(0, "연장전 %d분!" % (_fight.rules.overtime / Rules.TPS / 60), "땅이 같습니다. 마나가 %d배 빠르게 찹니다" % int(_fight.rules.overtime_mana))
 		"last":
 			if e["team"] == 1:
@@ -162,6 +165,10 @@ static func points(d: Body) -> int:
 func run(dt: float) -> void:
 	var g := _fight.game
 	_banner.run(dt, size.x)
+	var left := ceili((g.ends_at() - g.tick) / float(Rules.TPS))
+	if left != _count and left > 0 and left <= 5 and g.winner < 0:
+		Sound.play("count")
+	_count = left
 	_banner.position.y = 108
 	var worst := 0
 	for n in range(1, 6):

@@ -34,6 +34,7 @@ func _init(fight: FightView) -> void:
 func _ready() -> void:
 	var rules := _fight.rules
 	me = Profile.new()
+	Sound.follow(me)
 	var packs := Packs.new(rules)
 	choice = Choice.new(rules, me, packs.data["starter"])
 	ScreenFit.fit(get_window(), me.bigness)
@@ -149,6 +150,11 @@ func _show(sheet: Control) -> void:
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
 	_now = sheet as Page
+	_fight.heard = not _now
+	if _now:
+		Sound.tune("hall")
+	elif _fight.playing:
+		Sound.tune("battle")
 	if _now:
 		_now.open()
 	_end.close()
@@ -206,12 +212,18 @@ func _make_menus() -> void:
 		me.keep()
 		if me.buzz:
 			Input.vibrate_handheld(60, 1.0))
+	s.slide("효과음", "sound", func() -> int: return me.effects, func(n: int) -> void:
+		me.effects = n
+		me.changed.emit()
+		Sound.play("coin"), me.keep)
+	s.slide("음악", "note", func() -> int: return me.tunes, func(n: int) -> void:
+		me.tunes = n
+		me.changed.emit(), me.keep)
 	s.pick("화면 크기", "table", ScreenFit.NAMES, func() -> int: return me.bigness, func(n: int) -> void:
 		me.bigness = n
 		me.keep()
 		ScreenFit.fit(get_window(), n)
 		refit())
-	s.row("소리", "효과음과 음악", "play")
 	var version := Style.label("덱홀드 %s" % ProjectSettings.get_setting("application/config/version"), 14, Style.SOFT, Style.TEXT)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.column.add_child(version)

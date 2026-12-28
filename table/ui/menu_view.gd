@@ -75,6 +75,37 @@ func pick(title: String, sign_: String, names: Array[String], which: Callable, t
 			Style.write(b, names[i], r.get_center(), 14, Goth.INK if on else Color("b9ae93")))
 
 
+## How much of something, from 0 to 10; the finger draws it along
+func slide(title: String, sign_: String, which: Callable, take: Callable, done: Callable) -> void:
+	var b := _strip(title, "", sign_, func() -> void: pass)
+	b.mouse_filter = MOUSE_FILTER_STOP # the page does not move with it
+	b.button_mask = 0 # it is drawn, not pressed
+	var held := [false]
+	var span := func() -> Rect2: return Rect2(170, b.size.y / 2 - 5, b.size.x - 250, 10)
+	b.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			held[0] = e.pressed
+			if not e.pressed:
+				done.call()
+				return
+		if held[0] and (e is InputEventMouseButton or e is InputEventMouseMotion):
+			var r: Rect2 = span.call()
+			var n := clampi(roundi((e.position.x - r.position.x) / r.size.x * 10), 0, 10)
+			if n != which.call():
+				take.call(n)
+				b.queue_redraw())
+	b.draw.connect(func() -> void:
+		var r: Rect2 = span.call()
+		var n: int = which.call()
+		var x := r.size.x * n / 10
+		b.draw_style_box(Style.box(Color("23282b"), 5, Goth.GILT, 1), r)
+		if n:
+			b.draw_style_box(Style.box(Goth.LIGHT, 5), Rect2(r.position, Vector2(maxf(x, 10), r.size.y)))
+		b.draw_circle(r.position + Vector2(x, 5), 14, Color("8a5a1c"), true, -1, true)
+		b.draw_circle(r.position + Vector2(x, 5), 11.5, Style.CREAM, true, -1, true)
+		Style.write(b, str(n * 10), Vector2(b.size.x - 34, b.size.y / 2), 17, Style.CREAM if n else Color("b9ae93")))
+
+
 func _strip(title: String, tell: String, sign_: String, on: Callable) -> Button:
 	var b := Style.bare(on)
 	b.mouse_filter = MOUSE_FILTER_PASS

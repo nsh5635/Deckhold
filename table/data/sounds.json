@@ -1,0 +1,41 @@
+{
+ "_": "소리. files: audio 안의 파일(여럿이면 번갈아), db: 크기(0이 가장 큼), most: 같은 소리가 한꺼번에 몇 개까지, gap: 다시 나기까지 초, wide: 높낮이를 얼마나 바꾸는지, first: 자리가 없으면 다른 소리를 끊고 나옴. 파일은 tools/sounds.py가 만든다.",
+ "effects": {
+  "tap": {"files": ["tap"], "db": -8, "most": 2, "gap": 0.05},
+  "flick": {"files": ["flip"], "db": -20, "most": 2, "gap": 0.05, "wide": 0.06},
+  "coin": {"files": ["coin"], "db": -5, "most": 2, "gap": 0.1},
+  "no": {"files": ["stone1"], "db": -12, "most": 1, "gap": 0.2},
+  "lay": {"files": ["land"], "db": -4, "most": 2, "gap": 0.1, "wide": 0.05},
+  "summon": {"files": ["march"], "db": -8, "most": 2, "gap": 0.15, "wide": 0.06},
+  "blade": {"files": ["blade1", "blade2", "blade3", "blade4"], "db": -17, "most": 3, "gap": 0.09, "wide": 0.08},
+  "heavy": {"files": ["heavy1", "heavy2"], "db": -14, "most": 2, "gap": 0.18, "wide": 0.08},
+  "bow": {"files": ["bow1", "bow2"], "db": -20, "most": 2, "gap": 0.12, "wide": 0.08},
+  "arrow": {"files": ["arrow"], "db": -19, "most": 2, "gap": 0.12, "wide": 0.08},
+  "stone": {"files": ["stone1", "stone2"], "db": -11, "most": 2, "gap": 0.2, "wide": 0.08},
+  "fall": {"files": ["fall"], "db": -14, "most": 2, "gap": 0.15, "wide": 0.08},
+  "fire": {"files": ["fire"], "db": -9, "most": 2, "gap": 0.15, "wide": 0.04},
+  "thunder": {"files": ["thunder"], "db": -9, "most": 1, "gap": 0.3, "wide": 0.05},
+  "slam": {"files": ["boom"], "db": -17, "most": 1, "gap": 0.3, "wide": 0.08},
+  "boom": {"files": ["boom"], "db": -7, "most": 2, "gap": 0.2, "wide": 0.08, "first": true},
+  "bless": {"files": ["bless"], "db": -11, "most": 2, "gap": 0.2, "wide": 0.04},
+  "raise": {"files": ["raise"], "db": -14, "most": 1, "gap": 0.4, "wide": 0.05},
+  "taken": {"files": ["taken"], "db": -4, "most": 1, "gap": 0.3, "first": true},
+  "lost": {"files": ["lost"], "db": -7, "most": 1, "gap": 0.3, "first": true},
+  "horn": {"files": ["horn"], "db": -7, "most": 1, "gap": 1, "first": true},
+  "count": {"files": ["bell"], "db": -10, "most": 2, "gap": 0.5, "first": true},
+  "pack_gather": {"files": ["gather"], "db": -8, "most": 1, "gap": 0.5, "first": true},
+  "pack_burst": {"files": ["burst"], "db": -2, "most": 1, "gap": 0.5, "first": true},
+  "pack_common": {"files": ["flip"], "db": -11, "most": 2, "gap": 0.05, "wide": 0.05, "first": true},
+  "pack_rare": {"files": ["rare"], "db": -8, "most": 2, "gap": 0.05, "first": true},
+  "pack_epic": {"files": ["epic"], "db": -5, "most": 2, "gap": 0.05, "first": true},
+  "pack_legend_wait": {"files": ["gather"], "db": -10, "most": 1, "gap": 0.5, "first": true},
+  "pack_legend": {"files": ["legend"], "db": 0, "most": 1, "gap": 0.5, "first": true},
+  "pack_collect": {"files": ["coin"], "db": -5, "most": 1, "gap": 0.1, "first": true}
+ },
+ "music": {
+  "hall": {"files": ["hall"], "db": -5},
+  "battle": {"files": ["battle1", "battle2", "battle3"], "db": -5},
+  "win": {"files": ["win"], "db": -2, "once": true},
+  "lose": {"files": ["lose"], "db": -2, "once": true}
+ }
+}

@@ -95,6 +95,7 @@ func wound(share: float, by: Fighter, arrow: bool) -> void:
 		by.hold = 0.09 if heavy else 0.05
 	if heavy:
 		stage.fx.jolt(0.02)
+	stage.sound("arrow" if arrow else "heavy" if heavy else "blade")
 	stage.fx.dust(spot, 3)
 	if by:
 		by.enjoy(self)
@@ -109,6 +110,7 @@ func fall(dir: Vector3) -> void:
 	dead = 0.001
 	u = null
 	hold = 0.1
+	stage.sound("fall")
 	push += dir * 1.3
 	_warded(null)
 	_let_go()

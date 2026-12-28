@@ -88,6 +88,7 @@ func run() -> void:
 	if _t >= 0: # the table rests while the pictures play
 		if not _scene.visible:
 			_scene.open(_fight.game)
+			Sound.tune(["win", "lose", ""][_fight.game.winner])
 			_scene.visible = true
 			get_viewport().disable_3d = true
 		_scene.run(_t)
