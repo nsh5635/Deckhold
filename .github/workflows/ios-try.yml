@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-6t3czi]
-    paths: [table/tools/ios/try.sh, table/tests/phone.gd]
+    paths: [.github/workflows/ios-try.yml, table/tools/ios/try.sh, table/tests/phone.gd]
 permissions:
-  contents: write # for the draft release
+  contents: read
 jobs:
   try:
     runs-on: macos-26-intel # Godot's library for virtual iPhones is Intel only. A standard machine: free for public repositories
@@ -20,12 +20,9 @@ jobs:
         run: |
           xcodebuild -version
           GODOT=$(table/tools/ios/godot_on_mac.sh "$RUNNER_TEMP/godot") table/tools/ios/try.sh "$RUNNER_TEMP/out"
-      - name: Hand over # a draft release: only the owner sees it, and it can be deleted again
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd "$RUNNER_TEMP/out"
-          zip -qr pictures.zip pictures
-          gh release delete ios-try --yes --repo "$GITHUB_REPOSITORY" || true
-          gh release create ios-try pictures.zip --draft --title "ios-try" --notes "The public part of the game on a virtual iPhone" --repo "$GITHUB_REPOSITORY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/out/pictures
+          retention-days: 7
