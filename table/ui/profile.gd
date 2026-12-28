@@ -24,7 +24,7 @@ var streak: int ## wins in a row
 var read: int ## how many of the news were seen
 var buzz := true ## the phone trembles when a card turns
 var effects := 8 ## how loud, 0 to 10
-var tunes := 6
+var tunes := 7
 var bigness := 1 ## how large words and buttons are: 0 small, 1 as made, 2 large
 var cards := {} ## every card that is owned, and how many of it
 var own_cards := [] ## the person's own deck: eight for the hand, then the enchantments

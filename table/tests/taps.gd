@@ -139,7 +139,7 @@ func _walk(hud: Hud) -> void:
 	await _tap(hud._menus["settings"].rows[0])
 	_is("no trembling", not Profile.new().buzz)
 	await _tap(hud._menus["settings"].rows[0])
-	for q: Array in [[1, 0.0, 0], [1, 0.8, 8], [2, 0.3, 3], [2, 0.6, 6]]:
+	for q: Array in [[1, 0.0, 0], [1, 0.8, 8], [2, 0.3, 3], [2, 0.7, 7]]:
 		var bar: Control = hud._menus["settings"].rows[q[0]]
 		await create_timer(0.3).timeout
 		await _tap_at(bar.global_position + Vector2(170 + q[1] * (bar.size.x - 250), 40))

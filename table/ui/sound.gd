@@ -8,6 +8,7 @@ const VOICES := 12 ## more are never heard at once
 const FULL := 10 ## the loudest step of the settings
 const CROSS := 1.2 ## seconds from one music to the next
 const HUSH := -14.0 ## how much softer the music is during a great moment
+const LIFT := 6.0 ## decibels for the whole
 static var _one: Sound
 var heard: Array[String] = [] ## the names of all that sounded, for the tests
 var music := "" ## what plays, or shall play
@@ -35,6 +36,10 @@ func _init() -> void:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	if AudioServer.get_bus_effect_count(0) == 0: # loud enough for a phone, and never torn when much happens at once
+		var limit := AudioEffectHardLimiter.new()
+		limit.pre_gain_db = LIFT
+		AudioServer.add_bus_effect(0, limit)
 	for i in VOICES:
 		_voices.append(_player("Effects"))
 		_what.append("")
