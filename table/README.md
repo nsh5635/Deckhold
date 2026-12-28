@@ -75,7 +75,18 @@
 - 새 모델은 `tools/slim.mjs`로 삼각형을 줄입니다. 캐릭터 하나에 7천~1만 개면 충분합니다.
 - 첫 화면이나 로비 같은 큰 그림은 `preload`하지 않고 `Page.art()`로, 그 화면이 보일 때만 불러옵니다.
 
-## 아이폰에서 열기
+## 아이폰 앱
+
+    table/tools/ios/build.sh <빈 앱 shell.zip> <저장소 밖 새 폴더>
+
+서명 없는 `DECKHOLD.ipa`가 나옵니다. 맥이 없어도 됩니다. 감독님이 노트북의 Sideloadly에서 본인 Apple 계정으로 서명해 설치하고, 무료 계정은 7일마다 다시 합니다.
+모델이 들어 있으니 누구나 받는 곳에는 올리지 않습니다.
+
+- 빈 앱(엔진과 아이콘만, 게임 없음)은 `/mnt/project-files/카드탁자_아이폰/빈앱_shell.zip`에 있고 게임 버전이 바뀌어도 그대로 씁니다. 고도 버전, 아이콘, `tools/ios/export_presets.cfg`가 바뀔 때만 깃허브의 맥(`.github/workflows/ios-shell.yml`)에서 다시 만듭니다.
+- `ios-try.yml`은 모델을 뺀 공개된 부분만 가상 아이폰에서 열고 화면을 찍습니다.
+- 깃허브에서 만든 것은 초안 릴리스로 받고, 받은 뒤 지웁니다.
+
+## 아이폰 사파리에서 열기
 
     table/tools/web/build.sh <저장소 밖 새 폴더>
 
