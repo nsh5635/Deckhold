@@ -155,10 +155,11 @@ func _again(hud: Hud) -> Choice:
 func _shop(hud: Hud) -> void:
 	hud._go("shop")
 	var shop := hud._shop
-	await _tap(shop.signs["elf"])
-	_is("the odds", shop.odds.visible)
-	await _tap(shop.odds._close)
-	_is("and away", not shop.odds.visible and hud._now == shop)
+	for key: String in ["any", "elf"]:
+		await _tap(shop.signs[key])
+		_is("the odds: " + key, shop.odds.visible)
+		await _tap(shop.odds._close)
+		_is("and away", not shop.odds.visible and hud._now == shop)
 	var had := 0
 	for n: int in hud.me.cards.values():
 		had += n

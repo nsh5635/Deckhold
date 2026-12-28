@@ -127,6 +127,11 @@ func _shot_odds() -> void:
 	_main.hud._shop.odds.tell("elf")
 
 
+func _shot_odds2() -> void:
+	await _page("shop")
+	_main.hud._shop.odds.tell(Packs.ANY)
+
+
 func _shot_locked() -> void:
 	for id: String in ["rider", "elf_tree", "druid"]:
 		_main.hud.me.cards.erase(id)
