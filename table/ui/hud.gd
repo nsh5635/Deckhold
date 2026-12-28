@@ -12,6 +12,7 @@ var _decks: DeckView
 var _people: BookView
 var _book: BookView
 var _card: CardSheet
+var _dark := ColorRect.new() ## behind the pages, so that one does not fade in over the table when another was there
 var _menus: Dictionary[String, MenuView] = {}
 var me: Profile
 var _now: Page ## the page that covers the table, if any
@@ -47,7 +48,10 @@ func _ready() -> void:
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 16)
 	for state: String in ["normal", "hover"]:
 		_watch.add_theme_stylebox_override(state, Style.glass(14))
-	for c: Control in [_hand, _top, _guide, _watch, _title, _lobby, _versus, _decks, _people, _book] + _menus.values() + [_pause, _end, _card]:
+	_dark.color = Style.DEEP
+	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c: Control in [_hand, _top, _guide, _watch, _dark, _title, _lobby, _versus, _decks, _people, _book] + _menus.values() + [_pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -125,6 +129,7 @@ func _show(sheet: Control) -> void:
 	for s: Control in [_title, _lobby, _versus, _decks, _people, _book, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
+	_dark.visible = _now != null and sheet is Page
 	_now = sheet as Page
 	if _now:
 		_now.open()
