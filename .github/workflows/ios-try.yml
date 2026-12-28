@@ -1,0 +1,28 @@
+# The public part of the game on a virtual iPhone (table/tools/ios/try.sh). Everything here is public: never put the game's models or its finished app in it.
+name: ios-try
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-6t3czi]
+    paths: [table/tools/ios/try.sh, table/tests/phone.gd]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: macos-latest # a standard machine: free for public repositories
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: table
+          persist-credentials: false
+      - name: Virtual iPhone
+        run: |
+          xcodebuild -version
+          GODOT=$(table/tools/ios/godot_on_mac.sh "$RUNNER_TEMP/godot") table/tools/ios/try.sh "$RUNNER_TEMP/out"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/out/pictures
+          retention-days: 1
