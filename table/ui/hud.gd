@@ -14,6 +14,8 @@ var _book: BookView
 var _card: CardSheet
 var _dark := ColorRect.new() ## behind the pages, so that one does not fade in over the table when another was there
 var _menus: Dictionary[String, MenuView] = {}
+var _shop: ShopView
+var _pack: PackView
 var me: Profile
 var _now: Page ## the page that covers the table, if any
 var _from: Page ## where the way back from the decks leads
@@ -31,15 +33,19 @@ func _init(fight: FightView) -> void:
 
 func _ready() -> void:
 	var rules := _fight.rules
-	choice = Choice.new(rules)
 	me = Profile.new()
+	var packs := Packs.new(rules)
+	choice = Choice.new(rules, me, packs.data["starter"])
+	ScreenFit.fit(get_window(), me.bigness)
+	_shop = ShopView.new(me, packs, rules)
+	_pack = PackView.new(_fight.faces, packs, me)
 	_lobby = LobbyView.new(choice, rules, _fight.faces, me)
 	_make_menus()
 	_versus = VersusView.new(choice, rules)
-	_decks = DeckView.new(choice, rules, _fight.faces)
-	_people = BookView.people(rules, _fight.faces)
-	_book = BookView.things(rules, _fight.faces)
-	_card = CardSheet.new(rules, _fight.faces)
+	_decks = DeckView.new(choice, rules, _fight.faces, me)
+	_people = BookView.people(rules, _fight.faces, me)
+	_book = BookView.things(rules, _fight.faces, me)
+	_card = CardSheet.new(rules, _fight.faces, packs, me)
 	_hand = HandView.new(_fight)
 	_top = TopBar.new(_fight)
 	_guide = GuideHand.new(_fight, _hand)
@@ -51,12 +57,16 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_hand, _top, _guide, _watch, _dark, _title, _lobby, _versus, _decks, _people, _book] + _menus.values() + [_pause, _end, _card]:
+	for c: Control in [_hand, _top, _guide, _watch, _dark, _title, _lobby, _versus, _decks, _people, _book, _pack] + _menus.values() + [_pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
 			(c as Page).asked.connect(_card.open)
 	_fill_pause()
+	_shop.bought.connect(func(key: String, list: Array) -> void:
+		_pack.bring(key, list)
+		_open(_pack))
+	_pack.done.connect(func() -> void: _open(_shop))
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
 	_top.auto_pressed.connect(func() -> void:
@@ -99,10 +109,16 @@ func _notification(what: int) -> void:
 func _back() -> void:
 	if _card.visible:
 		_card.visible = false
+	elif _shop.odds.visible and _now == _shop:
+		_shop.odds.hide()
+	elif _decks.swap.visible and _now == _decks:
+		_decks.swap.hide()
 	elif _now == _title:
 		get_tree().quit()
 	elif _now == _lobby:
 		_open(_title)
+	elif _now == _pack: # the cards are in the collection already
+		_open(_shop)
 	elif _now == _versus or _now is MenuView or _watch.visible:
 		_open(_lobby)
 	elif _now:
@@ -120,13 +136,15 @@ func refit() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var rig := _fight.camera
 	rig.screen = size
-	rig.room = Vector2(58, size.y - HandView.HIGH - 6) if _fight.playing else Vector2(66, size.y - 20)
+	rig.room = Vector2(58 + ScreenFit.cut, size.y - HandView.HIGH - 6) if _fight.playing else Vector2(66, size.y - 20)
 	rig.refit()
+	_top.position.y = ScreenFit.cut
+	_watch.offset_top = ScreenFit.top - 30
 	_hand.queue_redraw()
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_title, _lobby, _versus, _decks, _people, _book, _pause] + _menus.values():
+	for s: Control in [_title, _lobby, _versus, _decks, _people, _book, _pack, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -179,14 +197,20 @@ func _make_menus() -> void:
 	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MenuView.FILE))
 	for key: String in file:
 		_menus[key] = MenuView.open_file(key, file[key])
+	_menus["shop"] = _shop
 	_menus["account"] = AccountView.new(me, _fight.rules)
 	_menus["news"] = NewsView.new(me)
 	var s := MenuView.new("설정", "battle")
-	s.switch("진동", "카드를 돌릴 때 휴대폰이 울립니다", "bolt", func() -> bool: return me.buzz, func() -> void:
+	s.switch("진동", "카드를 돌리고 팩을 열 때 울립니다", "bolt", func() -> bool: return me.buzz, func() -> void:
 		me.buzz = not me.buzz
 		me.keep()
 		if me.buzz:
 			Input.vibrate_handheld(60, 1.0))
+	s.pick("화면 크기", "table", ScreenFit.NAMES, func() -> int: return me.bigness, func(n: int) -> void:
+		me.bigness = n
+		me.keep()
+		ScreenFit.fit(get_window(), n)
+		refit())
 	s.row("소리", "효과음과 음악", "play")
 	var version := Style.label("덱홀드 %s" % ProjectSettings.get_setting("application/config/version"), 14, Style.SOFT, Style.TEXT)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -210,13 +234,9 @@ func begin(table: int) -> void:
 	var rules := _fight.rules
 	var deck := choice.deck
 	var chance := deck == Choice.CHANCE
-	if chance:
-		var cards := rules.random_deck()
-		_fight.start(rules.tables[table], cards)
-		_hand.bonus = cards[-1]
-	else:
-		_fight.start(rules.tables[table], rules.with_lands(rules.ready[deck]["cards"], rules.ready[deck]["lands"]), deck if rules.tribes.has(deck) else "")
-		_hand.bonus = ""
+	var cards := choice.dealt()
+	_fight.start(rules.tables[table], cards, deck if rules.tribes.has(deck) else "")
+	_hand.bonus = cards[-1] if chance else ""
 	_fight.camera.fight = false
 	_top.set_eye(false)
 	_top.fresh()

@@ -145,10 +145,10 @@ func inside(n: int, x: float, y: float, margin: float = 0.0) -> bool:
 	return absf(x - p.x) <= p.w / 2 - margin and absf(y - p.y) <= p.h / 2 - margin
 
 
-## A deck of chance for one match: seven units and the firestorm, three enchantments of peoples that are in it, five lands,
-## and as the last card one of the strong ones as a bonus
-func random_deck() -> Array[String]:
-	var all := units.filter(func(id: String) -> bool: return cards[id].is_unit())
+## A deck of chance for one match, from these cards or from all: seven units and the firestorm, three enchantments, if
+## possible of peoples that are in it, five lands, and as the last card one of the strong ones as a bonus
+func random_deck(from: Array = cards.keys()) -> Array[String]:
+	var all := units.filter(func(id: String) -> bool: return cards[id].is_unit() and id in from)
 	var strong := all.filter(func(id: String) -> bool: return cards[id].cost >= 5)
 	var bonus: String = strong.pick_random()
 	all.erase(bonus)
@@ -156,12 +156,21 @@ func random_deck() -> Array[String]:
 	while picked.is_empty() or picked.filter(func(id: String) -> bool: return cards[id].cost <= 3).size() < 4: # something to begin with
 		all.shuffle()
 		picked = all.slice(0, hand - 1)
-	var charms := cards.keys().filter(func(id: String) -> bool:
-		return cards[id].aura > 0 and picked.any(func(u: String) -> bool: return cards[u].tribe == cards[id].tribe))
+	var charms := from.filter(func(id: String) -> bool: return cards[id].aura > 0)
 	charms.shuffle()
-	var grounds := cards.keys().filter(func(id: String) -> bool: return cards[id].land != "")
+	var kin := func(id: String) -> bool: return picked.any(func(u: String) -> bool: return cards[u].tribe == cards[id].tribe)
+	charms = charms.filter(kin) + charms.filter(func(id: String) -> bool: return not kin.call(id))
+	var grounds := from.filter(func(id: String) -> bool: return cards[id].land != "")
 	grounds.shuffle()
 	return with_lands(picked + ["firestorm"] + charms.slice(0, 3) + [bonus], grounds.slice(0, LANDS_OF_DECK))
+
+
+## Whether these cards are enough for a deck of chance
+func can_chance(from: Array) -> bool:
+	var many := func(which: Callable) -> int: return from.filter(func(id: String) -> bool: return which.call(cards[id])).size()
+	return "firestorm" in from and many.call(func(c: CardDef) -> bool: return c.is_unit()) >= hand + 2 \
+		and many.call(func(c: CardDef) -> bool: return c.is_unit() and c.cost >= 5) >= 1 and many.call(func(c: CardDef) -> bool: return c.is_unit() and c.cost <= 3) >= 4 \
+		and many.call(func(c: CardDef) -> bool: return c.aura > 0) >= 3 and many.call(func(c: CardDef) -> bool: return c.land != "") >= LANDS_OF_DECK
 
 
 ## All eleven cards and the five lands of a ready deck, in the order of the hand

@@ -1,8 +1,6 @@
 extends Node3D
 ## Puts the game together: light, table, camera, and the words on the screen.
 
-const PHONE := Vector2i(440, 956)
-
 var fight: FightView
 var hud: Hud
 var _sharp := 1.0
@@ -42,10 +40,9 @@ static func _note(what: String) -> void:
 	print_verbose("deckhold: %s ready at %d ms" % [what, Time.get_ticks_msec()])
 
 
-## The game is made for a phone held upright; a wider window shows it as an iPhone 17 Pro Max, sides dark
+## Every screen is filled, whatever its shape: ui/screen_fit.gd
 func _fit_window() -> void:
-	var w := get_window()
-	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH if w.size.x < w.size.y * 0.64 else Window.CONTENT_SCALE_ASPECT_KEEP
+	ScreenFit.fit(get_window(), hud.me.bigness if hud and hud.me else 1)
 	_set_sharpness()
 
 
@@ -78,7 +75,7 @@ func _light() -> void:
 
 ## The table is drawn with at most two dots a point, and with fewer when the phone cannot keep up; words stay sharp
 func _set_sharpness() -> void:
-	var dots := minf(get_window().size.x / float(PHONE.x), get_window().size.y / float(PHONE.y))
+	var dots := ScreenFit.dots(get_window())
 	get_viewport().scaling_3d_scale = clampf(2.0 / maxf(dots, 0.1), 0.25, 1) * _sharp
 
 

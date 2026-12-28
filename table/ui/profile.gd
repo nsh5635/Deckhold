@@ -1,6 +1,6 @@
 class_name Profile
 extends RefCounted
-## What a person has gathered: level, gold, gems, trophies and the record, kept on the phone. data/rewards.json says how
+## What a person has gathered: level, gold, gems, trophies, cards and the record, kept on the phone. data/rewards.json says how
 ## much a match brings.
 
 signal changed
@@ -23,6 +23,11 @@ var draws: int
 var streak: int ## wins in a row
 var read: int ## how many of the news were seen
 var buzz := true ## the phone trembles when a card turns
+var bigness := 1 ## how large words and buttons are: 0 small, 1 as made, 2 large
+var cards := {} ## every card that is owned, and how many of it
+var own_cards := [] ## the person's own deck: eight for the hand, then the enchantments
+var own_lands := []
+var is_new := false ## this account has only just begun
 var _rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RULES))
 var _file: String
 
@@ -41,16 +46,24 @@ func _init(file: String = FILE) -> void:
 			var v: Variant = (old as Dictionary).get(key)
 			if v is String and get(key) is String or v is bool and get(key) is bool:
 				set(key, v)
+			elif v is Array and get(key) is Array or v is Dictionary and get(key) is Dictionary:
+				set(key, v)
 			elif v is float and get(key) is int:
 				set(key, maxi(0, int(v)))
 		level = maxi(1, level)
-	if not name:
+		for id: Variant in cards.keys(): # numbers come back from the file as float
+			if cards[id] is float and cards[id] >= 1:
+				cards[id] = int(cards[id])
+			else:
+				cards.erase(id)
+	is_new = not name
+	if is_new:
 		name = "용사%d" % randi_range(1000, 9999)
 		keep()
 
 
 static func _kept() -> Array[String]:
-	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz"]
+	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "bigness", "cards", "own_cards", "own_lands"]
 
 
 ## Experience for the next level
@@ -90,6 +103,24 @@ func settle(winner: int, stage: int) -> Dictionary[String, int]:
 		got["levels"] += 1
 	keep()
 	return got
+
+
+## How many of this card are owned
+func count(card: String) -> int:
+	return cards.get(card, 0)
+
+
+func gain(list: Array) -> void:
+	for id: String in list:
+		cards[id] = count(id) + 1
+
+
+## what: gold or gems. False, and nothing is taken, when there is not enough
+func pay(what: String, price: int) -> bool:
+	if price < 0 or get(what) < price:
+		return false
+	set(what, get(what) - price)
+	return true
 
 
 static func news() -> Array:

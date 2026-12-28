@@ -32,11 +32,13 @@ body{margin:0;background:transparent;width:3100px}.full,.face{position:relative;
 .full .cost{left:12px;top:17px;width:136px;height:136px}.full .atk{left:16px;top:898px;width:140px;height:140px}.full .hp{left:594px;top:898px;width:140px;height:140px}.full .n3{font-size:52px}
 .face .art{left:17px;top:17px;width:462px;height:545px;border-radius:32px 32px 6px 6px;overflow:hidden}.face .hero{height:530px;bottom:-34px}.face .bg{background-position:50% 50%}
 .face .nm{left:16px;top:500px;width:464px;height:176px;border-radius:16px;background:linear-gradient(#f5f0e3,#e2dac6);border:4px solid rgba(60,50,40,.55);color:#17120d}.face .nm span{left:50%;top:6px;transform:translateX(-50%);white-space:nowrap;letter-spacing:-3px;font:900 84px/92px S}.face .nm i{left:50%;top:99px;transform:translateX(-50%);white-space:nowrap;letter-spacing:-1px;font:800 58px/64px S;color:#6d2413}
+.full .sg{right:20px;top:20px;width:136px;height:136px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}.face .sg{right:6px;top:6px;width:132px;height:132px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
 .face .cost{left:-2px;top:-2px;width:178px;height:178px}.face .atk{left:0;top:330px;width:178px;height:178px}.face .hp{right:0;top:330px;width:178px;height:178px}.face b{font-size:88px;-webkit-text-stroke-width:16px}.face .n3{font-size:74px;letter-spacing:-5px}
 """
 # long names grow smaller until they fit; a rule or a story that does not fit is an error, not a cut
 FIT = """document.fonts.ready.then(()=>{
 const shrink=(q,px,wide)=>document.querySelectorAll(q).forEach(s=>{while(s.offsetWidth>wide&&px>20)s.style.fontSize=--px+'px'});
+document.querySelectorAll('.signed .nm span').forEach(s=>{let f=52;while(s.offsetWidth>432)s.style.fontSize=--f+'px'});
 document.querySelectorAll('.face .nm span').forEach(s=>{let f=84;while(s.offsetWidth>444)s.style.fontSize=--f+'px'});
 document.querySelectorAll('.face .nm i').forEach(s=>{let f=58;while(s.offsetWidth>444)s.style.fontSize=--f+'px'});
 document.querySelectorAll('.fl span').forEach(s=>{let f=28;while(s.offsetWidth>586)s.parentNode.style.fontSize=--f+'px'});
@@ -59,6 +61,9 @@ def one(card, rules, words):
     text = words[card].get("text", text)
     text += "" if text[-1] in ".%" else "."
     sign = open(f"{TABLE}/art/icons/{'land' if land else tribe if unit or aura else 'fire'}.svg").read()
+    # units and enchantments carry the sign of their people at the top right; the others keep the small one beside their kind
+    badge = f'<svg class="sg"><use href="#s_{tribe}"/></svg>' if unit or aura else ""
+    small = "" if badge else f"<em>{sign}</em>"
     if unit:
         back, hero = f"{HERE}/frame/back_{tribe}.jpg", f'<img class="hero" style="%s" src="{TABLE}/units/{card}/hero.webp">'
     else:
@@ -72,11 +77,11 @@ def one(card, rules, words):
     w = words[card]
     key = f'<b>{w["key"]}</b>' if "key" in w else ""
     frame = f"{HERE}/frame/{'full' if unit else 'spell' if d.get('show') else 'magic'}_{tribe}.webp"
-    full = f'''<div class="full{" nocost" if land else ""}" id="full_{card}"><img class="fr" src="{frame}"><div class="nm"><span>{d["name"]}</span></div>
-<div class="art">{art}{hero % STAND.get(card, "") if hero else ""}</div><div class="ty" style="background:linear-gradient({TRIBE[tribe][0]},{TRIBE[tribe][1]})">{kind}<em>{sign}</em></div>
-<div class="bx"><div class="tx">{key}<p style="margin:0">{text}</p></div><div class="fl"><span>{w["story"]}</span></div></div>{cost}{stats}</div>'''
+    full = f'''<div class="full{" nocost" if land else " signed" if badge else ""}" id="full_{card}"><img class="fr" src="{frame}"><div class="nm"><span>{d["name"]}</span></div>
+<div class="art">{art}{hero % STAND.get(card, "") if hero else ""}</div><div class="ty" style="background:linear-gradient({TRIBE[tribe][0]},{TRIBE[tribe][1]})">{kind}{small}</div>
+<div class="bx"><div class="tx">{key}<p style="margin:0">{text}</p></div><div class="fl"><span>{w["story"]}</span></div></div>{cost}{stats}{badge}</div>'''
     face = f'''<div class="face" id="face_{card}"><img class="fr" src="{HERE}/frame/small_{tribe}.webp"><div class="art">{art}{hero % STAND_SMALL.get(card, "") if hero else ""}</div>
-<div class="nm"><span>{d["name"]}</span><i>{w["short"]}</i></div>{cost}{stats}</div>'''
+<div class="nm"><span>{d["name"]}</span><i>{w["short"]}</i></div>{cost}{stats}{badge}</div>'''
     return full + face
 
 
@@ -106,7 +111,7 @@ def paint(cards, rules, words, faces):
     from PIL import Image
     with tempfile.TemporaryDirectory() as tmp:
         with open(f"{tmp}/cards.html", "w") as f:
-            f.write(f"<meta charset=utf8><style>{faces}{CSS}</style>" + "".join(one(c, rules, words) for c in cards) + f"<script>{FIT}</script>")
+            f.write(f"<meta charset=utf8><style>{faces}{CSS}</style>{open(HERE + '/frame/signs.svg').read()}" + "".join(one(c, rules, words) for c in cards) + f"<script>{FIT}</script>")
         with open(f"{tmp}/shoot.cjs", "w") as f:
             f.write(SHOOT)
         out = subprocess.run(["node", f"{tmp}/shoot.cjs", tmp], check=True, capture_output=True, text=True).stdout

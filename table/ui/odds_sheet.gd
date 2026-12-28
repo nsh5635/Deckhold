@@ -1,0 +1,52 @@
+class_name OddsSheet
+extends Overlay
+## How likely each grade is in a pack, for the first cards and for the last, and which cards can come.
+
+var _packs: Packs
+var _rules: Rules
+var _key := Packs.ANY
+
+
+func _init(packs: Packs, rules: Rules) -> void:
+	super(450)
+	_packs = packs
+	_rules = rules
+
+
+func tell(key: String) -> void:
+	_key = key
+	_title = "%s 확률" % _packs.pack(key)["name"]
+	show()
+	_place()
+
+
+static func part(odds: float) -> String:
+	return String.num(odds * 100, 1).trim_suffix(".0") + "%"
+
+
+func _draw() -> void:
+	super()
+	var x := frame.position.x
+	var w := frame.size.x
+	var y := frame.position.y + 84
+	var first := _packs.odds()
+	var last := _packs.odds(true)
+	Style.write(self, "1~%d번째 카드" % (_packs.size - 1), Vector2(x + w * 0.52, y), 14, Color("d9cba6"))
+	Style.write(self, "마지막 카드", Vector2(x + w * 0.8, y), 14, Color("d9cba6"))
+	for i in range(_packs.grades.size() - 1, -1, -1):
+		y += 34
+		var color := Color(_packs.grades[i]["color"])
+		Style.write(self, _packs.grades[i]["name"], Vector2(x + 44, y), 19, color, 0)
+		Style.write(self, part(first[i]), Vector2(x + w * 0.52, y), 19, color)
+		Style.write(self, part(last[i]) if last[i] else "없음", Vector2(x + w * 0.8, y), 19, color)
+	y += 34
+	draw_rect(Rect2(x + 40, y, w - 80, 1), Color(Goth.GILT, 0.5))
+	y += 12
+	for i in range(_packs.grades.size() - 1, -1, -1): # who can come
+		var names := _packs.pool(_key, i) + (_packs.pool("", i) if _key != Packs.ANY else [] as Array[String])
+		var text := "%s: %s" % [_packs.grades[i]["name"], ", ".join(names.map(func(id: String) -> String: return _rules.cards[id].name))]
+		var high := Style.TEXT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 12).y
+		draw_multiline_string(Style.TEXT, Vector2(x + 44, y + 12), text, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 12, -1, Color(_packs.grades[i]["color"], 0.9))
+		y += high + 6
+	var low := "종족 팩에는 종족 없는 카드가 %d장 섞입니다" % _packs.neutral if _key != Packs.ANY else "카드마다 등급을 먼저 뽑고, 그 등급에서 고르게 나옵니다"
+	Style.write(self, low, Vector2(x + w / 2, frame.end.y - 40), 13, Color("d9cba6"), 0.5, 0, Style.TEXT)

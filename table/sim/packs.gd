@@ -1,0 +1,74 @@
+class_name Packs
+extends RefCounted
+## What lies in a pack of cards. Every number is in data/shop.json. Knows nothing of money or of the screen.
+
+const FILE := "res://data/shop.json"
+const ANY := "any" ## the pack with the cards of every people
+const LEGEND := 3
+
+var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+var grades: Array = data["grades"]
+var size := int(data["size"])
+var least := int(data["least"]) ## the last card is at least this good
+var neutral := int(data["neutral"]) ## so many cards of a people's pack belong to no people
+var _cards: Dictionary[String, CardDef]
+var _grade: Dictionary[String, int] = {}
+
+
+func _init(rules: Rules) -> void:
+	_cards = rules.cards
+	for id in _cards:
+		_grade[id] = 0
+	for row: Array in [["rare", 1], ["epic", 2], ["legend", LEGEND]]:
+		for id: String in data[row[0]]:
+			_grade[id] = row[1]
+
+
+func grade(card: String) -> int:
+	return _grade[card]
+
+
+## tribe: a people, "" for the cards without one, or ANY
+func pool(tribe: String, grade_: int) -> Array[String]:
+	return _cards.keys().filter(func(id: String) -> bool: return _grade[id] == grade_ and (tribe == ANY or _cards[id].tribe == tribe))
+
+
+## How likely each grade is, 0 to 1; last: for the card that is at least so good
+func odds(last: bool = false) -> Array[float]:
+	var all := 0.0
+	var out: Array[float] = []
+	for i in grades.size():
+		out.append(0.0 if last and i < least else float(grades[i]["odds"]))
+		all += out[i]
+	for i in out.size():
+		out[i] /= all
+	return out
+
+
+func pack(key: String) -> Dictionary:
+	return data["packs"].filter(func(p: Dictionary) -> bool: return p["key"] == key)[0]
+
+
+## The cards of one pack, the best last. A card comes twice only when there is no other of its grade
+func open(key: String, dice: RandomNumberGenerator) -> Array[String]:
+	var out: Array[String] = []
+	for i in size:
+		var last := i == size - 1
+		var from := pool("" if key != ANY and i < neutral else key, _roll(odds(last), dice))
+		var fresh := from.filter(func(id: String) -> bool: return id not in out)
+		var some: Array = fresh if fresh else from
+		out.append(some[dice.randi_range(0, some.size() - 1)])
+	var order := range(size)
+	order.sort_custom(func(a: int, b: int) -> bool: return a < b if _grade[out[a]] == _grade[out[b]] else _grade[out[a]] < _grade[out[b]])
+	var sorted: Array[String] = []
+	sorted.assign(order.map(func(i: int) -> String: return out[i]))
+	return sorted
+
+
+static func _roll(odds_: Array[float], dice: RandomNumberGenerator) -> int:
+	var x := dice.randf()
+	for i in odds_.size():
+		x -= odds_[i]
+		if x < 0 and odds_[i] > 0:
+			return i
+	return odds_.size() - 1 if odds_[-1] > 0 else 0

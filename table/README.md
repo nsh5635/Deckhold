@@ -1,7 +1,7 @@
 # 덱홀드 카드 탁자 (Godot 4.7)
 
 웹 시험판(`prototype/table3d`, 규칙 `prototype/card_table/sim.js`)을 고도로 옮긴 게임입니다.
-위 폴더의 옛 게임과는 따로 열리는 프로젝트입니다. 화면 기준은 아이폰 17 프로맥스 세로(440×956).
+위 폴더의 옛 게임과는 따로 열리는 프로젝트입니다. 화면 기준은 아이폰 17 프로맥스 세로(440×956)이고, 다른 폰과 접는 폰과 패드는 `ui/screen_fit.gd`가 맞춥니다.
 
     godot --headless --path table --import     # 처음 한 번
     godot --path table                         # 하기
@@ -11,9 +11,9 @@
 | `sim/` | 규칙. 화면을 모름. 1초에 20번 |
 | `data/` | 카드, 땅, 숫자. `tools/export_rules.cjs`가 웹 규칙에서 뽑음 |
 | `view/` | 탁자, 땅, 유닛, 효과, 카메라 |
-| `ui/` | 손패, 단추, 창. 전투 전 화면은 `title_view`(첫 화면), `lobby_view`(로비), `versus_view`(상대), `deck_view`(덱), `book_view`(캐릭터, 도감), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록은 `profile`이 기억함 |
+| `ui/` | 손패, 단추, 창. 전투 전 화면은 `title_view`(첫 화면), `lobby_view`(로비), `versus_view`(상대), `deck_view`(덱), `book_view`(캐릭터, 도감), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록과 가진 카드는 `profile`이 기억함. 상점은 `shop_view`, 팩 여는 장면은 `pack_view`(빛 가루 `sparks`, 장미창 `rose_window`), 확률표는 `odds_sheet`, 내 덱의 카드 바꾸기는 `swap_sheet`. 고딕 틀과 금빛 단추는 모두 `goth`가 그림 |
 | `units/` | 캐릭터. **폴더만 넣으면 들어감** ([units/README.md](units/README.md)) |
-| `shaders/`, `art/`, `fonts/` | 빛과 재질, 그림, 글꼴(Pretendard와 제목의 Almendra, 둘 다 OFL) |
+| `shaders/`, `art/`, `fonts/` | 빛과 재질, 그림, 글꼴(Pretendard, 제목의 Almendra, 머리말의 Song Myung, 셋 다 OFL) |
 
 - 빛은 `shaders/light.gdshaderinc`에서 직접 셈합니다. 이 렌더러는 화면 색으로 빛을 더해서, 그대로 두면 하얗게 뜹니다.
 - 카메라 범위(위아래 10°~66°, 좌우 15°, 거리 0.6~1.2배)는 `view/camera_rig.gd` 맨 위에 있습니다.
@@ -27,6 +27,7 @@
 | `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 다섯 가지 (Blender의 bpy) |
 | `tools/painted_lands.py <콘셉트 그림>` | 시작 화면 그림과 땅 카드 그림. 감독님이 고르신 "마법 카드 탁자" 그림에서 오림 |
 | `tools/cards/make_cards.py <글꼴 폴더>` | 카드 55장의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
+| `tools/goth_art.py` | 고딕 틀, 아래 메뉴 아이콘과 그 빛, 카드팩, 종족 문양 `art/goth`, 제단 배경, 카드 뒷면. 문양의 원본은 `tools/cards/frame/signs.svg` |
 | `tools/icons.py` | 화면의 선 아이콘 `art/icons` |
 | `tools/card_paintings.py` | 마법과 부여마법 카드 그림의 바탕 |
 | `tools/cut_heroes.py` | 승리와 패배 장면에 쓰는 캐릭터 그림 `units/<카드>/hero.webp` (저장소에 넣지 않음) |
@@ -36,7 +37,9 @@
 | 파일 | 내용 |
 |---|---|
 | `data/rewards.json` | 처음 가진 것, 이기고 질 때 받는 금화, 경험치, 보석, 트로피, 레벨마다 필요한 경험치 |
-| `data/menus.json` | 상점, 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
+| `data/shop.json` | 카드 등급, 등급이 나올 확률, 팩 값, 보석과 금화 상품, 처음 받는 덱. **등급, 확률, 값은 모두 초안이고 실제 결제는 없음** |
+| `data/buzz.json` | 팩을 열 때의 진동: 언제, 얼마나 길고 세게 |
+| `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
 
 진동은 안드로이드의 `VIBRATE` 권한을 쓰고, 설정에서 끌 수 있습니다.
@@ -79,6 +82,6 @@
 `site/` 안의 파일을 감독님만 열리는 아티팩트에 올립니다. 모델이 들어 있으니 누구나 보는 곳에는 올리지 않습니다.
 
 `xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/taps.gd`는
-첫 화면에서 로비, 덱, 상대, 전투, 다시 상대까지 모든 단추를 실제로 눌러 봅니다.
+첫 화면에서 로비, 덱, 상대, 전투, 다시 상대까지, 그리고 상점과 팩 열기와 덱 짜기의 단추를 실제로 눌러 봅니다. 끝에 `-- pages`, `-- cards`, `-- match`를 붙이면 한 부분만 봅니다(동시에 돌릴 때는 `XDG_DATA_HOME`을 따로 줍니다).
 
 캐릭터를 넣은 뒤에는 `tests/cast.gd`로 모든 동작을 한 장에 늘어놓아 봅니다(빨간 점이 무기 끝).

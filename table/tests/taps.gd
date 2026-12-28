@@ -1,9 +1,11 @@
 extends SceneTree
 ## Walks through the pages with real taps, plays a match to its end and comes back:
-##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/taps.gd
+##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/taps.gd [-- pages|cards|match]
+## Without a word all three parts; side by side each needs its own XDG_DATA_HOME.
 
 var _main: Node
 var _failed := 0
+var _gold: int
 
 
 func _initialize() -> void:
@@ -27,8 +29,28 @@ func _run() -> void:
 	_is("starts with the title", hud._now == hud._title)
 	await _tap(hud._title._on)
 	_is("title leads to the lobby", hud._now == hud._lobby)
-	await _walk(hud)
-	await _turn_cards(hud)
+	var part := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args() else ""
+	if part in ["", "pages"]:
+		await _walk(hud)
+	if part in ["", "cards"]:
+		await _turn_cards(hud)
+		await _shop(hud)
+		await _own_deck(hud)
+	if part in ["", "match"]:
+		await _match(hud)
+	for file: String in [Choice.FILE, Profile.FILE]:
+		if kept.has(file):
+			FileAccess.open(file, FileAccess.WRITE).store_string(kept[file])
+		else:
+			DirAccess.remove_absolute(file)
+	print("%d failed" % _failed)
+	quit(1 if _failed else 0)
+
+
+## The decks, the opponents, a match given up and a match won
+func _match(hud: Hud) -> void:
+	hud.me.gain(_main.fight.rules.cards.keys())
+	hud._go("lobby")
 	hud._go("deck")
 	for i in 6:
 		await _tap(hud._decks._picks[i])
@@ -50,7 +72,7 @@ func _run() -> void:
 	await _tap(hud._versus._right)
 	await _tap(hud._versus._left)
 	_is("round and back", hud.choice.table == 2)
-	_is("kept", Choice.new(_main.fight.rules).table == 2 and Choice.new(_main.fight.rules).deck == "goblin")
+	_is("kept", _again(hud).table == 2 and _again(hud).deck == "goblin")
 	await _tap(hud._versus._deck)
 	await _tap(hud._decks._done)
 	_is("the decks lead back to the opponents", hud._now == hud._versus)
@@ -68,6 +90,7 @@ func _run() -> void:
 	await _tap(hud._lobby._on)
 	await _tap(hud._versus._on)
 	_is("a deck of chance", hud._hand.bonus != "")
+	_gold = hud.me.gold
 	_main.fight.game.decks[1].hp = 0
 	for i in 400:
 		_main.fight.run(0.05)
@@ -75,16 +98,9 @@ func _run() -> void:
 		if hud._end._t > 3:
 			break
 	_is("the match ends", hud._end._buttons.visible)
-	_is("and brings gold", hud.me.gold == 600 + 150 + 36 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
+	_is("and brings gold", hud.me.gold == _gold + 150 + 36 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
 	await _tap(hud._end._buttons.get_child(1))
 	_is("another opponent after the match", hud._now == hud._versus)
-	for file: String in [Choice.FILE, Profile.FILE]:
-		if kept.has(file):
-			FileAccess.open(file, FileAccess.WRITE).store_string(kept[file])
-		else:
-			DirAccess.remove_absolute(file)
-	print("%d failed" % _failed)
-	quit(1 if _failed else 0)
 
 
 ## Every sign of the lobby and every place of the bar below, there and back
@@ -93,7 +109,7 @@ func _walk(hud: Hud) -> void:
 	for row: Array in [["day", "day"], ["event", "event"], ["road", "road"], ["season", "season"]]:
 		await _tap(lobby.sides[row[0]])
 		_is(row[0], hud._now == hud._menus[row[1]])
-		await _tap_at(Vector2(46, 62))
+		await _tap((hud._now as PlainPage)._back)
 		_is("and back", hud._now == lobby)
 	await _tap(lobby.sides["watch"])
 	_is("watch", hud._now == null)
@@ -114,7 +130,7 @@ func _walk(hud: Hud) -> void:
 	for i in 3:
 		await _tap(hud._menus["army"].rows[i])
 		_is("collection %d" % i, hud._now == [hud._decks, hud._people, hud._book][i])
-		await _tap_at(Vector2(46, 62))
+		await _tap((hud._now as PlainPage)._back)
 		_is("and back", hud._now == hud._menus["army"])
 	hud._go("account")
 	await _tap((hud._now as AccountView).picks["vampire"])
@@ -123,7 +139,73 @@ func _walk(hud: Hud) -> void:
 	await _tap(hud._menus["settings"].rows[0])
 	_is("no trembling", not Profile.new().buzz)
 	await _tap(hud._menus["settings"].rows[0])
+	for i: int in [0, 2, 1]:
+		var row: Control = hud._menus["settings"].rows[1]
+		await create_timer(0.3).timeout
+		await _tap_at(row.global_position + Vector2(160 + (i + 0.5) * (row.size.x - 178) / 3, 40))
+		_is("words %s" % ScreenFit.NAMES[i], Profile.new().bigness == i and root.content_scale_size == Vector2i((ScreenFit.LEAST * ScreenFit.SIZES[i]).round()))
 	hud._go("lobby")
+
+
+func _again(hud: Hud) -> Choice:
+	return Choice.new(_main.fight.rules, hud.me, Packs.new(_main.fight.rules).data["starter"])
+
+
+## The odds, a pack for gold from the shelf to the collection, and no pack without gold
+func _shop(hud: Hud) -> void:
+	hud._go("shop")
+	var shop := hud._shop
+	await _tap(shop.signs["elf"])
+	_is("the odds", shop.odds.visible)
+	await _tap(shop.odds._close)
+	_is("and away", not shop.odds.visible and hud._now == shop)
+	var had := 0
+	for n: int in hud.me.cards.values():
+		had += n
+	await _tap(shop.buys["any 1"])
+	_is("a pack is bought", hud._now == hud._pack and hud.me.gold == 300)
+	var has := 0
+	for n: int in Profile.new().cards.values():
+		has += n
+	_is("ten cards are kept before it is opened", has == had + 10)
+	await create_timer(0.5).timeout
+	_is("the pack waits", hud._pack._t == 0)
+	await _tap(hud._pack.tear)
+	await create_timer(5).timeout
+	for i in 60:
+		if hud._pack._t > hud._pack._over + 0.5:
+			break
+		await _tap_at(Vector2(220, 400))
+		await create_timer(0.2).timeout
+	_is("all ten lie there", hud._pack._t > hud._pack._over)
+	var felt := hud._pack._buzz.felt
+	_is("it trembled for every card", felt.slice(0, 4) == ["tap", "gather", "tear", "burst"] and felt.size() >= 14)
+	await _tap(hud._pack.take)
+	_is("back in the shop", hud._now == shop)
+	await _tap(shop.buys["any 10"])
+	_is("ten packs are too dear", hud._now == shop and hud.me.gold == 300)
+	await _tap(shop.buys["human 1"])
+	_is("and gems are too few", hud._now == shop and hud.me.gems == 20)
+	hud._go("lobby")
+
+
+## A new account: the ready decks are locked, the own deck takes another card
+func _own_deck(hud: Hud) -> void:
+	var rules: Rules = _main.fight.rules
+	if not hud.me.count("vampire"):
+		hud.me.gain(["vampire"])
+	hud._go("deck")
+	await _tap(hud._decks._picks[1])
+	_is("a locked deck can be looked at, not taken", hud.choice.deck == Choice.OWN and hud._decks._done.disabled)
+	await _tap(hud._decks._picks[0])
+	await _tap(hud._decks._cards.find_children("*", "CardCell", true, false)[0])
+	_is("a card of the own deck asks for another", hud._decks.swap.visible)
+	var out: String = hud.me.own_cards[0]
+	var cells := hud._decks.swap._grid.get_children()
+	var into: String = hud.choice.others(out)[0]
+	await _tap(cells[0])
+	_is("changed", not hud._decks.swap.visible and hud.me.own_cards[0] == into and Profile.new().own_cards[0] == into and rules.cards[into].is_unit())
+	await _tap(hud._decks._done)
 
 
 ## The wheel of cards: drag, tap beside, tap in the middle, another kind

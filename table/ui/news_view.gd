@@ -11,16 +11,17 @@ func _init(me: Profile) -> void:
 	for n: Dictionary in Profile.news():
 		var plate := PanelContainer.new()
 		plate.mouse_filter = MOUSE_FILTER_IGNORE
-		var look := Style.box(Color(1, 1, 1, 0.07), 14, Color(Style.SAND, 0.28), 1)
-		look.content_margin_top = 14
-		look.content_margin_bottom = 14
+		var look := StyleBoxEmpty.new() # the frame is painted
+		for side in 4:
+			look.set_content_margin(side, 20)
+		plate.draw.connect(func() -> void: Goth.panel(plate, Rect2(Vector2.ZERO, plate.size), 26, Color("2a3536"), Color("0f1617"), 0.1))
 		plate.add_theme_stylebox_override("panel", look)
 		var lines := VBoxContainer.new()
 		lines.mouse_filter = MOUSE_FILTER_IGNORE
 		plate.add_child(lines)
 		var text := Style.label(n["text"], 15, Style.SOFT, Style.TEXT)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		for l: Label in [Style.label(n["date"], 13, Style.SAND), Style.label(n["title"], 18, Style.CREAM), text]:
+		for l: Label in [Style.label(n["date"], 13, Style.SAND), Style.label(n["title"], 19, Goth.PALE, Goth.SERIF), text]:
 			lines.add_child(l)
 		column.add_child(plate)
 

@@ -2,8 +2,10 @@ class_name LobbyView
 extends Page
 ## The hall: the account above, an island in the window, and the deck as a wheel of cards over the way to the match.
 
-const TITLE := 187.0
-const KINDS: Array[Array] = [["unit", "유닛", Color("f4c95d"), 92], ["spell", "스킬", Color("ff8458"), 86], ["aura", "부여마법", Color("bd95ff"), 118], ["land", "땅", Color("86d67c"), 76]]
+const TITLE := 129.0 ## below the first line
+## how wide each is, the upper and the lower colour of its glass, and its letters
+const KINDS: Array[Array] = [["unit", "유닛", 94, Color("33404d"), Color("151b22"), Color("e2e8ee")], ["spell", "스킬", 88, Color("6a2a16"), Color("2a0f08"), Color("ffd0bd")],
+	["aura", "부여마법", 124, Color("43297f"), Color("180d36"), Color("e2d0ff")], ["land", "땅", 88, Color("2a6135"), Color("0d2413"), Color("cdf0c6")]]
 var nav := NavBar.new("battle")
 var head: LobbyHead
 var fan: FanView
@@ -25,7 +27,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	add_child(HallScene.new())
 	var words := Control.new()
 	words.mouse_filter = MOUSE_FILTER_IGNORE
-	words.draw.connect(func() -> void: Style.logo(words, Vector2(size.x / 2, TITLE), 50))
+	words.draw.connect(func() -> void: Style.logo(words, Vector2(size.x / 2, ScreenFit.top + TITLE), 50))
 	add_child(words)
 	for i in KINDS.size():
 		var b := Style.bare(_choose.bind(i))
@@ -48,7 +50,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	sides["season"].draw.connect(_paint_pass.bind(sides["season"]))
 	for b: Button in sides.values():
 		add_child(b)
-	_on = GoldButton.new("전투", "", func() -> void: go.emit("versus"), 22)
+	_on = GoldButton.new("전투", "", func() -> void: go.emit("versus"))
 	add_child(_on)
 	head = LobbyHead.new(me)
 	for c: Control in [head, nav]:
@@ -74,19 +76,21 @@ func _notification(what: int) -> void:
 func _place() -> void:
 	var w := size.x
 	var low := size.y - 956 # what a longer or shorter screen gives or takes
-	lay(head, Rect2(0, 0, w, LobbyHead.HIGH))
+	var side := minf(w, ScreenFit.WIDE) / 2
+	lay(head, Rect2(0, ScreenFit.top, w, LobbyHead.HIGH))
 	lay(nav, Rect2(0, size.y - NavBar.HIGH, w, NavBar.HIGH))
-	lay(fan, Rect2(0, 468 + low, w, FanView.HIGH))
-	lay(_on, Rect2((w - 276) / 2, 776 + low, 276, 74))
-	(sides["watch"] as RoundButton).put(Vector2(46, 802 + low))
-	(sides["road"] as RoundButton).put(Vector2(w - 46, 802 + low))
-	(sides["day"] as RoundButton).put(Vector2(36, 249 + low * 0.5))
-	(sides["event"] as RoundButton).put(Vector2(36, 327 + low * 0.5))
-	lay(sides["season"], Rect2(w - 86, 226 + low * 0.5, 78, 66))
-	var x := (w - 396) / 2
+	lay(fan, Rect2(0, 464 + low, w, FanView.HIGH))
+	lay(_on, Rect2(w / 2 - 138, 766 + low, 276, 68))
+	(sides["watch"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
+	(sides["road"] as RoundButton).put(Vector2(w / 2 + side - 45, 782 + low))
+	var up := (ScreenFit.top - 58) * 0.7 + low * 0.35
+	(sides["day"] as RoundButton).put(Vector2(w / 2 - side + 41, 250 + up))
+	(sides["event"] as RoundButton).put(Vector2(w / 2 - side + 41, 340 + up))
+	lay(sides["season"], Rect2(w / 2 + side - 86, 206 + up, 82, 132))
+	var x := (w - 412) / 2
 	for i in chips.size():
-		lay(chips[i], Rect2(x, 430 + low, KINDS[i][3], 44))
-		x += KINDS[i][3] + 8
+		lay(chips[i], Rect2(x, 424 + low, KINDS[i][2], 44))
+		x += KINDS[i][2] + 6
 
 
 ## The cards of one kind in the deck; "" for each that is not known before the match
@@ -118,17 +122,18 @@ func _tell() -> void:
 
 
 func _paint_chip(b: Button, i: int) -> void:
-	var on := i == _kind
-	var color: Color = KINDS[i][2]
-	b.draw_style_box(Style.box(color if on else Color(LobbyHead.GLASS, 0.82), 14, color, 2), Rect2(0, 8, b.size.x, 28))
+	var r := Rect2(0, 5, b.size.x, 34)
 	var text := "%s %d" % [KINDS[i][1], _cards(i).size()]
-	var ink := Style.CARD if on else Style.INK
-	var x := (b.size.x - Style.wide(text, 14) - 15) / 2
-	b.draw_style_box(Style.box(ink if on else color, 3), Rect2(x, 17.5, 9, 9))
-	Style.write(b, text, Vector2(x + 15, 22), 14, ink, 0)
+	if i == _kind:
+		Goth.light(b, r.get_center(), b.size.x * 0.62, 0.5)
+		Goth.plate(b, r, Color("ffe9a6"), Color("c78f35"))
+	else:
+		Goth.plate(b, r, KINDS[i][3], KINDS[i][4], 0.12 if b.is_pressed() else 0.0)
+	Style.write(b, text, r.get_center(), 14, Goth.INK if i == _kind else KINDS[i][5])
 
 
+## A window of violet glass
 func _paint_pass(b: Button) -> void:
-	b.draw_style_box(Style.box(Color("4a3290").lightened(0.12 if b.is_pressed() else 0.0), 14, Style.SAND, 2), Rect2(Vector2.ZERO, b.size))
-	Style.icon(b, "star", Vector2(39, 25), 28, Color("ffdf7e"))
-	Style.write(b, "별빛 패스", Vector2(39, 49), 13, Style.CREAM)
+	Goth.light(b, Vector2(41, 60), 76, 0.75 if b.is_pressed() else 0.35, Color("a550ff"))
+	Goth.ware(b, Goth.art("pass"), Rect2(3, 0, 76, 111))
+	Style.write(b, "별빛 패스", Vector2(41, 121), 13, Style.CREAM, 0.5, 1)
