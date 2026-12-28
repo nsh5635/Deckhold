@@ -45,6 +45,12 @@
 `DECKHOLD.apk`는 휴대폰(arm64)용입니다. 끝에 `emulator`를 붙이면 컴퓨터의 가상 폰(x86_64)용 `DECKHOLD_emulator.apk`가 나옵니다. 서명 열쇠는 저장소에 넣지 않습니다.
 모델이 들어 있으니 누구나 받는 곳에는 올리지 않습니다.
 
+### 노트북에서 바로 해 보기
+
+    table/tools/windows/build.sh <저장소 밖 새 폴더>
+
+가상 폰 없이 창으로 켜지는 `DECKHOLD.exe` 하나가 나옵니다. 같은 게임이고, 폰에서 어떻게 도는지는 안드로이드 앱으로 봐야 합니다.
+
 ### 무게
 
     xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/weight.gd
