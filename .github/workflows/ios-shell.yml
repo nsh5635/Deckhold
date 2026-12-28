@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-6t3czi]
-    paths: [table/tools/ios/shell.sh, table/tools/ios/export_presets.cfg]
+    paths: [.github/workflows/ios-shell.yml, table/tools/ios/shell.sh, table/tools/ios/export_presets.cfg]
 permissions:
-  contents: read
+  contents: write # for the draft release
 jobs:
   shell:
     runs-on: macos-latest # a standard machine: free for public repositories
@@ -20,8 +20,9 @@ jobs:
         run: |
           xcodebuild -version
           GODOT=$(table/tools/ios/godot_on_mac.sh "$RUNNER_TEMP/godot") table/tools/ios/shell.sh "$RUNNER_TEMP/out"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shell
-          path: ${{ runner.temp }}/out/shell.zip
-          retention-days: 1
+      - name: Hand over # a draft release: only the owner sees it, and it can be deleted again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-shell --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create ios-shell "$RUNNER_TEMP/out/shell.zip" --draft --title "ios-shell" --notes "Empty iPhone app, no game in it" --repo "$GITHUB_REPOSITORY"

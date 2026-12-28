@@ -6,11 +6,11 @@ on:
     branches: [claude/project-thread-6t3czi]
     paths: [table/tools/ios/try.sh, table/tests/phone.gd]
 permissions:
-  contents: read
+  contents: write # for the draft release
 jobs:
   try:
-    runs-on: macos-latest # a standard machine: free for public repositories
-    timeout-minutes: 30
+    runs-on: macos-26-intel # Godot's library for virtual iPhones is Intel only. A standard machine: free for public repositories
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,9 +20,12 @@ jobs:
         run: |
           xcodebuild -version
           GODOT=$(table/tools/ios/godot_on_mac.sh "$RUNNER_TEMP/godot") table/tools/ios/try.sh "$RUNNER_TEMP/out"
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pictures
-          path: ${{ runner.temp }}/out/pictures
-          retention-days: 1
+      - name: Hand over # a draft release: only the owner sees it, and it can be deleted again
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          zip -qr pictures.zip pictures
+          gh release delete ios-try --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create ios-try pictures.zip --draft --title "ios-try" --notes "The public part of the game on a virtual iPhone" --repo "$GITHUB_REPOSITORY"

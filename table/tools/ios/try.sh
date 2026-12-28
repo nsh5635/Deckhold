@@ -16,7 +16,7 @@ printf '\n[autoload]\n\nPhone="*res://phone.gd"\n' >> "$out/game/project.godot"
 "$godot" --headless --path "$out/game" --import > "$out/import.log" 2>&1 || { tail -40 "$out/import.log"; exit 1; }
 "$godot" --headless --path "$out/game" --export-release iOS "$out/xcode/DECKHOLD.xcodeproj" > "$out/export.log" 2>&1 || { tail -40 "$out/export.log"; exit 1; }
 xcodebuild -project "$out/xcode/DECKHOLD.xcodeproj" -scheme DECKHOLD -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
-	-derivedDataPath "$out/derived" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet build
+	-derivedDataPath "$out/derived" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -quiet build
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$out/derived/Build/Products/Release-iphonesimulator/DECKHOLD.app"
