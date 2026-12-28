@@ -9,6 +9,9 @@ var _passed := 0
 func _initialize() -> void:
 	var rules := Rules.open(UnitLibrary.read_blows())
 	_check_cards(rules)
+	_check_pictures(rules)
+	_check_letters()
+	_check_profile()
 	_check_rules(rules)
 	_check_draw(rules)
 	_check_clock(rules)
@@ -38,6 +41,48 @@ func _ok(good: bool, what: String) -> void:
 	else:
 		_failed += 1
 		print("FAILED: ", what)
+
+
+## The words stand in the pictures of the cards: they must be painted again when a card changes
+func _check_pictures(rules: Rules) -> void:
+	var painted: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/cards/painted.json"))
+	for id: String in rules.cards:
+		var c := rules.cards[id]
+		var said := "|".join([c.name, str(c.cost), str(roundi(c.show / 10)), str(roundi(c.hp / 10)), c.text])
+		_ok(painted.get(id) == said, "%s: its picture says something else; run tools/cards/make_cards.py" % id)
+
+
+## Our letters are only a part of the font
+func _check_letters() -> void:
+	var words := ""
+	for folder: String in ["ui", "data"]:
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.get_extension() in ["gd", "json"]:
+				words += FileAccess.get_file_as_string("res://%s/%s" % [folder, file])
+	var none := ""
+	for i in words.length():
+		var c := words.unicode_at(i)
+		if c > 127 and not (Style.BOLD.has_char(c) and Style.TEXT.has_char(c)) and not none.contains(words[i]):
+			none += words[i]
+	_ok(none == "", "letters that the font does not have: " + none)
+
+
+func _check_profile() -> void:
+	const FILE := "user://profile_test%d.json"
+	var file := FILE % OS.get_process_id()
+	var me := Profile.new(file)
+	_ok(me.level == 1 and me.gold == 600 and me.gems == 20 and me.trophies == 0, "a new account")
+	var got := me.settle(1, 0)
+	_ok(got["gold"] == 40 and me.trophies == 0 and me.losses == 1, "a lost match brings a little and takes no trophy that is not there")
+	got = me.settle(0, 2)
+	_ok(got == {"gold": 186, "exp": 31, "gems": 3, "trophies": 20, "levels": 0} and me.gold == 826 and me.gems == 23, "a won match: %s" % got)
+	me.settle(2, 1)
+	_ok(me.trophies == 20 and me.draws == 1 and me.streak == 1, "a draw")
+	me.experience = 99
+	_ok(me.settle(1, 1)["levels"] == 1 and me.level == 2 and me.experience == 7 and me.goal() == 120 and me.trophies == 15, "the next level")
+	var again := Profile.new(file)
+	_ok(again.level == 2 and again.gold == me.gold and again.name == me.name and again.best == 20, "kept")
+	DirAccess.remove_absolute(file)
 
 
 func _check_cards(rules: Rules) -> void:

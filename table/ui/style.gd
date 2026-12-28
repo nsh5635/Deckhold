@@ -15,9 +15,11 @@ const SKY := Color("7cc4ff") ## mana, and what is chosen
 const SAND := Color("ffd998")
 const CREAM := Color("fff3d6") ## titles, and the lines round what leads on
 const BROWN := Color("43230a")
+const GOLD := Color("f2c558")
 const TEAM: Array[Color] = [MINT, CORAL]
 const BOLD := preload("res://fonts/deckhold_bold.otf")
 const TEXT := preload("res://fonts/deckhold_text.otf")
+const OLD := preload("res://fonts/almendra_bold.ttf") ## only for the name of the game
 static var _icons: Dictionary[String, Texture2D] = {}
 
 
@@ -76,6 +78,24 @@ static func title(on: CanvasItem, text: String, mid: Vector2, px: int, air: floa
 			elif pass_ == 1 or foot > 0:
 				on.draw_string_outline(BOLD, at + Vector2(0, foot * (1 - pass_)), l, HORIZONTAL_ALIGNMENT_LEFT, -1, px, thick, edge if pass_ else edge.darkened(0.35))
 			at.x += wide(l, px) + air
+
+
+## The name of the game round a middle point: old book letters of gold with a foot below, in a soft dark glow
+static func logo(on: CanvasItem, mid: Vector2, px: int) -> void:
+	const NAME := "DECKHOLD"
+	var air := px * 0.04
+	var all := -air
+	for l in NAME:
+		all += wide(l, px, OLD) + air
+	var k := px / 50.0
+	for q: Array in [[22 * k, 1.0, Color("080e1a", 0.16)], [13 * k, 1.0, Color("080e1a", 0.3)], [5 * k, 2.0, Color("1a1206", 0.7)], [0, 3.4, Color("3c2508")], [0, 2.0, Color("6b3f0e")], [0, 0.0, Color("ffe6a8")]]:
+		var at := mid + Vector2(-all / 2, px * 0.34 + q[1] * k)
+		for l in NAME:
+			if q[0]:
+				on.draw_string_outline(OLD, at, l, HORIZONTAL_ALIGNMENT_LEFT, -1, px, roundi(q[0]), q[2])
+			else:
+				on.draw_string(OLD, at, l, HORIZONTAL_ALIGNMENT_LEFT, -1, px, q[2])
+			at.x += wide(l, px, OLD) + air
 
 
 ## A picture that fills r whatever its shape; at: which part is kept. Gives back where the whole picture would lie

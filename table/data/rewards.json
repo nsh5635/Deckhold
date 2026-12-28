@@ -1,0 +1,6 @@
+{
+	"start": {"level": 1, "exp": 0, "gold": 600, "gems": 20, "trophies": 0},
+	"win": {"gold": 150, "gold_stage": 12, "exp": 25, "exp_stage": 2, "gems": 3, "trophies": [10, 15, 20]},
+	"loss": {"gold": 40, "exp": 8, "trophies": [-8, -5, -3]},
+	"level": {"first": 100, "more": 20}
+}

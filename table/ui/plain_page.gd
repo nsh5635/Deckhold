@@ -4,6 +4,7 @@ extends Page
 
 const EDGE := 20
 const TOP := 104.0
+var home := "back" ## where the arrow leads
 var column := VBoxContainer.new()
 var _title: String
 var _scroll := ScrollContainer.new()
@@ -19,7 +20,7 @@ func _init(title: String) -> void:
 	column.size_flags_horizontal = SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 10)
 	_scroll.add_child(column)
-	var back := RoundButton.new("left", "", func() -> void: go.emit("back"), Color(1, 1, 1, 0.08), Color(0, 0, 0, 0))
+	var back := RoundButton.new("left", "", func() -> void: go.emit(home), Color(1, 1, 1, 0.08), Color(0, 0, 0, 0))
 	back.put(Vector2(46, 62))
 	add_child(back)
 

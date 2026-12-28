@@ -12,6 +12,8 @@ var _decks: DeckView
 var _people: BookView
 var _book: BookView
 var _card: CardSheet
+var _menus: Dictionary[String, MenuView] = {}
+var me: Profile
 var _now: Page ## the page that covers the table, if any
 var _from: Page ## where the way back from the decks leads
 var _pause := Sheet.new()
@@ -29,7 +31,9 @@ func _init(fight: FightView) -> void:
 func _ready() -> void:
 	var rules := _fight.rules
 	choice = Choice.new(rules)
-	_lobby = LobbyView.new(choice, rules, _fight.faces)
+	me = Profile.new()
+	_lobby = LobbyView.new(choice, rules, _fight.faces, me)
+	_make_menus()
 	_versus = VersusView.new(choice, rules)
 	_decks = DeckView.new(choice, rules, _fight.faces)
 	_people = BookView.people(rules, _fight.faces)
@@ -43,7 +47,7 @@ func _ready() -> void:
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 16)
 	for state: String in ["normal", "hover"]:
 		_watch.add_theme_stylebox_override(state, Style.glass(14))
-	for c: Control in [_hand, _top, _guide, _watch, _title, _lobby, _versus, _decks, _people, _book, _pause, _end, _card]:
+	for c: Control in [_hand, _top, _guide, _watch, _title, _lobby, _versus, _decks, _people, _book] + _menus.values() + [_pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -95,7 +99,7 @@ func _back() -> void:
 		get_tree().quit()
 	elif _now == _lobby:
 		_open(_title)
-	elif _now == _versus or _watch.visible:
+	elif _now == _versus or _now is MenuView or _watch.visible:
 		_open(_lobby)
 	elif _now:
 		_open(_from)
@@ -118,7 +122,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_title, _lobby, _versus, _decks, _people, _book, _pause]:
+	for s: Control in [_title, _lobby, _versus, _decks, _people, _book, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_now = sheet as Page
@@ -150,10 +154,10 @@ func _go(where: String) -> void:
 			_from = _now
 			_open(_decks)
 		"units":
-			_from = _lobby
+			_from = _now
 			_open(_people)
 		"book":
-			_from = _lobby
+			_from = _now
 			_open(_book)
 		"back":
 			_open(_from)
@@ -161,12 +165,35 @@ func _go(where: String) -> void:
 			watch()
 		"match":
 			begin(choice.table)
+		_:
+			_open(_menus[where])
+
+
+## The places of the bar below, and the pages of the small signs
+func _make_menus() -> void:
+	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MenuView.FILE))
+	for key: String in file:
+		_menus[key] = MenuView.open_file(key, file[key])
+	_menus["account"] = AccountView.new(me, _fight.rules)
+	_menus["news"] = NewsView.new(me)
+	var s := MenuView.new("설정", "battle")
+	s.switch("진동", "카드를 돌릴 때 휴대폰이 울립니다", "bolt", func() -> bool: return me.buzz, func() -> void:
+		me.buzz = not me.buzz
+		me.keep()
+		if me.buzz:
+			Input.vibrate_handheld(60, 1.0))
+	s.row("소리", "효과음과 음악", "play")
+	var version := Style.label("덱홀드 %s" % ProjectSettings.get_setting("application/config/version"), 14, Style.SOFT, Style.TEXT)
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s.column.add_child(version)
+	_menus["settings"] = s
 
 
 func _open(page: Page) -> void:
 	get_tree().paused = false
 	if _fight.playing or not _fight.game:
 		_fight.demo()
+	_fight.faces.forget()
 	_fight.camera.fight = false
 	_show(page)
 	refit()
@@ -254,4 +281,5 @@ func _finish() -> void:
 	var g := _fight.game
 	if g.why != "deck":
 		_top.say(1 if g.winner == 1 else 0, "시간 종료", "차지한 땅 %d 대 %d" % [g.count(0), g.count(1)])
+	_end.bring(me.settle(g.winner, choice.table), me.level)
 	_end.open()

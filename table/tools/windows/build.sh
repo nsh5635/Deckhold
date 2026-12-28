@@ -8,11 +8,9 @@ mkdir -p "$1"
 out=$(cd "$1" && pwd)
 case "$out/" in "$(dirname "$root")"/*) echo "the folder must be outside the repository" >&2; exit 2;; esac
 [ -e "$root/export_presets.cfg" ] && { echo "export_presets.cfg already exists; move it away first" >&2; exit 2; }
-trap 'rm -rf "$root/export_presets.cfg" "$root/art/baked"' EXIT
+trap 'rm -f "$root/export_presets.cfg"' EXIT
 godot=${GODOT:-godot}
-screen=; [ -n "${DISPLAY:-}" ] || screen="xvfb-run -a"
-$screen "$godot" --path "$root" --rendering-driver opengl3 -s tools/bake_cards.gd
-ls "$root/art/baked/"face_*.png > /dev/null
+ls "$root"/units/elf_archer/full.webp > /dev/null # the pictures of the units are not in git: units/README.md
 "$godot" --headless --path "$root" --import
 cp "$root/tools/windows/export_presets.cfg" "$root/export_presets.cfg"
 "$godot" --headless --path "$root" --export-release Windows "$out/DECKHOLD.exe"

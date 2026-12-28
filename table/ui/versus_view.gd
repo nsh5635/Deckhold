@@ -93,7 +93,7 @@ func _draw() -> void:
 	var wide := (size.x - 40 - 7 * 7) / 8
 	var cards := _choice.hand()
 	for i in _rules.hand:
-		var picture: Texture2D = CardCell.picture_of(_rules.cards[cards[i]]) if cards else LobbyView.BACK
+		var picture: Texture2D = CardCell.picture_of(_rules.cards[cards[i]]) if cards else FanView.BACK
 		CardCell.frame(self, picture, Rect2(20 + i * (wide + 7), size.y - 222, wide, 60), 7)
 
 

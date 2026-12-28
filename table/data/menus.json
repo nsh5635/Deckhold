@@ -1,0 +1,24 @@
+{
+	"shop": {"tab": "shop", "title": "상점", "sign": "gift", "rows": [
+		{"name": "일일 상점", "tell": "날마다 바뀌는 카드와 금화"},
+		{"name": "소환과 상자", "tell": "금화와 보석으로 여는 카드 묶음"}]},
+	"army": {"tab": "army", "title": "컬렉션", "rows": [
+		{"name": "덱", "tell": "싸울 덱을 고르고 카드를 봅니다", "sign": "cards", "go": "deck"},
+		{"name": "캐릭터", "tell": "네 세력의 캐릭터 24명", "sign": "one", "go": "units"},
+		{"name": "도감", "tell": "땅과 마법, 이기는 법", "sign": "book", "go": "book"}]},
+	"season": {"tab": "season", "title": "시즌", "sign": "star", "rows": [
+		{"name": "별빛 패스", "tell": "단계마다 받는 보상"},
+		{"name": "시즌 보상", "tell": "순위에 따라 받는 보석과 금화"},
+		{"name": "일일 퀘스트", "tell": "오늘의 첫 승리 같은 하루 목표"},
+		{"name": "업적", "tell": "쌓인 기록으로 받는 보상"}]},
+	"social": {"tab": "social", "title": "소셜", "sign": "account", "rows": [
+		{"name": "순위", "tell": "트로피가 많은 순서"},
+		{"name": "친구", "tell": "친구와 겨루기"},
+		{"name": "길드", "tell": "함께 모이는 곳"}]},
+	"day": {"tab": "battle", "title": "출석", "sign": "calendar", "rows": [
+		{"name": "7일 출석", "tell": "날마다 들어오면 받는 보상"}]},
+	"event": {"tab": "battle", "title": "이벤트", "sign": "gift", "rows": [
+		{"name": "진행 중인 이벤트", "tell": "기간이 정해진 행사"}]},
+	"road": {"tab": "battle", "title": "트로피 길", "sign": "cup", "rows": [
+		{"name": "다음 보상", "tell": "트로피가 쌓이면 받는 보상"}]}
+}

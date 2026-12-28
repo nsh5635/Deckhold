@@ -1,36 +1,47 @@
 class_name CardSheet
 extends ColorRect
-## One card, large, with everything there is to know about it. A tap anywhere closes it.
+## One card, as large as the screen allows, with all its words. A tap anywhere closes it.
 
-const FACE := Vector2(230, 322)
+const SHAPE := 750.0 / 1050
 var _rules: Rules
 var _faces: CardFaces
 var _card: CardDef
-var _signs := HelpView.new()
-var _text := Style.label("", 17, Style.INK, Style.TEXT)
+var _face: Texture2D
 
 
 func _init(rules: Rules, faces: CardFaces) -> void:
 	_rules = rules
 	_faces = faces
-	color = Color(Style.COAL, 0.96)
+	color = Color(Style.COAL, 0.92)
 	set_anchors_preset(PRESET_FULL_RECT)
 	visible = false
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_signs)
-	add_child(_text)
-	resized.connect(_place)
+
+
+func _ready() -> void:
+	set_process(false)
 
 
 func open(card: String) -> void:
 	_card = _rules.cards[card]
-	_signs.tell("", HelpView.of(_card))
-	_text.text = _card.text.get_slice(": ", 1) if _card.aura else _card.text
+	_face = null
+	_faces.ask(card, "full")
 	visible = true
-	_place()
+	set_process(true)
 	queue_redraw()
+
+
+func _process(_dt: float) -> void:
+	_face = _faces.got(_card.id, "full")
+	if _face:
+		set_process(false)
+		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+		_face = null
+		set_process(false)
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -38,33 +49,13 @@ func _gui_input(e: InputEvent) -> void:
 		visible = false
 
 
-func _place() -> void:
-	var y := _top() + FACE.y
-	Page.lay(_signs, Rect2(20, y + 88, size.x - 40, 28))
-	Page.lay(_text, Rect2(50, y + 130, size.x - 100, 90))
-
-
-func _top() -> float:
-	return maxf(50, (size.y - FACE.y - 230) / 2)
-
-
 func _draw() -> void:
-	if not _card:
+	if not _face:
 		return
-	var r := Rect2(Vector2((size.x - FACE.x) / 2, _top()), FACE)
-	if _faces.has(_card.id):
-		draw_texture_rect(_faces.face(_card.id), r, false)
-	else:
-		CardCell.frame(self, CardCell.picture_of(_card), r, 20)
-		Style.write(self, _card.name, Vector2(size.x / 2, r.end.y + 32), 27, Style.CREAM) # a whole face already has it
-	Style.write(self, _kind(), Vector2(size.x / 2, r.end.y + 63), 15, Style.SOFT, 0.5, 0, Style.TEXT)
-
-
-func _kind() -> String:
-	if _card.land:
-		return "땅, 마나 없이 깝니다"
-	if _card.spell:
-		return "주문, 마나 %d" % _card.cost
+	var wide := minf(size.x - 40, (size.y - 200) * SHAPE)
+	var r := Rect2((size.x - wide) / 2, (size.y - wide / SHAPE) / 2 - 16, wide, wide / SHAPE)
+	draw_texture_rect(_face, r, false)
+	var low := "아무 곳이나 누르면 닫힙니다"
 	if _card.aura:
-		return "%s 부여마법, 마나 %d (다른 세력에는 %d)" % [_rules.tribes[_card.tribe], _rules.aura_cost[0], _rules.aura_cost[1]]
-	return "%s, 마나 %d" % [_rules.tribes[_card.tribe], _card.cost]
+		low = "%s 유닛에게는 마나 %d, 다른 세력에게는 %d" % [_rules.tribes[_card.tribe], _rules.aura_cost[0], _rules.aura_cost[1]]
+	Style.write(self, low, Vector2(size.x / 2, r.end.y + 34), 15, Style.SOFT, 0.5, 0, Style.TEXT)

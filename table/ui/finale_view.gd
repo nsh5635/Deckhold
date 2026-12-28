@@ -16,6 +16,8 @@ var _t: float ## seconds since the winners came
 var _title: String
 var _how: String
 var _small: String
+var _got: Array[Array] = [] ## what the match brought: a sign and a number
+var _up: String
 
 
 func _init(fight: FightView, again: Callable, menu: Callable) -> void:
@@ -62,6 +64,15 @@ func open() -> void:
 	_scene.visible = false
 	visible = true
 	run()
+
+
+## What the match brought, from Profile.settle
+func bring(got: Dictionary[String, int], level: int) -> void:
+	_got.clear()
+	for q: Array in [["coin", "gold"], ["star", "exp"], ["gem", "gems"], ["cup", "trophies"]]:
+		if got[q[1]]:
+			_got.append([q[0], got[q[1]]])
+	_up = "레벨 %d이 되었습니다" % level if got["levels"] else ""
 
 
 func close() -> void:
@@ -114,9 +125,27 @@ func _draw_words() -> void:
 	if open_ > 0:
 		_line(_how, 21, TOP + 34, Color(1, 1, 1, open_))
 		_line(_small, 14, TOP + 64, Color(1, 1, 1, 0.75 * open_))
+		_draw_got(TOP + 100, open_)
 	var cover := smoothstep(-0.28, -0.04, _t) * smoothstep(0.45, 0.02, _t) # the picture changes behind it
 	if cover > 0:
 		_words.draw_rect(Rect2(Vector2.ZERO, size), Color(Color("fff4d4") if won else Color("0a0610"), cover))
+
+
+func _draw_got(y: float, k: float) -> void:
+	const PX_ := 18
+	var texts := _got.map(func(q: Array) -> String: return ("+" if q[1] > 0 else "") + Profile.number(q[1]))
+	var all := -18.0
+	for t: String in texts:
+		all += 28 + Style.wide(t, PX_) + 18
+	var x := (size.x - all) / 2
+	_words.draw_style_box(Style.box(Color(Style.COAL, 0.6 * k), 19), Rect2(x - 16, y - 19, all + 32, 38))
+	for i in _got.size():
+		var plain: bool = _got[i][0] in ["star", "cup"] # those are drawn in white
+		Style.icon(_words, _got[i][0], Vector2(x + 11, y), 24, Color(Color("b9a2ff") if _got[i][0] == "star" else Style.SAND if plain else Color.WHITE, k))
+		Style.write(_words, texts[i], Vector2(x + 28, y), PX_, Color(Style.CREAM if _got[i][1] > 0 else Style.CORAL, k), 0)
+		x += 28 + Style.wide(texts[i], PX_) + 18
+	if _up:
+		_line(_up, 17, y + 36, Color(Style.SAND, k))
 
 
 ## The words stand on a darker sky

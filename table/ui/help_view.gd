@@ -46,7 +46,7 @@ const OF := {
 	"land_forest": [["shield", "우리 피해 -10%", GREEN], ["bow", "더 멀리", GOLD]], "land_canyon": [["one", "적은 하나씩만", BLUE]],
 	"land_ice": [["push", "때리면 밀려남", BLUE]], "land_swamp": [["slow", "적이 느려짐", BLUE]], "land_wheat": [["mana", "마나 +10%", GOLD]],
 	"land_desert": [["bow", "적의 활이 짧아짐", BLUE]], "land_graveyard": [["skull", "쓰러진 적이 우리 편", VIOLET]],
-	"land_lava": [["fire", "적이 1초 -2", RED]], "land_crystal": [["plus", "우리 1초 +1.5", GREEN]], "land_storm": [["bolt", "4초마다 벼락", VIOLET]],
+	"land_lava": [["fire", "적이 1초 -2", RED]], "land_crystal": [["plus", "우리 1초 +2", GREEN]], "land_storm": [["bolt", "4초마다 벼락", VIOLET]],
 }
 
 const GAP := 14.0

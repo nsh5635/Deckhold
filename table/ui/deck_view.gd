@@ -73,22 +73,19 @@ func _fill() -> void:
 			back.custom_minimum_size = CardCell.FACE
 			back.mouse_filter = MOUSE_FILTER_IGNORE
 			back.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			back.draw.connect(func() -> void: CardCell.frame(back, LobbyView.BACK, Rect2(Vector2.ZERO, back.size), 10))
+			back.draw.connect(func() -> void: CardCell.frame(back, FanView.BACK, Rect2(Vector2.ZERO, back.size), 10))
 			g.add_child(back)
 	else:
 		head("cards", "손패 8장")
-		_row(_choice.hand(), 4, false)
+		_row(_choice.hand(), 4)
 		head("magic", "부여마법 3장")
-		_row(_choice.charms(), 3, true)
+		_row(_choice.charms(), 5)
 		head("land", "땅 5장", Style.MINT)
-		_row(_choice.lands(), 5, true)
+		_row(_choice.lands(), 5)
 	column = own
 
 
-func _row(cards: Array, columns: int, small: bool) -> void:
+func _row(cards: Array, columns: int) -> void:
 	var g := grid(columns)
 	for id: String in cards:
-		var c := CardCell.new(_rules.cards[id], _faces, asked.emit, small)
-		if small:
-			c.custom_minimum_size = Vector2((400 - 8 * (columns - 1)) / float(columns), 50)
-		g.add_child(c)
+		g.add_child(CardCell.new(_rules.cards[id], _faces, asked.emit, (400 - 8 * (columns - 1)) / float(columns)))

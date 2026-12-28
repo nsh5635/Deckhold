@@ -3,6 +3,7 @@ extends Button
 ## The one button of a page that leads on.
 
 const FOOT := 7.0
+var note := "" ## a small line under the word
 static var _metal: GradientTexture2D
 var _word: String
 var _sign: String
@@ -38,6 +39,9 @@ func _draw() -> void:
 	draw_style_box(Style.box(Color.TRANSPARENT, _corner, Color("6b3f0e"), 2), r)
 	var px := roundi(minf(28, r.size.y * 0.42))
 	var mid := r.get_center()
+	if note:
+		Style.write(self, note, mid + Vector2(0, 19), 13, Style.BROWN)
+		mid.y -= 10
 	var room := px * 1.5 if _sign else 0.0
 	var wide := Style.wide(_word, px) + room
 	if _sign:

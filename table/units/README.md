@@ -19,7 +19,9 @@
 | `body.glb` | 모델, 뼈대, 동작. 그림은 뺌 |
 | `color.webp`, `orm.webp`, `normal.webp` | 색 1024, 나머지 512 |
 | `<부위>_color.webp` 등 | 따로 칠한 부위가 있을 때. 메시 이름이 부위 이름으로 시작해야 함 |
-| `card.jpg` | 손패 카드 그림. 없으면 글자 카드 |
+| `card.jpg` | 얼굴 그림(계정, 상대 고르기) |
+| `hero.webp` | 배경 없는 큰 그림. 승리 장면과 카드에 씀 |
+| `full.webp`, `face.webp` | 완성된 카드. `hero.webp`를 넣은 뒤 `python3 tools/cards/make_cards.py <글꼴 폴더> <카드>`로 뽑음. 없으면 글자 카드 |
 | `unit.json` | 아래 표 |
 
 ## unit.json

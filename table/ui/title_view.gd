@@ -18,4 +18,4 @@ func _place() -> void:
 func _draw() -> void:
 	Style.cover(self, art("title"), Rect2(Vector2.ZERO, size), Vector2(0.5, 0.25))
 	Style.fade(self, Rect2(0, size.y - 330, size.x, 331), Color("0c140c", 0), Color("0c140c", 0.92))
-	Style.title(self, "DECKHOLD", Vector2(size.x / 2, 104), 62, 1, Color("5b3413"), 16, 6)
+	Style.logo(self, Vector2(size.x / 2, 108), 71)

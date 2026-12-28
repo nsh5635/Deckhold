@@ -24,7 +24,7 @@ func _run() -> void:
 	_main.hud.set_process(false)
 	seed(4)
 	await _weigh("title", from)
-	for page: String in ["lobby", "versus", "units", "book"]:
+	for page: String in ["lobby", "army", "versus", "units", "book"]:
 		_main.hud._go(page)
 		_main.get_viewport().disable_3d = true
 		await create_timer(0.3).timeout

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: title lobby lobby2 lobby3 versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -21,6 +21,7 @@ func _run() -> void:
 		await process_frame
 	_main.set_process(false)
 	_main.hud.set_process(false)
+	RenderingServer.render_loop_enabled = false # only what is saved is drawn
 	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "magic", "near", "fight", "goblin", "dark", "human", "pause", "end"]):
 		await call("_shot_" + name_)
 		await _save(name_)
@@ -28,9 +29,11 @@ func _run() -> void:
 
 
 func _save(name_: String) -> void:
-	await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [_to, name_])
+	RenderingServer.render_loop_enabled = false
 	print(name_)
 
 
@@ -60,7 +63,7 @@ func _page(where: String, table: int = 0, deck: String = "own") -> void:
 	_main.hud.choice.deck = deck
 	_main.hud.choice.changed.emit()
 	_main.hud._go(where)
-	await create_timer(0.5).timeout # it comes up softly
+	await create_timer(2.5 if where == "lobby" else 0.6).timeout # it comes up softly, and cards are dealt
 
 
 func _shot_title() -> void:
@@ -77,6 +80,59 @@ func _shot_lobby2() -> void:
 
 func _shot_lobby3() -> void:
 	await _page("lobby", 2, Choice.CHANCE)
+
+
+func _shot_spells() -> void:
+	await _page("lobby")
+	_main.hud._lobby._choose(2)
+	await create_timer(2.5).timeout
+
+
+func _shot_lands5() -> void:
+	await _page("lobby")
+	_main.hud._lobby._choose(3)
+	await create_timer(2.5).timeout
+
+
+## Half way between two cards
+func _shot_turn() -> void:
+	await _page("lobby")
+	var f: FanView = _main.hud._lobby.fan
+	f._down(Vector2(300, 150))
+	f._drag(235)
+
+
+## The cards go back into the pile
+func _shot_gather() -> void:
+	await _page("lobby")
+	_main.hud._lobby._choose(3)
+	_main.hud._lobby.fan.set_process(false)
+	_main.hud._lobby.fan.run(0.3)
+	_main.hud._lobby.fan.queue_redraw()
+
+
+func _shot_shop() -> void:
+	await _page("shop")
+
+
+func _shot_army() -> void:
+	await _page("army")
+
+
+func _shot_season() -> void:
+	await _page("season")
+
+
+func _shot_account() -> void:
+	await _page("account")
+
+
+func _shot_news() -> void:
+	await _page("news")
+
+
+func _shot_settings() -> void:
+	await _page("settings")
 
 
 func _shot_versus() -> void:
@@ -109,7 +165,7 @@ func _shot_book() -> void:
 
 func _shot_card() -> void:
 	_main.hud._card.open("vampire")
-	await process_frame
+	await create_timer(0.3).timeout
 
 
 ## The table that plays by itself
