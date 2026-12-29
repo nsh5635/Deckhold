@@ -61,6 +61,7 @@ var outer_speed: float
 var area_more: float ## a blow all round reaches so much farther than the web rules say, as the arms of this table do
 var spin_walks: bool ## who spins goes on towards his foe
 var greet: int ## who meets his first foe stands still for so many ticks, everybody as long; 0 = never
+var slide: float ## how far beside a place a card may fall and still go there
 var level_gain: float ## a card is so much stronger with every level
 var all_fall: bool ## who is killed by the end of another has his own end too
 
@@ -120,6 +121,7 @@ func _read(d: Dictionary) -> void:
 	spin_walks = bool(n["spin_walks"])
 	greet = int(n["greet"])
 	level_gain = float(n["level_gain"])
+	slide = float(n["slide"])
 	all_fall = bool(n["all_fall"])
 	for row: Dictionary in d["places"]:
 		var p := Place.new()

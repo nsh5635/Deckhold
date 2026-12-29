@@ -9,6 +9,12 @@ const AURAS := {"ward": "활 막기", "nullify": "주문 막기", "steady": "피
 const BOND := {"human": "피해 -%d%%", "elf": "공격 속도 +%d%%", "goblin": "공격 +%d%%", "dark": "피해 %d%% 회복"}
 
 
+## What standing together gives a people, in one line
+static func bond_line(rules: Rules, tribe: String) -> String:
+	var gain: Array = rules.bonds[tribe]["gain"]
+	return Words.of("2종 %s · 3종 %s") % [Words.of(BOND[tribe]) % roundi(gain[0] * 100), Words.of(BOND[tribe]) % roundi(gain[1] * 100)]
+
+
 ## key -> [word, whether it is good for him]
 static func of(g: MatchSim, u: Body) -> Dictionary:
 	var out := {}

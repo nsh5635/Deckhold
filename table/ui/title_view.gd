@@ -2,7 +2,11 @@ class_name TitleView
 extends Page
 ## The very first page: the company before the castle, and the name of the game.
 
+const STAY := 2.0 ## seconds a painting is seen, and how long the next one takes to come
+const FADE := 0.6
 var _on: GoldButton
+var _pictures: Array[Texture2D] = [] ## only while the page is seen
+var _t: float
 
 
 func _init() -> void:
@@ -15,7 +19,33 @@ func _place() -> void:
 	lay(_on, Rect2(size.x / 2 - 150, size.y - 158, 300, 78))
 
 
+func _notification(what: int) -> void:
+	super(what)
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_READY:
+		_pictures.clear()
+		if is_visible_in_tree():
+			for i in range(1, 6):
+				var file := "res://art/scene/title_%d.jpg" % i
+				if ResourceLoader.exists(file):
+					_pictures.append(load(file))
+		_t = 0
+		set_process(_pictures.size() > 1)
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	queue_redraw()
+
+
 func _draw() -> void:
-	Style.cover(self, art("title"), Rect2(Vector2.ZERO, size), Vector2(0.5, 0.25))
+	var all := Rect2(Vector2.ZERO, size)
+	if _pictures:
+		var n := floori(_t / STAY)
+		var k := smoothstep(STAY - FADE, STAY, fmod(_t, STAY))
+		Style.cover(self, _pictures[n % _pictures.size()], all, Vector2(0.5, 0.25))
+		if k > 0:
+			Style.cover(self, _pictures[(n + 1) % _pictures.size()], all, Vector2(0.5, 0.25), Color(1, 1, 1, k))
+	else:
+		Style.cover(self, art("title"), all, Vector2(0.5, 0.25))
 	Style.fade(self, Rect2(0, size.y - 330, size.x, 331), Color("0c140c", 0), Color("0c140c", 0.92))
 	Style.logo(self, Vector2(size.x / 2, 108), 71)

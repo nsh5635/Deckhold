@@ -54,7 +54,7 @@ func _paint_level(b: Button) -> void:
 func _paint_money(b: Button, what: String) -> void:
 	Goth.plate(b, Rect2(Vector2.ZERO, b.size), NIGHT, DUSK, 0.12 if b.is_pressed() else 0.0)
 	Style.icon(b, what, Vector2(26, 18), 24)
-	var text := Profile.number(_me.gold if what == "coin" else _me.gems)
+	var text := Profile.number(_me.purse("gold" if what == "coin" else "gems"))
 	var px := 16
 	while px > 9 and Style.wide(text, px) > b.size.x - 74:
 		px -= 1

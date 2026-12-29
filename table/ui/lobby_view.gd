@@ -3,9 +3,11 @@ extends Page
 ## The hall: the account above, an island in the window, and the deck as a wheel of cards over the way to the match.
 
 const TITLE := 129.0 ## below the first line
-## how wide each is, the upper and the lower colour of its glass, and its letters
-const KINDS: Array[Array] = [["unit", "유닛", 94, Color("33404d"), Color("151b22"), Color("e2e8ee")], ["spell", "스킬", 88, Color("6a2a16"), Color("2a0f08"), Color("ffd0bd")],
-	["aura", "부여마법", 124, Color("43297f"), Color("180d36"), Color("e2d0ff")], ["land", "땅", 88, Color("2a6135"), Color("0d2413"), Color("cdf0c6")]]
+## the upper and the lower colour of its glass, its letters, and its sign until the painted one is there
+const KINDS: Array[Array] = [["unit", "유닛", Color("33404d"), Color("151b22"), Color("e2e8ee"), "swords"], ["spell", "스킬", Color("6a2a16"), Color("2a0f08"), Color("ffd0bd"), "fire"],
+	["aura", "부여마법", Color("43297f"), Color("180d36"), Color("e2d0ff"), "magic"], ["land", "땅", Color("2a6135"), Color("0d2413"), Color("cdf0c6"), "land"], ["castle", "캐슬", Color("6a4a1a"), Color("241604"), Color("ffe6b4"), "castle"]]
+const CHIP := Vector2(78, 60)
+const CASTLE := 4 ## the one of KINDS that is no part of the wheel: it leads to its own page
 var nav := NavBar.new("battle")
 var head: LobbyHead
 var fan: FanView
@@ -14,7 +16,9 @@ var sides: Dictionary[String, Button] = {} ## the round ones and the pass
 var _me: Profile
 var _choice: Choice
 var _rules: Rules
-var _on: GoldButton
+var _on: BattleButton
+var _hall := HallScene.new()
+var _island: Button ## a tap on the castle
 var _kind := 0
 var _dealt: Array = []
 
@@ -24,7 +28,10 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	_choice = choice
 	_rules = rules
 	_me = me
-	add_child(HallScene.new())
+	add_child(_hall)
+	_island = Style.bare(func() -> void: go.emit("castle"))
+	_island.draw.connect(_paint_island)
+	add_child(_island)
 	var words := Control.new()
 	words.mouse_filter = MOUSE_FILTER_IGNORE
 	words.draw.connect(func() -> void: Style.logo(words, Vector2(size.x / 2, ScreenFit.top + TITLE), 50))
@@ -44,13 +51,13 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 		if _me.buzz:
 			Input.vibrate_handheld(60, 1.0)) # as strong as the phone can
 	add_child(fan)
-	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["watch", "관전", "eye"], ["road", "트로피 길", "cup"], ["deck", "덱 바꾸기", "cards"]]:
+	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["watch", "관전", "eye"], ["road", "트로피 길", "cup"], ["deck", "나의 군단", "cards"]]:
 		sides[row[0]] = RoundButton.new(row[2], row[1], func() -> void: go.emit(row[0]))
 	sides["season"] = Style.bare(func() -> void: go.emit("season"))
 	sides["season"].draw.connect(_paint_pass.bind(sides["season"]))
 	for b: Button in sides.values():
 		add_child(b)
-	_on = GoldButton.new("전투", "", func() -> void: go.emit("seek"))
+	_on = BattleButton.new(func() -> void: go.emit("seek"))
 	add_child(_on)
 	head = LobbyHead.new(me)
 	for c: Control in [head, nav]:
@@ -58,6 +65,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	head.go.connect(go.emit)
 	nav.go.connect(go.emit)
 	choice.changed.connect(_tell)
+	me.changed.connect(_tell)
 	_tell()
 
 
@@ -80,7 +88,7 @@ func _place() -> void:
 	lay(head, Rect2(0, ScreenFit.top, w, LobbyHead.HIGH))
 	lay(nav, Rect2(0, size.y - NavBar.HIGH, w, NavBar.HIGH))
 	lay(fan, Rect2(0, 464 + low, w, FanView.HIGH))
-	lay(_on, Rect2(w / 2 - 138, 766 + low, 276, 68))
+	lay(_on, Rect2(w / 2 - 104, 768 + low, 208, 66))
 	(sides["watch"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
 	(sides["road"] as RoundButton).put(Vector2(w / 2 + side - 45, 782 + low))
 	var up := (ScreenFit.top - 58) * 0.7 + low * 0.35
@@ -88,10 +96,10 @@ func _place() -> void:
 	(sides["event"] as RoundButton).put(Vector2(w / 2 - side + 41, 340 + up))
 	(sides["deck"] as RoundButton).put(Vector2(w / 2 + side - 45, 374 + up))
 	lay(sides["season"], Rect2(w / 2 + side - 86, 206 + up, 82, 132))
-	var x := (w - 412) / 2
+	var x := (w - 414) / 2
 	for i in chips.size():
-		lay(chips[i], Rect2(x, 424 + low, KINDS[i][2], 44))
-		x += KINDS[i][2] + 6
+		lay(chips[i], Rect2(Vector2(x + i * (CHIP.x + 6), 408 + low), CHIP))
+	lay(_island, Rect2(w / 2 - 118, 212 + up, 236, 176 + low * 0.3))
 
 
 ## The cards of one kind in the deck; "" for each that is not known before the match
@@ -107,6 +115,9 @@ func _cards(kind: int) -> Array:
 
 
 func _choose(kind: int) -> void:
+	if kind == CASTLE:
+		go.emit("castle")
+		return
 	if kind == _kind:
 		return
 	_kind = kind
@@ -118,19 +129,42 @@ func _choose(kind: int) -> void:
 func _tell() -> void:
 	_on.note = _choice.deck_name()
 	_on.queue_redraw()
+	_hall.stand(_me.castle)
+	_island.queue_redraw()
 	for b in chips:
 		b.queue_redraw()
 
 
 func _paint_chip(b: Button, i: int) -> void:
-	var r := Rect2(0, 5, b.size.x, 34)
-	var text := "%s %d" % [Words.of(KINDS[i][1]), _cards(i).size()]
-	if i == _kind:
-		Goth.light(b, r.get_center(), b.size.x * 0.62, 0.5)
-		Goth.plate(b, r, Color("ffe9a6"), Color("c78f35"))
+	var r := Rect2(Vector2(0, 2), CHIP - Vector2(0, 4))
+	var on := i == _kind
+	if on or b.is_pressed():
+		Goth.light(b, r.get_center(), CHIP.x * 0.8, 0.5)
+	Goth.panel(b, r, 17, Color("ffe9a6") if on else KINDS[i][2], Color("c78f35") if on else KINDS[i][3], 0)
+	var ink: Color = Goth.INK if on else KINDS[i][4]
+	var c := Vector2(CHIP.x / 2, 24)
+	var t := Goth.maybe("kind_" + KINDS[i][0])
+	if t:
+		b.draw_texture_rect(t, Rect2(c - Vector2.ONE * 18, Vector2.ONE * 36), false)
 	else:
-		Goth.plate(b, r, KINDS[i][3], KINDS[i][4], 0.12 if b.is_pressed() else 0.0)
-	Style.write(b, text, r.get_center(), Style.fit(text, 14, r.size.x - 26), Goth.INK if i == _kind else KINDS[i][5])
+		Style.icon(b, KINDS[i][5], c, 26, ink)
+	var text := Words.of(KINDS[i][1]) + ("" if i == CASTLE else " %d" % _cards(i).size())
+	Style.write(b, text, Vector2(c.x, 47), Style.fit(text, 12, CHIP.x - 14), ink)
+
+
+## The name of the castle on a small plate at its foot
+func _paint_island() -> void:
+	var name_ := Words.of(Castles.name_of(_me.castle))
+	var level := Words.of("레벨 %d") % _me.castle_level(_me.castle)
+	var px := Style.fit(name_, 14, 130)
+	var wide := Style.wide(name_, px) + Style.wide(level, 12) + 66
+	var r := Rect2((_island.size.x - wide) / 2, _island.size.y - 32, wide, 30)
+	if _island.is_pressed():
+		Goth.light(_island, _island.size / 2, _island.size.x * 0.6, 0.6)
+	Goth.plate(_island, r, Purse.NIGHT, Purse.DUSK)
+	Goth.sign_(_island, _me.castle, Vector2(r.position.x + 24, r.get_center().y), 24)
+	Style.write(_island, name_, Vector2(r.position.x + 40, r.get_center().y), px, Style.CREAM, 0)
+	Style.write(_island, level, Vector2(r.end.x - 18, r.get_center().y), 12, Goth.PALE, 1)
 
 
 ## A window of violet glass

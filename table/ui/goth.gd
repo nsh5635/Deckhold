@@ -28,6 +28,11 @@ static func art(what: String) -> Texture2D:
 	return _art[what]
 
 
+## The same, or null when it was not painted yet
+static func maybe(what: String) -> Texture2D:
+	return art(what) if ResourceLoader.exists("res://art/goth/%s.webp" % what) else null
+
+
 ## How bright the light is so many seconds after a touch
 static func wake(since: float) -> float:
 	return smoothstep(0, 1, since / WAKE) * (1 - smoothstep(0, 1, (since - STAY) / FADE)) if since >= 0 else 0.0

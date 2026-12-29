@@ -19,6 +19,9 @@ case "$out/" in "$(dirname "$root")"/*) echo "the folder must be outside the rep
 [ -e "$root/export_presets.cfg" ] && { echo "export_presets.cfg already exists; move it away first" >&2; exit 2; }
 trap 'rm -f "$root/export_presets.cfg"' EXIT
 godot=${GODOT:-godot}
+if grep -q '"on": *true' "$root/data/trial.json" && [ "${DECKHOLD_TRIAL:-}" != yes ]; then
+	echo "data/trial.json is on: endless gold and every card. Switch it off for a shop, or say DECKHOLD_TRIAL=yes" >&2; exit 2
+fi
 ls "$root"/units/elf_archer/full.webp > /dev/null # the pictures of the units are not in git: units/README.md
 "$godot" --headless --path "$root" --import
 cp "$root/tools/android/export_presets.cfg" "$root/export_presets.cfg"

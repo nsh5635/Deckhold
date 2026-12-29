@@ -38,6 +38,10 @@ var rng: SimRng
 var _id: int = 1
 
 
+var longer: int ## ticks that a match lasts beyond the usual ones
+var forts: Array[float] = [1.0, 1.0] ## how strong each castle is, 1 for one that has not grown
+
+
 func _init(with: Rules, on: Dictionary, start: int, deck_lists: Array) -> void:
 	rules = with
 	table = on
@@ -63,6 +67,13 @@ func _init(with: Rules, on: Dictionary, start: int, deck_lists: Array) -> void:
 	for n in range(1, 6):
 		var given := n == 1 or n == 5
 		lands.append(Land.new(n, table["start"] if given else "", (1 if n == 5 else 0) if given else -1))
+
+
+## A castle that has grown stands longer and shoots harder; before the first step
+func fortify(team: int, strong: float) -> void:
+	forts[team] = strong
+	decks[team].max_hp = roundf(rules.deck["hp"] * strong)
+	decks[team].hp = decks[team].max_hp
 
 
 ## Breaks the circles of who aims at whom, so that the memory is freed
@@ -97,12 +108,12 @@ func active(u: Body) -> bool:
 
 ## The tick at which the clock runs out
 func ends_at() -> int:
-	return rules.match_length + (rules.overtime if extra else 0)
+	return rules.match_length + longer + (rules.overtime if extra else 0)
 
 
 ## The end is near: castles break more easily, mana comes faster
 func rushing() -> bool:
-	return tick >= rules.match_length - rules.rush_time
+	return tick >= rules.match_length + longer - rules.rush_time
 
 
 ## How many times faster mana comes now
@@ -199,6 +210,41 @@ func price(c: CardDef, u: Body) -> int:
 	if not c.aura:
 		return c.cost
 	return rules.aura_cost[0 if u and u.c.tribe == c.tribe else 1]
+
+
+## Whether a card of this kind could go on this node, whatever it costs
+func fits(team: int, c: CardDef, n: int) -> bool:
+	if c.land:
+		return may_lay(team, n) and lands[n].kind != c.land
+	return c.spell or may_place(team, n)
+
+
+## A card that falls a little beside its place slides to the nearest one where it may stay; else it stays where it fell
+func settle(team: int, c: CardDef, at: Vector2) -> Vector2:
+	if c.aura:
+		if aura_at(team, at.x, at.y):
+			return at
+		var best := at
+		var least := rules.slide
+		for u in units:
+			if u.hp > 0 and u.team == team and gap(u.x, u.y, at.x, at.y) < least:
+				least = gap(u.x, u.y, at.x, at.y)
+				best = Vector2(u.x, u.y)
+		return best
+	var on := node_at(at.x, at.y)
+	if on >= 0 and fits(team, c, on):
+		return at
+	var best := at
+	var least := rules.slide * (0.5 if on >= 0 else 1.0) # on a wrong land the finger must be close to the right one
+	for n in rules.places.size():
+		if not fits(team, c, n) or c.spell and (n < 1 or n > 5):
+			continue
+		var p := rules.places[n]
+		var q := Vector2(clampf(at.x, p.x - p.w / 2 + 8, p.x + p.w / 2 - 8), clampf(at.y, p.y - p.h / 2 + 8, p.y + p.h / 2 - 8))
+		if q.distance_to(at) < least:
+			least = q.distance_to(at)
+			best = q
+	return best
 
 
 ## Why this card cannot be played there: a word for the UI to explain, "" if it can
@@ -663,7 +709,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		var d := decks[1 - u.team]
 		if t and t.is_deck and dist(u, d) <= hit.area + rules.area_more + d.r:
 			_hurt(d, dmg)
-		events.append({"type": "area", "x": u.x, "y": u.y, "r": hit.area, "team": u.team})
+		events.append({"type": "area", "card": u.card, "x": u.x, "y": u.y, "r": hit.area, "team": u.team})
 		return
 	if not t or t.hp <= 0 or dist(u, t) > _reach(u, t) + 14:
 		return
@@ -676,7 +722,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 			if e != t and e.team != u.team and active(e) and dist(e, t) <= u.c.splash + e.r:
 				_hurt(e, dmg * 0.6, "blast", u)
 				_touch(u, e)
-		events.append({"type": "area", "x": t.x, "y": t.y, "r": u.c.splash, "team": u.team})
+		events.append({"type": "area", "card": u.card, "x": t.x, "y": t.y, "r": u.c.splash, "team": u.team})
 	if not t.is_deck and u.atk and u.atk.root:
 		t.rooted = tick + u.atk.root
 	if not t.is_deck and u.c.spark:
@@ -685,7 +731,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		for e in units:
 			if e != t and e.team != u.team and active(e) and dist(e, t) <= 34 + e.r:
 				_hurt(e, dmg, "", u)
-		events.append({"type": "area", "x": t.x, "y": t.y, "r": 34.0, "team": u.team})
+		events.append({"type": "area", "card": u.card, "x": t.x, "y": t.y, "r": 34.0, "team": u.team})
 	if t.is_deck:
 		return
 	_push(u, t, hit.heavy)
@@ -1150,7 +1196,7 @@ func _step_decks() -> void:
 				t = u
 		if not t:
 			continue
-		_hurt(t, rules.deck["dmg"], "arrow")
+		_hurt(t, rules.deck["dmg"] * forts[d.team], "arrow")
 		d.wait = int(rules.last["cycle"] if landless(d.team) else rules.deck["cycle"])
 		events.append({"type": "arrow", "x": d.x, "y": d.y - 10, "tx": t.x, "ty": t.y, "team": d.team, "by": -1})
 
@@ -1219,7 +1265,7 @@ func step() -> void:
 		return
 	tick += 1
 	_gather()
-	if tick == rules.match_length - rules.rush_time: # rushing() from here on
+	if tick == rules.match_length + longer - rules.rush_time: # rushing() from here on
 		events.append({"type": "rush"})
 	if tick == rules.link_by and not linked_at and not lands[3].kind:
 		lands[3] = Land.new(3, table["start"], -1)

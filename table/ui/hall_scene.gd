@@ -6,6 +6,7 @@ extends TextureRect
 const STEP := 1.0 / 30
 const DOTS := 1.5 ## dots a point; the letters and cards over it stay sharp
 const PICTURES := {"hall_picture": "hall.jpg", "island": "island.jpg", "mask": "mask.png"}
+var castle := "" ## whose island it is
 var _view := SubViewport.new()
 var _sheet := ColorRect.new()
 var _look := ShaderMaterial.new()
@@ -37,9 +38,20 @@ func _fit() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_READY:
-		for key: String in PICTURES:
-			_look.set_shader_parameter(key, load("res://art/scene/" + PICTURES[key]) if is_visible_in_tree() else null)
+		_dress()
 		set_process(is_visible_in_tree())
+
+
+func stand(key: String) -> void:
+	if castle != key:
+		castle = key
+		_dress()
+
+
+func _dress() -> void:
+	for key: String in PICTURES:
+		var own := "res://art/castle/%s/%s" % [castle, PICTURES[key]]
+		_look.set_shader_parameter(key, load(own if castle and ResourceLoader.exists(own) else "res://art/scene/" + PICTURES[key]) if is_visible_in_tree() else null)
 
 
 func _process(dt: float) -> void:

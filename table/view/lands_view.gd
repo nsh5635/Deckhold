@@ -46,6 +46,8 @@ var _curtain := _wall(HEM.x / 2 - 0.03, HEM.y / 2 - 0.03)
 var _beds: Array[Bed] = [null]
 var _decks: Array[MeshInstance3D] = [null, null]
 var _castles: Array[String] = ["", ""]
+var _of: Array[String] = ["", ""] ## whose castle stands there
+var aimed := -1 ## the land that a held card would go to now
 var _pile := Node3D.new()
 var _pile_words := Shapes.words(64, 0.0032, _pile)
 var _roads: Dictionary[int, Node3D] = {}
@@ -150,7 +152,10 @@ func build(tribes: Array[String]) -> void:
 	for team in 2:
 		if _decks[team]:
 			_decks[team].visible = true
-		var id := "%s_%s" % [CASTLES.get(tribes[team], "crag"), "rust" if team else "jade"]
+		_of[team] = tribes[team] if tribes[team] in CASTLES else "human"
+		var id := "%s_%s" % [_of[team], "rust" if team else "jade"]
+		if not ResourceLoader.exists("res://art/castle/%s.glb" % id): # it has no castle of its own yet
+			id = "%s_%s" % [CASTLES.get(tribes[team], "crag"), "rust" if team else "jade"]
 		if _castles[team] == id:
 			ruin(team, 0)
 			continue
@@ -205,6 +210,10 @@ static func danger(g: MatchSim, n: int) -> int:
 		elif u.hp > 0 and u.team == 1 and (u.to == n or u.at == n):
 			foe = true
 	return 1 if foe and not guarded else 0
+
+
+func castle_of(team: int) -> String:
+	return _of[team]
 
 
 func deck_top(team: int) -> Vector3:
@@ -363,7 +372,8 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 			b.alarm.visible = false
 			b.alarm_ring.visible = false
 			(b.lot.material_override as ShaderMaterial).set_shader_parameter("edge",
-				Color(LIT if may else INK, 0.7 + 0.3 * sin(now * 5) if may else 0.5))
+				Color(Color("ffe27a") if n == aimed else LIT if may else INK, 1.0 if n == aimed else 0.7 + 0.3 * sin(now * 5) if may else 0.5))
+			(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(Color("ffe27a"), 0.4) if n == aimed else Color(LIT, 0.22) if may else Color(0.05, 0.02, 0.09, 0.5))
 			continue
 		b.sign_.rotation.x = polar * 0.85 * maxf(0, cos(turn))
 		b.sign_.position.y = 0.1 + sin(b.sign_.rotation.x) * 0.1
@@ -374,7 +384,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var c := Color("f4e6c2") if l.owner < 0 else Shapes.TEAM[l.owner]
 		var by := c if l.by < 0 else Shapes.TEAM[l.by]
 		b.cloth.set_instance_shader_parameter("tint", c)
-		var shine := (absf(sin(now * 4)) if may else 0.0) + b.glow
+		var shine := (1.6 if n == aimed else absf(sin(now * 4)) if may else 0.0) + b.glow
 		var hem: ShaderMaterial = b.hem.material_override
 		hem.set_shader_parameter("band", Color(c, 0.75 if l.owner < 0 else 1.0))
 		hem.set_shader_parameter("shine", shine)
@@ -384,7 +394,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var light: ShaderMaterial = b.curtain.material_override
 		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
 		light.set_shader_parameter("strength", minf(1.9, 0.6 + b.glow * 1.3 + part * 0.8) * (1.0 - 0.5 * b.full if signs_on else 0.35))
-		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5
+		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5 + (0.35 if n == aimed else 0.0)
 		_warn(b, now, danger(g, n) if warns else 0)
 	_run_pile(now, g, polar, turn)
 
@@ -413,7 +423,6 @@ func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:
 		var closed := l.n == 3 and not open
 		b.lot_words.text = "상대 빈 자리" if l.n > 3 else Words.of("아직 못 까는 가운데\n우리 땅 %d장부터 (지금 %d장)") % [g.rules.middle_needs, g.held(0)] if closed else "먼저 깔면\n우리 땅" if l.n == 3 else "땅을 깔 자리"
 		b.lot_words.modulate = Color("e6fff4") if lit else INK
-		(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(LIT, 0.22) if lit else Color(0.05, 0.02, 0.09, 0.5))
 		return
 	var d: Dictionary = g.rules.lands[l.kind]
 	var text := Words.of(d["name"]) + "  "

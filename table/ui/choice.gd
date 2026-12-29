@@ -17,10 +17,12 @@ var _dice := RandomNumberGenerator.new()
 var _rules: Rules
 var _me: Profile
 var _file: String
+var _starter: Dictionary
 
 
 func _init(rules: Rules, me: Profile, packs: Packs, file: String = FILE) -> void:
-	var starter: Dictionary = packs.data["starter"] # the cards and lands everyone begins with
+	_starter = packs.data["starter"]
+	var starter := _starter # the cards and lands everyone begins with
 	foes = Foes.new(rules, packs)
 	growth = Growth.new(packs)
 	_dice.randomize()
@@ -34,10 +36,16 @@ func _init(rules: Rules, me: Profile, packs: Packs, file: String = FILE) -> void
 			deck = key
 	if not me.cards:
 		_welcome(starter)
-	if not _whole(me.own_cards, me.own_lands):
-		_mend(starter)
+	check()
+
+
+## After cards have come or gone: every deck holds only what is owned
+func check() -> void:
+	if not _whole(_me.own_cards, _me.own_lands):
+		_mend(_starter)
 	if not can(deck):
 		deck = OWN
+	changed.emit()
 
 
 ## The first cards. Who already played when every card was free keeps the mixed deck and the deck chosen last
@@ -100,7 +108,7 @@ func missing(key: String) -> Array:
 
 
 func can(key: String) -> bool:
-	return _rules.can_chance(_me.cards.keys()) if key == CHANCE else not missing(key)
+	return _rules.can_chance(_me.owned(_rules.cards.keys())) if key == CHANCE else not missing(key)
 
 
 func take_deck(key: String) -> void:
@@ -111,6 +119,7 @@ func take_deck(key: String) -> void:
 ## Looks for an opponent who fits the deck
 func seek() -> Foe:
 	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice)
+	foe.castle_level = clampi(_me.castle_level(_me.castle) + int(foe.skill["levels"]), 1, Castles.most())
 	return foe
 
 
@@ -126,7 +135,7 @@ func swap(out: String, into: String) -> void:
 ## Owned cards that could take the place of this one, the dearest last
 func others(card: String) -> Array:
 	var c := _rules.cards[card]
-	var list: Array = _me.cards.keys().filter(func(id: String) -> bool:
+	var list: Array = _me.owned(_rules.cards.keys()).filter(func(id: String) -> bool:
 		var d := _rules.cards[id]
 		return id not in _me.own_cards and id not in _me.own_lands and [d.is_unit(), d.aura > 0, d.land != ""] == [c.is_unit(), c.aura > 0, c.land != ""])
 	list.sort_custom(func(a: String, b: String) -> bool: return [_rules.cards[a].cost, a] < [_rules.cards[b].cost, b])
@@ -135,6 +144,16 @@ func others(card: String) -> Array:
 
 func deck_name(key: String = deck) -> String:
 	return "랜덤 덱" if key == CHANCE else "내 덱" if key == OWN else str(_rules.ready[key]["name"])
+
+
+## How strong the deck is in one number: attack and health of its units, and what the other cards cost, all with their
+## levels. 0 for a deck of chance, nobody knows it before
+func power() -> int:
+	var sum := 0.0
+	for id: String in hand() + charms() + lands():
+		var c := _rules.cards[id]
+		sum += ((c.hp / 10 + c.show / 10 * 3) * c.count if c.is_unit() else 60.0 + 20 * c.cost) * (1 + _rules.level_gain * (_me.level_of(id) - 1))
+	return roundi(sum)
 
 
 func _list(key: String, what: String) -> Array:
@@ -159,7 +178,7 @@ func lands() -> Array:
 
 ## Everything for the next match, in the order of the hand; the last one of a deck of chance is its bonus
 func dealt() -> Array[String]:
-	return _rules.random_deck(_me.cards.keys()) if deck == CHANCE else _rules.with_lands(_list(deck, "cards"), _list(deck, "lands"))
+	return _rules.random_deck(_me.owned(_rules.cards.keys())) if deck == CHANCE else _rules.with_lands(_list(deck, "cards"), _list(deck, "lands"))
 
 
 func _keep() -> void:

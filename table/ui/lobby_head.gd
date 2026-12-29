@@ -53,9 +53,16 @@ func _paint_plate(b: Button) -> void:
 		Style.picture(b, _face, Rect2(11, 11, 40, 40), 19.99, Color.WHITE, 1.3, Vector2(0.5, 0.06))
 	Style.write(b, Words.who(_me.name), Vector2(68, 24), 17, Style.CREAM, 0)
 	Style.write(b, "길드 없음", Vector2(68, 42), Style.fit("길드 없음", 11, 100), Goth.GILT, 0)
+	if Deeds.any_ready(_me): # a medal waits
+		_dot(b, Vector2(53, 11))
 	var n := Profile.number(_me.trophies)
 	Style.write(b, n, Vector2(232, 32), 17, Goth.PALE, 1)
 	Style.icon(b, "cup", Vector2(232 - Style.wide(n, 17) - 17, 32), 22, Style.CREAM)
+
+
+func _dot(b: Button, at: Vector2) -> void:
+	b.draw_circle(at, 6.5, Color("0b1a1c"), true, -1, true)
+	b.draw_circle(at, 4.8, Color("ff5a48"), true, -1, true)
 
 
 func _paint_sign(b: Button, what: String) -> void:
@@ -64,8 +71,7 @@ func _paint_sign(b: Button, what: String) -> void:
 	Goth.panel(b, Rect2(Vector2.ZERO, b.size), 18, Color("1c4a39"), Color("0a1d18"), 0)
 	Style.icon(b, what, b.size / 2, 25, Style.CREAM)
 	if what == "news" and _me.read < Profile.news().size():
-		b.draw_circle(Vector2(43, 5), 6.5, Color("0b1a1c"), true, -1, true)
-		b.draw_circle(Vector2(43, 5), 4.8, Color("ff5a48"), true, -1, true)
+		_dot(b, Vector2(43, 5))
 
 
 ## A face in a gold ring

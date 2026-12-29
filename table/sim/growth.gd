@@ -28,7 +28,7 @@ func gold(level: int) -> int:
 
 
 func can(me: Profile, card: String) -> bool:
-	return enough(me, card) and me.gold >= gold(me.level_of(card))
+	return enough(me, card) and me.purse("gold") >= gold(me.level_of(card))
 
 
 ## Whether there are doubles enough, whatever the gold
@@ -41,7 +41,7 @@ func raise(me: Profile, card: String) -> bool:
 	if not can(me, card):
 		return false
 	var level := me.level_of(card)
-	me.gold -= gold(level)
+	me.pay("gold", gold(level))
 	me.cards[card] = me.count(card) - copies(card, level)
 	me.levels[card] = level + 1
 	me.keep()

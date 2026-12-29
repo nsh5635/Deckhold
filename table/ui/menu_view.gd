@@ -75,10 +75,14 @@ func pick(title: String, sign_: String, names: Array[String], which: Callable, t
 			Style.write(b, names[i], r.get_center(), Style.fit(names[i], 14, r.size.x - 22), Goth.INK if on else Color("b9ae93")))
 
 
-## One of several rows of which one is taken
-func choice(title: String, sign_: String, is_on: Callable, take: Callable) -> void:
-	var b := _strip(title, "", sign_, take)
+## One of several rows of which one is taken; picture: instead of a sign
+func choice(title: String, sign_: String, is_on: Callable, take: Callable, picture: Texture2D = null) -> void:
+	var b := _strip(title, "", "" if picture else sign_, take)
 	b.draw.connect(func() -> void:
+		if picture:
+			var r := Rect2(19, 26, 42, 28)
+			b.draw_style_box(Style.box(Goth.GILT, 5), r.grow(2))
+			Style.picture(b, picture, r, 3)
 		if is_on.call():
 			Style.icon(b, "yes", Vector2(b.size.x - 34, b.size.y / 2), 24, Goth.LIGHT))
 
@@ -123,7 +127,8 @@ func _strip(title: String, tell: String, sign_: String, on: Callable) -> Button:
 		Goth.panel(b, Rect2(Vector2.ZERO, b.size), 24, Color("4a5a56") if lit else Color("2a3536"), Color("0f1617"), 0.1)
 		if lit:
 			Goth.light(b, Vector2(40, 40), 44, 0.7)
-		Style.icon(b, sign_, Vector2(40, 40), 28, Goth.PALE)
+		if sign_:
+			Style.icon(b, sign_, Vector2(40, 40), 28, Goth.PALE)
 		var room := b.size.x - 184 if tell else 86.0 # signs and plates stand at the right
 		Style.write(b, title, Vector2(72, 29 if tell else 40), Style.fit(title, 18, room), Style.CREAM, 0)
 		Style.write(b, tell, Vector2(72, 53), Style.fit(tell, 14, b.size.x - 72 - 106, Style.TEXT), Color("d6cdb6"), 0, 0, Style.TEXT))

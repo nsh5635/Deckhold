@@ -139,4 +139,12 @@ func _draw() -> void:
 	var low := "아무 곳이나 누르면 닫힙니다"
 	if _card.aura:
 		low = Words.of("%s 유닛에게는 마나 %d, 다른 세력에게는 %d") % [Words.of(_rules.tribes[_card.tribe]), _rules.aura_cost[0], _rules.aura_cost[1]]
+	if _card.is_unit():
+		var bond := Words.of("시너지 %s") % Words.of(_rules.bonds[_card.tribe]["name"])
+		var line := "%s: %s" % [bond, Boons.bond_line(_rules, _card.tribe)]
+		var px := Style.fit(line, 14, size.x - 74)
+		var from := mid - Style.wide(line, px) / 2 + 15
+		Goth.sign_(self, _card.tribe, Vector2(from - 18, r.end.y + 194), 28)
+		Style.write(self, line, Vector2(from, r.end.y + 194), px, Crest.INK[_card.tribe], 0)
+		return
 	Style.write(self, low, Vector2(mid, r.end.y + 194), Style.fit(low, 13, size.x - 24, Style.TEXT), Style.SOFT, 0.5, 0, Style.TEXT)

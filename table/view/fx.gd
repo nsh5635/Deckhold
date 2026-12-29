@@ -30,6 +30,7 @@ class Shot:
 	var colors: Array[Color]
 	var bend: float
 	var leaves: bool
+	var big: float
 
 var now: float
 var flair := Flair.new(self)
@@ -158,7 +159,7 @@ func jolt(k: float) -> void:
 	shake = maxf(shake, k)
 
 
-func shoot(from: Vector3, to: Vector3, time: float, colors: Array[Color], bend: float, leaves: bool = false) -> void:
+func shoot(from: Vector3, to: Vector3, time: float, colors: Array[Color], bend: float, leaves: bool = false, big: float = 1) -> void:
 	var s := Shot.new()
 	s.node = _idle_arrows.pop_back() if _idle_arrows else Shapes.node(_arrow, _arrow_look, self)
 	s.node.visible = true
@@ -168,6 +169,7 @@ func shoot(from: Vector3, to: Vector3, time: float, colors: Array[Color], bend: 
 	s.colors = colors
 	s.bend = bend * from.distance_to(to)
 	s.leaves = leaves
+	s.big = big
 	_shots.append(s)
 
 
@@ -211,9 +213,10 @@ func _fly(s: Shot, dt: float) -> void:
 	s.node.position = p * S
 	if ahead.length() > 0.001:
 		s.node.quaternion = Quaternion(Vector3.UP, ahead.normalized())
-	spark(p, PUFF, s.colors.pick_random(), 0.13, 0.34, Vector3.ZERO, -0.2, 1, 0, 0, 0.8)
+	s.node.scale = Vector3.ONE * s.big
+	spark(p, PUFF, s.colors.pick_random(), 0.13 * s.big, 0.34, Vector3.ZERO, -0.2, 1, 0, 0, 0.8)
 	spark(p, STAR, s.colors[0], 0.07, 0.4, Vector3(randf_range(-0.4, 0.4), randf_range(-0.2, 0.4), randf_range(-0.4, 0.4)), 0, 1, 0, 5)
-	flair.flash(p, s.colors[0], 0.5, 0.06)
+	flair.flash(p, s.colors[0], 0.5 * s.big, 0.06)
 	if s.leaves and randf() < 0.3:
 		spark(p, LEAF, Color("a5cc66"), 0.08, 0.5, Vector3(randf_range(-0.3, 0.3), -0.2, 0), 0, 1, 0, 5)
 
