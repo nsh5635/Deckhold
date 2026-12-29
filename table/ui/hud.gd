@@ -547,9 +547,9 @@ func _fill_pass() -> void:
 	_pass.put(Style.button("보상 없이 넘기기", pass_over))
 
 
-## Who has nothing to lose just goes
+## Who has nothing to lose just goes; in the trial version it is always asked, to look at it
 func _ask_pass() -> void:
-	if me.lessons >= Coach.many() and not me.owed:
+	if me.lessons >= Coach.many() and not me.owed and not Trial.on:
 		menu()
 		return
 	_hand.drop()
@@ -564,6 +564,8 @@ func pass_over() -> void:
 		Tally.note("lesson_pass", {"lesson": _coach.at + 1})
 		me.owed = Coach.many() - me.lessons
 		me.lessons = Coach.many()
+		choice.welcome(false)
+	elif Trial.on:
 		choice.welcome(false)
 	menu()
 
