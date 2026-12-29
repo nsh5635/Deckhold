@@ -42,7 +42,7 @@ func _draw() -> void:
 			draw_style_box(Style.box(Color(Style.COAL, 0.7), 4), bar.grow(2.5))
 			var left := 1 - 0.85 * smoothstep(0.25, 0.75, t) if t > 0 and t < 1 else 1.0
 			draw_style_box(Style.box(Style.CORAL, 2), Rect2(bar.position, Vector2(bar.size.x * left, 4)))
-		Style.write(self, TITLES[i], Vector2(r.get_center().x, HIGH + 17), 16, Style.SOFT.lerp(Style.INK, 0.4 + 0.6 * on))
+		Style.write(self, TITLES[i], Vector2(r.get_center().x, HIGH + 17), Style.fit(TITLES[i], 16, wide), Style.SOFT.lerp(Style.INK, 0.4 + 0.6 * on))
 
 
 func _ring(r: Rect2, part: float, strong: float) -> void:

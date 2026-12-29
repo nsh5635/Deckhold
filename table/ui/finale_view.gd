@@ -47,17 +47,17 @@ func _init(fight: FightView, again: Callable, menu: Callable) -> void:
 ## Called while the last blow still falls
 func open() -> void:
 	var g := _fight.game
-	_title = TITLES[g.winner]
+	_title = Words.of(TITLES[g.winner])
 	_again.text = "다시 도전" if g.winner == 1 else "한 판 더"
-	var lands := "땅 %d 대 %d" % [g.count(0), g.count(1)]
+	var lands := Words.of("땅 %d 대 %d") % [g.count(0), g.count(1)]
 	match g.why:
 		"deck":
 			_how = ["상대 성을 무너뜨렸습니다", "우리 성이 무너졌습니다", "두 성이 함께 무너졌습니다"][g.winner]
 		"lands":
-			_how = "연장 끝에 " + lands if g.extra else "2분 종료, " + lands
+			_how = Words.of("연장 끝에 ") + lands if g.extra else Words.of("2분 종료, ") + lands
 		_:
 			_how = "땅이 같아 성 체력으로 정했습니다" if g.winner < 2 else "땅도 성 체력도 같습니다"
-	_small = "%s   성 체력 %d 대 %d   시간 %s" % [lands, TopBar.points(g.decks[0]), TopBar.points(g.decks[1]), TopBar.clock(g.tick)]
+	_small = Words.of("%s   성 체력 %d 대 %d   시간 %s") % [lands, TopBar.points(g.decks[0]), TopBar.points(g.decks[1]), TopBar.clock(g.tick)]
 	_metal.set_shader_parameter("high", [Color("ffffff"), Color("ffffff"), Color("ffffff")][g.winner])
 	_metal.set_shader_parameter("low", [Color("ffdc96"), Color("b9bccb"), Color("c9ccd8")][g.winner])
 	_t = -1
@@ -72,7 +72,7 @@ func bring(got: Dictionary[String, int], level: int) -> void:
 	for q: Array in [["coin", "gold"], ["star", "exp"], ["gem", "gems"], ["cup", "trophies"]]:
 		if got[q[1]]:
 			_got.append([q[0], got[q[1]]])
-	_up = "레벨 %d이 되었습니다" % level if got["levels"] else ""
+	_up = Words.of("레벨 %d이 되었습니다") % level if got["levels"] else ""
 
 
 func close() -> void:
@@ -99,7 +99,8 @@ func run() -> void:
 	_buttons.position = Vector2((size.x - _buttons.size.x) / 2, size.y - 170 + (1 - rise) * 190)
 	var w := Style.BOLD.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
 	var k := clampf((late - 0.15) / 0.34, 0, 1)
-	var big := lerpf(2.6, 1.0, 1 - pow(1 - k, 3)) if won else 1.0 # strikes like a stamp; a lost one sinks down
+	var room := minf(1, (size.x - 50) / w) # a long word is drawn smaller
+	var big := room * lerpf(2.6, 1.0, 1 - pow(1 - k, 3)) if won else room # strikes like a stamp; a lost one sinks down
 	var drop := 0.0 if won else -170 * pow(1 - k, 2)
 	var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7 * maxf(0, 1 - absf(late - 0.52) / 0.16)
 	_fill.visible = k > 0
@@ -159,6 +160,7 @@ func _draw_dark(k: float) -> void:
 
 
 func _line(text: String, px: int, y: float, color: Color) -> void:
+	text = Words.of(text)
 	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	while w > size.x - 100 and px > 10:
 		px -= 1

@@ -41,7 +41,7 @@ func row(title: String, tell: String, sign_: String, where: String = "") -> void
 			Style.icon(b, "right", at, 22, Style.SAND)
 		else:
 			Goth.plate(b, Rect2(b.size.x - 100, at.y - 14, 84, 28), Color("262b2e"), Color("14181a"))
-			Style.write(b, "준비 중", Vector2(b.size.x - 58, at.y), 12, Color("b9ae93")))
+			Style.write(b, "준비 중", Vector2(b.size.x - 58, at.y), Style.fit("준비 중", 12, 62), Color("b9ae93")))
 
 
 ## Something that is on or off
@@ -72,7 +72,15 @@ func pick(title: String, sign_: String, names: Array[String], which: Callable, t
 			var r := Rect2(160 + i * wide, 24, wide - 4, 32)
 			var on: bool = which.call() == i
 			Goth.plate(b, r, Color("ffe9a6") if on else Color("262b2e"), Color("c78f35") if on else Color("14181a"))
-			Style.write(b, names[i], r.get_center(), 14, Goth.INK if on else Color("b9ae93")))
+			Style.write(b, names[i], r.get_center(), Style.fit(names[i], 14, r.size.x - 22), Goth.INK if on else Color("b9ae93")))
+
+
+## One of several rows of which one is taken
+func choice(title: String, sign_: String, is_on: Callable, take: Callable) -> void:
+	var b := _strip(title, "", sign_, take)
+	b.draw.connect(func() -> void:
+		if is_on.call():
+			Style.icon(b, "yes", Vector2(b.size.x - 34, b.size.y / 2), 24, Goth.LIGHT))
 
 
 ## How much of something, from 0 to 10; the finger draws it along
@@ -116,8 +124,9 @@ func _strip(title: String, tell: String, sign_: String, on: Callable) -> Button:
 		if lit:
 			Goth.light(b, Vector2(40, 40), 44, 0.7)
 		Style.icon(b, sign_, Vector2(40, 40), 28, Goth.PALE)
-		Style.write(b, title, Vector2(72, 29 if tell else 40), 18, Style.CREAM, 0)
-		Style.write(b, tell, Vector2(72, 53), 14, Color("d6cdb6"), 0, 0, Style.TEXT))
+		var room := b.size.x - 184 if tell else 86.0 # signs and plates stand at the right
+		Style.write(b, title, Vector2(72, 29 if tell else 40), Style.fit(title, 18, room), Style.CREAM, 0)
+		Style.write(b, tell, Vector2(72, 53), Style.fit(tell, 14, b.size.x - 72 - 106, Style.TEXT), Color("d6cdb6"), 0, 0, Style.TEXT))
 	rows.append(b)
 	column.add_child(b)
 	return b

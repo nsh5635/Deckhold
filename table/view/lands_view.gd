@@ -391,7 +391,7 @@ func _warn(b: Bed, l: Land, g: MatchSim, now: float, level: int) -> void:
 	if not b.alarm.visible:
 		return
 	var left := ceili((g.rules.capture - l.hold) / float(Rules.TPS))
-	b.alarm.text = "빼앗겨요!\n%d" % left if level == 2 else "!" if level == 1 else "차지하는 중\n%d" % left
+	b.alarm.text = Words.of("빼앗겨요!\n%d") % left if level == 2 else "!" if level == 1 else Words.of("차지하는 중\n%d") % left
 	b.alarm.modulate = Color.WHITE
 	b.alarm.outline_modulate = Color("d8402a") if level else Color("16735a")
 	var beat := absf(sin(now * (7 if level == 2 else 4)))
@@ -401,24 +401,24 @@ func _warn(b: Bed, l: Land, g: MatchSim, now: float, level: int) -> void:
 
 func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:
 	var open := g.may_take(0, l.n)
-	var key := "%s %d %s %s %d" % [l.kind, l.owner, lit, open, 0 if open else g.held(0)]
+	var key := "%s %s %d %s %s %d" % [Words.now, l.kind, l.owner, lit, open, 0 if open else g.held(0)]
 	if key == b.written:
 		return
 	b.written = key
 	if not l.kind:
 		var closed := l.n == 3 and not open
-		b.lot_words.text = "상대 빈 자리" if l.n > 3 else "아직 못 까는 가운데\n우리 땅 %d장부터 (지금 %d장)" % [g.rules.middle_needs, g.held(0)] if closed else "먼저 깔면\n우리 땅" if l.n == 3 else "땅을 깔 자리"
+		b.lot_words.text = "상대 빈 자리" if l.n > 3 else Words.of("아직 못 까는 가운데\n우리 땅 %d장부터 (지금 %d장)") % [g.rules.middle_needs, g.held(0)] if closed else "먼저 깔면\n우리 땅" if l.n == 3 else "땅을 깔 자리"
 		b.lot_words.modulate = Color("e6fff4") if lit else INK
 		(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(LIT, 0.22) if lit else Color(0.05, 0.02, 0.09, 0.5))
 		return
 	var d: Dictionary = g.rules.lands[l.kind]
-	var text: String = d["name"] + "  "
+	var text := Words.of(d["name"]) + "  "
 	if l.owner < 0:
-		text += "먼저 카드를 놓으면 차지%s" % ["하고 카드 뽑기" if l.n == 3 and g.rules.middle_draw else ""] if open else "우리 땅 %d장부터 차지" % g.rules.middle_needs
+		text += Words.of("먼저 카드를 놓으면 차지하고 카드 뽑기" if l.n == 3 and g.rules.middle_draw else "먼저 카드를 놓으면 차지") if open else Words.of("우리 땅 %d장부터 차지") % g.rules.middle_needs
 	else:
-		text += d["theirs"] if l.owner == 1 else d["ours"]
+		text += Words.of(d["theirs"] if l.owner == 1 else d["ours"])
 		if l.n == 3 and g.rules.middle_draw:
-			text = "%s  %s %d초마다 카드 뽑기" % [d["name"], "상대가" if l.owner else "우리가", g.rules.middle_draw / Rules.TPS]
+			text = Words.of("%s  %s %d초마다 카드 뽑기") % [Words.of(d["name"]), Words.of("상대가" if l.owner else "우리가"), g.rules.middle_draw / Rules.TPS]
 	b.sign_words.text = text
 	var wide := Shapes.TEXT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x * 0.003
 	b.sign_words.scale = Vector3.ONE * minf(1, 1.82 / wide)

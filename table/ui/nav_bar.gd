@@ -80,4 +80,4 @@ func _paint(b: Button, i: int) -> void:
 		b.draw_texture_rect(Goth.art("glow_" + place), Rect2(c - Vector2.ONE * SIGN * 0.72, Vector2.ONE * SIGN * 1.44), false, Color(Goth.LIGHT, lit))
 	var t := Goth.art("nav_" + place)
 	Goth.ware(b, t, Rect2(c - Vector2.ONE * SIGN / 2, Vector2.ONE * SIGN).grow(SIGN * 0.025 * touch))
-	Style.write(b, PLACES[i][1], Vector2(c.x, 93), 13, Goth.PALE if place == _here else Color("dcd6c4"), 0.5, 1)
+	Style.write(b, PLACES[i][1], Vector2(c.x, 93), Style.fit(PLACES[i][1], 13, b.size.x - 8), Goth.PALE if place == _here else Color("dcd6c4"), 0.5, 1)

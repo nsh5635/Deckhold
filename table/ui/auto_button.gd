@@ -31,4 +31,4 @@ func _draw() -> void:
 	draw_set_transform(Vector2(29, SIZE.y / 2), Time.get_ticks_msec() * 0.003 if lit else 0.0)
 	Style.icon(self, "auto", Vector2.ZERO, 23, ink)
 	draw_set_transform(Vector2.ZERO)
-	Style.write(self, "자동", Vector2(47, SIZE.y / 2), 19, ink, 0)
+	Style.write(self, "자동", Vector2(47, SIZE.y / 2), Style.fit("자동", 19, 44), ink, 0)

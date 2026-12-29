@@ -115,7 +115,7 @@ func _choose(kind: int) -> void:
 
 
 func _tell() -> void:
-	_on.note = "%s · 상대 %s" % [_rules.tables[_choice.table]["name"], _rules.tribes[_choice.foe()]]
+	_on.note = Words.of("%s · 상대 %s") % [Words.of(_rules.tables[_choice.table]["name"]), Words.of(_rules.tribes[_choice.foe()])]
 	_on.queue_redraw()
 	for b in chips:
 		b.queue_redraw()
@@ -123,17 +123,17 @@ func _tell() -> void:
 
 func _paint_chip(b: Button, i: int) -> void:
 	var r := Rect2(0, 5, b.size.x, 34)
-	var text := "%s %d" % [KINDS[i][1], _cards(i).size()]
+	var text := "%s %d" % [Words.of(KINDS[i][1]), _cards(i).size()]
 	if i == _kind:
 		Goth.light(b, r.get_center(), b.size.x * 0.62, 0.5)
 		Goth.plate(b, r, Color("ffe9a6"), Color("c78f35"))
 	else:
 		Goth.plate(b, r, KINDS[i][3], KINDS[i][4], 0.12 if b.is_pressed() else 0.0)
-	Style.write(b, text, r.get_center(), 14, Goth.INK if i == _kind else KINDS[i][5])
+	Style.write(b, text, r.get_center(), Style.fit(text, 14, r.size.x - 26), Goth.INK if i == _kind else KINDS[i][5])
 
 
 ## A window of violet glass
 func _paint_pass(b: Button) -> void:
 	Goth.light(b, Vector2(41, 60), 76, 0.75 if b.is_pressed() else 0.35, Color("a550ff"))
 	Goth.ware(b, Goth.art("pass"), Rect2(3, 0, 76, 111))
-	Style.write(b, "별빛 패스", Vector2(41, 121), 13, Style.CREAM, 0.5, 1)
+	Style.write(b, "별빛 패스", Vector2(41, 121), Style.fit("별빛 패스", 13, 90), Style.CREAM, 0.5, 1)

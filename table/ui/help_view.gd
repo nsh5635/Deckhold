@@ -59,7 +59,7 @@ var _pills: Array
 static func of(c: CardDef) -> Array:
 	var all: Array = (OF.get(c.id, [["magic", c.text, GOLD]]) as Array).duplicate()
 	if c.aura:
-		all.append(["clock", "%d초" % (c.aura / Rules.TPS), VIOLET])
+		all.append(["clock", Words.of("%d초") % (c.aura / Rules.TPS), VIOLET])
 	return all
 
 

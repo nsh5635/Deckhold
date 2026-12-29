@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Paints every card in the frame of 12-23: full.webp (750x1050, all its words) and face.webp (384x536, for the hand).
 
-  python3 table/tools/cards/make_cards.py <folder with the fonts> [card ...]
+  python3 table/tools/cards/make_cards.py <folder with the fonts> [tongue=en] [card ...]
+
+With tongue=en, ja, zh_CN or zh_TW it paints them with the words of words.<tongue>.json and keeps only the strips that hold
+words, in art/cards/<tongue>/; view/worded_face.gd lays them over the Korean pictures. Paint the Korean ones first.
 
 Units go to units/<card>/ and stay out of git like their other pictures; lands and magic go to art/cards/<card>_full.webp
 and _face.webp. Numbers, names and rules come from data/rules.json, the short words and the stories from words.json.
-Fonts, all OFL, from github.com/google/fonts: songmyung.ttf, notoserifkr.ttf, notosanskr.ttf. Needs Playwright's Chromium.
+Fonts, all OFL, from github.com/google/fonts: songmyung.ttf, notoserifkr.ttf, notosanskr.ttf, and for the others
+notosans{jp,sc,tc}.ttf and notoserif{jp,sc,tc}.ttf. Needs Playwright's Chromium.
 """
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +21,19 @@ TRIBE = {"human": ("#8494aa", "#62738b"), "goblin": ("#9a5245", "#7b3c32"), "elf
 # where a unit stands in the picture of its full card, when half a body from the middle is not right
 STAND = {"elf_archer": "height:600px;top:-1px;bottom:auto;left:47%", "bat": "height:400px;bottom:14px"}
 STAND_SMALL = {"elf_archer": "height:640px;top:0;bottom:auto", "bat": "height:300px;bottom:130px"}
+# title and story, rules; the kinds of cards; between the kind and the people; the end of a sentence
+TONGUES = {
+    "ko": ("songmyung", "notosanskr", ("땅", "유닛", "부여마법", "스킬"), "."),
+    "en": ("songmyung", "notosanskr", ("Land", "Unit", "Enchantment", "Spell"), "."),
+    "ja": ("notoserifjp", "notosansjp", ("土地", "ユニット", "エンチャント", "スキル"), "。"),
+    "zh_CN": ("notoserifsc", "notosanssc", ("土地", "单位", "附魔", "技能"), "。"),
+    "zh_TW": ("notoseriftc", "notosanstc", ("土地", "單位", "附魔", "技能"), "。")}
+# the strips that hold words, as [y, height]: the same as in view/worded_face.gd
+CUT = {"full": [(34, 110), (586, 378)], "face": [(384, 146)]}
+OTHER = """
+.full .tx{word-break:normal;overflow-wrap:anywhere}.full .nm{-webkit-text-stroke-width:.6px}
+.face .nm span{letter-spacing:-1px}.face .nm i{letter-spacing:0}
+"""
 CSS = """
 body{margin:0;background:transparent;width:3100px}.full,.face{position:relative;display:inline-block;overflow:hidden;color:#241f1a;vertical-align:top}
 .full{width:750px;height:1050px}.face{width:496px;height:692px}.full *,.face *{position:absolute;box-sizing:border-box}.fr{left:0;top:0;width:100%}
@@ -42,24 +59,33 @@ document.querySelectorAll('.signed .nm span').forEach(s=>{let f=52;while(s.offse
 document.querySelectorAll('.face .nm span').forEach(s=>{let f=84;while(s.offsetWidth>444)s.style.fontSize=--f+'px'});
 document.querySelectorAll('.face .nm i').forEach(s=>{let f=58;while(s.offsetWidth>444)s.style.fontSize=--f+'px'});
 document.querySelectorAll('.fl span').forEach(s=>{let f=28;while(s.offsetWidth>586)s.parentNode.style.fontSize=--f+'px'});
+document.querySelectorAll('.other .tx').forEach(t=>{let f=34;while(t.scrollHeight>t.clientHeight+1&&f>25){t.style.fontSize=--f+'px';t.style.lineHeight=Math.round(f*1.3)+'px'}});
 window.bad=[...document.querySelectorAll('.full')].filter(c=>{const t=c.querySelector('.tx');return t.scrollHeight>t.clientHeight+1}).map(c=>c.id);window.ok=1})"""
 SHOOT = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:3100,height:1200}});await p.goto('file://'+process.argv[2]+'/cards.html');await p.waitForFunction('window.ok');
 const bad=await p.evaluate(()=>window.bad);if(bad.length)console.log('TOO LONG '+bad);
 for(const e of await p.$$('.full,.face'))await e.screenshot({path:process.argv[2]+'/'+await e.getAttribute('id')+'.png',omitBackground:true});await b.close()})()"""
 
+SAID = json.load(open(f"{TABLE}/data/tongues/words.json"))
 
-def one(card, rules, words):
+
+def one(card, rules, words, tongue):
     land = card.startswith("land_")
     d = rules["cards"][card]
     unit, aura = bool(d.get("hp")), bool(d.get("aura"))
     tribe = "land" if land else d.get("tribe") or "goblin"
-    kind = "땅" if land else ("유닛 — " if unit else "부여마법 — ") + rules["tribes"][tribe] if unit or aura else "스킬"
+    ground, body, charm, spell = TONGUES[tongue][2]
+    people = "" if land else rules["tribes"][tribe]
+    if tongue != "ko":
+        people = SAID.get(people, [""] * 4)[list(TONGUES).index(tongue) - 1]
+    kind = ground if land else f"{body if unit else charm} — {people}" if unit or aura else spell
     text = d["text"]
-    if aura:
+    if aura and tongue == "ko":
         text = text.split("부여마법, ")[1].replace("초: ", "초 동안 ", 1)
     text = words[card].get("text", text)
-    text += "" if text[-1] in ".%" else "."
+    text += "" if text[-1] in ".%。" else TONGUES[tongue][3]
+    name = d["name"] if tongue == "ko" else words[card]["name"]
+    other = "" if tongue == "ko" else " other"
     sign = open(f"{TABLE}/art/icons/{'land' if land else tribe if unit or aura else 'fire'}.svg").read()
     # units and enchantments carry the sign of their people at the top right; the others keep the small one beside their kind
     badge = f'<svg class="sg"><use href="#s_{tribe}"/></svg>' if unit or aura else ""
@@ -77,27 +103,29 @@ def one(card, rules, words):
     w = words[card]
     key = f'<b>{w["key"]}</b>' if "key" in w else ""
     frame = f"{HERE}/frame/{'full' if unit else 'spell' if d.get('show') else 'magic'}_{tribe}.webp"
-    full = f'''<div class="full{" nocost" if land else " signed" if badge else ""}" id="full_{card}"><img class="fr" src="{frame}"><div class="nm"><span>{d["name"]}</span></div>
+    full = f'''<div class="full{other}{" nocost" if land else " signed" if badge else ""}" id="full_{card}"><img class="fr" src="{frame}"><div class="nm"><span>{name}</span></div>
 <div class="art">{art}{hero % STAND.get(card, "") if hero else ""}</div><div class="ty" style="background:linear-gradient({TRIBE[tribe][0]},{TRIBE[tribe][1]})">{kind}{small}</div>
 <div class="bx"><div class="tx">{key}<p style="margin:0">{text}</p></div><div class="fl"><span>{w["story"]}</span></div></div>{cost}{stats}{badge}</div>'''
     face = f'''<div class="face" id="face_{card}"><img class="fr" src="{HERE}/frame/small_{tribe}.webp"><div class="art">{art}{hero % STAND_SMALL.get(card, "") if hero else ""}</div>
-<div class="nm"><span>{d["name"]}</span><i>{w["short"]}</i></div>{cost}{stats}{badge}</div>'''
+<div class="nm"><span>{name}</span><i>{w["short"]}</i></div>{cost}{stats}{badge}</div>'''
     return full + face
 
 
 def main():
     fonts = os.path.abspath(sys.argv[1])
     rules = json.load(open(f"{TABLE}/data/rules.json"))
-    words = json.load(open(f"{HERE}/words.json"))
-    cards = sys.argv[2:] or list(rules["cards"])
+    rest = sys.argv[2:]
+    tongue = rest.pop(0).split("=")[1] if rest and rest[0].startswith("tongue=") else "ko"
+    words = json.load(open(f"{HERE}/words.json" if tongue == "ko" else f"{HERE}/words.{tongue}.json"))
+    cards = rest or list(rules["cards"])
     faces = "".join(f"@font-face{{font-family:{n};src:url({fonts}/{f}.ttf);font-weight:{w}}}" for n, f, w in
-                    (("N", "songmyung", "400"), ("D", "notoserifkr", "200 900"), ("S", "notosanskr", "100 900")))
+                    (("N", TONGUES[tongue][0], "400" if TONGUES[tongue][0] == "songmyung" else "200 900"), ("D", "notoserifkr", "200 900"), ("S", TONGUES[tongue][1], "100 900")))
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda some: paint(some, rules, words, faces), filter(None, (cards[i::4] for i in range(4)))))
+        list(pool.map(lambda some: paint(some, rules, words, faces, tongue), filter(None, (cards[i::4] for i in range(4)))))
     # what stands on each picture, so that tests/run_tests.gd can tell when a card changed and its picture did not
-    file = f"{TABLE}/art/cards/painted.json"
+    file = f"{TABLE}/art/cards/painted.json" if tongue == "ko" else f"{TABLE}/art/cards/{tongue}/painted.json"
     painted = json.load(open(file)) if os.path.exists(file) else {}
-    painted.update({c: said(rules["cards"][c]) for c in cards})
+    painted.update({c: said(rules["cards"][c]) + ("" if tongue == "ko" else "|" + "|".join(words[c][k] for k in ("name", "short", "story", "text"))) for c in cards})
     with open(file, "w") as f:
         f.write("{\n" + ",\n".join(f"{json.dumps(c)}: {json.dumps(painted[c], ensure_ascii=False)}" for c in rules["cards"] if c in painted) + "\n}\n")
     print(len(cards), "cards")
@@ -107,11 +135,11 @@ def said(d):
     return "|".join([d["name"], str(d["cost"]), str(round(d.get("show", 0) / 10)), str(round(d.get("hp", 0) / 10)), d["text"]])
 
 
-def paint(cards, rules, words, faces):
+def paint(cards, rules, words, faces, tongue):
     from PIL import Image
     with tempfile.TemporaryDirectory() as tmp:
         with open(f"{tmp}/cards.html", "w") as f:
-            f.write(f"<meta charset=utf8><style>{faces}{CSS}</style>{open(HERE + '/frame/signs.svg').read()}" + "".join(one(c, rules, words) for c in cards) + f"<script>{FIT}</script>")
+            f.write(f"<meta charset=utf8><style>{faces}{CSS}{"" if tongue == "ko" else OTHER}</style>{open(HERE + '/frame/signs.svg').read()}" + "".join(one(c, rules, words, tongue) for c in cards) + f"<script>{FIT}</script>")
         with open(f"{tmp}/shoot.cjs", "w") as f:
             f.write(SHOOT)
         out = subprocess.run(["node", f"{tmp}/shoot.cjs", tmp], check=True, capture_output=True, text=True).stdout
@@ -123,6 +151,15 @@ def paint(cards, rules, words, faces):
                 im = Image.open(f"{tmp}/{kind}_{c}.png")
                 if kind == "face":
                     im = im.resize((384, 536), Image.LANCZOS)
+                if tongue != "ko":
+                    strips = Image.new("RGBA", (im.width, sum(high for _, high in CUT[kind])))
+                    at = 0
+                    for y, high in CUT[kind]:
+                        strips.paste(im.crop((0, y, im.width, y + high)), (0, at))
+                        at += high
+                    os.makedirs(f"{TABLE}/art/cards/{tongue}", exist_ok=True)
+                    strips.save(f"{TABLE}/art/cards/{tongue}/{c}_{kind}.webp", quality=88, method=6)
+                    continue
                 im.save(f"{TABLE}/units/{c}/{kind}.webp" if unit else f"{TABLE}/art/cards/{c}_{kind}.webp", quality=90, method=6)
 
 

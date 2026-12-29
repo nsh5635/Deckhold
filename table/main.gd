@@ -12,6 +12,7 @@ var _warm := 3.0 ## the table is drawn so long behind the first page, so that th
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	Words.begin()
 	add_child(Sound.new()) # before the buttons, which it listens to
 	Engine.max_fps = 60 # a phone with a faster screen would only grow warm
 	get_window().size_changed.connect(_fit_window)
@@ -30,10 +31,25 @@ func _ready() -> void:
 	add_child(rig)
 	add_child(fight)
 	rig.make_current()
-	hud = Hud.new(fight)
-	add_child(hud)
+	_add_hud()
 	_note("pages")
 	$Wait.queue_free()
+
+
+func _add_hud() -> void:
+	hud = Hud.new(fight)
+	hud.spoken.connect(speak, CONNECT_DEFERRED)
+	add_child(hud)
+
+
+## The whole game in another language: every page is made anew, and the list of languages is opened again
+func speak(tongue: String) -> void:
+	Words.use(tongue)
+	fight.faces.forget()
+	remove_child(hud)
+	hud.queue_free()
+	_add_hud()
+	hud._go("tongue")
 
 
 ## How far the opening has come, for the log of a virtual phone (--verbose)

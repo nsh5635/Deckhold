@@ -52,12 +52,20 @@ static func label(text: String, px: int, color: Color = INK, font: Font = BOLD) 
 
 
 static func wide(text: String, px: int, font: Font = BOLD) -> float:
-	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return font.get_string_size(Words.of(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+## How large the words may be, px at most, so that they are no wider than room
+static func fit(text: String, px: int, room: float, font: Font = BOLD) -> int:
+	while px > 7 and wide(text, px, font) > room:
+		px -= 1
+	return px
 
 
 ## Words round the middle of their height; side: 0 from the left, 0.5 round the point, 1 up to it.
 ## shade: how dark the soft shadow is that lifts them off the table
 static func write(on: CanvasItem, text: String, at: Vector2, px: int, color: Color = INK, side: float = 0.5, shade: float = 0, font: Font = BOLD) -> void:
+	text = Words.of(text)
 	at += Vector2(-wide(text, px, font) * side, px * 0.36)
 	if shade > 0:
 		on.draw_string_outline(font, at + Vector2(0, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(COAL, shade * 0.35 * color.a))

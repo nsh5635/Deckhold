@@ -35,7 +35,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile, asked: C
 
 func ask(card: String) -> void:
 	_card = card
-	_title = "%s 대신" % _rules.cards[card].name
+	_title = Words.of("%s 대신") % Words.of(_rules.cards[card].name)
 	for old in _grid.get_children():
 		_grid.remove_child(old)
 		old.queue_free()
@@ -64,4 +64,5 @@ func _take(card: String) -> void:
 
 func _draw() -> void:
 	super()
-	Style.write(self, "바꿔 넣을 카드를 고르세요" if not _none else "바꿔 넣을 카드가 아직 없습니다. 상점에서 카드팩을 열어 보세요", frame.position + Vector2(frame.size.x / 2, 74), 13, Color("d9cba6"), 0.5, 0, Style.TEXT)
+	var low := "바꿔 넣을 카드를 고르세요" if not _none else "바꿔 넣을 카드가 아직 없습니다. 상점에서 카드팩을 열어 보세요"
+	Style.write(self, low, frame.position + Vector2(frame.size.x / 2, 74), Style.fit(low, 13, frame.size.x - 56, Style.TEXT), Color("d9cba6"), 0.5, 0, Style.TEXT)

@@ -61,8 +61,8 @@ func _draw() -> void:
 	draw_texture_rect(_face, r, false)
 	var grade: Dictionary = _packs.grades[_packs.grade(_card.id)]
 	var n := _me.count(_card.id)
-	Style.write(self, "%s · %s" % [grade["name"], "가진 카드 %d장" % n if n else "아직 없는 카드"], Vector2(size.x / 2, r.end.y + 26), 18, Color(grade["color"]))
+	Style.write(self, "%s · %s" % [Words.of(grade["name"]), Words.of("가진 카드 %d장") % n if n else Words.of("아직 없는 카드")], Vector2(size.x / 2, r.end.y + 26), 18, Color(grade["color"]))
 	var low := "아무 곳이나 누르면 닫힙니다"
 	if _card.aura:
-		low = "%s 유닛에게는 마나 %d, 다른 세력에게는 %d" % [_rules.tribes[_card.tribe], _rules.aura_cost[0], _rules.aura_cost[1]]
-	Style.write(self, low, Vector2(size.x / 2, r.end.y + 54), 15, Style.SOFT, 0.5, 0, Style.TEXT)
+		low = Words.of("%s 유닛에게는 마나 %d, 다른 세력에게는 %d") % [Words.of(_rules.tribes[_card.tribe]), _rules.aura_cost[0], _rules.aura_cost[1]]
+	Style.write(self, low, Vector2(size.x / 2, r.end.y + 54), Style.fit(low, 15, size.x - 24, Style.TEXT), Style.SOFT, 0.5, 0, Style.TEXT)

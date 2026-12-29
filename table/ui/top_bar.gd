@@ -81,7 +81,7 @@ func _draw_clock(x: float) -> void:
 		draw_style_box(Style.box(Style.MINT if n < ours else Style.CORAL if n >= free else Color(1, 1, 1, 0.24), 3), Rect2(x - 38 + n * 15.6, 51, 13, 5))
 	if g.flow() > 1:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
-		Style.write(self, "%s마나 %d배" % ["연장 " if g.extra else "", int(g.flow())], Vector2(x, 71), 14, Style.SKY.lerp(Color.WHITE, beat))
+		Style.write(self, Words.of("%s마나 %d배") % [Words.of("연장 ") if g.extra else "", int(g.flow())], Vector2(x, 71), 14, Style.SKY.lerp(Color.WHITE, beat))
 
 
 ## The last five seconds in great numbers over the table
@@ -130,22 +130,22 @@ func tell(e: Dictionary) -> void:
 		"link":
 			say(0, "길이 이어졌습니다", "이제 유닛이 상대 땅으로 건너갑니다")
 		"capture":
-			var name_: String = _fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"]
+			var name_ := Words.of(_fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"])
 			if e["team"] == 0:
-				say(0, "%s 차지!" % name_, "땅 %d장, 마나가 %d%% 더 빨리 찹니다" % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
+				say(0, Words.of("%s 차지!") % name_, Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
 			else:
-				say(1, "%s 빼앗겼습니다" % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
+				say(1, Words.of("%s 빼앗겼습니다") % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
 		"lay":
 			if e["n"] == 3 and e["team"] == 0:
-				say(0, "가운데 땅 선점!", "8초마다 카드를 뽑고, 마나가 %d%% 더 빨리 찹니다" % roundi((_fight.game.wealth(0) - 1) * 100))
+				say(0, "가운데 땅 선점!", Words.of("8초마다 카드를 뽑고, 마나가 %d%% 더 빨리 찹니다") % roundi((_fight.game.wealth(0) - 1) * 100))
 			elif e["n"] == 3 and e["team"] == 1:
 				say(1, "상대가 가운데를 선점했습니다", "유닛을 보내 3초 머물면 빼앗습니다")
 		"rush":
 			Sound.play("horn")
-			say(1, "마지막 %d초" % (_fight.rules.rush_time / Rules.TPS), "마나가 %d배 빠르게 찹니다. 성이 받는 피해는 %d배" % [int(_fight.rules.rush_mana), int(_fight.rules.rush_deck)])
+			say(1, Words.of("마지막 %d초") % (_fight.rules.rush_time / Rules.TPS), Words.of("마나가 %d배 빠르게 찹니다. 성이 받는 피해는 %d배") % [int(_fight.rules.rush_mana), int(_fight.rules.rush_deck)])
 		"overtime":
 			Sound.play("horn")
-			say(0, "연장전 %d분!" % (_fight.rules.overtime / Rules.TPS / 60), "땅이 같습니다. 마나가 %d배 빠르게 찹니다" % int(_fight.rules.overtime_mana))
+			say(0, Words.of("연장전 %d분!") % (_fight.rules.overtime / Rules.TPS / 60), Words.of("땅이 같습니다. 마나가 %d배 빠르게 찹니다") % int(_fight.rules.overtime_mana))
 		"last":
 			if e["team"] == 1:
 				say(1, "상대가 땅을 모두 잃었습니다", "상대 덱이 더 빨리 쏩니다. 조심하세요")
@@ -203,7 +203,7 @@ func _show_bonds(g: MatchSim, team: int) -> void:
 		if not level:
 			continue
 		var chip := Control.new()
-		var text := "%s %d%s" % [g.rules.bonds[tribe]["name"], g.bonds[team][tribe], " 2단계" if level > 1 else ""]
+		var text := "%s %d%s" % [Words.of(g.rules.bonds[tribe]["name"]), g.bonds[team][tribe], Words.of(" 2단계") if level > 1 else ""]
 		chip.custom_minimum_size = Vector2(20 + Style.wide(text, 13, Style.TEXT), 18)
 		chip.mouse_filter = MOUSE_FILTER_IGNORE
 		chip.draw.connect(func() -> void:

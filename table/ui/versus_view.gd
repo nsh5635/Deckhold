@@ -31,7 +31,7 @@ func _init(choice: Choice, rules: Rules) -> void:
 	_deck = Style.bare(func() -> void: go.emit("deck"))
 	_deck.draw.connect(func() -> void:
 		Goth.plate(_deck, Rect2(Vector2.ZERO, _deck.size), Color("1c4a39"), Color("0a1d18"), 0.15 if _deck.is_pressed() else 0.0)
-		Style.write(_deck, "덱 바꾸기", _deck.size / 2, 15, Style.CREAM))
+		Style.write(_deck, "덱 바꾸기", _deck.size / 2, Style.fit("덱 바꾸기", 15, _deck.size.x - 28), Style.CREAM))
 	_on = GoldButton.new("대결 시작", "swords", func() -> void: go.emit("match"))
 	for c: Control in [_row, _back, _left, _right, _deck, _on]:
 		add_child(c)
@@ -86,12 +86,12 @@ func _draw() -> void:
 	var shade: Color = SHADES[foe]
 	var y := maxf(208, size.y * 0.222)
 	_word(_rules.tribes[foe], Vector2(ScreenFit.column(size.x, 20).x, y), 32, shade)
-	_word("%s, %s" % [_rules.tables[_choice.table]["name"], LEVELS[_choice.table]], Vector2(ScreenFit.column(size.x, 21).x, y + 30), 16, shade)
+	_word("%s, %s" % [Words.of(_rules.tables[_choice.table]["name"]), Words.of(LEVELS[_choice.table])], Vector2(ScreenFit.column(size.x, 21).x, y + 30), 16, shade)
 	draw_set_transform_matrix(Transform2D(Vector2(1, -0.06), Vector2(-0.2, 1), (a + b) / 2 + Vector2(0, -2)))
 	Style.title(self, "VS", Vector2.ZERO, 54, 0, Color("33190a"), 15, 4)
 	draw_set_transform(Vector2.ZERO)
 	var at := ScreenFit.column(size.x, 20)
-	_word(_choice.deck_name() if _choice.deck == Choice.OWN else "내 덱: %s" % _choice.deck_name(), Vector2(at.x, size.y - 256), 23, TEAL)
+	_word(_choice.deck_name() if _choice.deck == Choice.OWN else Words.of("내 덱: %s") % Words.of(_choice.deck_name()), Vector2(at.x, size.y - 256), 23, TEAL)
 	var wide := (at.y - 7 * 7) / 8
 	var cards := _choice.hand()
 	for i in _rules.hand:
@@ -117,5 +117,6 @@ func _paint_foe(who: String, x: float, up: float) -> void:
 
 
 func _word(text: String, at: Vector2, px: int, edge: Color) -> void:
+	text = Words.of(text)
 	draw_string_outline(Style.BOLD, at + Vector2(0, px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 9 if px > 20 else 6, Color(edge, 0.85))
 	Style.write(self, text, at, px, Style.CREAM, 0)

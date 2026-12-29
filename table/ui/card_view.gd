@@ -48,7 +48,7 @@ func _draw() -> void:
 	draw_texture_rect(_face, all, false)
 	if _bonus:
 		draw_style_box(Style.box(Style.SAND, 8), Rect2(56, 7, 47, 17))
-		Style.write(self, "보너스", Vector2(79.5, 15.5), 12, Style.DEEP)
+		Style.write(self, "보너스", Vector2(79.5, 15.5), Style.fit("보너스", 12, 42), Style.DEEP)
 	if _gift:
 		draw_style_box(Style.box(Style.SAND, 11), Rect2(30, -7, 34, 23))
 		Style.write(self, "-%d" % _gift, Vector2(47, 4.5), 17, Style.DEEP)

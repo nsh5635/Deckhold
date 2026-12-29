@@ -59,8 +59,8 @@ func _pick(unit: String) -> void:
 func _paint_top() -> void:
 	_top.draw_texture_rect(Goth.ROUND, Rect2(-2, 0, 96, 96), false)
 	LobbyHead.round_picture(_top, _faces.get(_me.face), Vector2(46, 48), 33)
-	Style.write(_top, _me.name, Vector2(108, 34), 24, Style.CREAM, 0)
-	Style.write(_top, "레벨 %d, 다음 레벨까지 경험치 %d" % [_me.level, _me.goal() - _me.experience], Vector2(108, 64), 15, Style.SAND, 0, 0, Style.TEXT)
+	Style.write(_top, Words.who(_me.name), Vector2(108, 34), 24, Style.CREAM, 0)
+	Style.write(_top, Words.of("레벨 %d, 다음 레벨까지 경험치 %d") % [_me.level, _me.goal() - _me.experience], Vector2(108, 64), 14 if Words.now != Words.HOME else 15, Style.SAND, 0, 0, Style.TEXT)
 
 
 func _paint_facts() -> void:
@@ -70,4 +70,4 @@ func _paint_facts() -> void:
 		var r := Rect2(i % 3 * (wide + 8), i / 3 * 68, wide, 60)
 		Goth.panel(_facts, r, 18, Color("2a3536"), Color("0f1617"), 0)
 		Style.write(_facts, Profile.number(all[i][1]), Vector2(r.get_center().x, r.position.y + 22), 20, Style.CREAM)
-		Style.write(_facts, all[i][0], Vector2(r.get_center().x, r.position.y + 45), 13, Style.SOFT, 0.5, 0, Style.TEXT)
+		Style.write(_facts, all[i][0], Vector2(r.get_center().x, r.position.y + 45), Style.fit(all[i][0], 13, wide - 12, Style.TEXT), Style.SOFT, 0.5, 0, Style.TEXT)

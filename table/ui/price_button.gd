@@ -21,7 +21,7 @@ func _draw() -> void:
 	Goth.gold(self, r, is_pressed(), _pay == "")
 	var px := roundi(size.y * 0.41)
 	if not _pay:
-		Style.write(self, "준비 중", r.get_center(), roundi(px * 0.95), Color("e2dac5"))
+		Style.write(self, "준비 중", r.get_center(), Style.fit("준비 중", roundi(px * 0.95), size.x - 34), Color("e2dac5"))
 		return
 	var text := Profile.number(_price)
 	var wide := Style.wide(text, px) + px * 1.35

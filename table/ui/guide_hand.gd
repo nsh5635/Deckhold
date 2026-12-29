@@ -112,6 +112,7 @@ func _drag(from: Vector2, to: Vector2, words: String) -> void:
 
 
 func _say(words: String, mid: Vector2) -> void:
+	words = Words.of(words)
 	var w := Style.BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	mid.x = clampf(mid.x, w / 2 + 26, size.x - w / 2 - 26)
 	draw_style_box(Style.box(Color(Style.COAL, 0.86), 20), Rect2(mid.x - w / 2 - 18, mid.y - 20, w + 36, 40))

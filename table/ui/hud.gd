@@ -2,6 +2,8 @@ class_name Hud
 extends CanvasLayer
 ## Everything a person reads and touches: the hand, the top bar, the sheets and the last scene.
 
+signal spoken(tongue: String) ## another language was chosen
+
 var _fight: FightView
 var _hand: HandView
 var _top: TopBar
@@ -120,6 +122,8 @@ func _back() -> void:
 		_open(_title)
 	elif _now == _pack: # the cards are in the collection already
 		_open(_shop)
+	elif _now == _menus["tongue"]:
+		_open(_menus["settings"])
 	elif _now == _versus or _now is MenuView or _watch.visible:
 		_open(_lobby)
 	elif _now:
@@ -224,7 +228,17 @@ func _make_menus() -> void:
 		me.keep()
 		ScreenFit.fit(get_window(), n)
 		refit())
-	var version := Style.label("덱홀드 %s" % ProjectSettings.get_setting("application/config/version"), 14, Style.SOFT, Style.TEXT)
+	s.row("언어 (Language)", Words.name_now(), "globe", "tongue")
+	var t := MenuView.new("언어 (Language)", "battle")
+	t.home = "settings"
+	for q in Words.TONGUES:
+		t.choice(q[1], "globe", func() -> bool: return Words.now == q[0], func() -> void:
+			if Words.now != q[0]:
+				me.tongue = q[0]
+				me.keep()
+				spoken.emit(q[0]))
+	_menus["tongue"] = t
+	var version := Style.label(Words.of("덱홀드 %s") % ProjectSettings.get_setting("application/config/version"), 14, Style.SOFT, Style.TEXT)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.column.add_child(version)
 	_menus["settings"] = s
@@ -254,7 +268,7 @@ func begin(table: int) -> void:
 	_top.fresh()
 	_hand.deal()
 	if chance:
-		_top.say(0, "보너스 카드: %s" % rules.cards[_hand.bonus].name, "이번 판에만 함께 싸웁니다")
+		_top.say(0, Words.of("보너스 카드: %s") % Words.of(rules.cards[_hand.bonus].name), "이번 판에만 함께 싸웁니다")
 	_show(null)
 	refit()
 	_guide.begin()
@@ -317,6 +331,6 @@ func _finish() -> void:
 	_hand.live = false
 	var g := _fight.game
 	if g.why != "deck":
-		_top.say(1 if g.winner == 1 else 0, "시간 종료", "차지한 땅 %d 대 %d" % [g.count(0), g.count(1)])
+		_top.say(1 if g.winner == 1 else 0, "시간 종료", Words.of("차지한 땅 %d 대 %d") % [g.count(0), g.count(1)])
 	_end.bring(me.settle(g.winner, choice.table), me.level)
 	_end.open()

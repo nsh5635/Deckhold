@@ -117,6 +117,7 @@ static func gold(on: CanvasItem, r: Rect2, pressed: bool, dull: bool = false) ->
 
 ## The name of a part of a page, between two gold lines
 static func heading(on: CanvasItem, text: String, mid: Vector2, wide: float, px: int = 24) -> void:
+	px = Style.fit(text, px, wide, SERIF)
 	serif(on, text, mid, px, PALE)
 	var half := Style.wide(text, px, SERIF) / 2 + 20
 	for side: float in [-1.0, 1.0]:
@@ -132,6 +133,7 @@ static func heading(on: CanvasItem, text: String, mid: Vector2, wide: float, px:
 
 ## Carved letters with a soft shadow
 static func serif(on: CanvasItem, text: String, at: Vector2, px: int, color: Color = PALE, side: float = 0.5) -> void:
+	text = Words.of(text)
 	var p := at + Vector2(-Style.wide(text, px, SERIF) * side, px * 0.36)
 	on.draw_string_outline(SERIF, p + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.5 * color.a))
 	on.draw_string_outline(SERIF, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 1, color) # this font has only one, thin weight

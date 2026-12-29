@@ -186,7 +186,7 @@ func run(dt: float) -> void:
 	take.visible = _t >= _over
 	take.modulate.a = Sparks.part(_t, _over, 0.35)
 	if take.visible:
-		take.note = "" if _n + 1 >= _left.size() else "다음 팩 %d / %d" % [_n + 2, _left.size()]
+		take.note = "" if _n + 1 >= _left.size() else Words.of("다음 팩 %d / %d") % [_n + 2, _left.size()]
 	_shake = 0
 	_kick(BANG, 13, 0.16)
 	for c in _cards:
@@ -415,7 +415,7 @@ func _paint_card(i: int) -> void:
 		_body.draw_set_transform(at, deg_to_rad(lean), Vector2.ONE * big)
 		var tag := Rect2(-62, -CARD.y / 2 - 22, 124, 44)
 		Goth.plate(_body, tag, Color("2f8a54"), Color("0f4426"))
-		Style.write(_body, "새 카드", tag.get_center(), 22, Color(Style.CREAM, seen))
+		Style.write(_body, "새 카드", tag.get_center(), Style.fit("새 카드", 22, 92), Color(Style.CREAM, seen))
 
 
 func _paint_light() -> void:
@@ -564,11 +564,11 @@ func _paint_front() -> void:
 		var p := _packs.pack(_key)
 		c.draw_rect(Rect2(0, 0, size.x, top + 100), Color(0, 0, 0, 0.78 * before))
 		Style.fade(c, Rect2(0, top + 100, size.x, 90), Color(0, 0, 0, 0.78 * before), Color(0, 0, 0, 0))
-		Goth.serif(c, p["name"] if _left.size() < 2 else "%s %d팩" % [p["name"], _left.size()], Vector2(x, top + 62), 36, Color(Goth.PALE, before))
-		Style.write(c, "카드 %d장 · %s 이상 1장 보장" % [_packs.size, _packs.grades[_packs.least]["name"]], Vector2(x, top + 100), 14, Color(1, 1, 1, before), 0.5, 1)
+		Goth.serif(c, p["name"] if _left.size() < 2 else Words.of("%s %d팩") % [Words.of(p["name"]), _left.size()], Vector2(x, top + 62), 36, Color(Goth.PALE, before))
+		Style.write(c, Words.of("카드 %d장 · %s 이상 1장 보장") % [_packs.size, Words.of(_packs.grades[_packs.least]["name"])], Vector2(x, top + 100), 14, Color(1, 1, 1, before), 0.5, 1)
 		var odds := _packs.odds()
 		for i in odds.size():
-			Style.write(c, "%s %s" % [_packs.grades[i]["name"], OddsSheet.part(odds[i])], Vector2(x + (i - 1.5) * 84, top + 126), 14, Color(_packs.grades[i]["color"], before), 0.5, 1)
+			Style.write(c, "%s %s" % [Words.of(_packs.grades[i]["name"]), OddsSheet.part(odds[i])], Vector2(x + (i - 1.5) * 84, top + 126), 14, Color(_packs.grades[i]["color"], before), 0.5, 1)
 	var legend := _shown_legend()
 	if legend:
 		var k := Sparks.part(_t, legend["f"] + 0.12, 0.3)
@@ -577,12 +577,14 @@ func _paint_front() -> void:
 			var k0 := _stage.scale.x
 			c.draw_set_transform(Vector2(x, _stage.position.y + 178 * k0), 0, Vector2.ONE * k0 * lerpf(3.2, 1, Sparks.out(k)))
 			Goth.light(c, Vector2.ZERO, 190, a * 0.5, Color("ffb93a"))
+			var legend_ := Words.of("전설")
+			var px := Style.fit(legend_, 84, 330, Goth.SERIF)
 			for q: Array in [[14, Color("2b1500", 0.9 * a)], [5, Color("8a4a08", a)]]:
-				c.draw_string_outline(Goth.SERIF, Vector2(-Style.wide("전설", 84, Goth.SERIF) / 2, 30), "전설", HORIZONTAL_ALIGNMENT_LEFT, -1, 84, q[0], q[1])
-			Goth.serif(c, "전설", Vector2.ZERO, 84, Color(Color("ffe28a"), a))
+				c.draw_string_outline(Goth.SERIF, Vector2(-Style.wide(legend_, px, Goth.SERIF) / 2, px * 0.36), legend_, HORIZONTAL_ALIGNMENT_LEFT, -1, px, q[0], q[1])
+			Goth.serif(c, legend_, Vector2.ZERO, px, Color(Color("ffe28a"), a))
 			c.draw_set_transform(Vector2.ZERO)
 	var got := Sparks.part(_t, _over, 0.35)
 	if got > 0:
-		Goth.serif(c, "카드 %d장 획득" % _cards.size(), Vector2(x, minf(top + 60, _stage.position.y + 128 * _stage.scale.y)), 30, Color(Goth.PALE, got))
+		Goth.serif(c, Words.of("카드 %d장 획득") % _cards.size(), Vector2(x, minf(top + 60, _stage.position.y + 128 * _stage.scale.y)), 30, Color(Goth.PALE, got))
 	if _left.size() > 1 and _t > 0:
-		Style.write(c, "%d / %d팩" % [_n + 1, _left.size()], Vector2(x, top + 12), 15, Color(Style.CREAM, 0.85), 0.5, 1)
+		Style.write(c, Words.of("%d / %d팩") % [_n + 1, _left.size()], Vector2(x, top + 12), 15, Color(Style.CREAM, 0.85), 0.5, 1)

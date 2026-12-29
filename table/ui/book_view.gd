@@ -23,7 +23,7 @@ static func things(rules: Rules, faces: CardFaces, me: Profile) -> BookView:
 	v._add("land", "땅", rules, faces, me, Style.MINT, func(c: CardDef) -> bool: return c.land != "")
 	v._add("fire", "주문", rules, faces, me, Style.CORAL, func(c: CardDef) -> bool: return c.spell)
 	for tribe: String in rules.tribes:
-		v._add(tribe, "%s 부여마법" % rules.tribes[tribe], rules, faces, me, Crest.INK[tribe], func(c: CardDef) -> bool: return c.aura > 0 and c.tribe == tribe)
+		v._add(tribe, Words.of("%s 부여마법") % Words.of(rules.tribes[tribe]), rules, faces, me, Crest.INK[tribe], func(c: CardDef) -> bool: return c.aura > 0 and c.tribe == tribe)
 	return v
 
 

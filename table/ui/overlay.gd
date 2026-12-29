@@ -34,4 +34,4 @@ func _gui_input(e: InputEvent) -> void:
 
 func _draw() -> void:
 	Goth.panel(self, frame, EDGE, Color("33413f"), Color("0c1213"), 0.12)
-	Goth.serif(self, _title, frame.position + Vector2(frame.size.x / 2, 42), 25)
+	Goth.serif(self, _title, frame.position + Vector2(frame.size.x / 2, 42), Style.fit(_title, 25, frame.size.x - 130, Goth.SERIF))

@@ -461,7 +461,7 @@ func _make_slips() -> void:
 	for i in 6:
 		var s := Slip.new()
 		s.look = ShaderMaterial.new()
-		s.look.shader = Fx.MARK
+		s.look.shader = preload("res://shaders/slip.gdshader")
 		s.look.render_priority = 2
 		s.node = Shapes.node(shape, s.look, self, false)
 		s.node.visible = false
@@ -491,7 +491,12 @@ func _deal(card: String, team: int, x: float, y: float) -> void:
 	s.to = field.on(x, y)
 	s.done = false
 	s.card = card
-	s.look.set_shader_parameter("picture", faces.face(card))
+	var face := faces.face(card)
+	var worded := face as WordedFace
+	s.look.set_shader_parameter("picture", worded.under if worded else face)
+	s.look.set_shader_parameter("words", worded.strips if worded else null)
+	var cut: Array = WordedFace.CUT["face"]
+	s.look.set_shader_parameter("strip", Vector2(cut[1][0][0], cut[1][0][1]) / cut[0].y if worded else Vector2(2, 1))
 
 
 func _run_slips(dt: float) -> void:

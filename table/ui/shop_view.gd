@@ -121,15 +121,15 @@ func _add_pack(to: Container, p: Dictionary, s: Vector2) -> void:
 		if flat:
 			Goth.ware(c, t, Rect2(27, 19, 101, 158))
 			var x := 146.0
-			Goth.serif(c, p["name"], Vector2(x, 40), 24, Goth.PALE, 0)
+			Goth.serif(c, p["name"], Vector2(x, 40), Style.fit(p["name"], 24, w - x - 60, Goth.SERIF), Goth.PALE, 0)
 			Style.write(c, p["tell"], Vector2(x, 66), 13, Color("e2dac5"), 0, 0.6, Style.TEXT)
-			Style.write(c, _promise(), Vector2(x, 87), 13, Color("e2dac5"), 0, 0.6, Style.TEXT)
+			Style.write(c, _promise(), Vector2(x, 87), Style.fit(_promise(), 13, w - x - 20, Style.TEXT), Color("e2dac5"), 0, 0.6, Style.TEXT)
 		else:
-			Goth.serif(c, p["name"], Vector2(w / 2, 35), 21)
+			Goth.serif(c, p["name"], Vector2(w / 2, 35), Style.fit(p["name"], 21, w - 84, Goth.SERIF))
 			Style.write(c, p["tell"], Vector2(w / 2, 57), 12, Color("e2dac5"), 0.5, 0.6, Style.TEXT)
 			Goth.ware(c, t, Rect2(w / 2 - 45, 69, 90, 132))
 		for i in 2:
-			Style.write(c, "%d팩" % [1, MANY][i], few[i].position + Vector2(few[i].size.x / 2, -7 if not flat else -10), 12, Color("d9cba6"), 0.5, 0.6))
+			Style.write(c, Words.of("%d팩") % [1, MANY][i], few[i].position + Vector2(few[i].size.x / 2, -7 if not flat else -10), 12, Color("d9cba6"), 0.5, 0.6))
 	c.resized.connect(func() -> void:
 		var w := c.size.x
 		lay(ask, Rect2(w - 52, 8, 44, 44) if flat else Rect2(w - 46, 4, 40, 40))
@@ -141,7 +141,7 @@ func _add_pack(to: Container, p: Dictionary, s: Vector2) -> void:
 
 
 func _promise() -> String:
-	return "카드 %d장 · %s 이상 1장 보장" % [_packs.size, _packs.grades[_packs.least]["name"]]
+	return Words.of("카드 %d장 · %s 이상 1장 보장") % [_packs.size, Words.of(_packs.grades[_packs.least]["name"])]
 
 
 ## pay: what they cost; "" for what will cost real money one day and is not sold now
@@ -191,7 +191,7 @@ func _change(ware: Dictionary) -> void:
 	_me.gold += int(ware["count"])
 	_me.keep()
 	Sound.play("coin")
-	_say("금화 %s을 받았습니다" % Profile.number(int(ware["count"])))
+	_say(Words.of("금화 %s을 받았습니다") % Profile.number(int(ware["count"])))
 
 
 func _say(text: String) -> void:
@@ -204,8 +204,9 @@ func _paint_said() -> void:
 	if _said_for <= 0:
 		return
 	var k := minf(1, _said_for / 0.3)
-	var wide := Style.wide(_said, 15) + 90
+	var px := Style.fit(_said, 15, size.x - 100)
+	var wide := Style.wide(_said, px) + 90
 	var r := Rect2((size.x - wide) / 2, size.y - NavBar.HIGH - 62, wide, 46)
 	_over.modulate.a = k
 	Goth.plate(_over, r, Color("33413f"), Color("0c1213"))
-	Style.write(_over, _said, r.get_center(), 15, Style.CREAM)
+	Style.write(_over, _said, r.get_center(), px, Style.CREAM)

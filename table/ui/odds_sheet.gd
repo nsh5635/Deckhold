@@ -16,7 +16,7 @@ func _init(packs: Packs, rules: Rules) -> void:
 func tell(key: String) -> void:
 	_key = key
 	_high = 520 if key == Packs.ANY else 450 # all the cards have more names
-	_title = "%s 확률" % _packs.pack(key)["name"]
+	_title = Words.of("%s 확률") % Words.of(_packs.pack(key)["name"])
 	show()
 	_place()
 
@@ -32,7 +32,7 @@ func _draw() -> void:
 	var y := frame.position.y + 84
 	var first := _packs.odds()
 	var last := _packs.odds(true)
-	Style.write(self, "1~%d번째 카드" % (_packs.size - 1), Vector2(x + w * 0.52, y), 14, Color("d9cba6"))
+	Style.write(self, Words.of("1~%d번째 카드") % (_packs.size - 1), Vector2(x + w * 0.52, y), 14, Color("d9cba6"))
 	Style.write(self, "마지막 카드", Vector2(x + w * 0.8, y), 14, Color("d9cba6"))
 	for i in range(_packs.grades.size() - 1, -1, -1):
 		y += 34
@@ -47,9 +47,9 @@ func _draw() -> void:
 		var names := _packs.pool(_key, i)
 		if _key != Packs.ANY:
 			names += _packs.pool("", i)
-		var text := "%s: %s" % [_packs.grades[i]["name"], ", ".join(names.map(func(id: String) -> String: return _rules.cards[id].name))]
+		var text := "%s: %s" % [Words.of(_packs.grades[i]["name"]), Words.of(", ").join(names.map(func(id: String) -> String: return Words.of(_rules.cards[id].name)))]
 		var high := Style.TEXT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 12).y
 		draw_multiline_string(Style.TEXT, Vector2(x + 44, y + 12), text, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 12, -1, Color(_packs.grades[i]["color"], 0.9))
 		y += high + 6
-	var low := "종족 팩에는 종족 없는 카드가 %d장 섞입니다" % _packs.neutral if _key != Packs.ANY else "카드마다 등급을 먼저 뽑고, 그 등급에서 고르게 나옵니다"
-	Style.write(self, low, Vector2(x + w / 2, frame.end.y - 40), 13, Color("d9cba6"), 0.5, 0, Style.TEXT)
+	var low := Words.of("종족 팩에는 종족 없는 카드가 %d장 섞입니다") % _packs.neutral if _key != Packs.ANY else "카드마다 등급을 먼저 뽑고, 그 등급에서 고르게 나옵니다"
+	Style.write(self, low, Vector2(x + w / 2, frame.end.y - 40), Style.fit(low, 13, w - 60, Style.TEXT), Color("d9cba6"), 0.5, 0, Style.TEXT)

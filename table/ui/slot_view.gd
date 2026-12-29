@@ -15,10 +15,11 @@ func _init(c: CardDef, small: String) -> void:
 	card = c
 	_small = small
 	_picture = CardFaces.picture(c.id)
+	var called := Words.of(c.name)
 	if c.land: # "보랏빛 늪" is known by its last word
-		_lines = [c.name.get_slice(" ", c.name.get_slice_count(" ") - 1)]
+		_lines = [called.get_slice(" ", called.get_slice_count(" ") - 1)]
 	else:
-		_lines = c.name.split(" ") if c.name.length() > 5 else PackedStringArray([c.name])
+		_lines = called.split(" ") if called.length() > 5 else PackedStringArray([called])
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 

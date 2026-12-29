@@ -183,7 +183,7 @@ func run(dt: float) -> void:
 
 
 func _why(word: String, i: int) -> String:
-	return "다른 종족이라 마나 %d가 들어요" % _fight.rules.aura_cost[1] if word == "mana_other_tribe" else WHY.get(word, word) if word else ""
+	return Words.of("다른 종족이라 마나 %d가 들어요") % _fight.rules.aura_cost[1] if word == "mana_other_tribe" else WHY.get(word, word) if word else ""
 
 
 ## Where the first land that is ready lies in the row, for the guide
@@ -219,7 +219,7 @@ func _help() -> void:
 			return
 		if c.spell and not c.aura:
 			var n := _caught(c)
-			_info.tell("", [["fire", "적 %d명" % n, HelpView.RED if n else HelpView.BLUE], ["hand", "손을 떼면 발사", HelpView.GOLD]])
+			_info.tell("", [["fire", Words.of("적 %d명") % n, HelpView.RED if n else HelpView.BLUE], ["hand", "손을 떼면 발사", HelpView.GOLD]])
 			return
 		if not c.aura:
 			_info.tell("", [["yes", "손을 떼면 놓기", HelpView.GREEN]] + HelpView.of(c))
@@ -381,7 +381,7 @@ func _put(i: int, at: Vector2) -> void:
 func drawn(slot: int) -> void:
 	if not _press:
 		_dial_to += _turn(_fan.find(slot))
-	_say("가운데 땅에서 %s 뽑았어요. 마나 1이 덜 들어요" % _object(_def(slot).name), true)
+	_say(Words.of("가운데 땅에서 %s 뽑았어요. 마나 1이 덜 들어요") % _object(_def(slot).name), true)
 
 
 func _say(text: String, good: bool = false) -> void:
@@ -401,16 +401,18 @@ func _bless(i: int) -> void:
 		return
 	var u := _helper.best_for(i)
 	if not u:
-		_say("%s 받을 우리 유닛이 아직 없어요" % _object(_def(i).name))
+		_say(Words.of("%s 받을 우리 유닛이 아직 없어요") % _object(_def(i).name))
 		return
 	var no := _fight.game.problem(0, i, u.x, u.y)
 	_put(i, Vector2(u.x, u.y))
 	if not no:
-		_say("%s에게 %s 걸었어요" % [u.c.name, _object(_def(i).name)], true)
+		_say(Words.of("%s에게 %s 걸었어요") % [Words.of(u.c.name), _object(_def(i).name)], true)
 
 
 ## 을 or 를, after how the word ends
 static func _object(word: String) -> String:
+	if Words.now != Words.HOME:
+		return Words.of(word)
 	return word + ("를" if (word.unicode_at(word.length() - 1) - 0xAC00) % 28 == 0 else "을")
 
 

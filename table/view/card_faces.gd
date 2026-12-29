@@ -27,20 +27,32 @@ func has(card: String) -> bool:
 
 ## Begins to load a picture that will be wanted soon
 func ask(card: String, kind: String) -> void:
-	var path := _path(card, kind)
-	if not _asked.has(path) and not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
-		_asked[path] = ResourceLoader.load_threaded_request(path) == OK
+	for path: String in [_path(card, kind), _strips(card, kind)]:
+		if path and not _asked.has(path) and not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+			_asked[path] = ResourceLoader.load_threaded_request(path) == OK
 
 
 ## The picture, or null while it is still on its way. Who gets it holds it
 func got(card: String, kind: String) -> Texture2D:
-	var path := _path(card, kind)
-	if _asked.get(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		return null
-	return _take(card, path)
+	for path: String in [_path(card, kind), _strips(card, kind)]:
+		if _asked.get(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return null
+	return _take(card, kind)
 
 
-func _take(card: String, path: String) -> Texture2D:
+## The strips with its words in the language of now, or null when it is Korean or has none
+func _strips(card: String, kind: String) -> String:
+	var path := "res://art/cards/%s/%s_%s.webp" % [Words.now, card, kind]
+	return path if Words.now != Words.HOME and ResourceLoader.exists(path) and has(card) else ""
+
+
+func _take(card: String, kind: String) -> Texture2D:
+	var picture := _fetch(card, _path(card, kind))
+	var words := _strips(card, kind)
+	return WordedFace.new(picture, _fetch(card, words), kind) if words else picture
+
+
+func _fetch(card: String, path: String) -> Texture2D:
 	if _asked.has(path):
 		var early := _asked[path]
 		_asked.erase(path)
@@ -52,7 +64,7 @@ func _take(card: String, path: String) -> Texture2D:
 ## At once, and kept until the match is over
 func face(card: String) -> Texture2D:
 	if not _held.has(card):
-		_held[card] = _take(card, _path(card, "face"))
+		_held[card] = _take(card, "face")
 	return _held[card]
 
 

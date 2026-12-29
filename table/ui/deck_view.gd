@@ -75,7 +75,7 @@ func _paint_pick(b: Button, key: String) -> void:
 		Style.icon(b, SIGNS[key], Vector2(38, mid), 25, Goth.PALE if can else Style.SOFT)
 	else:
 		Goth.sign_(b, key, Vector2(38, mid), 34, Color.WHITE if can else Color(0.5, 0.5, 0.55))
-	Style.write(b, _choice.deck_name(key), Vector2(60, mid), 16, Style.CREAM if can else Style.SOFT, 0)
+	Style.write(b, _choice.deck_name(key), Vector2(60, mid), Style.fit(_choice.deck_name(key), 16, b.size.x - 60 - (28 if _choice.can(key) and key != _choice.deck else 74 if not _choice.can(key) else 48)), Style.CREAM if can else Style.SOFT, 0)
 	if key == _choice.deck:
 		Style.icon(b, "yes", Vector2(b.size.x - 34, mid), 19, Goth.PALE)
 	elif not can:
@@ -96,8 +96,8 @@ func _fill() -> void:
 	column = _cards # heads and rows go there
 	if _shown == Choice.CHANCE:
 		head("auto", "판마다 새로 섞습니다")
-		_tell("가진 카드에서 유닛 7장과 불벼락, 부여마법 3장, 땅 5장을 그때그때 받고, 이번 판에만 쓰는 강한 카드가 한 장 더 들어옵니다. 무엇이 나올지는 시작해야 압니다."
-			+ ("" if _choice.can(_shown) else " 유닛을 %d장 모으고 그중 마나 5 이상이 한 장 있으면 열립니다." % (_rules.hand + 2)))
+		_tell(Words.of("가진 카드에서 유닛 7장과 불벼락, 부여마법 3장, 땅 5장을 그때그때 받고, 이번 판에만 쓰는 강한 카드가 한 장 더 들어옵니다. 무엇이 나올지는 시작해야 압니다.")
+			+ ("" if _choice.can(_shown) else Words.of(" 유닛을 %d장 모으고 그중 마나 5 이상이 한 장 있으면 열립니다.") % (_rules.hand + 2)))
 		var g := grid(4)
 		for i in _rules.hand:
 			var back := Control.new()
@@ -110,7 +110,7 @@ func _fill() -> void:
 		if _shown == Choice.OWN:
 			_tell("카드를 누르면 가진 다른 카드로 바꿀 수 있습니다.")
 		elif not _choice.can(_shown):
-			_tell("어두운 카드 %d장을 카드팩에서 얻으면 이 덱이 열립니다." % _choice.missing(_shown).size())
+			_tell(Words.of("어두운 카드 %d장을 카드팩에서 얻으면 이 덱이 열립니다.") % _choice.missing(_shown).size())
 		var cards := _choice._list(_shown, "cards")
 		head("cards", "손패 8장")
 		_row(cards.slice(0, _rules.hand), 4)

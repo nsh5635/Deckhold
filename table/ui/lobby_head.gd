@@ -51,8 +51,8 @@ func _paint_plate(b: Button) -> void:
 	b.draw_circle(Vector2(31, 31), 20.5, Style.CARD, true, -1, true)
 	if _face:
 		Style.picture(b, _face, Rect2(11, 11, 40, 40), 19.99, Color.WHITE, 1.3, Vector2(0.5, 0.06))
-	Style.write(b, _me.name, Vector2(68, 24), 17, Style.CREAM, 0)
-	Style.write(b, "길드 없음", Vector2(68, 42), 11, Goth.GILT, 0)
+	Style.write(b, Words.who(_me.name), Vector2(68, 24), 17, Style.CREAM, 0)
+	Style.write(b, "길드 없음", Vector2(68, 42), Style.fit("길드 없음", 11, 100), Goth.GILT, 0)
 	var n := Profile.number(_me.trophies)
 	Style.write(b, n, Vector2(232, 32), 17, Goth.PALE, 1)
 	Style.icon(b, "cup", Vector2(232 - Style.wide(n, 17) - 17, 32), 22, Style.CREAM)
