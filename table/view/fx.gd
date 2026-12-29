@@ -78,7 +78,7 @@ func _init() -> void:
 ## One spark. fall = pull to the ground, floor_y = it does not sink below
 func spark(p: Vector3, pic: int, color: Color, size: float, life: float, speed: Vector3 = Vector3.ZERO, grow: float = 0.0,
 		drag: float = 1.0, fall: float = 0.0, spin: float = 0.0, alpha: float = 1.0, floor_y: float = 0.02) -> void:
-	_put(p, speed * S, floor_y * S, fall * S, drag, spin, Color(color, alpha), Color(life, size * S, grow * S, pic))
+	_put(p, speed * S, floor_y * S, fall * S, drag, spin, Color(color, alpha * (flair.calm if pic == PUFF else 1.0)), Color(life, size * S, grow * S, pic))
 
 
 ## A spark that circles round a place: turns a second, upward speed, how fast the ring widens
@@ -95,7 +95,7 @@ func _put(p: Vector3, speed: Vector3, low: float, fall: float, drag: float, spin
 
 func burst(p: Vector3, n: int, speed: float, pic: int, colors: Array[Color], size: float, life: float, grow: float = 0.0,
 		drag: float = 1.0, fall: float = 0.0, alpha: float = 1.0, floor_y: float = 0.02) -> void:
-	for i in n:
+	for i in ceili(n * flair.calm):
 		var a := randf() * TAU
 		var e := randf_range(-0.4, 1)
 		var s := speed * randf_range(0.35, 1)

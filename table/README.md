@@ -47,7 +47,7 @@
 | `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
 
-희귀 이상 카드가 나오는 장면은 `ui/entrance.gd`, 땅 위의 표시와 점령 고리는 `ui/land_marks.gd`, 땅의 큰 알림은 `ui/land_sign.gd`, 유닛 위의 효과 글씨는 `view/boons.gd`입니다. 함성은 `tools/sounds.py`가 목소리 없이 계산해서 만듭니다.
+희귀 이상 카드가 나오는 장면은 `ui/entrance.gd`, 땅 위의 표시와 점령 고리는 `ui/land_marks.gd`, 땅의 큰 알림은 `ui/land_sign.gd`, 유닛 위의 효과 글씨는 `view/boons.gd`입니다. 여럿이 싸울 때는 `view/flair.gd`가 가까이 겹친 불빛을 줄이고 같은 유닛의 숫자를 합치며, 유닛이 다섯 이상 선 땅의 긴 글씨는 잠시 숨습니다. 함성은 `tools/sounds.py`가 목소리 없이 계산해서 만듭니다.
 
 저장은 `ui/keeper.gd`가 합니다. 새 파일을 다 쓰고 읽어 본 뒤에 바꾸고, 앞의 것을 하나 남겨 둡니다.
 

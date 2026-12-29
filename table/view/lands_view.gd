@@ -5,6 +5,7 @@ extends Node3D
 const PIECES := preload("res://art/table.glb")
 const SWAY := {"wheat": Vector4(0.055, -0.6, -0.38, 0.34), "forest": Vector4(0.03, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
 const GLOOM := {"graveyard": Vector3(0.62, 0.68, 0.76), "storm": Vector3(0.72, 0.78, 0.94), "crystal": Vector3(0.85, 0.8, 0.95), "thorn": Vector3(0.8, 0.84, 0.82), "dragon": Vector3(0.86, 0.76, 0.76)} ## lands without sun
+const CROWD := 5 ## with so many units on a land its words give way
 const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
@@ -23,6 +24,7 @@ class Bed: ## one of the five places
 	var lot: MeshInstance3D ## the empty place
 	var lot_words: Label3D
 	var sign_: MeshInstance3D
+	var full: float ## how crowded it is, 0 to 1
 	var sign_words: Label3D
 	var hem: MeshInstance3D
 	var curtain: MeshInstance3D ## light all round it
@@ -349,7 +351,10 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		if b.sails:
 			b.sails.rotate_z(-dt * 0.9)
 		b.lot.visible = not l.kind
-		b.sign_.visible = l.kind and signs_on
+		if signs_on: # who fights there is more important than what is written there; its small sign (ui/land_marks.gd) stays
+			var full := g.units.filter(func(u: Body) -> bool: return u.at == n and u.hp > 0).size() >= CROWD
+			b.full = clampf(b.full + (dt if full else -dt) * 3, 0, 1)
+		b.sign_.visible = l.kind and signs_on and b.full < 0.9
 		b.hem.visible = l.kind != ""
 		b.flag.visible = l.kind != ""
 		b.curtain.visible = l.kind != "" and (l.owner >= 0 or l.by >= 0)
@@ -378,7 +383,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		hem.set_shader_parameter("taken", part)
 		var light: ShaderMaterial = b.curtain.material_override
 		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
-		light.set_shader_parameter("strength", minf(1.9, 0.6 + b.glow * 1.3 + part * 0.8) * (1.0 if signs_on else 0.35))
+		light.set_shader_parameter("strength", minf(1.9, 0.6 + b.glow * 1.3 + part * 0.8) * (1.0 - 0.5 * b.full if signs_on else 0.35))
 		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5
 		_warn(b, now, danger(g, n) if warns else 0)
 	_run_pile(now, g, polar, turn)

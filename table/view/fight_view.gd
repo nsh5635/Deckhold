@@ -543,7 +543,7 @@ func _burn_down(p: Vector3, r: float) -> void:
 	fx.jolt(0.05)
 	var fire: Array[Color] = [Color("ff7a2a"), Color("ffb43c"), Color("ffe08a"), Color("e0482a")]
 	var smoke: Array[Color] = [Color("6b5560"), Color("8a7078")]
-	for i in 46:
+	for i in ceili(46 * fx.flair.calm):
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
 		fx.spark(p + Vector3(cos(a) * d, 0.1, sin(a) * d), Fx.PUFF, fire.pick_random(), randf_range(0.16, 0.42), randf_range(0.35, 0.9),
@@ -622,7 +622,7 @@ func _show_captured(n: int, team: int) -> void:
 			fx.flair.flash(q, f, 1.6, 0.25)
 			fx.burst(q, 18, 2.4, Fx.STAR, [f, Color("fff3c4")], 0.1, 0.8, 0, 2.2, 1.5))
 	fx.ring(field.on(p.x, p.y), 0.6, 3.6, 0.8, c)
-	for i in 46:
+	for i in ceili(46 * fx.flair.calm):
 		var q := field.on(p.x + randf_range(-80, 80), p.y + randf_range(-55, 55))
 		fx.spark(q, [Fx.LEAF, Fx.STAR].pick_random(), ([c, Color("fff3c4"), Color("ffd873")] as Array[Color]).pick_random(), randf_range(0.09, 0.18),
 			randf_range(0.8, 1.5), Vector3(randf_range(-0.3, 0.3), randf_range(1, 2.6), 0), 0, 0.6, 1.4, randf_range(-6, 6), 1, q.y)
@@ -917,6 +917,14 @@ func _breathe(kind: String, place: Rules.Place) -> void:
 
 # ---- every picture
 
+## The more fight, the quieter each single light; from close by they may be brighter than over the whole table
+func _run_calm(dt: float) -> void:
+	var many := fighters.filter(func(f: Fighter) -> bool: return f.u and f.u.target).size()
+	var goal := remap(clampf(many, 3, 12), 3, 12, 1, 0.75 if camera.fight else 0.6)
+	fx.flair.calm = lerpf(fx.flair.calm, goal, 1 - exp(-3 * dt))
+
+
+
 ## The eye goes where the most blows fall, and does not jump about
 func _find_fight(dt: float) -> void:
 	var best: Fighter = null
@@ -973,6 +981,7 @@ func run(dt: float) -> void:
 	_run_slips(dt)
 	if camera.fight:
 		_find_fight(dt)
+	_run_calm(dt)
 	camera.shake = maxf(camera.shake, fx.shake)
 	fx.shake = 0
 	camera.run(real)

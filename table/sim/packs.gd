@@ -58,6 +58,11 @@ func odds(last: bool = false) -> Array[float]:
 	return out
 
 
+## How many cards of a pack are at least so good: in a people's pack also one of the cards without a people
+func sure(key: String) -> int:
+	return 1 if key == ANY else 2
+
+
 func pack(key: String) -> Dictionary:
 	return data["packs"].filter(func(p: Dictionary) -> bool: return p["key"] == key)[0]
 
@@ -66,7 +71,7 @@ func pack(key: String) -> Dictionary:
 func open(key: String, dice: RandomNumberGenerator) -> Array[String]:
 	var out: Array[String] = []
 	for i in size:
-		var last := i == size - 1
+		var last := i == size - 1 or key != ANY and i == neutral - 1
 		var from := pool("" if key != ANY and i < neutral else key, _roll(odds(last), dice))
 		var fresh := from.filter(func(id: String) -> bool: return id not in out)
 		var some: Array = fresh if fresh else from

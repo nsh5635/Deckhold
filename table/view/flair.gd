@@ -9,6 +9,11 @@ const SLASH := preload("res://art/slash.png")
 const LIGHT := preload("res://shaders/flair.gdshader")
 const S := Shapes.S
 
+const NEAR := 1.8 ## lights closer than this add up
+const CROWDING := 0.55
+const DIMMEST := 0.22
+const LINE := 0.3 ## numbers this close are set one above the other
+
 enum Lie {FLAT, EYE} ## on the ground, or facing the eye
 
 class Glare:
@@ -27,6 +32,8 @@ class Glare:
 class Column:
 	var node: MeshInstance3D
 	var look: ShaderMaterial
+	var at: Vector3
+	var bright: float
 	var age: float = 9
 	var life: float = 1
 	var wide: float
@@ -45,6 +52,8 @@ class Number:
 	var at: Vector3
 	var way: float
 	var big: float
+	var of: int ## whose hurt it tells, 0: nobody's
+	var sum: int
 
 var _glares: Array[Glare] = []
 var _columns: Array[Column] = []
@@ -52,6 +61,7 @@ var _stars: Array[Star] = []
 var _numbers: Array[Number] = []
 var _tube := CylinderMesh.new()
 var _fx: Fx
+var calm := 1.0 ## how bright the lights are: 1 when few fight, less in a crowd (FightView)
 
 
 func _init(fx: Fx) -> void:
@@ -63,6 +73,18 @@ func _init(fx: Fx) -> void:
 	_tube.cap_bottom = false
 	_tube.radial_segments = 24
 	_tube.rings = 0
+
+
+## Lights that burn close by already leave less room for one more, so that many together do not hide who stands in them
+func _room(at: Vector3) -> float:
+	var busy := 0.0
+	for g in _glares:
+		if g.lie == Lie.EYE and g.age < g.life and g.at.distance_to(at) < NEAR:
+			busy += g.color.a * minf(g.size, 3) * 0.5 * (1 - g.age / g.life)
+	for c in _columns:
+		if c.age < c.life and c.at.distance_to(at) < NEAR:
+			busy += c.bright * minf(c.wide, 1) * 2 * (1 - c.age / c.life)
+	return calm * maxf(DIMMEST, 1 / (1 + CROWDING * busy))
 
 
 func _glare(picture: Texture2D, core: float, at: Vector3, color: Color, size: float, life: float, grow: float, lie: Lie, turn: float, spin: float) -> void:
@@ -91,7 +113,7 @@ func _glare(picture: Texture2D, core: float, at: Vector3, color: Color, size: fl
 	g.grow = grow
 	g.turn = turn
 	g.spin = spin
-	g.color = color
+	g.color = Color(color, color.a * (_room(at) if lie == Lie.EYE else 1.0))
 	g.lie = lie
 
 
@@ -124,7 +146,10 @@ func pillar(at: Vector3, color: Color, wide: float, high: float, life: float) ->
 		c.node = Shapes.node(_tube, c.look, self, false)
 		c.node.visible = false # until its first picture
 		_columns.append(c)
-	c.look.set_shader_parameter("tint", color)
+	c.at = at
+	c.bright = 0 # not counted against itself
+	c.bright = color.a * _room(at)
+	c.look.set_shader_parameter("tint", Color(color, c.bright))
 	c.node.position = (at + Vector3(0, high / 2, 0)) * S
 	c.age = 0
 	c.life = life
@@ -141,7 +166,33 @@ func star(from: Vector3, to: Vector3, life: float, size: float) -> void:
 	_stars.append(s)
 
 
-func number(at: Vector3, text: String, color: Color, big: float) -> void:
+## What a blow took from somebody; blows that follow at once are added up in one number
+func hurt(whose: int, at: Vector3, much: int, color: Color, big: float) -> void:
+	for n in _numbers:
+		if n.of == whose and n.age < 0.3:
+			n.sum += much
+			n.node.text = str(n.sum)
+			if big > n.big:
+				n.big = big
+				n.node.modulate = color
+				n.node.outline_modulate = color.darkened(0.8)
+			return
+	var told := number(at, str(much), color, big)
+	if told:
+		told.of = whose
+		told.sum = much
+
+
+## A free place for a new number: above those that have just come up there
+func _free(at: Vector3, wide: float) -> Vector3:
+	for i in 4:
+		if not _numbers.any(func(n: Number) -> bool: return n.age < 0.55 and absf(n.at.x - at.x) < 0.1 * (wide + n.node.text.length() * n.big) and absf(n.at.y - at.y) < LINE * 0.9 and absf(n.at.z - at.z) < 0.8):
+			break
+		at.y += LINE
+	return at
+
+
+func number(at: Vector3, text: String, color: Color, big: float) -> Number:
 	var n: Number = null
 	for q in _numbers:
 		if q.age > 1:
@@ -149,7 +200,7 @@ func number(at: Vector3, text: String, color: Color, big: float) -> void:
 			break
 	if not n:
 		if _numbers.size() > 24:
-			return
+			return null
 		n = Number.new()
 		n.node = Label3D.new()
 		n.node.font = Shapes.TEXT
@@ -168,9 +219,11 @@ func number(at: Vector3, text: String, color: Color, big: float) -> void:
 	n.node.modulate = color
 	n.node.outline_modulate = color.darkened(0.8)
 	n.age = 0
-	n.at = at
-	n.way = randf_range(-0.35, 0.35)
+	n.at = _free(at, text.length() * big)
+	n.way = randf_range(-0.2, 0.2)
 	n.big = big
+	n.of = 0
+	return n
 
 
 func clear() -> void:

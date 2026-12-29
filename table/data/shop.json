@@ -1,5 +1,5 @@
 {
-	"_": "카드팩과 상점. 등급 표, 확률, 값은 모두 초안입니다. grades의 odds는 천 분의 몇인지, least는 마지막 카드의 가장 낮은 등급(0 일반, 1 희귀), neutral은 종족 팩에 섞이는 종족 없는 카드 수. won은 나중에 진짜 돈으로 팔 때의 예시 값이고 지금은 팔지 않습니다.",
+	"_": "카드팩과 상점. 등급 표, 확률, 값은 모두 초안입니다. grades의 odds는 천 분의 몇인지, least는 마지막 카드의 가장 낮은 등급(0 일반, 1 희귀), neutral은 종족 팩에 섞이는 종족 없는 카드 수이고 그중 한 장도 least 이상. won은 나중에 진짜 돈으로 팔 때의 예시 값이고 지금은 팔지 않습니다.",
 	"grades": [
 		{"name": "일반", "color": "e4dfcf", "odds": 700},
 		{"name": "희귀", "color": "7db8ff", "odds": 220},
@@ -8,8 +8,8 @@
 	"rare": ["hook", "banner", "nullify", "druid", "boots", "longshot", "shaman", "loot", "rage", "warden", "bat", "leech", "land_crystal", "land_canyon", "firestorm",
 		"paladin", "cannoneer", "duelist", "moon_priestess", "moss_bear", "thorn_lancer", "boar_rider", "tinkerer", "drummer", "headless", "necromancer", "gravekeeper", "pegasus", "ornithopter", "guardian_angel", "moth_rider", "winged_stag", "wind_elemental", "wasp_rider", "harpy", "rocket_goblin", "gargoyle", "reaper", "night_witch",
 		"land_wind", "land_fort", "land_thorn"],
-	"epic": ["healer", "breath", "elf_tree", "cloak", "spiker", "double", "werewolf", "undying", "land_graveyard", "land_lava"],
-	"legend": ["mace_knight", "rider", "bone_ogre", "vampire", "land_storm", "dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark", "land_worldtree", "land_dragon"],
+	"epic": ["healer", "breath", "elf_tree", "cloak", "spiker", "double", "werewolf", "undying", "land_graveyard", "land_lava", "land_storm"],
+	"legend": ["mace_knight", "rider", "bone_ogre", "vampire", "dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark", "land_worldtree", "land_dragon"],
 	"size": 10,
 	"least": 1,
 	"neutral": 2,
