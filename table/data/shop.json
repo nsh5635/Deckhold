@@ -25,5 +25,5 @@
 	"starter": {
 		"cards": ["swordsman", "wall_archer", "elf_archer", "goblin_warrior", "scout", "zombie", "hook", "pikeman", "bones", "elf_blade", "goblin_knifer", "firestorm", "ward", "flame"],
 		"lands": ["land_forest", "land_wheat"],
-		"guests": [], "seat": "goblin_knifer"}
+		"guests": ["storm_mage"], "seat": "goblin_knifer"}
 }

@@ -362,6 +362,8 @@ func _check_own_cards(rules: Rules) -> void:
 	var chosen := "user://own_choice%d.json" % OS.get_process_id()
 	var packs := Packs.new(rules)
 	var starter: Dictionary = packs.data["starter"]
+	_ok(starter["guests"].all(func(id: String) -> bool: return rules.cards[id].is_unit() and packs.grade(id) == 2), "the guests of the first pack are epic units")
+	starter["guests"] = [] # first without them
 	var me := Profile.new(file)
 	var choice := Choice.new(rules, me, packs, chosen)
 	_ok(me.cards.size() == 16 and me.own_cards == starter["cards"] and choice.deck == Choice.OWN, "the first deck")
