@@ -21,6 +21,7 @@ class Step:
 
 var cards: Dictionary[String, CardDef] = {}
 var units: Array[String] = [] ## what the hand can hold
+var spurs := {"tempo": [], "hurry": []} ## the cards that drive on their friends, by power
 var lands: Dictionary = {}
 var tribes: Dictionary = {}
 var bonds: Dictionary = {}
@@ -76,6 +77,9 @@ static func open(blows: Dictionary = {}) -> Rules:
 func _read(d: Dictionary) -> void:
 	for id: String in d["cards"]:
 		cards[id] = CardDef.parse(id, d["cards"][id])
+		for power: String in spurs:
+			if cards[id].get(power) > 0:
+				spurs[power].append(id)
 	units.assign(d["units"])
 	lands = d["lands"]
 	tribes = d["tribes"]

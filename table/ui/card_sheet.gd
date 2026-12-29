@@ -4,6 +4,7 @@ extends ColorRect
 
 const SHAPE := 750.0 / 1050
 const FOOT := 236.0 ## kept free below the card
+var _glint: Glint
 var raise: GoldButton
 var _rules: Rules
 var _faces: CardFaces
@@ -39,6 +40,12 @@ func open(card: String) -> void:
 	_face = null
 	_glow = 0
 	_faces.ask(card, "full")
+	if _glint:
+		_glint.queue_free()
+	_glint = Glint.of(card, _frame().size)
+	if _glint:
+		add_child(_glint)
+		_glint.visible = false
 	visible = true
 	set_process(true)
 	_place()
@@ -48,6 +55,8 @@ func _process(dt: float) -> void:
 	_glow = maxf(0, _glow - dt * 1.1)
 	if not _face:
 		_face = _faces.got(_card.id, "full")
+	if _face and _glint:
+		_glint.visible = true
 	if _face and _glow <= 0:
 		set_process(false)
 	queue_redraw()
@@ -74,6 +83,8 @@ func _frame() -> Rect2:
 func _place() -> void:
 	if not _card:
 		return
+	if _glint:
+		_glint.fit(_frame())
 	Page.lay(raise, Rect2(size.x / 2 - 130, _frame().end.y + 116, 260, 60))
 	var level := _me.level_of(_card.id)
 	raise.visible = _me.count(_card.id) > 0 and level < _growth.most

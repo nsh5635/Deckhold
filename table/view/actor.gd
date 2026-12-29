@@ -100,6 +100,7 @@ static func _bat_shape() -> ArrayMesh:
 
 func begin(body: Body, where: Vector3) -> void:
 	super(body, where)
+	lift = model.lift
 	_face = want
 	_disc_look.set_shader_parameter("tint", Color(Shapes.TEAM[team], 0.55))
 	_disc.visible = true
@@ -161,6 +162,10 @@ func bone(i: int) -> Vector3:
 	return (_bones.global_transform * _bones.get_bone_global_pose(i).origin) / Shapes.S if i >= 0 else mid()
 
 
+func mouth() -> Vector3:
+	return bone(_head) + Vector3(sin(_face), -0.1, cos(_face)) * size * model.snout if _head >= 0 else super()
+
+
 func _tip(k: float) -> Vector3:
 	if _weapon < 0: # bare hands: just before him
 		return spot + Vector3(sin(_face), 0.5, cos(_face)) * size * 0.5
@@ -215,7 +220,7 @@ func _set_bats(on: bool, quiet: bool = false) -> void:
 
 ## A blow of the rules begins: choose a move and start it so that it lands on the same tick
 func _swing() -> void:
-	if not u.c.ranged:
+	if not u.c.ranged and Blows.weapon(card) != "breath":
 		stage.sound("swing")
 	var due := maxf(0.05, (u.atk.hits[0].tick - u.t) / float(Rules.TPS)) + model.late
 	var clip := model.blow_for(u.atk.hits.size(), _swings)
@@ -311,7 +316,7 @@ func _live(dt: float, f: float) -> void:
 			play("walk", 0.15, clampf(_speed / model.pace, 0.5, 1.8))
 		else:
 			play("guard" if model.moves.has("guard") and met and goal else "idle", 0.2)
-	if _speed > 0.15 and not bats:
+	if _speed > 0.15 and not bats and not lift:
 		_footsteps(dt)
 	shimmer(dt)
 
@@ -405,7 +410,9 @@ func _place(dt: float) -> void:
 		var rise := clampf((age - 0.55) / 0.45, 0, 1)
 		grow = maxf(0.001, 1 + sin(rise * PI) * 0.16 - (1 - ease_(rise)))
 	var sink := maxf(0, dead - 1.4) * 0.25
-	position = Vector3(x, spot.y - sink + up_in_air(), z)
+	if lift: # he falls out of the sky, and hangs on the wind while he lives
+		lift = model.lift * (1 - minf(1, dead / maxf(0.1, model.thud)) ** 2) + (0.0 if dead else sin(stage.now * 1.3 + _side) * 0.06)
+	position = Vector3(x, spot.y + lift - sink + up_in_air(), z)
 	var stand := Basis(Vector3.UP, _face)
 	if lean.length_squared() > 0.00001 and not dead:
 		stand = Basis(Vector3(lean.y, 0, -lean.x).normalized(), lean.length()) * stand

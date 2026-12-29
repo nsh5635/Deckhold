@@ -14,6 +14,8 @@ notosans{jp,sc,tc}.ttf and notoserif{jp,sc,tc}.ttf. Needs Playwright's Chromium.
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
+import grades
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLE = os.path.dirname(os.path.dirname(HERE))
 TRIBE = {"human": ("#8494aa", "#62738b"), "goblin": ("#9a5245", "#7b3c32"), "elf": ("#6c9568", "#4a7049"),
@@ -21,6 +23,41 @@ TRIBE = {"human": ("#8494aa", "#62738b"), "goblin": ("#9a5245", "#7b3c32"), "elf
 # where a unit stands in the picture of its full card, when half a body from the middle is not right
 STAND = {"elf_archer": "height:600px;top:-1px;bottom:auto;left:47%", "bat": "height:400px;bottom:14px"}
 STAND_SMALL = {"elf_archer": "height:640px;top:0;bottom:auto", "bat": "height:300px;bottom:130px"}
+# units/<card>/art.webp is a whole painting that needs no back: which part of it the full card and the small one show
+ART = {"dragon_human": ("70% 0%/128%", "88% 30%/cover"), "dragon_elf": ("54% 10%/125%", "60% 30%/cover"),
+       "dragon_goblin": ("62% 20%/122%", "70% 30%/cover"), "dragon_dark": ("60% 10%/118%", "62% 30%/cover"),
+       "falcon": ("50% 40%/105%", "50% 30%/cover"),
+       "balloon": ("50% 40%/105%", "50% 30%/cover"),
+       "owl": ("50% 40%/105%", "50% 30%/cover"),
+       "sprite": ("50% 40%/105%", "50% 30%/cover"),
+       "glider": ("50% 40%/105%", "50% 30%/cover"),
+       "vulture": ("50% 40%/105%", "50% 30%/cover"),
+       "raven": ("50% 40%/105%", "50% 30%/cover"),
+       "wisp": ("50% 40%/105%", "50% 30%/cover"),
+       "paladin": ("70% 10%/115%", "50% 30%/cover"),
+       "cannoneer": ("70% 5%/115%", "50% 30%/cover"),
+       "duelist": ("50% 20%/115%", "50% 30%/cover"),
+       "moon_priestess": ("50% 20%/115%", "50% 30%/cover"),
+       "moss_bear": ("50% 20%/115%", "50% 30%/cover"),
+       "thorn_lancer": ("50% 20%/115%", "50% 30%/cover"),
+       "boar_rider": ("50% 20%/115%", "50% 30%/cover"),
+       "tinkerer": ("50% 20%/115%", "50% 30%/cover"),
+       "drummer": ("50% 20%/115%", "50% 30%/cover"),
+       "headless": ("50% 20%/115%", "50% 30%/cover"),
+       "necromancer": ("50% 20%/115%", "50% 30%/cover"),
+       "gravekeeper": ("50% 20%/115%", "50% 30%/cover"),
+       "pegasus": ("50% 30%/104%", "50% 30%/cover"),
+       "ornithopter": ("50% 30%/104%", "50% 30%/cover"),
+       "guardian_angel": ("50% 30%/104%", "50% 30%/cover"),
+       "moth_rider": ("50% 30%/104%", "50% 30%/cover"),
+       "winged_stag": ("50% 30%/104%", "50% 30%/cover"),
+       "wind_elemental": ("50% 30%/104%", "50% 30%/cover"),
+       "wasp_rider": ("50% 30%/104%", "50% 30%/cover"),
+       "harpy": ("50% 30%/104%", "50% 30%/cover"),
+       "rocket_goblin": ("50% 30%/104%", "50% 30%/cover"),
+       "gargoyle": ("50% 30%/104%", "50% 30%/cover"),
+       "reaper": ("50% 30%/104%", "50% 30%/cover"),
+       "night_witch": ("50% 30%/104%", "50% 30%/cover")}
 # title and story, rules; the kinds of cards; between the kind and the people; the end of a sentence
 TONGUES = {
     "ko": ("songmyung", "notosanskr", ("땅", "유닛", "부여마법", "스킬"), "."),
@@ -66,7 +103,12 @@ const p=await b.newPage({viewport:{width:3100,height:1200}});await p.goto('file:
 const bad=await p.evaluate(()=>window.bad);if(bad.length)console.log('TOO LONG '+bad);
 for(const e of await p.$$('.full,.face'))await e.screenshot({path:process.argv[2]+'/'+await e.getAttribute('id')+'.png',omitBackground:true});await b.close()})()"""
 
+SHOP = json.load(open(f"{TABLE}/data/shop.json"))
 SAID = json.load(open(f"{TABLE}/data/tongues/words.json"))
+
+
+def grade(card):
+    return 3 if card in SHOP["legend"] else 2 if card in SHOP["epic"] else 1 if card in SHOP["rare"] else 0
 
 
 def one(card, rules, words, tongue):
@@ -79,6 +121,8 @@ def one(card, rules, words, tongue):
     if tongue != "ko":
         people = SAID.get(people, [""] * 4)[list(TONGUES).index(tongue) - 1]
     kind = ground if land else f"{body if unit else charm} — {people}" if unit or aura else spell
+    if d.get("fly"):
+        kind += " · " + ("공중" if tongue == "ko" else SAID["공중"][list(TONGUES).index(tongue) - 1])
     text = d["text"]
     if aura and tongue == "ko":
         text = text.split("부여마법, ")[1].replace("초: ", "초 동안 ", 1)
@@ -94,7 +138,11 @@ def one(card, rules, words, tongue):
         back, hero = f"{HERE}/frame/back_{tribe}.jpg", f'<img class="hero" style="%s" src="{TABLE}/units/{card}/hero.webp">'
     else:
         back, hero = f"{TABLE}/art/cards/{card}.jpg", ""
-    art = f'<div class="bg" style="background-image:url({back})"></div>'
+    art = small_art = f'<div class="bg" style="background-image:url({back})"></div>'
+    whole = f"{TABLE}/units/{card}/art.webp"
+    if unit and os.path.exists(whole):
+        hero = ""
+        art, small_art = (f'<div class="bg" style="background:url({whole}) {at}"></div>' for at in ART[card])
     cost = "" if land else f'<div class="cost"><img src="{HERE}/frame/hex.svg"><b>{d["cost"]}</b></div>'
     stats = f'<div class="atk"><img src="{HERE}/frame/atk.png"><b>{round(d["show"] / 10)}</b></div>' if d.get("show") else ""
     if unit:
@@ -103,10 +151,11 @@ def one(card, rules, words, tongue):
     w = words[card]
     key = f'<b>{w["key"]}</b>' if "key" in w else ""
     frame = f"{HERE}/frame/{'full' if unit else 'spell' if d.get('show') else 'magic'}_{tribe}.webp"
-    full = f'''<div class="full{other}{" nocost" if land else " signed" if badge else ""}" id="full_{card}"><img class="fr" src="{frame}"><div class="nm"><span>{name}</span></div>
-<div class="art">{art}{hero % STAND.get(card, "") if hero else ""}</div><div class="ty" style="background:linear-gradient({TRIBE[tribe][0]},{TRIBE[tribe][1]})">{kind}{small}</div>
+    g = grade(card)
+    full = f'''<div class="full g{g}{other}{" nocost" if land else " signed" if badge else ""}" id="full_{card}"><img class="fr" src="{frame}"><div class="art">{art}{hero % STAND.get(card, "") if hero else ""}</div>{grades.deco(g, True)}<div class="nm"><span>{name}</span></div>
+<div class="ty" style="background:linear-gradient({TRIBE[tribe][0]},{TRIBE[tribe][1]})">{kind}{small}</div>
 <div class="bx"><div class="tx">{key}<p style="margin:0">{text}</p></div><div class="fl"><span>{w["story"]}</span></div></div>{cost}{stats}{badge}</div>'''
-    face = f'''<div class="face" id="face_{card}"><img class="fr" src="{HERE}/frame/small_{tribe}.webp"><div class="art">{art}{hero % STAND_SMALL.get(card, "") if hero else ""}</div>
+    face = f'''<div class="face g{g}" id="face_{card}"><img class="fr" src="{HERE}/frame/small_{tribe}.webp"><div class="art">{small_art}{hero % STAND_SMALL.get(card, "") if hero else ""}</div>{grades.deco(g, False)}
 <div class="nm"><span>{name}</span><i>{w["short"]}</i></div>{cost}{stats}{badge}</div>'''
     return full + face
 
@@ -139,7 +188,7 @@ def paint(cards, rules, words, faces, tongue):
     from PIL import Image
     with tempfile.TemporaryDirectory() as tmp:
         with open(f"{tmp}/cards.html", "w") as f:
-            f.write(f"<meta charset=utf8><style>{faces}{CSS}{"" if tongue == "ko" else OTHER}</style>{open(HERE + '/frame/signs.svg').read()}" + "".join(one(c, rules, words, tongue) for c in cards) + f"<script>{FIT}</script>")
+            f.write(f"<meta charset=utf8><style>{faces}{CSS}{grades.CSS}{"" if tongue == "ko" else OTHER}</style>{open(HERE + '/frame/signs.svg').read()}" + "".join(one(c, rules, words, tongue) for c in cards) + f"<script>{FIT}</script>")
         with open(f"{tmp}/shoot.cjs", "w") as f:
             f.write(SHOOT)
         out = subprocess.run(["node", f"{tmp}/shoot.cjs", tmp], check=True, capture_output=True, text=True).stdout

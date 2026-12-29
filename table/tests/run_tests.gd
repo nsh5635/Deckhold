@@ -23,6 +23,8 @@ func _initialize() -> void:
 	_check_clock(rules)
 	_check_chance(rules)
 	_check_lands(rules)
+	_check_dragons(rules)
+	_check_rares(rules)
 	_check_wealth(rules)
 	_check_deaths(rules)
 	_check_spin(rules)
@@ -38,6 +40,7 @@ func _initialize() -> void:
 	rules.first_owns = false
 	rules.last["mana"] = 1.7
 	rules.last["behind"] = 1.4
+	rules.cards["bat"].fly = false
 	rules.middle_draw = 0 # the web prototype does not have these rules
 	rules.match_length = 3600
 	rules.rush_time = 1200
@@ -179,7 +182,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [25, 18, 10, 7], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 42, 10, 11], "how many cards each grade has: %s" % [counts])
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -465,6 +468,87 @@ func _check_lands(rules: Rules) -> void:
 	g.close()
 
 
+## Who flies is out of reach of swords, and each dragon breathes in its own way
+func _check_dragons(rules: Rules) -> void:
+	var now: Array[MatchSim] = []
+	var g: MatchSim
+	var stand := func(team: int, card: String, up: float) -> Body: # up: how far before the middle, seen from team 0
+		var u := now[0]._add(team, card, 2, rules.places[2].x, rules.places[2].y - up)
+		u.spawn = 0
+		return u
+	var breathe := func(u: Body, at: Body) -> void:
+		u.target = at
+		u.atk = u.c.attacks[0]
+		now[0]._strike(u, u.atk.hits[0])
+	var fresh := func() -> MatchSim:
+		if now:
+			now[0].close()
+		now.assign([MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])])
+		return now[0]
+
+	g = fresh.call()
+	var bird: Body = stand.call(0, "bat", 0)
+	var sword: Body = stand.call(1, "swordsman", 20)
+	var bow: Body = stand.call(1, "elf_archer", 20)
+	_ok(not g._can_fight(sword, bird) and g._can_fight(bow, bird) and g._can_fight(bird, sword), "swords do not reach what flies, bows do")
+	_ok(g.can_hit(stand.call(1, "dragon_elf", 60), bird), "flyers reach each other")
+	_ok(g.under(bird) == null, "who flies does not feel the ground")
+
+	g = fresh.call()
+	var u: Body = stand.call(0, "dragon_human", 0)
+	var near: Body = stand.call(1, "zombie", 40)
+	var far: Body = stand.call(1, "zombie", 110)
+	var aside: Body = stand.call(1, "zombie", 40)
+	aside.x += 80
+	var was := far.y
+	breathe.call(u, near)
+	_ok(near.hp < near.max_hp and far.hp < far.max_hp and aside.hp == aside.max_hp, "the breath goes through all before him, and nobody else")
+	_ok(far.y < was, "the light pushes them back")
+	var friend: Body = stand.call(0, "zombie", 10)
+	g._hurt(friend, 100)
+	_ok(is_equal_approx(friend.max_hp - friend.hp, 80), "beside him the friends are hurt less")
+
+	g = fresh.call()
+	u = stand.call(0, "dragon_elf", 0)
+	near = stand.call(1, "bone_ogre", 40)
+	friend = stand.call(0, "zombie", -30)
+	friend.hp = 50
+	breathe.call(u, near)
+	_ok(near.rooted > g.tick, "the forest dragon binds")
+	_ok(friend.hp > 50, "and mends")
+
+	g = fresh.call()
+	u = stand.call(0, "dragon_goblin", 0)
+	near = stand.call(1, "bone_ogre", 50)
+	aside = stand.call(1, "bone_ogre", 60)
+	aside.x += 40
+	breathe.call(u, near)
+	_ok(near.hp < near.max_hp and aside.hp < aside.max_hp, "the fire dragon burns a wide piece")
+	_ok(g.fires.size() == 1, "and sets the ground alight")
+	u.hp = 0
+	near.x = g.fires[0]["x"]
+	near.y = g.fires[0]["y"]
+	var before := near.hp
+	g.tick = 9
+	g._step_fires()
+	g.tick = 10
+	g._step_fires()
+	_ok(near.hp < before, "which hurts who stands there")
+	g.tick = 200
+	g._step_fires()
+	_ok(g.fires.is_empty(), "until it goes out")
+
+	g = fresh.call()
+	u = stand.call(0, "dragon_dark", 0)
+	near = stand.call(1, "swordsman", 40)
+	near.hp = 1
+	breathe.call(u, near)
+	_ok(g.units.any(func(v: Body) -> bool: return v.team == 0 and v.card == "bones"), "who dies in the violet breath stands up as bones")
+	g.close()
+	for card: String in ["dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark"]:
+		_ok(rules.cards[card].fly, card + " flies")
+
+
 ## The more lands, the faster the mana; the first card on the middle takes it
 func _check_wealth(rules: Rules) -> void:
 	var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie", "land_ice"], ["zombie", "land_ice"]])
@@ -699,3 +783,178 @@ func _check_match(rules: Rules, want: Dictionary) -> void:
 			return
 	_ok(g.winner == int(want["winner"]) and g.why == want["why"], label + ": the same end")
 	g.close()
+
+
+## What each of the units that came with the dragons can do
+func _check_rares(rules: Rules) -> void:
+	var now: Array[MatchSim] = []
+	var g: MatchSim
+	var stand := func(team: int, card: String, up: float) -> Body:
+		var v := now[0]._add(team, card, 2, rules.places[2].x, rules.places[2].y - up)
+		v.spawn = 0
+		return v
+	var strike := func(u: Body, at: Body) -> void:
+		u.target = at
+		u.atk = u.c.attacks[-1]
+		now[0]._strike(u, u.atk.hits[0])
+	var fresh := func() -> MatchSim:
+		if now:
+			now[0].close()
+		now.assign([MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])])
+		return now[0]
+
+	g = fresh.call()
+	var u: Body = stand.call(0, "paladin", 0)
+	var a: Body = stand.call(1, "zombie", 30)
+	var b: Body = stand.call(1, "zombie", -30)
+	strike.call(u, a)
+	_ok(a.hp < a.max_hp and b.hp < b.max_hp, "the paladin's third blow hurts all round him")
+
+	g = fresh.call()
+	u = stand.call(0, "cannoneer", 0)
+	a = stand.call(1, "zombie", 100)
+	b = stand.call(1, "zombie", 130)
+	var c: Body = stand.call(1, "zombie", 180)
+	strike.call(u, a)
+	_ok(b.hp < b.max_hp and b.hp > a.hp and c.hp == c.max_hp, "the cannon hurts who stands close to the one it hits, and less")
+
+	g = fresh.call()
+	u = stand.call(0, "duelist", 0)
+	a = stand.call(1, "swordsman", 30)
+	g._hurt(u, 80, "", a)
+	_ok(u.hp == u.max_hp and a.hp < a.max_hp, "the duelist gives the first blow back")
+	g._hurt(u, 80, "", a)
+	_ok(u.hp < u.max_hp, "but not the second")
+
+	g = fresh.call()
+	u = stand.call(0, "moon_priestess", 0)
+	a = stand.call(1, "zombie", 80)
+	b = stand.call(0, "zombie", -20)
+	c = stand.call(0, "zombie", -30)
+	b.hp = 300
+	c.hp = 200
+	strike.call(u, a)
+	_ok(c.hp == 240 and b.hp == 300, "the priestess heals who is hurt most")
+
+	g = fresh.call()
+	u = stand.call(0, "thorn_lancer", 0)
+	a = stand.call(1, "swordsman", 30)
+	g._hurt(u, 100, "", a)
+	_ok(is_equal_approx(a.max_hp - a.hp, 30), "who strikes the lancer is hurt by thorns")
+
+	g = fresh.call()
+	u = stand.call(0, "tinkerer", 0)
+	u.hp = 0
+	g._fall(u)
+	_ok(g.units.any(func(v: Body) -> bool: return v.card == "goblin_warrior" and v.team == 0), "the tinkerer climbs down from the wreck")
+
+	g = fresh.call()
+	u = stand.call(0, "swordsman", 0)
+	_ok(g._spur(u, "tempo") == 0, "nobody drums")
+	stand.call(0, "drummer", -20)
+	stand.call(0, "winged_stag", -20)
+	stand.call(1, "drummer", 40)
+	_ok(is_equal_approx(g._spur(u, "tempo"), 0.3) and is_equal_approx(g._spur(u, "hurry"), 0.4), "drums and the winged stag drive the friends on")
+
+	g = fresh.call()
+	u = stand.call(0, "headless", 0)
+	u.hp = 0
+	g._fall(u)
+	_ok(u.hp > 0 and not u.fallen, "the headless knight gets up")
+	u.hp = 0
+	g._fall(u)
+	_ok(u.hp <= 0 and u.fallen, "once")
+
+	g = fresh.call()
+	u = stand.call(0, "necromancer", 0)
+	g._step_gift(u)
+	_ok(g.units.size() == 1, "without a foe the necromancer calls nobody")
+	u.target = stand.call(1, "zombie", 80)
+	g._step_gift(u)
+	g._step_gift(u)
+	_ok(g.units.filter(func(v: Body) -> bool: return v.card == "bones" and v.team == 0).size() == 1, "in a fight he calls one after the other")
+
+	g = fresh.call()
+	u = stand.call(0, "gravekeeper", 0)
+	u.hp = 200
+	a = stand.call(1, "zombie", 40)
+	a.hp = 0
+	g._fall(a)
+	_ok(u.hp == 280 and u.fed == 1, "the gravekeeper feeds on the fallen")
+
+	g = fresh.call()
+	u = stand.call(0, "vulture", 0)
+	a = stand.call(1, "zombie", 30)
+	b = stand.call(1, "zombie", 90)
+	b.hp = 100
+	_ok(g._find_target(u) == b, "the vulture looks for the weakest")
+	u = stand.call(0, "falcon", 0)
+	c = stand.call(1, "swordsman", 95)
+	_ok(g._find_target(u) == c, "the falcon for the farthest")
+
+	g = fresh.call()
+	u = stand.call(0, "owl", 0)
+	a = stand.call(1, "bone_ogre", 30)
+	strike.call(u, a)
+	var first := a.max_hp - a.hp
+	strike.call(u, a)
+	_ok(is_equal_approx(first, 2 * (a.max_hp - a.hp - first)), "the owl's first blow is twice as hard")
+
+	g = fresh.call()
+	a = stand.call(1, "bone_ogre", 80)
+	for card: String in ["wisp", "moth_rider", "wasp_rider", "night_witch"]:
+		strike.call(stand.call(0, card, 0), a)
+	_ok(a.slowed > g.tick and a.dulled > g.tick and a.sick > g.tick and a.cursed > g.tick, "wisp, moth, wasp and witch leave something behind")
+	b = stand.call(0, "elf_tree", 60)
+	strike.call(a, b)
+	_ok(b.max_hp - b.hp < 200, "who is cursed strikes weaker")
+
+	g = fresh.call()
+	u = stand.call(0, "ornithopter", 0)
+	a = stand.call(1, "zombie", 40)
+	b = stand.call(1, "zombie", 100)
+	strike.call(u, a)
+	_ok(a.hp < a.max_hp and b.hp < b.max_hp, "bombs fall in a row")
+
+	g = fresh.call()
+	u = stand.call(0, "guardian_angel", 0)
+	a = stand.call(0, "zombie", 40)
+	g._step_gift(u)
+	g._hurt(a, 100)
+	_ok(is_equal_approx(a.max_hp - a.hp, 30), "the angel's shield takes a part")
+
+	g = fresh.call()
+	u = stand.call(0, "wind_elemental", 0)
+	a = stand.call(1, "zombie", 48)
+	b = stand.call(1, "zombie", -48)
+	strike.call(u, a)
+	_ok(a.hp < a.max_hp and b.hp < b.max_hp and g.dist(a, b) < 90, "the whirlwind draws them together")
+
+	g = fresh.call()
+	u = stand.call(0, "harpy", 0)
+	a = stand.call(1, "zombie", 30)
+	a.hp = 1
+	g.mana[0] = 2.0
+	strike.call(u, a)
+	_ok(is_equal_approx(g.mana[0], 3), "the red raider steals mana")
+
+	g = fresh.call()
+	u = stand.call(0, "rocket_goblin", 0)
+	a = stand.call(1, "bone_ogre", 30)
+	strike.call(u, a)
+	g._fall(u)
+	_ok(u.hp <= 0 and a.hp < a.max_hp, "the rocket bursts")
+
+	g = fresh.call()
+	u = stand.call(0, "gargoyle", 0)
+	u.down = 10
+	g._hurt(u, 100)
+	_ok(u.max_hp - u.hp < 60, "a gargoyle at rest is of stone")
+
+	g = fresh.call()
+	u = stand.call(0, "reaper", 0)
+	a = stand.call(1, "bone_ogre", 30)
+	a.hp = 400
+	strike.call(u, a)
+	_ok(a.hp <= 0, "the reaper ends what is nearly over")
+	now[0].close()

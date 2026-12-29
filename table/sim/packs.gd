@@ -24,6 +24,19 @@ func _init(rules: Rules) -> void:
 			_grade[id] = row[1]
 
 
+static var _known: Dictionary = {} ## the grade of every card that is not common
+
+
+## Also for those who have no Packs at hand
+static func grade_of(card: String) -> int:
+	if not _known:
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		for row: Array in [["rare", 1], ["epic", 2], ["legend", LEGEND]]:
+			for id: String in d[row[0]]:
+				_known[id] = row[1]
+	return _known.get(card, 0)
+
+
 func grade(card: String) -> int:
 	return _grade[card]
 

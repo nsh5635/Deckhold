@@ -187,8 +187,13 @@ func _cast(decks: Array) -> void:
 		for card: String in deck:
 			if _bodies.has(card):
 				wanted[card] = true
-			if card == "land_graveyard" or card == "warden": # the dead that rise
-				wanted["zombie"] = true
+			var c := rules.cards[card]
+			var others := ["zombie" if card == "land_graveyard" else c.heir, c.calls] # who comes without being in the deck
+			for a in c.attacks:
+				others.append(a.raises)
+			for other: String in others:
+				if _bodies.has(other):
+					wanted[other] = true
 	for card: String in _spare.keys():
 		if not wanted.has(card):
 			for f: Fighter in _spare[card]:
@@ -270,7 +275,7 @@ func _feel(b: Before) -> void:
 	var struck := b.u.hit_tick >= b.tick
 	var who := _by_id.get(b.u.hit_by) as Fighter if struck else null
 	var how := _how(b.u, who) if struck else ""
-	var late: float = {"arrow": 0.16, "magic": 0.16, "blast": 0.36}.get(how, 0.0)
+	var late: float = {"arrow": 0.16, "magic": 0.16, "blast": 0.36, "breath": 0.2}.get(how, 0.0)
 	var from := Vector3.INF
 	if how == "arrow" and not who: # from the castle
 		late = 0.24
@@ -352,14 +357,18 @@ func _show(e: Dictionary) -> void:
 			fx.dust(p, 10, 1.2)
 		"fire":
 			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
+		"breath":
+			_show_breath(e)
+		"burn":
+			fx.breath.blaze(field.on(e["x"], e["y"]), e["r"] / 100 / S, "goblin", e["time"])
 		"bolt":
 			_show_bolt(field.on(e["x"], e["y"]))
 		"raise":
 			_show_risen(field.on(e["x"], e["y"]))
 		"regrow":
 			_show_regrown(field.on(e["x"], e["y"]))
-		"breath":
-			_show_breath(rules.places[e["n"]])
+		"nest":
+			_show_nest(rules.places[e["n"]])
 		"capture":
 			_show_captured(e["n"], e["team"])
 		"draw":
@@ -410,6 +419,21 @@ func _show_arrow(e: Dictionary) -> void:
 			fx.shoot(f.muzzle(), to, 0.2, [f.tint, Color("fff3c4")], 0.06)
 
 
+## Out of the mouth, wider and wider, over everybody whom the rules count
+func _show_breath(e: Dictionary) -> void:
+	var f: Fighter = _by_id.get(e["by"])
+	if not f:
+		return
+	var tribe := rules.cards[f.card].tribe
+	var long: float = e["long"]
+	var wide: float = tan(deg_to_rad(e["wide"])) if e["fan"] else e["wide"] * 1.6 / long
+	var to := field.on(e["x"] + e["nx"] * long * 0.85, e["y"] + e["ny"] * long * 0.85)
+	sound("fire")
+	fx.flair.flash(f.mouth(), Breath.FIRE[tribe], 1.6, 0.3)
+	fx.breath.blow(func() -> Vector3: return f.mouth(), to, tribe, wide, 0.8)
+	fx.jolt(0.02)
+
+
 ## Lightning from the clouds over the hill
 func _show_bolt(p: Vector3) -> void:
 	sound("thunder")
@@ -454,7 +478,7 @@ func _show_regrown(p: Vector3) -> void:
 
 
 ## The fire of a dragon that nobody sees: it sweeps over the whole nest from left to right
-func _show_breath(place: Rules.Place) -> void:
+func _show_nest(place: Rules.Place) -> void:
 	sound("fire")
 	var fire: Array[Color] = [Color("ff7a2a"), Color("ffb43c"), Color("ffe08a"), Color("e0482a")]
 	for i in 7:
@@ -709,7 +733,7 @@ func _run_bars() -> void:
 		if not f.u or f.age < 1 or n >= BARS - 2 or camera.staged:
 			continue
 		f.shown_hp += (f.u.hp / f.u.max_hp - f.shown_hp) * 0.15
-		_bar(n, (f.spot + f.off + Vector3(0, 1.2 * f.size, 0)) * S, 0.36 * f.size, f.shown_hp, f.team)
+		_bar(n, (f.mid(1.2) + f.off) * S, 0.36 * f.size, f.shown_hp, f.team)
 		n += 1
 	for d in game.decks:
 		_hurt_deck(d)

@@ -32,6 +32,27 @@ var blast: float
 var drain: float
 var regen: float
 var heir: String
+var fly: bool ## only who shoots or flies can hit it, the ground does nothing to it, and it takes no land
+var guard: float ## friends close by take so much less, 0.2 = a fifth
+var splash: float ## an arrow of his hurts so far around, with 60%
+var parry: bool ## the first blow he gets misses, and he strikes back
+var first: float ## so many times harder is his first blow
+var thorns: float ## who strikes him gets this share of it back
+var tempo: float ## friends on his land strike so much faster, 0.3 = a third
+var hurry: float ## friends on his land walk so much faster
+var again: bool ## he gets up once
+var calls: String ## a card that comes to his side while he fights, every CALLS ticks
+var feast: float ## health he takes from every foe who dies close by; he grows stronger too
+var hunts: String ## whom he looks for: "far" or "weak"
+var chill: int ## who is hit by him walks half as fast for so many ticks
+var venom: int ## who is hit by him is sick so long
+var curse: int ## who is hit by him strikes a third weaker so long
+var dull: int ## who is hit by him strikes slower so long
+var shields: float ## every SHIELDS ticks a friend close by gets a shield that takes so much
+var steals: float ## mana for whom he slays
+var dive: bool ## his only blow is his end, see blast
+var stone: float ## share of the damage that he does not feel while he rests after a blow
+var reap: float ## who has not more than this share of his health left after his blow dies
 
 var spell: bool
 var radius: float
@@ -69,6 +90,27 @@ static func parse(card_id: String, d: Dictionary) -> CardDef:
 	c.drain = float(d.get("drain", 0))
 	c.regen = float(d.get("regen", 0))
 	c.heir = d.get("heir", "")
+	c.fly = bool(d.get("fly", false))
+	c.guard = float(d.get("guard", 0))
+	c.splash = float(d.get("splash", 0))
+	c.parry = bool(d.get("parry", false))
+	c.first = float(d.get("first", 0))
+	c.thorns = float(d.get("thorns", 0))
+	c.tempo = float(d.get("tempo", 0))
+	c.hurry = float(d.get("hurry", 0))
+	c.again = bool(d.get("again", false))
+	c.calls = d.get("calls", "")
+	c.feast = float(d.get("feast", 0))
+	c.hunts = d.get("hunts", "")
+	c.chill = int(d.get("chill", 0))
+	c.venom = int(d.get("venom", 0))
+	c.curse = int(d.get("curse", 0))
+	c.dull = int(d.get("dull", 0))
+	c.shields = float(d.get("shields", 0))
+	c.steals = float(d.get("steals", 0))
+	c.dive = bool(d.get("dive", false))
+	c.stone = float(d.get("stone", 0))
+	c.reap = float(d.get("reap", 0))
 	c.spell = bool(d.get("spell", false))
 	c.radius = float(d.get("radius", 0))
 	c.damage = float(d.get("dmg", 0))

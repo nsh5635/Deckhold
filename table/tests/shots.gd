@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon guide guide2 middle ring mark entry entry2 entry3 words shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon guide guide2 middle ring mark entry entry2 entry3 words shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -32,7 +32,10 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	RenderingServer.render_loop_enabled = false # only what is saved is drawn
 	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "magic", "near", "fight", "goblin", "dark", "human", "pause", "end"]):
-		await call("_shot_" + name_)
+		if name_.contains(":"):
+			await call("_shot_" + name_.get_slice(":", 0), name_.trim_prefix("breath:"))
+		else:
+			await call("_shot_" + name_)
 		await _save(name_)
 	quit()
 
@@ -41,7 +44,7 @@ func _save(name_: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	for i in 5:
 		await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s.png" % [_to, name_])
+	root.get_texture().get_image().save_png("%s/%s.png" % [_to, name_.replace(":", "_").replace(".", "")])
 	RenderingServer.render_loop_enabled = false
 	print(name_)
 
@@ -465,6 +468,26 @@ func _shot_fight() -> void:
 	_go(6)
 
 
+## A dragon in the middle breathes at three foes
+func _shot_breath(what: String) -> void:
+	var tribe := what.get_slice(":", 0)
+	_begin(1, tribe, 0)
+	var g: MatchSim = _main.fight.game
+	var mid: Rules.Place = g.rules.places[2]
+	var stand := func(team: int, card: String, x: float, y: float) -> void:
+		g._add(team, card, 2, mid.x + x, mid.y + y).spawn = 0
+	_main.fight._cast([["dragon_" + tribe, "bone_ogre", "mace_knight", "elf_blade", "bones"]])
+	_go(3)
+	stand.call(0, "dragon_" + tribe, -20, 50)
+	for x: float in [-30, 0, 30]:
+		stand.call(1, "bone_ogre", x, -25)
+	for i in 90:
+		_main.fight.run(0.05)
+		if _main.fight.fx.breath._streams:
+			break
+	_go(what.get_slice(":", 1).to_float() if what.contains(":") else 0.4)
+
+
 func _shot_goblin() -> void:
 	_begin(1, "goblin", 26)
 
@@ -521,7 +544,7 @@ func _shot_lands6() -> void:
 		g.lands[n] = Land.new(n, kinds[n - 1], 0 if n < 4 else 1)
 	_main.fight._lands.arrange(g.lands, true)
 	_go(3.95)
-	_main.fight._show({"type": "breath", "n": 5, "team": 1})
+	_main.fight._show({"type": "nest", "n": 5, "team": 1})
 	_main.fight._show({"type": "regrow", "x": 220, "y": 345, "team": 0})
 	_go(0.3)
 

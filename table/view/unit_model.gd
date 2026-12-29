@@ -25,6 +25,8 @@ var greet_speed: float
 var step: String
 var travel: String
 var heavy: bool
+var snout: float ## from the head bone to the mouth, in heights of its own
+var lift: float ## how high it flies, in body heights of the table
 var drinks: bool
 var moves: Dictionary[String, Move] = {}
 var on_ground: Array[String] = [] ## moves that end on the ground
@@ -55,6 +57,8 @@ static func open(id: String, d: Dictionary) -> UnitModel:
 	m.step = d.get("step", "")
 	m.travel = d.get("travel", "")
 	m.heavy = d.get("heavy", false)
+	m.lift = d.get("lift", 0.0)
+	m.snout = d.get("snout", 0.1)
 	m.drinks = d.get("drinks", false)
 	var blows: Dictionary = d.get("blows", {})
 	m._one.assign(blows.get("one", ["atk1"]))

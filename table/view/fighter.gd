@@ -14,7 +14,8 @@ var card: String
 var team: int
 var tint: Color ## of his blows
 var size := 1.0
-var spot: Vector3
+var spot: Vector3 ## on the ground, also for who flies
+var lift: float ## how high over it he flies
 var off: Vector3 ## pushed aside for a moment
 var push: Vector3 ## how fast
 var lean: Vector2 ## which way he bends, in radians; he swings back
@@ -80,12 +81,17 @@ func leave() -> void:
 
 
 func mid(up: float = 0.62) -> Vector3:
-	return spot + Vector3(0, up * size, 0)
+	return spot + Vector3(0, up * size + lift, 0)
 
 
 ## Where his arrow leaves
 func muzzle() -> Vector3:
 	return mid(0.7)
+
+
+## Where his breath leaves
+func mouth() -> Vector3:
+	return mid(0.8) + Vector3(sin(want), 0, cos(want)) * size * 0.3
 
 
 ## Stands before his first foe and shows who he is; the rules say how long
@@ -114,7 +120,7 @@ func cheer() -> void:
 func wound(share: float, by: Fighter, how: String, from: Vector3 = Vector3.INF) -> void:
 	var kind := Blows.kind(how)
 	var weight := Blows.weight(share)
-	var near := by != null and how not in ["arrow", "magic"]
+	var near := by != null and how not in ["arrow", "magic", "breath"]
 	if by:
 		from = by.spot
 	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() if from == Vector3.INF else ((spot - from) * Vector3(1, 0, 1)).normalized()
@@ -288,7 +294,7 @@ func _warded(b: Body) -> void:
 		_bubble.position = mid(0.52) + off
 		_bubble.scale = Vector3.ONE * tall
 	_badge.visible = age > 1
-	_badge.position = spot + off + Vector3(0, (1.32 if stage.camera.fight else 1.45) * size, 0)
+	_badge.position = mid(1.32 if stage.camera.fight else 1.45) + off
 	_badge.basis = stage.camera.basis.scaled(Vector3.ONE * (0.36 + 0.02 * sin(stage.now * 4)) * (0.45 if stage.camera.fight else 1.0))
 
 

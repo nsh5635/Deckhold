@@ -33,6 +33,7 @@ class Shot:
 
 var now: float
 var flair := Flair.new(self)
+var breath := Breath.new(self)
 var shake: float
 var _next: int
 var _many := MultiMesh.new()
@@ -64,6 +65,7 @@ func _init() -> void:
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sparks)
 	add_child(flair)
+	add_child(breath)
 	_arrow.top_radius = 0.009 * S
 	_arrow.bottom_radius = 0.009 * S
 	_arrow.height = 0.4 * S
@@ -175,12 +177,14 @@ func clear() -> void:
 		_idle_arrows.append(s.node)
 	_shots.clear()
 	flair.clear()
+	breath.clear()
 
 
 func run(dt: float, eye: Basis) -> void:
 	now += dt
 	_look.set_shader_parameter("now", now)
 	flair.run(dt, eye)
+	breath.run(dt)
 	for m in _marks:
 		if m.life <= 0:
 			continue
