@@ -78,7 +78,12 @@
 		"land_graveyard": {"name":"잊힌 묘지","mark":"땅","land":"graveyard","cost":0,"show":0,"text":"여기서 쓰러진 적이 잠시 우리 좀비로 일어납니다"},
 		"land_lava": {"name":"용암 지대","mark":"땅","land":"lava","cost":0,"show":0,"text":"적은 서 있기만 해도 1초마다 2씩 다칩니다"},
 		"land_crystal": {"name":"수정 동굴","mark":"땅","land":"crystal","cost":0,"show":0,"text":"우리 유닛이 1초마다 2씩 회복합니다"},
-		"land_storm": {"name":"폭풍 언덕","mark":"땅","land":"storm","cost":0,"show":0,"text":"4초마다 가장 튼튼한 적에게 벼락이 떨어집니다"}
+		"land_storm": {"name":"폭풍 언덕","mark":"땅","land":"storm","cost":0,"show":0,"text":"4초마다 가장 튼튼한 적에게 벼락이 떨어집니다"},
+		"land_wind": {"name":"바람 고개","mark":"땅","land":"wind","cost":0,"show":0,"text":"우리 유닛의 걸음이 40%, 공격이 15% 빨라집니다"},
+		"land_fort": {"name":"무너진 요새","mark":"땅","land":"fort","cost":0,"show":0,"text":"적이 이 땅을 빼앗는 데 두 배 오래 걸립니다"},
+		"land_thorn": {"name":"가시덤불","mark":"땅","land":"thorn","cost":0,"show":0,"text":"우리 유닛을 때린 적이 피해의 30%를 돌려받습니다"},
+		"land_worldtree": {"name":"세계수","mark":"땅","land":"worldtree","cost":0,"show":0,"text":"6초마다 한 번, 쓰러진 우리 유닛이 체력 절반으로 되살아납니다"},
+		"land_dragon": {"name":"용의 둥지","mark":"땅","land":"dragon","cost":0,"show":0,"text":"5초마다 용의 불길이 이 땅의 적을 모두 태웁니다"}
 	},
 	"units": ["swordsman","wall_archer","mace_knight","pikeman","goblin_knifer","goblin_warrior","bone_ogre","firestorm","healer","hook","spiker","shaman","bones","warden","bat","bomber","elf_archer","elf_blade","elf_tree","druid","scout","rider","zombie","vampire","werewolf"],
 	"lands": {
@@ -91,7 +96,12 @@
 		"graveyard": {"name":"잊힌 묘지","raise":100,"text":"여기서 쓰러진 적이 잠시 우리 좀비로 일어납니다","ours":"쓰러진 적이 우리 좀비로","theirs":"쓰러진 우리가 적 좀비로"},
 		"lava": {"name":"용암 지대","burn":20,"text":"적은 서 있기만 해도 1초마다 2씩 다칩니다","ours":"적이 1초마다 -2","theirs":"우리가 1초마다 -2"},
 		"crystal": {"name":"수정 동굴","mend":20,"text":"우리 유닛이 1초마다 2씩 회복합니다","ours":"우리가 1초마다 +2","theirs":"상대가 1초마다 +2"},
-		"storm": {"name":"폭풍 언덕","bolt":60,"text":"4초마다 가장 튼튼한 적에게 벼락이 떨어집니다","ours":"4초마다 적에게 벼락 6","theirs":"4초마다 우리에게 벼락 6"}
+		"storm": {"name":"폭풍 언덕","bolt":60,"text":"4초마다 가장 튼튼한 적에게 벼락이 떨어집니다","ours":"4초마다 적에게 벼락 6","theirs":"4초마다 우리에게 벼락 6"},
+		"wind": {"name":"바람 고개","haste":1.4,"pace":1.15,"text":"우리 유닛의 걸음이 40%, 공격이 15% 빨라집니다","ours":"우리 걸음 +40%, 공격 속도 +15%","theirs":"상대 걸음 +40%, 공격 속도 +15%"},
+		"fort": {"name":"무너진 요새","hold":2,"text":"적이 이 땅을 빼앗는 데 두 배 오래 걸립니다","ours":"빼앗기는 시간 두 배","theirs":"빼앗는 시간 두 배"},
+		"thorn": {"name":"가시덤불","prick":0.3,"text":"우리 유닛을 때린 적이 피해의 30%를 돌려받습니다","ours":"때린 적이 피해 30%를 받음","theirs":"때린 우리가 피해 30%를 받음"},
+		"worldtree": {"name":"세계수","regrow":120,"text":"6초마다 한 번, 쓰러진 우리 유닛이 체력 절반으로 되살아납니다","ours":"6초마다 우리 하나가 되살아남","theirs":"6초마다 상대 하나가 되살아남"},
+		"dragon": {"name":"용의 둥지","breath":50,"text":"5초마다 용의 불길이 이 땅의 적을 모두 태웁니다","ours":"5초마다 적 모두에게 불길 5","theirs":"5초마다 우리 모두에게 불길 5"}
 	},
 	"tribes": {
 		"human": "강철 왕국",

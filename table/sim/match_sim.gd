@@ -6,6 +6,7 @@ extends RefCounted
 ## Distances are points of a 440 wide field. Team 0 = jade (the player), team 1 = rust.
 
 const BOLT := 80 ## ticks between two strokes of lightning
+const BREATH := 100 ## between two breaths of the dragon in its nest
 const RISEN := 160 ## how long the dead of a graveyard fight
 const DRAW := 2
 
@@ -253,6 +254,12 @@ func _note_link() -> void:
 		events.append({"type": "link"})
 
 
+## How long somebody has to stand on a land to take it: walls hold them up
+func capture_time(l: Land) -> int:
+	var walls := _power(l, "hold", l.owner, true)
+	return int(rules.capture * (walls if walls else 1.0))
+
+
 ## What a land does to a team's units: `good` helps them, otherwise it hampers them
 func _power(l: Land, key: String, team: int, good: bool) -> float:
 	if l and l.kind and l.owner >= 0 and (l.owner == team) == good:
@@ -394,6 +401,9 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 			mana[by.team] = minf(rules.mana["max"], mana[by.team] + 2)
 		if done and has(e, "thorns"):
 			_hurt(by, done * 0.7, "thorn")
+		var prick := _power(under(e), "prick", e.team, true)
+		if done and prick:
+			_hurt(by, done * prick, "thorn")
 	return 0.0 if low else dmg - done
 
 
@@ -504,8 +514,10 @@ func _route(u: Body) -> Rules.Step:
 func _walk(u: Body, x: float, y: float) -> void:
 	if u.rooted > tick:
 		return
-	var slow := 0.0 if has(u, "steady") else _power(under(u), "speed", u.team, false)
-	var s := u.c.speed / Rules.TPS * (slow if slow else 1.0) * (2.0 if has(u, "boots") else 1.5 if has(u, "moon") else 1.0) \
+	var on := under(u)
+	var slow := 0.0 if has(u, "steady") else _power(on, "speed", u.team, false)
+	var wind := _power(on, "haste", u.team, true)
+	var s := u.c.speed / Rules.TPS * (slow if slow else 1.0) * (wind if wind else 1.0) * (2.0 if has(u, "boots") else 1.5 if has(u, "moon") else 1.0) \
 		* (rules.outer_speed if u.via else 1.0)
 	var d := gap(x, y, u.x, u.y)
 	if d < 0.5:
@@ -601,7 +613,8 @@ func _push(u: Body, t: Body, heavy: bool) -> void:
 
 ## Ticks of an attack that pass in one tick of the match
 func _pace(u: Body) -> int:
-	var k := (2.0 if has(u, "rage") else 1.0) * (1.6 if has(u, "boots") else 1.0) * (1 + _bond(u, "elf")) \
+	var wind := _power(under(u), "pace", u.team, true)
+	var k := (wind if wind else 1.0) * (2.0 if has(u, "rage") else 1.0) * (1.6 if has(u, "boots") else 1.0) * (1 + _bond(u, "elf")) \
 		* (1.5 if u.c.wild and u.hp < u.max_hp / 2 else 1.0)
 	return int(floorf(tick * k)) - int(floorf((tick - 1) * k))
 
@@ -643,6 +656,8 @@ func _wear(u: Body) -> void:
 	if u.marked > tick:
 		u.marked = 0
 		_explode(u, 50, 30, u.team)
+	if not has(u, "undying") and _regrow(land, u):
+		return
 	if u.c.heir and u.leaves == Body.NEVER and not has(u, "undying"):
 		var heir := _add(u.team, u.c.heir, u.at, u.x, u.y)
 		heir.to = u.to
@@ -655,6 +670,20 @@ func _wear(u: Body) -> void:
 		events.append({"type": "aura", "x": u.x, "y": u.y, "team": u.team})
 	elif u.leaves == Body.NEVER and _power(land, "raise", u.team, false) and tick >= land.raise_at:
 		_raise(land, u)
+
+
+## Who falls under the tree of their own side gets up again with half of the health; then the tree rests
+func _regrow(l: Land, u: Body) -> bool:
+	var rest := _power(l, "regrow", u.team, true)
+	if not rest or u.leaves != Body.NEVER or tick < l.raise_at:
+		return false
+	l.raise_at = tick + int(rest)
+	u.hp = u.max_hp / 2
+	u.atk = null
+	u.sick = 0
+	u.stun = 10
+	events.append({"type": "regrow", "x": u.x, "y": u.y, "team": u.team})
+	return true
 
 
 ## Who falls on a foreign graveyard rises again for its owner, half as strong and not for long
@@ -681,6 +710,21 @@ func _thunder() -> void:
 		if on:
 			_hurt(on, dmg, "spell")
 			events.append({"type": "bolt", "x": on.x, "y": on.y, "n": i})
+
+
+## The dragon breathes on all foes in its nest at once
+func _dragon() -> void:
+	if tick % BREATH:
+		return
+	for i in range(1, 6):
+		var dmg := _power(lands[i], "breath", lands[i].owner, true)
+		if not dmg:
+			continue
+		var foes := units.filter(func(u: Body) -> bool: return u.team != lands[i].owner and u.hp > 0 and u.spawn <= 0 and under(u) == lands[i])
+		for u: Body in foes:
+			_hurt(u, dmg, "spell")
+		if foes:
+			events.append({"type": "breath", "n": i, "team": lands[i].owner})
 
 
 # ---- one tick
@@ -828,7 +872,7 @@ func _step_lands() -> void:
 			l.by = by
 			l.hold = 0
 		l.hold += 1
-		if l.hold >= rules.capture:
+		if l.hold >= capture_time(l):
 			var before := l.owner
 			l.owner = by
 			l.by = -1
@@ -944,6 +988,7 @@ func step() -> void:
 	_step_decks()
 	_separate()
 	_thunder()
+	_dragon()
 	for u: Body in units.duplicate():
 		_wear(u)
 	for u in units:

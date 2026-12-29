@@ -351,6 +351,10 @@ func _show(e: Dictionary) -> void:
 			_show_bolt(field.on(e["x"], e["y"]))
 		"raise":
 			_show_risen(field.on(e["x"], e["y"]))
+		"regrow":
+			_show_regrown(field.on(e["x"], e["y"]))
+		"breath":
+			_show_breath(rules.places[e["n"]])
 		"capture":
 			_show_captured(e["n"], e["team"])
 		"draw":
@@ -429,6 +433,35 @@ func _show_risen(p: Vector3) -> void:
 	fx.flair.pillar(p, Color("58e89a"), 0.36, 1.9, 0.9)
 	fx.dust(p, 12, 0.7)
 	fx.burst(p + Vector3(0, 0.3, 0), 14, 1.0, Fx.PUFF, [Color("6dffb0"), Color("2f7a5a")], 0.2, 0.9, 0.4, 1.5)
+
+
+## Golden light and leaves lift up who fell under the tree
+func _show_regrown(p: Vector3) -> void:
+	sound("bless")
+	fx.flair.circle(p, Color("b8f078"), 1.8, 1.4, 1.8)
+	fx.flair.pillar(p, Color("ffe08a"), 0.4, 3.0, 1.0)
+	fx.flair.flash(p + Vector3(0, 0.5, 0), Color("fff0b0"), 2.2, 0.4)
+	fx.ring(p, 2.2, -3.0, 0.5, Color("d8f79a"))
+	for i in 22:
+		var a := i * 0.8
+		fx.spark(p + Vector3(cos(a) * 0.45, i * 0.03, sin(a) * 0.45), Fx.LEAF if i % 2 else Fx.STAR, Color("8fd05a") if i % 2 else Color("ffe08a"),
+			0.13, 1.0 + i * 0.015, Vector3(-sin(a) * 0.5, 1.5, cos(a) * 0.5), 0, 0.6, 0, 2)
+
+
+## The fire of a dragon that nobody sees: it sweeps over the whole nest from left to right
+func _show_breath(place: Rules.Place) -> void:
+	sound("fire")
+	var fire: Array[Color] = [Color("ff7a2a"), Color("ffb43c"), Color("ffe08a"), Color("e0482a")]
+	for i in 7:
+		var k := i / 6.0
+		after(0.001 + k * 0.42, func() -> void:
+			var p := field.at(place.x - 84 + 168 * k, place.y + (14 if i % 2 else -14))
+			fx.shoot(p + Vector3(-1.1, 2.6, -0.8), p, 0.12, [Color("ffe08a"), Color("ff7a2a")], 0.05)
+			fx.flair.flash(p + Vector3(0, 0.3, 0), Color("ff9a3c"), 2.0, 0.28)
+			for j in 14:
+				fx.spark(p + Vector3(randf_range(-0.35, 0.35), 0.08, randf_range(-0.9, 0.9)), Fx.PUFF, fire.pick_random(), randf_range(0.16, 0.4),
+					randf_range(0.35, 0.8), Vector3(randf_range(0.2, 1.0), randf_range(0.8, 2.6), 0), -0.2, 1.2, 0, 3))
+	fx.jolt(0.035)
 
 
 func _show_aura(p: Vector3) -> void:
@@ -763,6 +796,27 @@ func _breathe(kind: String, place: Rules.Place) -> void:
 		"storm":
 			if luck < 0.85: # rain
 				fx.spark(p + Vector3(0, 1.7, 0), Fx.PUFF, Color("b8d0f0"), 0.035, 0.5, Vector3(-0.5, -3.4, 0), 0, 0, 0, 0, 0.6)
+		"wind":
+			if luck < 0.45: # streaks that fly past
+				fx.spark(p + Vector3(-0.5, randf_range(0.2, 0.9), 0), Fx.PUFF, Color("eefaf4"), randf_range(0.04, 0.08), 0.8, Vector3(randf_range(2.2, 3.4), randf_range(-0.05, 0.1), 0), 0, 0, 0, 0, 0.55)
+			elif luck < 0.55:
+				fx.spark(p + Vector3(-0.5, randf_range(0.2, 0.7), 0), Fx.LEAF, Color("9cc46a"), 0.08, 1.4, Vector3(randf_range(1.4, 2.2), randf_range(-0.1, 0.25), 0), 0, 0, 0, 3)
+		"fort":
+			if luck < 0.1:
+				fx.spark(p + Vector3(0, 0.13, 0), Fx.PUFF, Color("d8cbb0"), 0.22, 1.8, Vector3(randf_range(0.1, 0.4), 0.08, 0), 0.3, 0.3, 0, 0, 0.22)
+		"thorn":
+			if luck < 0.14:
+				fx.spark(p + Vector3(0, randf_range(0.5, 0.9), 0), Fx.LEAF, Color("c8324a") if luck < 0.09 else Color("6d8a4a"), 0.08, 2.8, Vector3(randf_range(-0.2, 0.2), -0.28, 0), 0, 0, 0, 2)
+		"worldtree":
+			if luck < 0.3:
+				fx.spark(p + Vector3(0, randf_range(0.1, 1.1), 0), Fx.STAR if luck < 0.12 else Fx.PUFF, Color("ffe38a"), randf_range(0.05, 0.09), 2.6, Vector3(randf_range(-0.1, 0.1), randf_range(0.08, 0.24), 0), 0, 0, 0, 1)
+			elif luck < 0.4:
+				fx.spark(p + Vector3(0, 1.1, 0), Fx.LEAF, Color("a8d05a") if luck < 0.35 else Color("ffd45a"), 0.09, 3, Vector3(randf_range(-0.1, 0.25), -0.3, 0), 0, 0, 0, 2)
+		"dragon":
+			if luck < 0.34:
+				fx.spark(p + Vector3(0, 0.12, 0), Fx.PUFF, Color("ff8a2a") if luck < 0.2 else Color("ffd05a"), randf_range(0.03, 0.06), 1.8, Vector3(randf_range(-0.2, 0.2), randf_range(0.4, 0.9), 0), 0, 0.2)
+			elif luck < 0.42:
+				fx.spark(p + Vector3(0, 0.3, 0), Fx.PUFF, Color("4a3a44"), 0.24, 2.2, Vector3(0.12, 0.5, 0), 0.4, 0.2, 0, 0, 0.4)
 		"canyon":
 			if luck < 0.12:
 				fx.spark(p + Vector3(0, 0.13, 0), Fx.PUFF, Color("f0cfa2"), 0.22, 1.8, Vector3(randf_range(0.2, 0.6), 0.1, 0), 0.3, 0.3, 0, 0, 0.28)

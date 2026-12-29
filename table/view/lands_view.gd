@@ -4,7 +4,7 @@ extends Node3D
 
 const PIECES := preload("res://art/table.glb")
 const SWAY := {"wheat": Vector4(0.055, -0.6, -0.38, 0.34), "forest": Vector4(0.03, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
-const GLOOM := {"graveyard": Vector3(0.62, 0.68, 0.76), "storm": Vector3(0.72, 0.78, 0.94), "crystal": Vector3(0.85, 0.8, 0.95)} ## lands without sun
+const GLOOM := {"graveyard": Vector3(0.62, 0.68, 0.76), "storm": Vector3(0.72, 0.78, 0.94), "crystal": Vector3(0.85, 0.8, 0.95), "thorn": Vector3(0.8, 0.84, 0.82), "dragon": Vector3(0.86, 0.76, 0.76)} ## lands without sun
 const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
@@ -361,7 +361,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 			continue
 		b.sign_.rotation.x = polar * 0.85 * maxf(0, cos(turn))
 		b.sign_.position.y = 0.1 + sin(b.sign_.rotation.x) * 0.1
-		var part := 0.0 if l.by < 0 else l.hold / float(g.rules.capture)
+		var part := 0.0 if l.by < 0 else l.hold / float(g.capture_time(l))
 		b.up += (1 - part - b.up) * minf(1, dt * 6)
 		b.cloth.position.y = 0.2 + 0.42 * b.up
 		b.glow *= exp(-1.4 * dt)
@@ -390,7 +390,7 @@ func _warn(b: Bed, l: Land, g: MatchSim, now: float, level: int) -> void:
 	b.alarm_ring.visible = level > 0
 	if not b.alarm.visible:
 		return
-	var left := ceili((g.rules.capture - l.hold) / float(Rules.TPS))
+	var left := ceili((g.capture_time(l) - l.hold) / float(Rules.TPS))
 	b.alarm.text = Words.of("빼앗겨요!\n%d") % left if level == 2 else "!" if level == 1 else Words.of("차지하는 중\n%d") % left
 	b.alarm.modulate = Color.WHITE
 	b.alarm.outline_modulate = Color("d8402a") if level else Color("16735a")

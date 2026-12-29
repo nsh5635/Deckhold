@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon guide guide2 middle shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -394,6 +394,52 @@ func _shot_lands() -> void:
 	_main.fight._show({"type": "bolt", "x": 330, "y": 170, "n": 5})
 	_main.fight._show({"type": "raise", "x": 110, "y": 490, "team": 0})
 	_go(0.1)
+
+
+## The five of 12-29: three rare ones and two legends
+func _shot_lands6() -> void:
+	_begin(0, "own", 3)
+	var g: MatchSim = _main.fight.game
+	var kinds: Array[String] = ["fort", "wind", "worldtree", "thorn", "dragon"]
+	for n in range(1, 6):
+		g.lands[n] = Land.new(n, kinds[n - 1], 0 if n < 4 else 1)
+	_main.fight._lands.arrange(g.lands, true)
+	_go(3.95)
+	_main.fight._show({"type": "breath", "n": 5, "team": 1})
+	_main.fight._show({"type": "regrow", "x": 220, "y": 345, "team": 0})
+	_go(0.3)
+
+
+## One of them after the other, from near
+func _shot_wind() -> void:
+	await _alone("wind")
+
+
+func _shot_fort() -> void:
+	await _alone("fort")
+
+
+func _shot_thorn() -> void:
+	await _alone("thorn")
+
+
+func _shot_worldtree() -> void:
+	await _alone("worldtree")
+
+
+func _shot_dragon() -> void:
+	await _alone("dragon")
+
+
+func _alone(kind: String) -> void:
+	_main.hud.choice.deck = "own"
+	_main.hud.begin(0)
+	var g: MatchSim = _main.fight.game
+	g.lands[3] = Land.new(3, kind, -1)
+	_main.fight._lands.arrange(g.lands, true)
+	_go(1.5)
+	_main.fight._lands._beds[3].sign_.visible = false
+	_main.fight.camera.look_at_from_position(Vector3(0.5, 4.1, 5.9), Vector3(0, 0.25, 0))
 
 
 ## The middle is laid first and is ours at once

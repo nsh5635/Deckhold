@@ -169,7 +169,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [25, 15, 10, 5], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [25, 18, 10, 7], "how many cards each grade has: %s" % [counts])
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -343,7 +343,7 @@ func _check_chance(rules: Rules) -> void:
 	_ok(true, "")
 
 
-## What each of the five new lands does to those who stand on it
+## What each of the newer lands does to those who stand on it
 func _check_lands(rules: Rules) -> void:
 	for key: String in rules.ready:
 		var five: Array = rules.ready[key]["lands"]
@@ -395,6 +395,63 @@ func _check_lands(rules: Rules) -> void:
 	_ok(g.units.size() == 1, "but not twice in a row")
 	_until(g, MatchSim.RISEN + 5)
 	_ok(g.units.is_empty(), "and lies down again")
+	g.close()
+	g = on.call("wind", 0)
+	own = stand.call(g, 0, "swordsman")
+	foe = stand.call(g, 1, "swordsman")
+	var from := Vector2(own.x, foe.x)
+	g._walk(own, own.x + 60, own.y)
+	g._walk(foe, foe.x + 60, foe.y)
+	_ok(is_equal_approx(own.x - from.x, (foe.x - from.y) * 1.4), "the wind carries its owner 40% faster, and only them")
+	var paces := Vector2i.ZERO
+	for i in 200:
+		g.tick += 1
+		paces += Vector2i(g._pace(own), g._pace(foe))
+	_ok(paces.y == 200 and absi(paces.x - 230) <= 1, "and lets them strike 15%% faster: %s" % paces)
+	g.close()
+	for owner in 2:
+		g = on.call("fort", owner)
+		foe = stand.call(g, 1, "zombie")
+		if owner == 0:
+			_until(g, rules.capture + 5)
+			_ok(g.lands[2].owner == 0 and g.lands[2].by == 1, "walls hold longer than open ground")
+			_until(g, rules.capture * 2 + 1)
+			_ok(g.lands[2].owner == 1, "but not for ever")
+		g.close()
+	g = on.call("thorn", 0)
+	own = stand.call(g, 0, "zombie")
+	foe = stand.call(g, 1, "zombie")
+	g._hurt(own, 100, "", foe)
+	var pain := own.max_hp - own.hp
+	_ok(pain > 0 and is_equal_approx(foe.max_hp - foe.hp, floorf(pain * 0.3 + 0.5)), "thorns give back 30%")
+	foe.hp = foe.max_hp
+	g._hurt(foe, 100, "", own)
+	_ok(foe.hp < foe.max_hp and is_equal_approx(own.max_hp - own.hp, pain), "but not to their owner")
+	g.close()
+	g = on.call("worldtree", 0)
+	own = stand.call(g, 0, "warden")
+	own.hp = 0
+	g.step()
+	_ok(g.units == [own] and own.hp == own.max_hp / 2, "who falls under the tree gets up again, and leaves no zombie yet")
+	own.hp = 0
+	g.step()
+	_ok(own not in g.units, "but the tree has to rest")
+	g.close()
+	g = on.call("worldtree", 0)
+	foe = stand.call(g, 1, "swordsman")
+	foe.hp = 0
+	g.step()
+	_ok(g.units.is_empty(), "the tree does nothing for the foe")
+	g.close()
+	g = on.call("dragon", 0)
+	foe = stand.call(g, 1, "zombie")
+	small = stand.call(g, 1, "werewolf")
+	own = stand.call(g, 0, "zombie")
+	for u: Body in [foe, small, own]:
+		u.stun = 99
+	g.tick = MatchSim.BREATH - 1
+	g.step()
+	_ok(is_equal_approx(foe.max_hp - foe.hp, 50) and is_equal_approx(small.max_hp - small.hp, 50) and own.hp == own.max_hp, "the dragon burns all foes, and only foes")
 	g.close()
 
 
