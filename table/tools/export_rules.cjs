@@ -33,7 +33,7 @@ const NEW_LANDS = {
   fort: { name: '무너진 요새', hold: 2, text: '적이 이 땅을 빼앗는 데 두 배 오래 걸립니다', ours: '빼앗기는 시간 두 배', theirs: '빼앗는 시간 두 배' },
   thorn: { name: '가시덤불', prick: 0.3, text: '우리 유닛을 때린 적이 피해의 30%를 돌려받습니다', ours: '때린 적이 피해 30%를 받음', theirs: '때린 우리가 피해 30%를 받음' },
   worldtree: { name: '세계수', regrow: 120, text: '6초마다 한 번, 쓰러진 우리 유닛이 체력 절반으로 되살아납니다', ours: '6초마다 우리 하나가 되살아남', theirs: '6초마다 상대 하나가 되살아남' },
-  dragon: { name: '용의 둥지', breath: 50, text: '5초마다 용의 불길이 이 땅의 적을 모두 태웁니다', ours: '5초마다 적 모두에게 불길 5', theirs: '5초마다 우리 모두에게 불길 5' },
+  dragon: { name: '용의 둥지', breath: 80, text: '5초마다 용의 불길이 이 땅의 적을 모두 태웁니다', ours: '5초마다 적 모두에게 불길 8', theirs: '5초마다 우리 모두에게 불길 8' },
 };
 const FIVE = { own: 'forest wheat swamp desert graveyard', human: 'forest crystal wheat canyon storm', elf: 'forest ice crystal desert wheat', goblin: 'canyon lava desert storm wheat', dark: 'swamp graveyard lava ice wheat' };
 const five = who => FIVE[who].split(' ').map(k => 'land_' + k);

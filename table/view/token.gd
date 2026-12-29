@@ -46,7 +46,6 @@ func begin(body: Body, where: Vector3) -> void:
 func greet(foe: Fighter) -> void:
 	super(foe)
 	_hop = 1
-	u.stun = 18
 
 
 func act(dt: float, f: float) -> void:
@@ -54,7 +53,7 @@ func act(dt: float, f: float) -> void:
 	_hop = maxf(0, _hop - dt * 1.6)
 	var rock := 0.0
 	var thrust := 0.0
-	var up := absf(sin(_hop * TAU)) * 0.12
+	var up := absf(sin(_hop * TAU)) * 0.12 + up_in_air()
 	if u:
 		var speed := follow(dt, f).length()
 		if speed > 0.08:

@@ -9,10 +9,11 @@ var _hand: HandView
 var _top: TopBar
 var _title := TitleView.new()
 var _lobby: LobbyView
-var _versus: VersusView
+var _seek: SeekView
 var _decks: DeckView
-var _people: BookView
-var _book: BookView
+var _book := BookView.new()
+var _marks: LandMarks
+var _entrance: Entrance
 var _card: CardSheet
 var _dark := ColorRect.new() ## behind the pages, so that one does not fade in over the table when another was there
 var _menus: Dictionary[String, MenuView] = {}
@@ -38,21 +39,23 @@ func _ready() -> void:
 	me = Profile.new()
 	Sound.follow(me)
 	var packs := Packs.new(rules)
-	choice = Choice.new(rules, me, packs.data["starter"])
+	choice = Choice.new(rules, me, packs)
 	ScreenFit.fit(get_window(), me.bigness)
 	_shop = ShopView.new(me, packs, rules)
 	_pack = PackView.new(_fight.faces, packs, me)
 	_lobby = LobbyView.new(choice, rules, _fight.faces, me)
 	_make_menus()
-	_versus = VersusView.new(choice, rules)
+	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, me)
+	_seek = SeekView.new(choice, rules, me)
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
-	_people = BookView.people(rules, _fight.faces, me)
-	_book = BookView.things(rules, _fight.faces, me)
-	_card = CardSheet.new(rules, _fight.faces, packs, me)
-	_hand = HandView.new(_fight)
+	_card = CardSheet.new(rules, _fight.faces, packs, choice.growth, me)
+	_hand = HandView.new(_fight, me, choice.growth)
+	_marks = LandMarks.new(_fight)
+	_hand.marks = _marks
+	_entrance = Entrance.new(_fight.faces, packs, rules, me)
 	_top = TopBar.new(_fight)
 	_guide = GuideHand.new(_fight, _hand)
-	_end = FinaleView.new(_fight, func() -> void: begin(choice.table), func() -> void: _open(_versus))
+	_end = FinaleView.new(_fight, func() -> void: _open(_seek), menu)
 	_watch = Style.button("로비로 돌아가기", menu)
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 16)
 	for state: String in ["normal", "hover"]:
@@ -60,7 +63,7 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_hand, _top, _guide, _watch, _dark, _title, _lobby, _versus, _decks, _people, _book, _pack] + _menus.values() + [_pause, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _guide, _watch, _dark, _title, _lobby, _seek, _decks, _book, _pack] + _menus.values() + [_pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -76,7 +79,9 @@ func _ready() -> void:
 		_fight.auto = not _fight.auto
 		_top.set_auto(_fight.auto)
 		_top.say(0, "자동 전투 켬" if _fight.auto else "자동 전투 끔", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요"))
+	_fight.told.connect(_enter)
 	_fight.told.connect(_top.tell)
+	_hand.land_asked.connect(_top.ask_land)
 	_fight.told.connect(func(e: Dictionary) -> void:
 		if e["type"] == "draw" and e["team"] == 0:
 			_hand.drawn(e["slot"]))
@@ -93,8 +98,14 @@ func _process(dt: float) -> void:
 		var over := _fight.finale.t > Finale.TURN
 		_hand.visible = not over
 		_top.visible = not over
+		_marks.visible = false
+		_entrance.hush()
 	if _hand.visible:
 		_hand.run(dt)
+	if _marks.visible:
+		_marks.run(dt)
+	if not get_tree().paused:
+		_entrance.run(dt)
 	if _top.visible:
 		_top.run(dt)
 		_guide.quiet = _top.telling() or not _hand.live
@@ -123,13 +134,16 @@ func _back() -> void:
 	elif _now == _pack: # the cards are in the collection already
 		_open(_shop)
 	elif _now == _menus["tongue"]:
-		_open(_menus["settings"])
-	elif _now == _versus or _now is MenuView or _watch.visible:
+		_go((_now as MenuView).home)
+	elif _now == _seek:
+		if _seek.back.visible: # the opponent is not there yet
+			_open(_lobby)
+	elif _now is MenuView or _watch.visible:
 		_open(_lobby)
 	elif _now:
 		_open(_from)
 	elif _end.visible:
-		_open(_versus)
+		_open(_lobby)
 	elif _pause.visible:
 		_resume()
 	else:
@@ -149,7 +163,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_title, _lobby, _versus, _decks, _people, _book, _pack, _pause] + _menus.values():
+	for s: Control in [_title, _lobby, _seek, _decks, _book, _pack, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -164,6 +178,9 @@ func _show(sheet: Control) -> void:
 	_end.close()
 	_hand.visible = _fight.playing
 	_top.visible = _fight.playing
+	_marks.visible = _fight.playing and not sheet
+	if _now:
+		_entrance.hush()
 	_watch.visible = not _fight.playing and not sheet
 	_guide.modulate.a = 0 # comes back by itself while the match runs
 	_hand.live = _fight.playing and not sheet
@@ -181,14 +198,11 @@ func _go(where: String) -> void:
 	match where:
 		"lobby":
 			_open(_lobby)
-		"versus":
-			_open(_versus)
+		"seek":
+			_open(_seek)
 		"deck":
 			_from = _now
 			_open(_decks)
-		"units":
-			_from = _now
-			_open(_people)
 		"book":
 			_from = _now
 			_open(_book)
@@ -197,9 +211,26 @@ func _go(where: String) -> void:
 		"watch":
 			watch()
 		"match":
-			begin(choice.table)
+			begin()
+		"tongue":
+			if _now == _lobby or _now == _menus["settings"]:
+				language_home("lobby" if _now == _lobby else "settings")
+			_open(_menus["tongue"])
 		_:
-			_open(_menus[where])
+			if where.begins_with("deck "): # a certain one, to look at
+				_from = _now
+				_open(_decks)
+				_decks.look(where.trim_prefix("deck "))
+			else:
+				_open(_menus[where])
+
+
+## Where the list of languages was opened from; it leads back there
+func language_home(to: String = "") -> String:
+	var t := _menus["tongue"]
+	if to:
+		t.home = to
+	return t.home
 
 
 ## The places of the bar below, and the pages of the small signs
@@ -254,18 +285,21 @@ func _open(page: Page) -> void:
 	refit()
 
 
-func begin(table: int) -> void:
-	choice.table = table
+## The match against the opponent that was found, or that is found now
+func begin() -> void:
+	if not choice.foe:
+		choice.seek()
 	get_tree().paused = false
 	var rules := _fight.rules
 	var deck := choice.deck
 	var chance := deck == Choice.CHANCE
 	var cards := choice.dealt()
-	_fight.start(rules.tables[table], cards, deck if rules.tribes.has(deck) else "")
+	_fight.start(choice.foe, cards, deck if rules.tribes.has(deck) else "", me.levels)
 	_hand.bonus = cards[-1] if chance else ""
 	_fight.camera.fight = false
 	_top.set_eye(false)
 	_top.fresh()
+	_entrance.hush()
 	_hand.deal()
 	if chance:
 		_top.say(0, Words.of("보너스 카드: %s") % Words.of(rules.cards[_hand.bonus].name), "이번 판에만 함께 싸웁니다")
@@ -284,6 +318,18 @@ func menu() -> void:
 
 
 # ---- during the match
+
+## A rare card is played: it is shown large, and the signs of the lands wait for it
+func _enter(e: Dictionary) -> void:
+	var card := ""
+	match e["type"]:
+		"summon", "aura": # the fire itself must be seen
+			card = e.get("card", "")
+		"lay":
+			card = "land_" + _fight.game.lands[e["n"]].kind
+	if card and e.get("team", -1) >= 0:
+		_top.wait = maxf(_top.wait, _entrance.play(card, e["team"]) * 0.8)
+
 
 func _change_eye() -> void:
 	var on := not _fight.camera.fight
@@ -332,5 +378,6 @@ func _finish() -> void:
 	var g := _fight.game
 	if g.why != "deck":
 		_top.say(1 if g.winner == 1 else 0, "시간 종료", Words.of("차지한 땅 %d 대 %d") % [g.count(0), g.count(1)])
-	_end.bring(me.settle(g.winner, choice.table), me.level)
+	me.met += 1
+	_end.bring(me.settle(g.winner, choice.foe.stage), me.level)
 	_end.open()

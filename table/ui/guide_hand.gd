@@ -39,6 +39,9 @@ func run(dt: float) -> void:
 		visible = false
 		return
 	var g := _fight.game
+	if _fight.auto: # the computer shows nothing to the person: the guide waits
+		modulate.a = 0
+		return
 	_t += dt
 	_wait += dt
 	if _step == 0 and g.lays[0] > 0:
@@ -47,10 +50,8 @@ func run(dt: float) -> void:
 		_next()
 	elif _step == 2 and _wait > 6:
 		_done = true
-		var f := FileAccess.open(FILE, FileAccess.WRITE)
-		if f:
-			f.store_string("{\"done\": true}")
-	modulate.a = move_toward(modulate.a, 0.0 if quiet or _hand.busy() or _fight.auto else 1.0, dt * 6) # not in the way of the real finger
+		Keeper.write(FILE, {"done": true})
+	modulate.a = move_toward(modulate.a, 0.0 if quiet or _hand.busy() else 1.0, dt * 6) # not in the way of the real finger
 	queue_redraw()
 
 

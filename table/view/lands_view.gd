@@ -117,6 +117,7 @@ func _make_bed(n: int) -> Bed:
 	add_child(b.alarm)
 	b.flag = Node3D.new()
 	b.flag.position = at + Vector3(-0.86 if n % 2 else 0.86, 0.04, 0.58 if n == 3 else 0.6 if n < 3 else -0.58)
+	b.flag.scale = Vector3.ONE * 1.35
 	add_child(b.flag)
 	var pole := CylinderMesh.new()
 	pole.top_radius = 0.011
@@ -377,25 +378,23 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		hem.set_shader_parameter("taken", part)
 		var light: ShaderMaterial = b.curtain.material_override
 		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
-		light.set_shader_parameter("strength", minf(1.6, 0.42 + b.glow * 1.3 + part * 0.8) * (1.0 if signs_on else 0.35))
+		light.set_shader_parameter("strength", minf(1.9, 0.6 + b.glow * 1.3 + part * 0.8) * (1.0 if signs_on else 0.35))
 		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5
-		_warn(b, l, g, now, danger(g, n) if warns else 0)
+		_warn(b, now, danger(g, n) if warns else 0)
 	_run_pile(now, g, polar, turn)
 
 
-## What stands in big letters over a land that is about to change hands
-func _warn(b: Bed, l: Land, g: MatchSim, now: float, level: int) -> void:
-	var mine := warns and l.by == 0
-	b.alarm.visible = level > 0 or mine
+## A land that is about to change hands; how long that still takes: ui/land_marks.gd
+func _warn(b: Bed, now: float, level: int) -> void:
+	b.alarm.visible = level == 1
 	b.alarm_ring.visible = level > 0
-	if not b.alarm.visible:
+	if not level:
 		return
-	var left := ceili((g.capture_time(l) - l.hold) / float(Rules.TPS))
-	b.alarm.text = Words.of("빼앗겨요!\n%d") % left if level == 2 else "!" if level == 1 else Words.of("차지하는 중\n%d") % left
+	b.alarm.text = "!"
 	b.alarm.modulate = Color.WHITE
-	b.alarm.outline_modulate = Color("d8402a") if level else Color("16735a")
+	b.alarm.outline_modulate = Color("d8402a")
 	var beat := absf(sin(now * (7 if level == 2 else 4)))
-	b.alarm.scale = Vector3.ONE * ((1.05 + 0.12 * beat) if level == 2 else 1.25 + 0.15 * beat if level == 1 else 0.8 + 0.05 * beat)
+	b.alarm.scale = Vector3.ONE * (1.25 + 0.15 * beat)
 	(b.alarm_ring.material_override as ShaderMaterial).set_shader_parameter("edge", Color(Color("ff5a3c"), 0.35 + 0.65 * beat))
 
 

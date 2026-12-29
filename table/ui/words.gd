@@ -16,7 +16,7 @@ static var _said: Translation
 
 ## The language that was chosen, or that of the phone when none was
 static func begin() -> void:
-	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(Profile.FILE)) if FileAccess.file_exists(Profile.FILE) else null
+	var kept: Variant = Keeper.read(Profile.FILE)
 	var tongue := str((kept as Dictionary).get("tongue", "")) if kept is Dictionary else ""
 	use(tongue if _place(tongue) >= 0 else guess(OS.get_locale()))
 
@@ -67,6 +67,11 @@ static func _place(tongue: String) -> int:
 ## The language by its own name
 static func name_now() -> String:
 	return TONGUES[_place(now)][1]
+
+
+## The letters of an opponent's name, whatever language the game speaks
+static func font_of(tongue: String) -> Font:
+	return load("res://fonts/names_%s.otf" % tongue) if tongue in ["ja", "zh"] else Style.BOLD
 
 
 static func of(word: String) -> String:

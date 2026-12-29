@@ -17,6 +17,8 @@ var _pause := IconButton.new("pause", stop_pressed.emit)
 var _eye := IconButton.new("eye", eye_pressed.emit)
 var _auto := AutoButton.new(auto_pressed.emit)
 var _banner := Banner.new()
+var _sign := LandSign.new()
+var wait: float ## seconds until a sign may come, while a rare card is shown
 var _count: int ## the last second that was heard
 var _alarm: float ## how red the edge of the screen is
 
@@ -31,7 +33,7 @@ func _init(fight: FightView) -> void:
 		_bonds[team].mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(_bonds[team])
 	_bonds[1].alignment = FlowContainer.ALIGNMENT_END
-	for c: Control in [_banner, _pause, _eye, _auto]:
+	for c: Control in [_banner, _sign, _pause, _eye, _auto]:
 		add_child(c)
 
 
@@ -100,6 +102,7 @@ func _draw_countdown() -> void:
 
 func fresh() -> void:
 	_banner.hush()
+	_sign.hush()
 	_shown = [1.0, 1.0]
 	_auto.lit = _fight.auto
 
@@ -118,11 +121,26 @@ func _own_lands() -> int:
 
 ## Whether great words stand over the table just now
 func telling() -> bool:
-	return _banner.visible
+	return _banner.visible or _sign.visible
 
 
 func say(team: int, big: String, small: String) -> void:
 	_banner.say(team, big, small)
+
+
+## The great sign of a land: taken, laid, lost, or asked for by a tap
+func show_land(n: int, big: String, small: String) -> void:
+	var l := _fight.game.lands[n]
+	var land: Dictionary = _fight.rules.lands[l.kind]
+	_banner.hush()
+	_sign.tell(l.kind, 1 if l.owner == 1 else 0, big, land["text"] if l.owner < 0 else land["ours"] if l.owner == 0 else land["theirs"], small, wait)
+
+
+## A tap on the mark of a land
+func ask_land(n: int) -> void:
+	var l := _fight.game.lands[n]
+	var name_: String = _fight.rules.lands[l.kind]["name"]
+	show_land(n, name_, ["우리 땅입니다", "상대 땅입니다. 유닛을 3초 두면 빼앗습니다", "아직 주인이 없습니다. 먼저 놓으면 차지합니다"][l.owner if l.owner >= 0 else 2])
 
 
 func tell(e: Dictionary) -> void:
@@ -132,14 +150,16 @@ func tell(e: Dictionary) -> void:
 		"capture":
 			var name_ := Words.of(_fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"])
 			if e["team"] == 0:
-				say(0, Words.of("%s 차지!") % name_, Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
+				show_land(e["n"], Words.of("%s 차지!") % name_, Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
 			else:
-				say(1, Words.of("%s 빼앗겼습니다") % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
+				show_land(e["n"], Words.of("%s 빼앗겼습니다") % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
 		"lay":
-			if e["n"] == 3 and e["team"] == 0:
-				say(0, "가운데 땅 선점!", Words.of("8초마다 카드를 뽑고, 마나가 %d%% 더 빨리 찹니다") % roundi((_fight.game.wealth(0) - 1) * 100))
+			if e["team"] == 0 and e["n"] != 3:
+				show_land(e["n"], _fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"], Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
+			elif e["n"] == 3 and e["team"] == 0:
+				show_land(3, "가운데 땅 선점!", Words.of("8초마다 카드를 뽑고, 마나가 %d%% 더 빨리 찹니다") % roundi((_fight.game.wealth(0) - 1) * 100))
 			elif e["n"] == 3 and e["team"] == 1:
-				say(1, "상대가 가운데를 선점했습니다", "유닛을 보내 3초 머물면 빼앗습니다")
+				show_land(3, "상대가 가운데를 선점했습니다", "유닛을 보내 3초 머물면 빼앗습니다")
 		"rush":
 			Sound.play("horn")
 			say(1, Words.of("마지막 %d초") % (_fight.rules.rush_time / Rules.TPS), Words.of("마나가 %d배 빠르게 찹니다. 성이 받는 피해는 %d배") % [int(_fight.rules.rush_mana), int(_fight.rules.rush_deck)])
@@ -170,6 +190,9 @@ func run(dt: float) -> void:
 		Sound.play("count")
 	_count = left
 	_banner.position.y = 108
+	wait = maxf(0, wait - dt)
+	_sign.run(dt, size.x)
+	_sign.position.y = 100
 	var worst := 0
 	for n in range(1, 6):
 		worst = maxi(worst, LandsView.danger(g, n))

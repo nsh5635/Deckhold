@@ -11,22 +11,22 @@
 | `sim/` | 규칙. 화면을 모름. 1초에 20번 |
 | `data/` | 카드, 땅, 숫자. `tools/export_rules.cjs`가 웹 규칙에서 뽑음 |
 | `view/` | 탁자, 땅, 유닛, 효과, 카메라 |
-| `ui/` | 손패, 단추, 창. 전투 전 화면은 `title_view`(첫 화면), `lobby_view`(로비), `versus_view`(상대), `deck_view`(덱), `book_view`(캐릭터, 도감), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록과 가진 카드는 `profile`이 기억함. 상점은 `shop_view`, 팩 여는 장면은 `pack_view`(빛 가루 `sparks`, 장미창 `rose_window`), 확률표는 `odds_sheet`, 내 덱의 카드 바꾸기는 `swap_sheet`. 고딕 틀과 금빛 단추는 모두 `goth`가 그림 |
+| `ui/` | 손패, 단추, 창. 전투 전 화면은 `title_view`(첫 화면), `lobby_view`(로비), `seek_view`(상대 찾기), `deck_view`(덱), `album_view`(컬렉션: 덱과 종족 도감), `book_view`(이기는 법), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록과 가진 카드는 `profile`이 기억함. 상점은 `shop_view`, 팩 여는 장면은 `pack_view`(빛 가루 `sparks`, 장미창 `rose_window`), 확률표는 `odds_sheet`, 내 덱의 카드 바꾸기는 `swap_sheet`. 고딕 틀과 금빛 단추는 모두 `goth`가 그림 |
 | `units/` | 캐릭터. **폴더만 넣으면 들어감** ([units/README.md](units/README.md)) |
 | `shaders/`, `art/`, `fonts/` | 빛과 재질, 그림, 글꼴(Pretendard, 제목의 Almendra, 머리말의 Song Myung, 셋 다 OFL) |
 
 - 빛은 `shaders/light.gdshaderinc`에서 직접 셈합니다. 이 렌더러는 화면 색으로 빛을 더해서, 그대로 두면 하얗게 뜹니다.
 - 카메라 범위(위아래 10°~66°, 좌우 15°, 거리 0.6~1.2배)는 `view/camera_rig.gd` 맨 위에 있습니다.
 
-- 지금 규칙: 2분, 마지막 40초 마나 2배, 땅이 많으면 승리, 같으면 1분 연장(마나 3배). 땅은 열 가지, 덱마다 다섯 장. 땅 한 장마다 마나가 15% 빨리 차고, 가운데 땅은 먼저 놓는 쪽이 가짐. 웹 규칙에 없는 것은 `tools/export_rules.cjs`에 따로 적혀 있고, 30판 검사에는 쓰이지 않습니다.
+- 지금 규칙: 2분, 마지막 40초 마나 2배, 땅이 많으면 승리, 같으면 1분 연장(마나 3배). 땅은 열다섯 가지, 덱은 16장(유닛과 주문 10, 부여마법 4, 땅 2). 땅 한 장마다 마나가 15% 빨리 차고, 가운데 땅은 먼저 놓는 쪽이 가짐. 웹 규칙에 없는 것은 `tools/export_rules.cjs`에 따로 적혀 있고, 30판 검사에는 쓰이지 않습니다.
 
 ## 그림과 모델 만들기
 
 | 도구 | 만드는 것 |
 |---|---|
-| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 다섯 가지 (Blender의 bpy) |
+| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 열 가지 (Blender의 bpy) |
 | `tools/painted_lands.py <콘셉트 그림>` | 시작 화면 그림과 땅 카드 그림. 감독님이 고르신 "마법 카드 탁자" 그림에서 오림 |
-| `tools/cards/make_cards.py <글꼴 폴더>` | 카드 55장의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
+| `tools/cards/make_cards.py <글꼴 폴더>` | 카드의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
 | `tools/goth_art.py` | 고딕 틀, 아래 메뉴 아이콘과 그 빛, 카드팩, 종족 문양 `art/goth`, 제단 배경, 카드 뒷면. 문양의 원본은 `tools/cards/frame/signs.svg` |
 | `tools/icons.py` | 화면의 선 아이콘 `art/icons` |
 | `tools/card_paintings.py` | 마법과 부여마법 카드 그림의 바탕 |
@@ -37,12 +37,19 @@
 | 파일 | 내용 |
 |---|---|
 | `data/rewards.json` | 처음 가진 것, 이기고 질 때 받는 금화, 경험치, 보석, 트로피, 레벨마다 필요한 경험치 |
+| `data/foes.json` | 상대 찾기: 다섯 판의 차례(약, 강, 약, 강, 강), 약한 상대와 강한 상대의 빠르기, 마나, 카드 등급. 결과가 아니라 세기만 정함 |
+| `data/growth.json` | 카드 레벨: 등급별로 드는 겹친 카드, 금화, 별. 세지는 폭은 `rules.json`의 `level_gain`. **초안** |
+| `data/tongues/names.json` | 찾는 상대의 지어낸 이름, 네 언어. 고치면 `tools/fonts.py`를 다시 돌림 |
 | `data/shop.json` | 카드 등급, 등급이 나올 확률, 팩 값, 보석과 금화 상품, 처음 받는 덱. **등급, 확률, 값은 모두 초안이고 실제 결제는 없음** |
 | `data/blows.json` | 맞는 느낌: 무기마다 나는 소리, 밀리는 거리, 기우는 각도, 하얗고 붉게 물드는 정도, 때린 쪽의 반동 (보이는 것만, 규칙의 자리는 그대로) |
 | `data/sounds.json` | 소리마다 어느 파일을, 얼마나 크게, 한꺼번에 몇 개까지 내는지 |
 | `data/buzz.json` | 팩을 열 때의 진동: 언제, 얼마나 길고 세게 |
 | `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
+
+희귀 이상 카드가 나오는 장면은 `ui/entrance.gd`, 땅 위의 표시와 점령 고리는 `ui/land_marks.gd`, 땅의 큰 알림은 `ui/land_sign.gd`, 유닛 위의 효과 글씨는 `view/boons.gd`입니다. 함성은 `tools/sounds.py`가 목소리 없이 계산해서 만듭니다.
+
+저장은 `ui/keeper.gd`가 합니다. 새 파일을 다 쓰고 읽어 본 뒤에 바꾸고, 앞의 것을 하나 남겨 둡니다.
 
 소리는 `ui/sound.gd`가 냅니다. `Sound.play("이름")`은 효과음, `Sound.tune("이름")`은 음악이고, 단추 소리는 저절로 납니다. `audio/`의 파일은 `tools/sounds.py <원본 폴더>`로 만듭니다(예전 게임 RealmBlitz의 `sfx`, `music`, Higgsfield로 만든 것). 유튜브 오디오 라이브러리 곡인 `intro_bgm`, `loading_bgm`, `battle_bgm`은 넣지 않습니다. 로비 음악 `hall`은 새 고딕 음악이 나올 때까지 쓰는 임시입니다.
 
@@ -64,8 +71,8 @@
     for i in 0 1 2 3; do godot --headless --path table -s tests/run_tests.gd -- $i/4 & done; wait
     xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <폴더>
 
-첫 줄은 웹 규칙으로 둔 30판을 똑같이 두어 매 순간이 같은지 봅니다. 웹 규칙이 바뀌면
-`node table/tools/export_rules.cjs <sim.js>`로 숫자와 30판을 다시 뽑고 `sim/match_sim.gd`를 맞춥니다.
+첫 줄은 웹 규칙으로 둔 30판을 똑같이 두어 매 순간이 같은지 봅니다. 그 뒤에 생긴 규칙(범위 넓히기, 돌며 다가가기, 죽을 때 능력, 인사)은 그동안 꺼 두고 따로 검사합니다. 웹 규칙이 바뀌면
+`node table/tools/export_rules.cjs <sim.js>`로 숫자와 30판을 다시 뽑고(덱, 땅 2장, 새 규칙의 숫자는 `rules.json`에서 손으로 고쳤으니 덮어쓴 뒤 되돌립니다) `sim/match_sim.gd`를 맞춥니다.
 
 ## 안드로이드 앱
 

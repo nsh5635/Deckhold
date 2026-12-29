@@ -51,6 +51,12 @@ func open() -> void:
 	_fill()
 
 
+## Lays out the cards of this deck without taking it
+func look(key: String) -> void:
+	_shown = key
+	_fill()
+
+
 func _place() -> void:
 	super()
 	lay(_done, Rect2(size.x / 2 - 150, size.y - 106, 300, 70))
@@ -80,7 +86,7 @@ func _paint_pick(b: Button, key: String) -> void:
 		Style.icon(b, "yes", Vector2(b.size.x - 34, mid), 19, Goth.PALE)
 	elif not can:
 		var n: int = _choice.missing(key).size()
-		Style.write(b, "%d/%d" % [16 - n, 16] if n else "잠김", Vector2(b.size.x - 28, mid), 13, Color("b9ae93"), 1)
+		Style.write(b, "%d/%d" % [_choice.size_of_deck() - n, _choice.size_of_deck()] if n else "잠김", Vector2(b.size.x - 28, mid), 13, Color("b9ae93"), 1)
 
 
 func _fill() -> void:
@@ -96,7 +102,7 @@ func _fill() -> void:
 	column = _cards # heads and rows go there
 	if _shown == Choice.CHANCE:
 		head("auto", "판마다 새로 섞습니다")
-		_tell(Words.of("가진 카드에서 유닛 7장과 불벼락, 부여마법 3장, 땅 5장을 그때그때 받고, 이번 판에만 쓰는 강한 카드가 한 장 더 들어옵니다. 무엇이 나올지는 시작해야 압니다.")
+		_tell(Words.of("가진 카드에서 유닛 %d장과 불벼락, 부여마법 %d장, 땅 %d장을 그때그때 받고, 이번 판에만 쓰는 강한 카드가 한 장 더 들어옵니다. 무엇이 나올지는 시작해야 압니다.") % [_rules.hand - 1, _rules.charms, _rules.grounds]
 			+ ("" if _choice.can(_shown) else Words.of(" 유닛을 %d장 모으고 그중 마나 5 이상이 한 장 있으면 열립니다.") % (_rules.hand + 2)))
 		var g := grid(4)
 		for i in _rules.hand:
@@ -112,11 +118,11 @@ func _fill() -> void:
 		elif not _choice.can(_shown):
 			_tell(Words.of("어두운 카드 %d장을 카드팩에서 얻으면 이 덱이 열립니다.") % _choice.missing(_shown).size())
 		var cards := _choice._list(_shown, "cards")
-		head("cards", "손패 8장")
+		head("cards", Words.of("손패 %d장") % _rules.hand)
 		_row(cards.slice(0, _rules.hand), 4)
-		head("magic", "부여마법 3장")
+		head("magic", Words.of("부여마법 %d장") % _rules.charms)
 		_row(cards.slice(_rules.hand), 5)
-		head("land", "땅 5장", Style.MINT)
+		head("land", Words.of("땅 %d장") % _rules.grounds, Style.MINT)
 		_row(_choice._list(_shown, "lands"), 5)
 	column = own
 	_fit_grids()
@@ -131,4 +137,4 @@ func _tell(text: String) -> void:
 func _row(cards: Array, columns: int) -> void:
 	var g := grid(columns)
 	for id: String in cards:
-		g.add_child(CardCell.new(_rules.cards[id], _faces, swap.ask if _shown == Choice.OWN and not _rules.cards[id].spell or _shown == Choice.OWN and _rules.cards[id].aura else asked.emit, _me))
+		g.add_child(CardCell.new(_rules.cards[id], _faces, swap.ask if _shown == Choice.OWN and not _rules.cards[id].spell or _shown == Choice.OWN and _rules.cards[id].aura else asked.emit, _me, null, _choice.growth))
