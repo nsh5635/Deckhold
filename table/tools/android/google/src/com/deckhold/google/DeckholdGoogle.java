@@ -3,8 +3,10 @@ package com.deckhold.google;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
@@ -18,6 +20,7 @@ import androidx.credentials.exceptions.GetCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 
 import org.godotengine.godot.Dictionary;
@@ -49,6 +52,17 @@ public class DeckholdGoogle extends GodotPlugin {
         Set<SignalInfo> all = new java.util.HashSet<>();
         Collections.addAll(all, new SignalInfo("signed_in", String.class), new SignalInfo("failed", String.class));
         return all;
+    }
+
+    /** What Firebase's own provider would do (see template.sh why it is not there). */
+    @Nullable
+    @Override
+    public View onMainCreate(@Nullable Activity activity) {
+        if (activity != null) {
+            FirebaseApp.initializeApp(activity.getApplicationContext());
+            FirebaseAnalytics.getInstance(activity);
+        }
+        return null;
     }
 
     /** Shows the accounts of the phone; ends in signed_in with an ID token for webId, or in failed. */

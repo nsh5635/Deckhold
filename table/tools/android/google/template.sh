@@ -42,8 +42,9 @@ dependencies {
 X
 manifest=src/main/AndroidManifest.xml
 grep -q 'xmlns:tools' "$manifest"
-# no advertising id: the game shows no advertisements
-sed -i.bak -e 's#</application>#<meta-data android:name="org.godotengine.plugin.v2.DeckholdGoogle" android:value="com.deckhold.google.DeckholdGoogle" /><meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" /></application>#' \
+# no advertising id: the game shows no advertisements. No providers beside Godot's own: its export writes the same
+# authority into every one of them, and Android does not take that. DeckholdGoogle wakes Firebase itself.
+sed -i.bak -e 's#</application>#<meta-data android:name="org.godotengine.plugin.v2.DeckholdGoogle" android:value="com.deckhold.google.DeckholdGoogle" /><meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" /><provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="none.firebase" tools:node="remove" /><provider android:name="androidx.startup.InitializationProvider" android:authorities="none.startup" tools:node="remove" /></application>#' \
 	-e 's#</manifest>#<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" /><uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" /><uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" /></manifest>#' "$manifest"
 rm "$manifest.bak"
 chmod +x gradlew
