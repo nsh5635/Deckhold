@@ -133,8 +133,6 @@ func _choose(kind: int) -> void:
 
 
 func _tell() -> void:
-	_on.note = _choice.deck_name()
-	_on.queue_redraw()
 	_hall.stand(_me.castle)
 	_island.queue_redraw()
 	for b in chips:

@@ -417,7 +417,7 @@ func _show(e: Dictionary) -> void:
 			fx.ring(p, 0.4, 4.4, 0.4, Color("ffe3a0"))
 			fx.dust(p, 10, 1.2)
 		"fire":
-			if teaches and e["team"] == 0: # who learns it always sees it from nearby
+			if teaches and e.get("team", 1) == 0: # who learns it always sees it from nearby
 				camera.dash(field.on(e["x"], e["y"]) * S + Vector3(0, 0.35, 0))
 				sound("focus")
 			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
