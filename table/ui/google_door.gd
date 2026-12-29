@@ -41,6 +41,8 @@ func ask() -> Array:
 
 
 func stop() -> void:
+	if _plugin:
+		_plugin.call("cancel")
 	_shut()
 	_back.emit("", "stopped")
 
