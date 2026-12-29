@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0qfppet351h8"
-path.s3tc="res://.godot/imported/links.jpg-1a1202395fdb22dab8cc7812bec99f20.s3tc.ctex"
-path.etc2="res://.godot/imported/links.jpg-1a1202395fdb22dab8cc7812bec99f20.etc2.ctex"
+uid="uid://cav0kysy5hs31"
+path.s3tc="res://.godot/imported/forest.jpg-0797ef522bfb074b29ba0ab7011a87f2.s3tc.ctex"
+path.etc2="res://.godot/imported/forest.jpg-0797ef522bfb074b29ba0ab7011a87f2.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://art/table/links.jpg"
-dest_files=["res://.godot/imported/links.jpg-1a1202395fdb22dab8cc7812bec99f20.s3tc.ctex", "res://.godot/imported/links.jpg-1a1202395fdb22dab8cc7812bec99f20.etc2.ctex"]
+source_file="res://art/land/forest.jpg"
+dest_files=["res://.godot/imported/forest.jpg-0797ef522bfb074b29ba0ab7011a87f2.s3tc.ctex", "res://.godot/imported/forest.jpg-0797ef522bfb074b29ba0ab7011a87f2.etc2.ctex"]
 
 [params]
 
@@ -38,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=0

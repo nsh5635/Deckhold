@@ -8,8 +8,8 @@ const H := 131
 const S := Shapes.S
 ## Places as they are drawn, wider than the part people walk on: x, y, half width, half height
 const NEAR: Array[Array] = [[95, 612, 52, 48], [110, 487, 102, 74], [330, 487, 102, 74], [220, 325, 102, 74], [110, 163, 102, 74], [330, 163, 102, 74], [345, 43, 52, 48]]
-const KINDS: Array[String] = ["wheat", "forest", "canyon", "swamp", "ice"] ## as they lie in the model, places 1 to 5; the newer lands are flat
-const FLAT := 34.0 ## thousandths
+const KINDS: Array[String] = ["wheat", "forest", "canyon", "swamp", "ice"] ## the lands of a match that nobody has begun
+const FLAT := 34.0 ## thousandths: where people walk, every land is flat
 
 var _model: PackedFloat32Array
 var _now: PackedFloat32Array
@@ -43,22 +43,17 @@ func height(x: float, z: float) -> float:
 	return lerpf(above, below, v - j) / 1000 / S
 
 
-## Any land may lie on any place: copy its ground there. `roads`: what joins them
+## Any land may lie on any place. `roads`: what joins them
 func arrange(lands: Array[Land], roads: Array[Vector3]) -> void:
 	_now = PackedFloat32Array()
 	_now.resize(_model.size())
 	for n in 7:
 		var here := NEAR[n]
-		var from := here
-		if n >= 1 and n <= 5:
-			if not lands[n].kind:
-				continue
-			from = NEAR[KINDS.find(lands[n].kind) + 1] # a newer land: its ground follows below
+		if n >= 1 and n <= 5 and not lands[n].kind:
+			continue
 		for j in range(maxi(0, ceili((here[1] - here[3]) / 5.0)), mini(H - 1, floori((here[1] + here[3]) / 5.0)) + 1):
 			for i in range(maxi(0, ceili((here[0] - here[2]) / 5.0)), mini(W - 1, floori((here[0] + here[2]) / 5.0)) + 1):
-				var p := clampi(i + roundi((from[0] - here[0]) / 5.0), 0, W - 1)
-				var q := clampi(j + roundi((from[1] - here[1]) / 5.0), 0, H - 1)
-				_now[j * W + i] = _model[q * W + p] if n < 1 or n > 5 or KINDS.has(lands[n].kind) else FLAT
+				_now[j * W + i] = _model[j * W + i] if n < 1 or n > 5 else FLAT
 	for road in roads: # x, y = the two places, z = where the long way round runs
 		var a := int(road.x)
 		var b := int(road.y)

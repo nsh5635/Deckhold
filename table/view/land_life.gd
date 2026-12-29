@@ -33,7 +33,7 @@ func _init(kind: String) -> void:
 		_mist()
 	elif kind == "swamp":
 		_mist()
-		_graves()
+		_watchers()
 	else:
 		for i in 2:
 			_blow(i)
@@ -120,28 +120,7 @@ func _mist() -> void:
 		Shapes.node(quad, look, self, false).position = Vector3(-0.42 if i else 0.4, 0.1, -0.3 if i else 0.16)
 
 
-func _graves() -> void:
-	var stone := Shapes.painted(null, Color("8b8698"))
-	for g: Array in [[Vector3(-0.72, 0.08, 0.2), 0.16, 0.12], [Vector3(-0.5, 0.08, 0.36), -0.12, -0.1], [Vector3(0.74, 0.09, -0.2), 0.1, 0.2]]:
-		var grave := Node3D.new()
-		grave.position = g[0]
-		grave.rotation = Vector3(-0.1, g[2], g[1])
-		add_child(grave)
-		var slab := BoxMesh.new()
-		slab.size = Vector3(0.15, 0.17, 0.04)
-		Shapes.node(slab, stone, grave).position.y = 0.07
-		var round_ := CylinderMesh.new()
-		round_.top_radius = 0.075
-		round_.bottom_radius = 0.075
-		round_.height = 0.04
-		round_.radial_segments = 18
-		var top := Shapes.node(round_, stone, grave)
-		top.position.y = 0.155
-		top.rotation.x = PI / 2
-		for bar: Vector3 in [Vector3(0.016, 0.1, 0.05), Vector3(0.066, 0.016, 0.05)]:
-			var cross := BoxMesh.new()
-			cross.size = bar
-			Shapes.node(cross, Shapes.painted(null, Color("4a4458")), grave, false).position.y = 0.13 if bar.x < bar.y else 0.148
+func _watchers() -> void:
 	var spot := SphereMesh.new()
 	spot.radius = 0.016
 	spot.height = 0.032

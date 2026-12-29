@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsxo3relljgfq"
-path.s3tc="res://.godot/imported/land_wheat.jpg-dff0c5253c34a982d11a1040afa2a755.s3tc.ctex"
-path.etc2="res://.godot/imported/land_wheat.jpg-dff0c5253c34a982d11a1040afa2a755.etc2.ctex"
+uid="uid://ih2qx8o052jf"
+path.s3tc="res://.godot/imported/ice.jpg-8e0be479a058a58610f4d35baa055cb6.s3tc.ctex"
+path.etc2="res://.godot/imported/ice.jpg-8e0be479a058a58610f4d35baa055cb6.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://art/table/land_wheat.jpg"
-dest_files=["res://.godot/imported/land_wheat.jpg-dff0c5253c34a982d11a1040afa2a755.s3tc.ctex", "res://.godot/imported/land_wheat.jpg-dff0c5253c34a982d11a1040afa2a755.etc2.ctex"]
+source_file="res://art/land/ice.jpg"
+dest_files=["res://.godot/imported/ice.jpg-8e0be479a058a58610f4d35baa055cb6.s3tc.ctex", "res://.godot/imported/ice.jpg-8e0be479a058a58610f4d35baa055cb6.etc2.ctex"]
 
 [params]
 

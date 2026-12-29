@@ -9,6 +9,7 @@ uniform vec3 gain = vec3(1.0); // linear
 uniform vec2 repeat = vec2(1.0); // more than once: every other time mirrored, so that no seam shows
 uniform vec3 glow : source_color = vec3(0.0);
 uniform vec4 still = vec4(0.0); // how far it sways, and round which building nothing moves
+uniform float bow = 0.0; // 0 to 1: tall things shrink, so that they do not hide who fights behind them
 uniform bool thins = false; // tall things between the eye and the fight are thinned out
 global uniform float wind;
 global uniform float near_fight;
@@ -23,6 +24,7 @@ void vertex() {
 		VERTEX.x += (sin(wind * 1.9 + w.x * 3.0 + w.z * 2.0) + 0.7) * k * gust;
 		VERTEX.z += cos(wind * 1.4 + w.z * 3.0) * k * 0.5;
 	}
+	VERTEX.y = mix(VERTEX.y, min(VERTEX.y, 0.12 + (VERTEX.y - 0.12) * 0.46), bow);
 	up = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	soft = soft_light((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }

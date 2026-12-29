@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> guide guide2 middle ring mark entry entry2 entry3 words shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> guide guide2 middle ring mark entry entry2 entry3 words shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -572,6 +572,30 @@ func _shot_dragon() -> void:
 
 func _shot_only(name_: String) -> void:
 	await _alone(name_.get_slice(":", 1))
+
+
+## board:<five lands with - between them>: the table before anybody comes
+func _shot_board(name_: String) -> void:
+	_main.hud.choice.deck = "own"
+	_meet(0)
+	var g: MatchSim = _main.fight.game
+	var kinds := name_.get_slice(":", 1).split("-")
+	for n in range(1, 6):
+		g.lands[n] = Land.new(n, kinds[n - 1], 0 if n < 3 else 1 if n > 3 else -1)
+	_main.fight._lands.arrange(g.lands, true)
+	_go(1.5)
+
+
+## crowd:<five lands>: the same with a fight on every land
+func _shot_crowd(name_: String) -> void:
+	_shot_board(name_)
+	var g: MatchSim = _main.fight.game
+	_main.fight._cast([["bones", "mace_knight", "elf_blade"]])
+	for n in range(1, 6):
+		var place: Rules.Place = g.rules.places[n]
+		for i in 4:
+			g._add(i % 2, ["bones", "mace_knight", "elf_blade", "bones"][i], n, place.x - 45 + i * 30, place.y + 25 - 14 * i).spawn = 0
+	_go(1.0)
 
 
 func _alone(kind: String) -> void:
