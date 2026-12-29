@@ -4,7 +4,9 @@ extends Page
 
 const STAY := 2.0 ## seconds a painting is seen, and how long the next one takes to come
 const FADE := 0.6
+var is_new: bool ## the player has not learned the game on this phone
 var _on: GoldButton
+var _old: Button ## for who has played on another phone
 var _pictures: Array[Texture2D] = [] ## only while the page is seen
 var _t: float
 
@@ -13,9 +15,13 @@ func _init() -> void:
 	super()
 	_on = GoldButton.new("시작하기", "swords", func() -> void: go.emit("lobby"))
 	add_child(_on)
+	_old = Style.button("하던 기록 이어서 하기", func() -> void: SignIn.ask("google"), false, 40)
+	_old.visible = false
+	add_child(_old)
 
 
 func _place() -> void:
+	lay(_old, Rect2(size.x / 2 - 120, size.y - 68, 240, 40))
 	lay(_on, Rect2(size.x / 2 - 150, size.y - 158, 300, 78))
 
 
@@ -30,6 +36,18 @@ func _notification(what: int) -> void:
 					_pictures.append(load(file))
 		_t = 0
 		set_process(_pictures.size() > 1)
+
+
+## The way in for who has a record already, once there is a door
+func open() -> void:
+	super()
+	if SignIn.one and not SignIn.one.changed.is_connected(_ask_door):
+		SignIn.one.changed.connect(_ask_door)
+	_ask_door.call_deferred() # the door is made after the pages
+
+
+func _ask_door() -> void:
+	_old.visible = is_new and SignIn.state("google") == "out"
 
 
 func _process(dt: float) -> void:

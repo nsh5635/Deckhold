@@ -65,6 +65,8 @@ func begin(n: int) -> void:
 	_fight.foe_waits = true
 	_fight.game.longer = int(l["more"])
 	_fight.game.gush[0] = l["mine"]
+	for h: HandCard in _fight.game.hands[0]: # nobody waits before the first step
+		h.ready = 0
 	_face = CardFaces.portrait(l["guide"])
 	step = -1
 	visible = true
@@ -158,6 +160,8 @@ func run(dt: float) -> void:
 		return
 	_t += dt
 	_cheer = maxf(0, _cheer - dt * 1.4)
+	if _now().has("card") and fmod(_t, 1.5) < dt and not _hand.busy(): # the wheel comes back to it
+		_hand.turn_to(_now()["card"])
 	if _t > 0.8 and _ready_now():
 		_next()
 	modulate.a = move_toward(modulate.a, 0.0 if quiet else 1.0, dt * 6)

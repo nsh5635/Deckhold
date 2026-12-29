@@ -260,8 +260,8 @@ func spot_of_land() -> Vector2:
 func turn_to(card: String) -> int:
 	for i in _hand().size():
 		if _hand()[i].card == card:
-			if _fan.has(i) and not _press:
-				_dial_to += _turn(_fan.find(i))
+			if _fan.has(i) and not _press and absf(_dial - _dial_to) < 0.01:
+				_dial_to = _dial + _turn(_fan.find(i))
 			return i
 	return -1
 

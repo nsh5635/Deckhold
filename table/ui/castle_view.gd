@@ -39,7 +39,7 @@ func _init(me: Profile, rules: Rules) -> void:
 		b.draw.connect(_paint_tile.bind(b, key))
 		tiles[key] = b
 		g.add_child(b)
-	var l := Style.label("고른 캐슬은 로비와 전투에 함께 섭니다. 상점에서 겹친 캐슬을 얻으면 레벨을 올립니다.", 14, Color("d6cdb6"), Style.TEXT)
+	var l := Style.label("고른 캐슬이 로비와 전투에 섭니다. 겹친 캐슬로 레벨을 올립니다.", 14, Color("d6cdb6"), Style.TEXT)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(l)
 	take = GoldButton.new("이 캐슬로", "", _take)

@@ -1,0 +1,14 @@
+rules_version = '2';
+// Everybody reads and writes only the record of their own account; all else is shut.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{room}/{person} {
+      allow get, delete: if room in ['saves', 'saves_test'] && request.auth != null && request.auth.uid == person;
+      allow create, update: if room in ['saves', 'saves_test'] && request.auth != null && request.auth.uid == person
+        && request.resource.data.keys().hasOnly(['save', 'version', 'at'])
+        && request.resource.data.save is string && request.resource.data.save.size() < 100000
+        && request.resource.data.version is string && request.resource.data.version.size() < 20
+        && request.resource.data.at is int;
+    }
+  }
+}

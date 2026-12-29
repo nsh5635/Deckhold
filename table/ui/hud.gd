@@ -50,6 +50,7 @@ func _ready() -> void:
 	_lobby = LobbyView.new(choice, rules, _fight.faces, me)
 	_make_menus()
 	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, me)
+	_title.is_new = me.lessons < Coach.many()
 	_seek = SeekView.new(choice, rules, me)
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
 	_castles = CastleView.new(me, rules)
@@ -129,7 +130,9 @@ func _notification(what: int) -> void:
 
 ## The back button of an Android phone
 func _back() -> void:
-	if _card.visible:
+	if SignIn.one and SignIn.one.back():
+		pass
+	elif _card.visible:
 		_card.visible = false
 	elif _shop.odds.visible and _now == _shop:
 		_shop.odds.hide()
@@ -201,6 +204,11 @@ func _show(sheet: Control) -> void:
 ## Nothing of the table can be seen
 func covered() -> bool:
 	return _now != null
+
+
+## No match and no opened pack: the record may be replaced by one from another phone
+func idle() -> bool:
+	return _now != null and _now != _pack and _now != _seek
 
 
 # ---- before the match

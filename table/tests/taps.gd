@@ -1,6 +1,6 @@
 extends SceneTree
 ## Walks through the pages with real taps, plays a match to its end and comes back:
-##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 --fixed-fps 60 -s tests/taps.gd [-- pages|cards|match|tongues]
+##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 --fixed-fps 60 -s tests/taps.gd [-- pages|cards|match|tongues|lessons]
 ## Without a word all four parts; side by side each needs its own XDG_DATA_HOME.
 
 var _main: Node
@@ -18,6 +18,7 @@ func _run() -> void:
 		if FileAccess.file_exists(file):
 			kept[file] = FileAccess.get_file_as_string(file)
 			DirAccess.remove_absolute(file)
+	Trial.on = false
 	_main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	while not _main.hud:
@@ -26,10 +27,14 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false # nothing is looked at; needs --fixed-fps, and goes if the game gets GPU particles
 	var hud: Hud = _main.hud
 	hud.choice.take_deck("own")
+	var part := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args() else ""
 	_is("starts with the title", hud._now == hud._title)
+	if part == "lessons":
+		await _learn(hud)
+	hud.me.lessons = 99
+	hud._open(hud._title)
 	await _tap(hud._title._on)
 	_is("title leads to the lobby", hud._now == hud._lobby)
-	var part := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args() else ""
 	if part in ["", "pages"]:
 		await _walk(hud)
 	if part in ["", "cards"]:
@@ -50,6 +55,27 @@ func _run() -> void:
 			DirAccess.remove_absolute(file)
 	print("%d failed" % _failed)
 	quit(1 if _failed else 0)
+
+
+## Who is new cannot pass the two lessons; they end with a gift
+func _learn(hud: Hud) -> void:
+	await _tap(hud._title._on)
+	for n in Coach.many():
+		_is("lesson %d begins" % n, _main.fight.playing and hud._now == null and hud._coach.at == n)
+		_is("it cannot be left", not hud._leave.visible)
+		for i in 5200:
+			_main.fight.run(0.05)
+			hud._process(0.05)
+			if i % 20 == 0:
+				Pupil.act(hud._coach, _main.fight.game, hud._hand)
+			if hud._end._buttons.visible:
+				break
+		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
+		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
+		await _tap(hud._end._buttons.get_child(0))
+	_is("then comes the lobby", hud._now == hud._lobby)
+	_is("with a gift", hud._card.visible and hud.me.cards.has(Coach.data["gift"]))
+	hud._card.visible = false
 
 
 ## The decks, the opponents, a match given up and a match won

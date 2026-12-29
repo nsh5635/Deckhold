@@ -70,12 +70,13 @@ func _init(me: Profile, rules: Rules, choice: Choice) -> void:
 	add_child(naming)
 	me.changed.connect(_fresh)
 	choice.changed.connect(_fresh)
-	SignIn.it.changed.connect(_fresh)
 
 
 func open() -> void:
 	super()
 	naming.hide()
+	if SignIn.one and not SignIn.one.changed.is_connected(_fresh):
+		SignIn.one.changed.connect(_fresh)
 
 
 func _notification(what: int) -> void:

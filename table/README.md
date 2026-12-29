@@ -66,6 +66,18 @@
 
 스페인어는 스페인과 중남미에서 모두 통하는 말로 골랐습니다. 번역은 Claude가 한 것이고 원어민이 보지 않았습니다.
 
+## 로그인
+
+로그인하면 `profile.json`이 인터넷(Firebase)에도 보관되어 다른 기기에서 이어집니다. 하지 않아도 게임은 같습니다. `ui/sign_in.gd`(창과 때), `ui/cloud.gd`(Firebase), `ui/google_door.gd`(구글에게 누구인지 묻기)로 나뉩니다. 화면은 `SignIn.ask("google")`, `SignIn.state()`, `SignIn.one.changed`만 씁니다.
+
+- 이 기기가 보지 못한 기록은 덮어쓰지 않습니다. 양쪽이 모두 바뀌었으면 사람에게 묻습니다. 바뀌기 전 기록은 `user://profile_before.json`에 하나 남습니다.
+- 진동, 소리, 글씨 크기, 언어(`Cloud.HERE`)는 기기마다 따로입니다. 프로필에 이런 설정을 새로 넣으면 그 목록에도 넣습니다.
+- 더 새로운 버전의 기록은 받지 않고 업데이트하라고 말합니다. 그래서 프로필의 칸을 바꾸면 `config/version`도 올려야 합니다.
+- 어디에 보관하는지는 `data/cloud.json`에 있고 **저장소에 넣지 않습니다**: `{"project", "key", "desktop_id", "desktop_secret", "web_id"}`. 없으면 버튼은 "준비 중"입니다.
+- 보관소의 규칙은 `tools/cloud/firestore.rules`입니다. 자기 기록만 읽고 쓸 수 있습니다. 기록은 기기가 보내므로 금화를 속여 적는 것까지 막지는 못합니다.
+
+검사: `python3 table/tests/fake_cloud.py 8765 & godot --headless --path table -s tests/net.gd -- 8765`
+
 ## 검사
 
     for i in 0 1 2 3; do godot --headless --path table -s tests/run_tests.gd -- $i/4 & done; wait

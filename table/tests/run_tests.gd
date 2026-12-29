@@ -7,6 +7,7 @@ var _passed := 0
 
 
 func _initialize() -> void:
+	Trial.on = false # the game as it is sold
 	var rules := Rules.open(UnitLibrary.read_blows())
 	_check_cards(rules)
 	_check_pictures(rules)
@@ -32,6 +33,12 @@ func _initialize() -> void:
 	_check_levels(rules)
 	_check_foes(rules)
 	_check_keeper()
+	_check_castles(rules)
+	_check_sliding(rules)
+	_check_advice(rules)
+	_check_trial(rules)
+	_check_deeds()
+	_check_lessons(rules)
 	rules.land_mana = 0
 	rules.area_more = 0
 	rules.greet = 0
@@ -107,14 +114,14 @@ func _check_tongues(rules: Rules) -> void:
 		_ok(said.size() == Words.TONGUES.size() - 1 and said.all(func(t: String) -> bool: return t != "" and not hangul.search(t) and marks.call(t) == marks.call(word)), "in other languages: " + word)
 	var seen: Array[String] = []
 	var literal := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
-	for folder: String in ["ui", "view"]:
+	for folder: String in ["ui", "view", "sim"]:
 		for file in DirAccess.get_files_at("res://" + folder):
 			if file.get_extension() == "gd" and file not in ["start_view.gd", "words.gd"]:
 				for line in FileAccess.get_file_as_string("res://%s/%s" % [folder, file]).split("\n"):
 					if not line.strip_edges().begins_with("#") and "\"을\"" not in line: # the ending of Korean words
 						for m in literal.search_all(line.get_slice(" # ", 0).get_slice(" ## ", 0)):
 							seen.append(m.get_string(1).c_unescape())
-	for file: String in ["menus", "news", "shop"]:
+	for file: String in ["menus", "news", "shop", "castles", "deeds", "lessons"]:
 		_words_in(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)), seen)
 	for c: CardDef in rules.cards.values():
 		seen.append(c.name)
@@ -177,6 +184,127 @@ func _check_profile() -> void:
 	var again := Profile.new(file)
 	_ok(again.level == 2 and again.gold == me.gold and again.name == me.name and again.best == 20, "kept")
 	Keeper.drop(file)
+
+
+func _match_of(rules: Rules, deck: Array, foe: Array) -> MatchSim:
+	return MatchSim.new(rules, rules.tables[0], 5, [deck, foe])
+
+
+## Everybody has one castle; doubles and gold make it grow, and the match knows it
+func _check_castles(rules: Rules) -> void:
+	var file := "user://castle_test%d.json" % OS.get_process_id()
+	var me := Profile.new(file)
+	_ok(me.castle == "human" and me.has_castle("human") and not me.has_castle("elf"), "the first castle")
+	me.gold = 5000
+	_ok(not Castles.raise(me, "human"), "no level without a double")
+	Castles.gain(me, "human")
+	_ok(Castles.raise(me, "human") and me.castle_level("human") == 2 and me.castles["human"] == 1 and me.gold == 4800, "a double and gold raise it")
+	Castles.gain(me, "elf")
+	me.castle = "elf"
+	me.keep()
+	var again := Profile.new(file)
+	_ok(again.castle == "elf" and again.castle_level("human") == 2 and again.has_castle("elf"), "castles are kept")
+	Keeper.drop(file)
+	for key: String in Castles.keys():
+		_ok(rules.tribes.has(key), "%s: a castle for a people" % key)
+	for what: String in ["copies", "gold"]:
+		_ok(Castles.data[what].size() == Castles.most() - 1, "%s for every level of a castle" % what)
+	var deck: Array = rules.tables[0]["ai"]["deck"]
+	var g := _match_of(rules, deck, deck)
+	var before := g.decks[0].hp
+	g.fortify(0, Castles.strong(6))
+	_ok(is_equal_approx(g.decks[0].hp, roundf(before * 1.2)) and g.decks[0].max_hp == g.decks[0].hp and g.decks[1].hp == before, "a castle of level 6 has a fifth more health")
+
+
+## A card that falls beside its land slides onto it, from far away it does not
+func _check_sliding(rules: Rules) -> void:
+	var deck := rules.with_lands(rules.ready["human"]["cards"], rules.ready["human"]["lands"])
+	var g := _match_of(rules, deck, deck)
+	var man := rules.cards["swordsman"]
+	var land := rules.cards[deck[rules.hand]]
+	_ok(land.land != "", "a land lies after the hand")
+	var p := rules.places[1]
+	var inside := Vector2(p.x, p.y)
+	_ok(g.settle(0, man, inside) == inside, "who stands well stays there")
+	var beside := Vector2(p.x, p.y + p.h / 2 + 30)
+	if g.node_at(beside.x, beside.y) < 0:
+		var to := g.settle(0, man, beside)
+		_ok(g.node_at(to.x, to.y) >= 0 and g.fits(0, man, g.node_at(to.x, to.y)), "a unit slides to its land")
+	var far := Vector2(p.x, p.y + 5000)
+	_ok(g.settle(0, man, far) == far, "not from far away")
+	var q := rules.places[2]
+	var by := Vector2(q.x + q.w / 2 + 25, q.y)
+	if g.node_at(by.x, by.y) < 0:
+		var to := g.settle(0, land, by)
+		_ok(g.node_at(to.x, to.y) == 2, "a land slides to its free place")
+
+
+## The advisor points to a land for an empty place and to the fire when many stand together, and to nothing without mana
+func _check_advice(rules: Rules) -> void:
+	var deck := rules.with_lands(rules.ready["human"]["cards"], rules.ready["human"]["lands"])
+	var g := _match_of(rules, deck, deck)
+	var adviser := Advisor.new(g, 0)
+	for h: HandCard in g.hands[0]:
+		h.ready = 0
+	g.mana[0] = 9
+	var ideas := adviser.ideas()
+	_ok(ideas.keys().any(func(i: int) -> bool: return rules.cards[g.hands[0][i].card].land != ""), "a land for the free place")
+	var fire := g.hands[0].find_custom(func(h: HandCard) -> bool: return h.card == "firestorm")
+	_ok(fire >= 0 and not ideas.has(fire), "no fire where nobody stands")
+	var p := rules.places[1]
+	for i in 4:
+		g._add(1, "swordsman", 1, p.x - 15 + i * 10, p.y)
+	ideas = adviser.ideas()
+	_ok(ideas.has(fire) and ideas[fire][2] == 4, "fire on four at once: %s" % [ideas.get(fire)])
+	g.mana[0] = 0
+	_ok(not adviser.ideas().has(fire), "nothing that cannot be paid")
+
+
+## The switch of the trial version opens everything and takes nothing, and leaves the real record as it is
+func _check_trial(rules: Rules) -> void:
+	var file := "user://trial_test%d.json" % OS.get_process_id()
+	var me := Profile.new(file)
+	Trial.on = true
+	_ok(me.count("dragon_human") == 1 and me.has_castle("dark") and me.pay("gems", 5000) and me.gems == 20, "the trial opens everything")
+	_ok(me.owned(rules.cards.keys()).size() == rules.cards.size(), "every card")
+	me.trial_cards = false
+	_ok(me.count("dragon_human") == 0 and not me.has_castle("dark"), "but not when it is switched off in the settings")
+	me.trial_cards = true
+	me.gain(["dragon_human"])
+	Trial.on = false
+	_ok(me.count("dragon_human") == 1 and me.gems == 20 and not me.pay("gems", 5000), "and is gone in the real game")
+	_ok(me.rename("  별 하나  ") and me.name == "별 하나" and not me.rename("   ") and me.name == "별 하나", "a name of one's own")
+	me.rename("12345678901234567890")
+	_ok(me.name.length() == Profile.NAME, "that is not too long")
+	Keeper.drop(file)
+
+
+## A medal is taken once, when enough is done
+func _check_deeds() -> void:
+	var file := "user://deeds_test%d.json" % OS.get_process_id()
+	var me := Profile.new(file)
+	for key: String in Deeds.list:
+		_ok(Deeds.value(me, Deeds.list[key]["count"]) >= 0 and int(Deeds.list[key]["medal"]) in [1, 2, 3], "%s can be counted" % key)
+	_ok(not Deeds.any_ready(me) and not Deeds.take(me, "first_win"), "no medal at the beginning")
+	me.settle(0, 0)
+	var gems := me.gems
+	_ok(Deeds.any_ready(me) and Deeds.take(me, "first_win") and me.gems == gems + 5, "the first win")
+	_ok(not Deeds.take(me, "first_win") and Profile.new(file).deeds == ["first_win"], "only once")
+	Keeper.drop(file)
+
+
+## The lessons lend real cards, and every step asks for something that these cards can do
+func _check_lessons(rules: Rules) -> void:
+	_ok(Coach.data["gift"] == "" or rules.cards.has(Coach.data["gift"]), "the gift is a card")
+	for n in Coach.many():
+		var l := Coach.lesson(n)
+		_ok(l["cards"].size() == rules.hand + rules.charms and l["lands"].size() == rules.grounds, "lesson %d: as many cards as a deck" % n)
+		for id: String in l["cards"] + l["lands"] + l["foe"]["cards"]:
+			_ok(rules.cards.has(id), "lesson %d: %s is a card" % [n, id])
+		for s: Dictionary in l["steps"]:
+			_ok(s["do"] in ["lay", "send", "take", "mana", "bond", "gain", "burn", "aura", "read", "win"], "lesson %d: %s" % [n, s["do"]])
+			_ok(s["do"] not in ["send", "mana"] or s["card"] in l["cards"], "lesson %d: the card of %s is lent" % [n, s["do"]])
+		_ok(l["steps"][-1]["do"] == "win", "lesson %d ends with the castle" % n)
 
 
 ## Ten cards, one of them good, and a people's pack holds that people and two cards of none
@@ -279,7 +407,7 @@ func _check_sounds() -> void:
 			_ok(row["db"] <= 0 and (part == "music" or row["most"] > 0 and row["gap"] > 0) \
 				and (row["files"] as Array).all(func(f: String) -> bool: return ResourceLoader.exists("res://audio/%s.ogg" % f)), "the sound " + what)
 	var called := RegEx.create_from_string("(?:Sound\\.play|\\bsound)\\(\"(\\w+)\"")
-	for folder: String in ["ui", "view"]:
+	for folder: String in ["ui", "view", "sim"]:
 		for file in DirAccess.get_files_at("res://" + folder):
 			if file.get_extension() == "gd":
 				for m in called.search_all(FileAccess.get_file_as_string("res://%s/%s" % [folder, file])):

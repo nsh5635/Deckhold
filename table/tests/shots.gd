@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon lesson:<which>.<step>[.<ticks more>] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon lesson:<which>.<step>[.<ticks more>] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -131,6 +131,18 @@ func _shot_gather() -> void:
 
 func _shot_shop() -> void:
 	await _page("shop")
+
+
+## Signed in: the account, and the choice between two records
+func _shot_signed() -> void:
+	await _page("account")
+	_main.net.cloud.who = {"id": "x", "mail": "anna@example.com", "by": "google"}
+	_main.net._show_account()
+
+
+func _shot_records() -> void:
+	await _page("account")
+	_main.net._choose({"save": JSON.stringify({"level": 7, "gold": 12850, "cards": {"bat": 1, "bones": 2}}), "time": "", "at": 1798531200})
 
 
 func _shot_shop2() -> void:
