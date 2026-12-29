@@ -22,8 +22,7 @@ var _pack: PackView
 var _after: Page ## where the opening of a pack leads to
 var me: Profile
 var _now: Page ## the page that covers the table, if any
-var _castle_from: Page ## the same, while the castles lie over the decks
-var _from: Page ## where the way back from the decks leads
+var _trail: Array[Page] = [] ## the pages that led here from the lobby, this one last
 var _pause := Sheet.new()
 var _basics: RulesView ## the rules before the first lesson
 var _summon: SummonSheet
@@ -64,6 +63,7 @@ func _ready() -> void:
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
 	_castles = CastleView.new(me, rules)
 	_card = CardSheet.new(rules, _fight.faces, packs, choice.growth, dust, me)
+	_card.go.connect(_go)
 	_hand = HandView.new(_fight, me, choice.growth)
 	_marks = LandMarks.new(_fight)
 	_hand.marks = _marks
@@ -207,21 +207,15 @@ func _back() -> void:
 		_go("lobby")
 	elif _now == _lobby:
 		_leave_game()
-	elif _now == _pack: # the cards are in the collection already
-		_open(_after)
-	elif _now == _menus["tongue"]:
-		_go((_now as MenuView).home)
 	elif _now == _seek:
 		if _seek.back.visible: # the opponent is not there yet
 			_open(_lobby)
-	elif _now == _castles:
-		_go(_castles.home)
 	elif _now is AccountView and (_now as AccountView).naming.visible:
 		(_now as AccountView).naming.hide()
-	elif _now is MenuView or _watch.visible:
-		_open(_lobby)
 	elif _now:
-		_open(_from)
+		_go("back")
+	elif _watch.visible:
+		_open(_lobby)
 	elif _end.visible:
 		_open(_lobby)
 	elif _basics.visible:
@@ -303,6 +297,8 @@ func _go(where: String) -> void:
 		"lobby":
 			if _now == _opening:
 				enter()
+			elif _now == _pack and me.parcel: # the first pack is taken, however one leaves it
+				_pack.done.emit()
 			else:
 				_open(_lobby)
 		"lesson":
@@ -312,22 +308,22 @@ func _go(where: String) -> void:
 		"seek":
 			_open(_seek)
 		"deck":
-			_from = _now
 			_open(_decks)
 		"castle":
-			_castles.home = "back" if _now == _decks else "lobby"
-			if _now == _decks:
-				_castle_from = _from
 			_open(_castles)
 		"book":
-			_from = _now
 			_open(_book)
 		"back":
-			if _now == _castles: # it was opened from the decks
-				_from = _castle_from
-				_open(_decks)
+			if _now == _pack: # the cards are in the collection already
+				if me.parcel:
+					_pack.done.emit()
+				else:
+					_open(_after)
 			else:
-				_open(_from)
+				if _trail.size() > 1:
+					_open(_trail[-2])
+				else:
+					_go((_now as PlainPage).home)
 		"watch":
 			watch()
 		"match":
@@ -337,8 +333,10 @@ func _go(where: String) -> void:
 				language_home("lobby" if _now == _lobby else "settings")
 			_open(_menus["tongue"])
 		_:
-			if where.begins_with("deck "): # a certain one, to look at
-				_from = _now
+			if where.begins_with("tab "): # a place of the bar below begins anew
+				_trail.clear()
+				_go(where.trim_prefix("tab "))
+			elif where.begins_with("deck "): # a certain one, to look at
 				_open(_decks)
 				_decks.look(where.trim_prefix("deck "))
 			else:
@@ -425,6 +423,14 @@ func _make_menus() -> void:
 
 
 func _open(page: Page) -> void:
+	if page == _lobby:
+		_trail.clear()
+	elif page is PlainPage:
+		var at := _trail.find(page)
+		if at < 0:
+			_trail.append(page)
+		else:
+			_trail.resize(at + 1)
 	get_tree().paused = false
 	if _fight.playing or not _fight.game:
 		_fight.demo()

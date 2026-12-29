@@ -5,12 +5,14 @@ extends Page
 const EDGE := 20.0
 const HEAD := 46.0 ## how high the name and the way back are
 const CARDS := 400.0 ## a column as wide as this holds as many cards side by side as its grid says; a wider one more
-var home := "back" ## where the arrow leads
+var home := "lobby" ## where the way back leads when no other page came before
 var column := VBoxContainer.new()
 var _title: String ## "" for a page that brings its own head
 var _scroll := ScrollContainer.new()
 var _low := 0.0 ## kept free below the column
-var _back: RoundButton
+var ways: WayBar
+var _back: Button
+var _high := HEAD ## how much is kept free above the column
 var _grids: Array[Array] = [] ## each a grid, how many side by side, and whether its cells keep their shape
 
 
@@ -24,8 +26,9 @@ func _init(title: String) -> void:
 	column.add_theme_constant_override("separation", 10)
 	_scroll.add_child(column)
 	if title:
-		_back = RoundButton.new("left", "", func() -> void: go.emit(home), 48)
-		add_child(_back)
+		ways = WayBar.new(go.emit.bind("back"), go.emit.bind("lobby"))
+		_back = ways.back
+		add_child(ways)
 
 
 func open() -> void:
@@ -40,10 +43,10 @@ func _room() -> Vector2:
 
 func _place() -> void:
 	var at := _room()
-	var top := ScreenFit.top + HEAD
+	var top := ScreenFit.top + _high
 	lay(_scroll, Rect2(at.x, top, at.y, size.y - top - _low))
-	if _back:
-		_back.put(Vector2(at.x + 24, ScreenFit.top + 12))
+	if ways:
+		ways.fit(size.x)
 	_fit_grids()
 
 
@@ -64,10 +67,10 @@ func _fit_grids() -> void:
 
 func _draw() -> void:
 	Style.cover(self, art("scene/hall"), Rect2(Vector2.ZERO, size), Vector2(0.5, 0.35), Color(0.34, 0.36, 0.38))
-	Style.fade(self, Rect2(0, 0, size.x, ScreenFit.top + HEAD), Color("070a0c", 0.95), Color("070a0c", 0.5))
-	Style.fade(self, Rect2(0, ScreenFit.top + HEAD, size.x, size.y), Color("070a0c", 0.5), Color("070a0c", 0.7))
+	Style.fade(self, Rect2(0, 0, size.x, ScreenFit.top + _high), Color("070a0c", 0.95), Color("070a0c", 0.5))
+	Style.fade(self, Rect2(0, ScreenFit.top + _high, size.x, size.y), Color("070a0c", 0.5), Color("070a0c", 0.7))
 	if _title:
-		Goth.heading(self, _title, Vector2(size.x / 2, ScreenFit.top + 12), _room().y - 130, 26)
+		Goth.heading(self, _title, Vector2(size.x / 2, ScreenFit.top + 12), ScreenFit.column(size.x, 8).y - WayBar.WIDE * 2 - 100, 26)
 
 
 func head(sign_: String, text: String, color: Color = Style.SAND) -> void:

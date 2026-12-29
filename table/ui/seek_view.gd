@@ -26,7 +26,7 @@ class Row:
 	var level: int
 	var trophies: int
 
-var back: RoundButton
+var back: GoldButton
 var foe: Foe
 var ours := "all" ## a key of OURS
 var _choice: Choice
@@ -55,7 +55,7 @@ func _init(choice: Choice, rules: Rules, me: Profile) -> void:
 		c.draw.connect(q[1])
 		add_child(c)
 	_reel.clip_contents = true
-	back = RoundButton.new("left", "", func() -> void: go.emit("lobby"), 48)
+	back = GoldButton.new("뒤로", "left", go.emit.bind("lobby"))
 	add_child(back)
 
 
@@ -117,7 +117,7 @@ func _place() -> void:
 	_window.size = size
 	var inner := _box().grow(-13)
 	lay(_reel, inner)
-	back.put(Vector2(ScreenFit.column(size.x, 20).x + 14, ScreenFit.top + 6))
+	lay(back, Rect2(ScreenFit.column(size.x, 8).x, ScreenFit.top - 11, WayBar.WIDE, WayBar.HIGH))
 
 
 func _box() -> Rect2:

@@ -414,6 +414,33 @@ func _shop(hud: Hud) -> void:
 	_is("and every card was heard", heard.has("coin") and heard.has("pack_gather") and heard.has("pack_burst") and heard.filter(func(s: String) -> bool: return s in ["pack_common", "pack_rare", "pack_epic", "pack_legend"]).size() >= hud._packs.size - 1)
 	await _tap(hud._pack.take)
 	_is("back in the shop", hud._now == shop)
+	hud.me.gold += 300
+	await _tap(shop.buys["any 1"])
+	_is("no way past before it is torn", not hud._pack.skip.visible and hud._pack.ways.visible)
+	await _tap(hud._pack.tear)
+	await _tap(hud._pack.skip)
+	for i in 50:
+		if hud._pack._t >= hud._pack._over:
+			break
+		await create_timer(0.1).timeout
+	_is("one tap brings all cards at once", hud._pack._t >= hud._pack._over and hud._pack._cards.all(func(c: Dictionary) -> bool: return c["face"] != null) and hud._pack.take.visible and not hud._pack.skip.visible)
+	await _tap(hud._pack.ways.back)
+	_is("and the way back leads to the shop", hud._now == shop)
+	hud._go("army")
+	hud._go("ranks")
+	await _tap((hud._now as PlainPage).ways.back)
+	_is("back is the page before", hud._now == hud._menus["army"])
+	hud._go("ranks")
+	await _tap((hud._now as PlainPage).ways.lobby)
+	_is("and the house is the lobby", hud._now == hud._lobby)
+	hud._go("army")
+	hud._card.open("zombie")
+	await _tap(hud._card.ways.back)
+	_is("a card is closed", not hud._card.visible and hud._now == hud._menus["army"])
+	hud._card.open("zombie")
+	await _tap(hud._card.ways.lobby)
+	_is("or left for the lobby", not hud._card.visible and hud._now == hud._lobby)
+	hud._go("shop")
 	await _tap(shop.buys["any 10"])
 	_is("ten packs are too dear", hud._now == shop and hud.me.gold == 300)
 	await _tap(shop.buys["human 1"])

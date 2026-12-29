@@ -6,7 +6,7 @@ extends Control
 signal go(where: String)
 
 const HIGH := 116.0
-const PLACES: Array[Array] = [["shop", "상점"], ["army", "컬렉션"], ["battle", "전투"], ["season", "시즌"], ["social", "소셜"]]
+const PLACES: Array[Array] = [["shop", "상점"], ["army", "컬렉션"], ["battle", "로비"], ["season", "시즌"], ["social", "소셜"]]
 const WIDE := 440.0 ## the picture of the arcade, its first arch, and from arch to arch
 const FIRST := 12.0
 const ARCH := 83.0

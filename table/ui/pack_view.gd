@@ -50,6 +50,9 @@ var _late: float ## seconds that the opening has waited for a picture
 var _copies: Array[SubViewport] = []
 var tear: GoldButton
 var take: GoldButton
+var skip: GoldButton ## over to the cards, for this pack and for those that lie beside it
+var ways: WayBar
+var _hasty: bool ## it was pressed
 
 
 func _init(faces: CardFaces, packs: Packs, me: Profile) -> void:
@@ -73,7 +76,9 @@ func _init(faces: CardFaces, packs: Packs, me: Profile) -> void:
 	_rose.position = MID
 	tear = GoldButton.new("뜯기", "", _tear)
 	take = GoldButton.new("획득", "", _take)
-	for b: Button in [tear, take]:
+	skip = GoldButton.new("넘기기", "fast", hasten)
+	ways = WayBar.new(go.emit.bind("back"), go.emit.bind("lobby"))
+	for b: Control in [tear, take, skip, ways]:
 		add_child(b)
 
 
@@ -84,6 +89,7 @@ func bring(key: String, packs: Array, gift := false) -> void:
 	_left = packs
 	_n = 0
 	_life = 0
+	_hasty = false
 	_set_out()
 	_wait = true
 
@@ -129,14 +135,15 @@ func _clear() -> void:
 func _fetch() -> bool:
 	var missing := false
 	var ahead := 0
+	var kind := "mid" if _hasty else "full"
 	for c in _cards:
-		if not c["face"] and not c.get("lost") and ahead < AHEAD:
+		if not c["face"] and not c.get("lost") and (ahead < AHEAD or _hasty):
 			ahead += 1
-			if not c.get("asked"):
-				c["asked"] = true
-				_faces.ask(c["card"], "full")
-			c["face"] = _faces.got(c["card"], "full")
-			missing = missing or not c["face"] and _t >= c["f"] - 0.12
+			if c.get("asked") != kind:
+				c["asked"] = kind
+				_faces.ask(c["card"], kind)
+			c["face"] = _faces.got(c["card"], kind)
+			missing = missing or not c["face"] and (_hasty or _t >= c["f"] - 0.12)
 		elif c["face"] and not c.get("small") and _t > c["go"] + 0.5:
 			c["small"] = true
 			_shrink(c)
@@ -176,6 +183,8 @@ func _place() -> void:
 	for c: Control in [_stage, _under, _body, _light, _shards]: # without a size they are not drawn when the shaking takes them over the edge
 		c.size = Vector2(WIDE, HIGH)
 	lay(tear, Rect2(size.x / 2 - 100, _stage.position.y + 842 * k, 200, 64))
+	ways.fit(size.x)
+	lay(skip, Rect2(ways.position.x + ways.size.x - 136, ways.position.y, 136, WayBar.HIGH + 4))
 	lay(take, Rect2(size.x / 2 - 120, _stage.position.y + 842 * k, 240, 64))
 
 
@@ -217,6 +226,22 @@ func hurry() -> void:
 			return
 
 
+## No more waiting: all cards at once, as soon as their pictures are there
+func hasten() -> void:
+	if not _wait and _t < _over:
+		_hasty = true
+
+
+func _leap() -> void:
+	_t = _over
+	var best := 0
+	for c in _cards:
+		best = maxi(best, c["grade"])
+	var name_: String = ["common", "rare", "epic", "legend"][best]
+	_buzz.play(name_)
+	_sound(name_)
+
+
 func _process(dt: float) -> void:
 	if is_visible_in_tree() and _left:
 		run(minf(dt, 0.1))
@@ -229,11 +254,14 @@ func run(dt: float) -> void:
 		_late += dt
 		if _late > PATIENCE: # it is shown without a picture, by its name
 			for c in _cards:
-				if not c["face"] and _t >= c["f"] - 0.12:
+				if not c["face"] and (_hasty or _t >= c["f"] - 0.12):
 					c["lost"] = true
 	else:
 		_late = 0
-	if not _wait and not missing: # no card is turned before its picture has come
+	if _hasty and _t < _over:
+		if not missing:
+			_leap()
+	elif not _wait and not missing: # no card is turned before its picture has come
 		var before := _t
 		_t += dt
 		for b in _beats:
@@ -242,6 +270,8 @@ func run(dt: float) -> void:
 				_sound(b[1])
 		_t = minf(_t, _over + REST)
 	tear.visible = _wait and _t == 0
+	skip.visible = not _wait and _t < _over and not _hasty
+	ways.visible = _wait or _t >= _over
 	take.visible = _t >= _over
 	take.modulate.a = Sparks.part(_t, _over, 0.35)
 	if take.visible:

@@ -267,6 +267,10 @@ func _shot_legend() -> void:
 	await _moment(func(c: Array) -> float: return c[5]["f"] + 1.3)
 
 
+func _shot_skip() -> void:
+	await _moment(func(c: Array) -> float: return c[1]["f"] + 0.3)
+
+
 func _shot_ten() -> void:
 	await _moment(func(_c: Array) -> float: return _main.hud._pack._over + 0.7)
 

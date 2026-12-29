@@ -1,6 +1,8 @@
 class_name CardSheet
 extends ColorRect
-## One card, as large as the screen allows, with all its words, its level and the way to raise it. A tap beside the button closes it.
+## One card, as large as the screen allows, with all its words, its level and the way to raise it. A tap beside the buttons closes it.
+
+signal go(where: String)
 
 const SHAPE := 750.0 / 1050
 const PILE := 10 ## so many doubles lie behind it at most; more look the same
@@ -8,6 +10,7 @@ const STEP := Vector2(4.6, -4.0) ## from one of them to the next
 const FOOT := 236.0 ## kept free below the card
 var _glint: Glint
 var raise: GoldButton
+var ways := WayBar.new(hide, func() -> void: go.emit("lobby"))
 var grind := Style.button("분해", _ask)
 var sheet: GrindSheet
 var rising: RiseView
@@ -36,6 +39,7 @@ func _init(rules: Rules, faces: CardFaces, packs: Packs, growth: Growth, dust: D
 	raise = GoldButton.new("레벨 올리기", "", _raise)
 	add_child(raise)
 	add_child(grind)
+	add_child(ways)
 	sheet = GrindSheet.new(dust, growth, me)
 	sheet.ground.connect(_ground)
 	add_child(sheet)
@@ -93,10 +97,10 @@ func _gui_input(e: InputEvent) -> void:
 
 ## Where the card lies
 func _frame() -> Rect2:
-	var room := size.y - ScreenFit.top - FOOT + 30
+	var room := size.y - ScreenFit.top - FOOT - 34
 	var pile := STEP * _doubles()
 	var wide := minf(size.x - 40 - pile.x, (room + pile.y) * SHAPE)
-	return Rect2((size.x - wide - pile.x) / 2, ScreenFit.top - 24 - pile.y + maxf(0, room + pile.y - wide / SHAPE) / 2, wide, wide / SHAPE)
+	return Rect2((size.x - wide - pile.x) / 2, ScreenFit.top + 40 - pile.y + maxf(0, room + pile.y - wide / SHAPE) / 2, wide, wide / SHAPE)
 
 
 func _doubles() -> int:
@@ -106,6 +110,7 @@ func _doubles() -> int:
 func _place() -> void:
 	if not _card:
 		return
+	ways.fit(size.x)
 	if _glint:
 		_glint.fit(_frame())
 	var level := _me.level_of(_card.id)

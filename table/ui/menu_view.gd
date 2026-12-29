@@ -9,10 +9,9 @@ var rows: Array[Button] = []
 
 func _init(title: String, tab: String) -> void:
 	super(title)
-	home = "lobby"
 	_low = NavBar.HIGH + 6
 	nav = NavBar.new(tab)
-	nav.go.connect(go.emit)
+	nav.go.connect(func(where: String) -> void: go.emit("tab " + where))
 	add_child(nav)
 
 

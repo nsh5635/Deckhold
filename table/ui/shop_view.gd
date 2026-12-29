@@ -20,7 +20,8 @@ var _over := Control.new()
 
 
 func _init(me: Profile, packs: Packs, rules: Rules) -> void:
-	super("", "shop")
+	super("상점", "shop")
+	_high = HEAD + Purse.HIGH + 6
 	_me = me
 	_packs = packs
 	column.add_theme_constant_override("separation", int(GAP))
@@ -58,7 +59,7 @@ func _room() -> Vector2:
 func _place() -> void:
 	super()
 	var at := ScreenFit.column(size.x, 12)
-	lay(_purse, Rect2(at.x, ScreenFit.top, at.y, Purse.HIGH))
+	lay(_purse, Rect2(at.x, ScreenFit.top + HEAD - 4, at.y, Purse.HIGH))
 
 
 func open() -> void:
