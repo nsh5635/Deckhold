@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -22,6 +22,8 @@ func _run() -> void:
 	_main.set_process(false)
 	_main.hud.set_process(false)
 	_main.hud.me.lessons = 99
+	_main.hud.me.bigness = int(OS.get_environment("BIG")) if OS.has_environment("BIG") else 1
+	ScreenFit.fit(root, _main.hud.me.bigness)
 	_main.hud.me.gain(_main.fight.rules.cards.keys().filter(func(id: String) -> bool: return not _main.hud.me.cards.has(id)))
 	var tongue := Words.HOME
 	if args.size() > 1 and args[1].begins_with("tongue="):
@@ -655,6 +657,10 @@ func _shot_lesson(what: String) -> void:
 	print("step ", coach.step, " after ", _main.fight.game.tick / 20, " s")
 	for i in int(at[2]) if at.size() > 2 else 45:
 		_step(0.05)
+		if at.size() > 3 and _main.fight.camera.dashing(): # and then this far into the look from nearby
+			for k in int(at[3]):
+				_step(0.05)
+			break
 
 
 func _step(dt: float) -> void:

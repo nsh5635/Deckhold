@@ -104,12 +104,23 @@ func _next() -> void:
 	_fight.foe_stands = s["do"] != "win"
 	if s.get("foe"):
 		_fight.foe_waits = false
+	if s["do"] == "lay": # its card must not rest just now
+		for h: HandCard in g.hands[0]:
+			if _fight.rules.cards[h.card].land:
+				h.ready = g.tick
 	if s.has("card"):
 		_hand.turn_to(s["card"])
 	var n := 0
 	for card: String in s.get("spawn", []):
-		var p := _fight.rules.places[_front()]
-		g._add(1, card, _front(), p.x - 45 + n * 30, p.y - 26 + (n % 2) * 14)
+		var on := _front()
+		var p := _fight.rules.places[on]
+		var there := Vector2(p.x, p.y - 20)
+		for u in g.units: # the great one of the lesson shows on them what it can do
+			if u.team == 0 and u.card == s.get("before", ""):
+				on = u.at
+				there = Vector2(u.x, u.y - 42)
+				_fight.look_again()
+		g._add(1, card, on, there.x - 40 + n * 20, there.y + (n % 2) * 12)
 		n += 1
 	if step:
 		Sound.play("coin")

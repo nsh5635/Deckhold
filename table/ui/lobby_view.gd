@@ -6,7 +6,7 @@ const TITLE := 129.0 ## below the first line
 ## the upper and the lower colour of its glass, its letters, and its sign until the painted one is there
 const KINDS: Array[Array] = [["unit", "유닛", Color("33404d"), Color("151b22"), Color("e2e8ee"), "swords"], ["spell", "스킬", Color("6a2a16"), Color("2a0f08"), Color("ffd0bd"), "fire"],
 	["aura", "부여마법", Color("43297f"), Color("180d36"), Color("e2d0ff"), "magic"], ["land", "땅", Color("2a6135"), Color("0d2413"), Color("cdf0c6"), "land"], ["castle", "캐슬", Color("6a4a1a"), Color("241604"), Color("ffe6b4"), "castle"]]
-const CHIP := Vector2(78, 60)
+const CHIP := Vector2(78, 54)
 const CASTLE := 4 ## the one of KINDS that is no part of the wheel: it leads to its own page
 var nav := NavBar.new("battle")
 var head: LobbyHead
@@ -92,14 +92,16 @@ func _place() -> void:
 	(sides["watch"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
 	(sides["road"] as RoundButton).put(Vector2(w / 2 + side - 45, 782 + low))
 	var up := (ScreenFit.top - 58) * 0.7 + low * 0.35
-	(sides["day"] as RoundButton).put(Vector2(w / 2 - side + 41, 250 + up))
-	(sides["event"] as RoundButton).put(Vector2(w / 2 - side + 41, 340 + up))
-	(sides["deck"] as RoundButton).put(Vector2(w / 2 + side - 45, 374 + up))
-	lay(sides["season"], Rect2(w / 2 + side - 86, 206 + up, 82, 132))
+	var chips_at := 412 + low
+	var last := minf(352 + up, chips_at - 58) # their words end above the row of signs
+	(sides["event"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 8))
+	(sides["day"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 98))
+	(sides["deck"] as RoundButton).put(Vector2(w / 2 + side - 45, last))
+	lay(sides["season"], Rect2(w / 2 + side - 86, last - 164, 82, 132))
 	var x := (w - 414) / 2
 	for i in chips.size():
-		lay(chips[i], Rect2(Vector2(x + i * (CHIP.x + 6), 408 + low), CHIP))
-	lay(_island, Rect2(w / 2 - 118, 212 + up, 236, 176 + low * 0.3))
+		lay(chips[i], Rect2(Vector2(x + i * (CHIP.x + 6), chips_at), CHIP))
+	lay(_island, Rect2(w / 2 - 118, 212 + up, 236, minf(chips_at - 2, 386 + low * 0.5) - 212 - up)) # its name at the foot of the island
 
 
 ## The cards of one kind in the deck; "" for each that is not known before the match
@@ -142,14 +144,14 @@ func _paint_chip(b: Button, i: int) -> void:
 		Goth.light(b, r.get_center(), CHIP.x * 0.8, 0.5)
 	Goth.panel(b, r, 17, Color("ffe9a6") if on else KINDS[i][2], Color("c78f35") if on else KINDS[i][3], 0)
 	var ink: Color = Goth.INK if on else KINDS[i][4]
-	var c := Vector2(CHIP.x / 2, 24)
+	var c := Vector2(CHIP.x / 2, 20)
 	var t := Goth.maybe("kind_" + KINDS[i][0])
 	if t:
-		b.draw_texture_rect(t, Rect2(c - Vector2.ONE * 18, Vector2.ONE * 36), false)
+		b.draw_texture_rect(t, Rect2(c - Vector2.ONE * 16, Vector2.ONE * 32), false)
 	else:
-		Style.icon(b, KINDS[i][5], c, 26, ink)
+		Style.icon(b, KINDS[i][5], c, 24, ink)
 	var text := Words.of(KINDS[i][1]) + ("" if i == CASTLE else " %d" % _cards(i).size())
-	Style.write(b, text, Vector2(c.x, 47), Style.fit(text, 12, CHIP.x - 14), ink)
+	Style.write(b, text, Vector2(c.x, 41), Style.fit(text, 12, CHIP.x - 14), ink)
 
 
 ## The name of the castle on a small plate at its foot
@@ -158,7 +160,7 @@ func _paint_island() -> void:
 	var level := Words.of("레벨 %d") % _me.castle_level(_me.castle)
 	var px := Style.fit(name_, 14, 130)
 	var wide := Style.wide(name_, px) + Style.wide(level, 12) + 66
-	var r := Rect2((_island.size.x - wide) / 2, _island.size.y - 32, wide, 30)
+	var r := Rect2((_island.size.x - wide) / 2, _island.size.y - 44, wide, 30)
 	if _island.is_pressed():
 		Goth.light(_island, _island.size / 2, _island.size.x * 0.6, 0.6)
 	Goth.plate(_island, r, Purse.NIGHT, Purse.DUSK)

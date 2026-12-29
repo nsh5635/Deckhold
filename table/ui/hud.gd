@@ -114,7 +114,7 @@ func _process(dt: float) -> void:
 		_entrance.run(dt)
 	if _top.visible:
 		_top.run(dt)
-		_coach.quiet = _top.telling() or _entrance.visible or not _hand.live
+		_coach.quiet = _fight.camera.dashing() or _top.telling() or _entrance.visible or not _hand.live
 		if not get_tree().paused:
 			_coach.run(dt)
 	_fight.still = _hand.busy()

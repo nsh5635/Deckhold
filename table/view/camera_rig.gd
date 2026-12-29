@@ -206,6 +206,11 @@ func pace() -> float:
 	return 1 - 0.62 * _near
 
 
+## Whether it looks at a great skill from nearby just now
+func dashing() -> bool:
+	return _near > 0.05
+
+
 func stop_dash() -> void:
 	_dash = maxf(_dash, DASH * 0.72)
 

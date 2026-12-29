@@ -270,7 +270,7 @@ func step() -> void:
 	game.step()
 	for team in 2:
 		if [teaches, foe_stands][team]:
-			game.decks[team].hp = maxf(game.decks[team].hp, game.decks[team].max_hp * 0.35)
+			game.decks[team].hp = maxf(game.decks[team].hp, game.decks[team].max_hp * [0.35, 0.8][team])
 	_bind()
 	for u in game.units:
 		if not _by_id.has(u.id):
@@ -300,6 +300,11 @@ func _bind() -> void:
 						fx.flair.pillar(f.spot, Shapes.TRIBE_LIGHT[tribe], 0.42, 3.2, 1.1)
 						fx.burst(f.mid(0.4), 10, 1.3, Fx.STAR, [Shapes.TRIBE_LIGHT[tribe], Color.WHITE], 0.11, 0.9, 0, 2)
 			_joined[team][tribe] = level
+
+
+## The next great skill is looked at from nearby, however short ago the last one was
+func look_again() -> void:
+	_looked = -99
 
 
 ## Now and then a great skill is seen from nearby, for a moment and a little slower
