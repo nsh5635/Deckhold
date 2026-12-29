@@ -35,6 +35,10 @@ static func of(g: MatchSim, u: Body) -> Dictionary:
 			out["aura " + aura] = [Words.of(AURAS[aura]), true]
 	if u.sick > g.tick:
 		out["sick"] = [Words.of("아픔"), false]
+	if u.asleep > g.tick:
+		out["asleep"] = [Words.of("잠듦"), false]
+	if g._spur(u, "cheer"):
+		out["cheer"] = [Words.of("공격 +%d%%") % roundi(g._spur(u, "cheer") * 100), true]
 	if u.rooted > g.tick:
 		out["rooted"] = [Words.of("발 묶임"), false]
 	if u.to < 0:

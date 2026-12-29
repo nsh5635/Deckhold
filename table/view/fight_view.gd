@@ -418,6 +418,10 @@ func _show(e: Dictionary) -> void:
 			fx.breath.blaze(field.on(e["x"], e["y"]), e["r"] / 100 / S, "goblin", e["time"])
 		"bolt":
 			_show_bolt(field.on(e["x"], e["y"]))
+		"leap":
+			_show_leap(field.on(e["x"], e["y"]) + Vector3(0, 0.45, 0), field.on(e["tx"], e["ty"]) + Vector3(0, 0.45, 0))
+		"sleep":
+			_show_sleep(field.on(e["x"], e["y"]))
 		"raise":
 			_show_risen(field.on(e["x"], e["y"]))
 		"regrow":
@@ -552,6 +556,30 @@ func _show_bolt(p: Vector3) -> void:
 	fx.ring(p, 0.3, 3.2, 0.35, Color("dfeaff"))
 	fx.burst(to, 16, 2.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.1, 0.5, 0, 1.5, 4)
 	fx.jolt(0.03)
+
+
+## Lightning from one foe to the next
+func _show_leap(from: Vector3, to: Vector3) -> void:
+	sound("chain")
+	var last := from
+	for i in range(1, 6):
+		var q := from.lerp(to, i / 5.0) + (Vector3(randf_range(-0.14, 0.14), randf_range(-0.05, 0.2), randf_range(-0.14, 0.14)) if i < 5 else Vector3.ZERO)
+		fx.shoot(last, q, 0.06, [Color.WHITE, Color("8fc0ff")], 0)
+		for j in 3:
+			fx.spark(last.lerp(q, j / 3.0), Fx.PUFF, Color("cfe2ff") if j % 2 else Color.WHITE, 0.1, 0.24, Vector3.ZERO, -0.2)
+		last = q
+	fx.flair.flash(to, Color("b8d4ff"), 1.6, 0.2)
+	fx.burst(to, 6, 1.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.08, 0.35, 0, 1.5, 3)
+
+
+## Green butterflies settle on who falls asleep
+func _show_sleep(p: Vector3) -> void:
+	fx.flair.circle(p, Color("6df0a8"), 0.9, 1.6, 0.8)
+	fx.ring(p + Vector3(0, 0.5, 0), 0.9, -0.9, 0.6, Color("9dffc8"))
+	for i in 10:
+		var a := i * TAU / 10
+		fx.spark(p + Vector3(cos(a) * 0.5, 0.5 + 0.05 * (i % 4), sin(a) * 0.5), Fx.LEAF, Color("9dffc8") if i % 2 else Color("4fd68c"),
+			0.12, 1.5, Vector3(-sin(a) * 0.5, 0.16, cos(a) * 0.5), 0, 0.5, 0, 1.5)
 
 
 func _show_risen(p: Vector3) -> void:

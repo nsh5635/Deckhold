@@ -17,6 +17,7 @@
  "of": {
   "wall_archer": "arrow", "elf_archer": "arrow", "bones": "arrow",
   "healer": "magic", "shaman": "magic", "druid": "magic",
+  "storm_mage": "magic", "butterfly_mage": "magic", "petal_queen": "magic", "rose_countess": "magic",
   "pikeman": "spear", "rider": "spear", "hook": "spear",
   "mace_knight": "club", "bone_ogre": "club", "goblin_warrior": "club", "elf_tree": "club", "bomber": "club",
   "spiker": "fist", "warden": "fist", "zombie": "claw", "bat": "claw", "werewolf": "claw",

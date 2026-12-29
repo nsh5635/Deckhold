@@ -23,6 +23,7 @@ var auras: Dictionary[String, int] = {} ## name -> tick it ends
 var rooted: int
 var sick: int
 var marked: int ## until this tick it bursts when it falls
+var asleep: int ## until this tick he does nothing
 var slowed: int ## until this tick he walks half as fast,
 var cursed: int ## strikes weaker,
 var dulled: int ## and strikes slower
@@ -59,7 +60,7 @@ var spot_y: float
 
 func twin() -> Body:
 	var b := Body.new()
-	for p: String in ["team", "card", "c", "r", "x", "y", "max_hp", "at", "to", "via", "might", "greeted", "rooted", "sick", "marked", "slowed", "cursed", "dulled",
+	for p: String in ["team", "card", "c", "r", "x", "y", "max_hp", "at", "to", "via", "might", "greeted", "rooted", "sick", "marked", "asleep", "slowed", "cursed", "dulled",
 			"parried", "struck", "rose", "fed", 			"run", "spawn", "down", "stun", "flash", "hooked", "burst", "target", "pick"]:
 		b.set(p, get(p))
 	return b
