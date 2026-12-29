@@ -708,11 +708,11 @@ func _shot_film(what: String) -> void:
 	var f: FightView = _main.fight
 	_begin(1, tribe, 0)
 	f._cast([["dragon_" + tribe, "mace_knight", "elf_blade", "bones", "goblin_warrior"]])
-	_main.hud._change_eye()
+	_main.hud._guide.hide() # nothing lies over the picture
 	_go(3)
 	var g: MatchSim = f.game
 	var mid: Rules.Place = g.rules.places[2]
-	g._add(0, "dragon_" + tribe, 2, mid.x - 10, mid.y + 85).spawn = 0
+	g._add(0, "dragon_" + tribe, 2, mid.x - 10, mid.y + 60).spawn = 0
 	for x: float in [-45, -15, 15, 45]:
 		g._add(1, "goblin_warrior" if tribe != "goblin" else "bones", 2, mid.x + x, mid.y - 35 - absf(x) * 0.3).spawn = 0
 	for i in int(what.get_slice(":", 3)):
@@ -739,3 +739,20 @@ func _shot_party(what: String) -> void:
 	for i in cards.size():
 		g._add(0 if i < 3 else 1, cards[i], 2, mid.x + (i % 3 - 1) * 55, mid.y + (95 if i < 3 else -40)).spawn = 0
 	_go(1.1)
+
+
+## New units of ours in a fight, seen from near: squad:<card>,<card>...:<seconds>
+func _shot_squad(what: String) -> void:
+	var cards := what.get_slice(":", 1).split(",")
+	_begin(1, "human", 0)
+	_main.fight._cast([Array(cards) + ["goblin_warrior"]])
+	_main.hud._change_eye()
+	_main.hud._guide.hide()
+	_go(3)
+	var g: MatchSim = _main.fight.game
+	var mid: Rules.Place = g.rules.places[2]
+	for i in cards.size():
+		g._add(0, cards[i], 2, mid.x + 14 + (i - (cards.size() - 1) * 0.5) * 32, mid.y + 62 + (i % 2) * 26).spawn = 0
+	for x: float in [-50, -17, 17, 50]:
+		g._add(1, "goblin_warrior", 2, mid.x + x, mid.y - 30).spawn = 0
+	_go(what.get_slice(":", 2).to_float())
