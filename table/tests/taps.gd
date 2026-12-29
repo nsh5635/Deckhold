@@ -1,6 +1,6 @@
 extends SceneTree
 ## Walks through the pages with real taps, plays a match to its end and comes back:
-##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 --fixed-fps 60 -s tests/taps.gd [-- pages|cards|match|tongues]
+##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 --fixed-fps 60 -s tests/taps.gd [-- pages|cards|match|tongues|lessons]
 ## Without a word all four parts; side by side each needs its own XDG_DATA_HOME.
 
 var _main: Node
@@ -18,6 +18,7 @@ func _run() -> void:
 		if FileAccess.file_exists(file):
 			kept[file] = FileAccess.get_file_as_string(file)
 			DirAccess.remove_absolute(file)
+	Trial.on = false
 	_main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	while not _main.hud:
@@ -26,10 +27,13 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false # nothing is looked at; needs --fixed-fps, and goes if the game gets GPU particles
 	var hud: Hud = _main.hud
 	hud.choice.take_deck("own")
-	_is("starts with the title", hud._now == hud._title)
-	await _tap(hud._title._on)
-	_is("title leads to the lobby", hud._now == hud._lobby)
 	var part := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args() else ""
+	_is("who is new begins with the first lesson at once", _main.fight.playing and hud._now == null and hud._coach.at == 0)
+	if part == "lessons":
+		await _learn(hud)
+	hud.me.lessons = 99
+	hud.begin_day()
+	_is("everyone else begins with the lobby", hud._now == hud._lobby)
 	if part in ["", "pages"]:
 		await _walk(hud)
 	if part in ["", "cards"]:
@@ -50,6 +54,52 @@ func _run() -> void:
 			DirAccess.remove_absolute(file)
 	print("%d failed" % _failed)
 	quit(1 if _failed else 0)
+
+
+## Who is new cannot pass the two lessons; they end with the first pack
+func _learn(hud: Hud) -> void:
+	for n in Coach.many():
+		_is("lesson %d begins" % n, _main.fight.playing and hud._now == null and hud._coach.at == n)
+		_is("it cannot be left", not hud._leave.visible)
+		for i in 5200:
+			_main.fight.run(0.05)
+			hud._process(0.05)
+			if i % 20 == 0:
+				Pupil.act(hud._coach, _main.fight.game, hud._hand)
+			if hud._end.visible and hud._end._t > 3:
+				break
+		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
+		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
+		await _tap(hud._end._buttons.get_child(0))
+	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
+	await _tap(hud._lobby.gift.tear)
+	_is("which is torn at once", hud._now == hud._pack and hud._pack._cards.size() == 16 and not hud._pack._wait)
+	hud._pack._wait = false
+	hud._pack._t = hud._pack._over + 1
+	await _tap(hud._pack.take)
+	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel and not hud._lobby.gift.visible)
+	# once more as somebody new, who passes them over and does them later
+	hud.me.lessons = 0
+	hud.enter()
+	var had := [hud.me.gold, hud.me.gems]
+	await _tap(hud._coach._skip)
+	_is("passing over asks first", hud._pass.visible and paused and hud.me.lessons == 0)
+	await _tap(hud._pass.column.get_child(2))
+	_is("one can stay", not hud._pass.visible and not paused and hud._coach.at == 0)
+	await _tap(hud._coach._skip)
+	await _tap(hud._pass.column.get_child(3))
+	_is("or go: the first cards, no reward", hud._now == hud._lobby and hud._lobby.gift.visible and hud.me.parcel.size() == 16 and [hud.me.gold, hud.me.gems] == had and hud.me.owed == Coach.many())
+	hud.me.parcel = []
+	for n in Coach.many():
+		hud._coach.at = n
+		hud._learned()
+	_is("who does them later gets it once", hud.me.gold > had[0] and hud.me.gems > had[1] and hud.me.owed == 0)
+	had = [hud.me.gold, hud.me.gems]
+	hud._coach.at = 0
+	hud._learned()
+	_is("and not again", [hud.me.gold, hud.me.gems] == had)
+	hud.me.parcel = []
+	hud._coach.end()
 
 
 ## The decks, the opponents, a match given up and a match won
@@ -84,12 +134,14 @@ func _match(hud: Hud) -> void:
 	hud.pause()
 	hud.menu()
 	_is("given up", hud._now == hud._lobby and not _main.fight.playing)
-	for row: Array in [["army", hud._lobby], ["shop", hud._lobby], ["seek", hud._lobby], ["tongue", hud._lobby], ["lobby", hud._title]]:
+	for row: Array in [["army", hud._lobby], ["shop", hud._lobby], ["seek", hud._lobby], ["tongue", hud._lobby]]:
 		hud._go(row[0])
 		hud._back()
 		_is("the phone's back button from " + row[0], hud._now == row[1])
-	hud.choice.take_deck(Choice.CHANCE)
 	hud._go("lobby")
+	hud._back()
+	_is("the back button of the lobby asks before it ends the game", hud._now == hud._lobby and hud._bye.visible)
+	hud.choice.take_deck(Choice.CHANCE)
 	await _tap(hud._lobby._on)
 	await _found(hud)
 	_is("a deck of chance", hud._hand.bonus != "")
@@ -174,14 +226,47 @@ func _walk(hud: Hud) -> void:
 	hud._go("account")
 	await _tap((hud._now as AccountView).picks["vampire"])
 	_is("another face", Profile.new().face == "vampire")
+	var page := hud._now as AccountView
+	page.open()
+	await _tap(page.pen)
+	_is("the pen opens the sheet for the name", page.naming.visible)
+	page.naming.line.text = "별하나"
+	await _tap(page.naming._on)
+	_is("a name of one's own", Profile.new().name == "별하나" and not page.naming.visible)
+	hud.me.wins = maxi(1, hud.me.wins)
+	var gems := hud.me.gems
+	await _tap(page.medals["first_win"])
+	_is("a medal is taken", Profile.new().gems == gems + 5)
+	hud._go("lobby")
+	await _tap(hud._lobby._island)
+	_is("the castle in the lobby leads to the castles", hud._now == hud._castles)
+	await _tap(hud._castles.tiles["elf"])
+	await _tap(hud._castles.take)
+	_is("one that is not owned leads to the shop", hud._now == hud._shop)
+	hud.me.gold += 5000
+	await _tap(hud._shop.buys["castle elf"])
+	await _tap(hud._shop.buys["castle elf"])
+	_is("where it is bought, twice", Profile.new().castles.get("elf") == 2)
+	hud._go("lobby")
+	hud._go("deck")
+	await _tap(hud._decks._castle)
+	await _tap(hud._castles.tiles["elf"])
+	await _tap(hud._castles.take)
+	await _tap(hud._castles.raise)
+	_is("it is chosen and raised", Profile.new().castle == "elf" and Profile.new().castle_level("elf") == 2)
+	hud._back()
+	_is("back to the decks", hud._now == hud._decks)
+	hud._back()
+	_is("and to the lobby, where it stands", hud._now == hud._lobby and hud._lobby._hall.castle == "elf")
 	hud._go("settings")
-	await _tap(hud._menus["settings"].rows[4])
+	await _tap(hud._menus["settings"].rows[-1])
 	_is("the settings lead to the languages", hud._now == hud._menus["tongue"])
 	hud._back()
 	_is("and back", hud._now == hud._menus["settings"])
 	await _tap(hud._menus["settings"].rows[0])
 	_is("no trembling", not Profile.new().buzz)
 	await _tap(hud._menus["settings"].rows[0])
+	hud._now.open()
 	for q: Array in [[1, 0.0, 0], [1, 0.8, 8], [2, 0.3, 3], [2, 0.7, 7]]:
 		var bar: Control = hud._menus["settings"].rows[q[0]]
 		await create_timer(0.3).timeout
@@ -193,6 +278,12 @@ func _walk(hud: Hud) -> void:
 		await create_timer(0.3).timeout
 		await _tap_at(row.global_position + Vector2(160 + (i + 0.5) * (row.size.x - 178) / 3, 40))
 		_is("words %s" % ScreenFit.NAMES[i], Profile.new().bigness == i and root.content_scale_size == Vector2i((ScreenFit.LEAST * ScreenFit.SIZES[i]).round()))
+	for i: int in [2, 0]:
+		var row: Control = hud._menus["settings"].rows[6]
+		(hud._now.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).ensure_control_visible(row)
+		await create_timer(0.3).timeout
+		await _tap_at(row.global_position + Vector2(160 + (i + 0.5) * (row.size.x - 178) / 3, 40))
+		_is("speed %d" % i, Profile.new().tempo == i)
 	hud._go("lobby")
 
 
@@ -303,11 +394,11 @@ func _turn_cards(hud: Hud) -> void:
 	for i: int in [1, 2, 3]:
 		await _tap(hud._lobby.chips[i])
 		await create_timer(2.2).timeout
-		_is("kind %d" % i, fan._cards.size() == [9, 1, 4, 2][i] and fan._phase == FanView.Phase.REST)
+		_is("kind %d" % i, fan._cards.size() == [11, 1, 2, 2][i] and fan._phase == FanView.Phase.REST)
 	await _tap(hud._lobby.chips[1])
 	await _tap(hud._lobby.chips[0])
 	await create_timer(2.5).timeout
-	_is("two kinds in a hurry", fan._cards.size() == 9)
+	_is("two kinds in a hurry", fan._cards.size() == 11)
 
 
 func _press(at: Vector2, down: bool) -> void:
@@ -336,6 +427,12 @@ func _is(what: String, right: bool) -> void:
 
 
 func _tap(c: Control) -> void:
+	var above: Node = c.get_parent()
+	while above and not above is ScrollContainer:
+		above = above.get_parent()
+	if above: # far down on its page
+		(above as ScrollContainer).ensure_control_visible(c)
+		await create_timer(0.1).timeout
 	await create_timer(0.3).timeout # laid out by now
 	await _tap_at(c.get_global_rect().get_center())
 

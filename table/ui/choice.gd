@@ -17,10 +17,14 @@ var _dice := RandomNumberGenerator.new()
 var _rules: Rules
 var _me: Profile
 var _file: String
+var _starter: Dictionary
+var _packs: Packs
 
 
 func _init(rules: Rules, me: Profile, packs: Packs, file: String = FILE) -> void:
-	var starter: Dictionary = packs.data["starter"] # the cards and lands everyone begins with
+	_packs = packs
+	_starter = packs.data["starter"]
+	var starter := _starter # the cards and lands everyone begins with
 	foes = Foes.new(rules, packs)
 	growth = Growth.new(packs)
 	_dice.randomize()
@@ -34,10 +38,16 @@ func _init(rules: Rules, me: Profile, packs: Packs, file: String = FILE) -> void
 			deck = key
 	if not me.cards:
 		_welcome(starter)
-	if not _whole(me.own_cards, me.own_lands):
-		_mend(starter)
+	check()
+
+
+## After cards have come or gone: every deck holds only what is owned
+func check() -> void:
+	if not _whole(_me.own_cards, _me.own_lands):
+		_mend(_starter)
 	if not can(deck):
 		deck = OWN
+	changed.emit()
 
 
 ## The first cards. Who already played when every card was free keeps the mixed deck and the deck chosen last
@@ -54,6 +64,26 @@ func _welcome(starter: Dictionary) -> void:
 	_me.keep()
 
 
+## The pack after the lessons is waiting from now on, and does not change any more. The guest in it joins the own deck
+func welcome(with_guest: bool = true) -> void:
+	_me.parcel = _packs.first_pack(with_guest)
+	var guest: String = _me.parcel[-1]
+	if guest not in _starter["cards"]:
+		_me.gain([guest])
+		if _starter["seat"] in _me.own_cards and guest not in _me.own_cards:
+			_me.own_cards[_me.own_cards.find(_starter["seat"])] = guest
+	_me.keep()
+	changed.emit()
+
+
+## The lessons were done after all: only the guest was still missing
+func welcome_guest() -> void:
+	welcome()
+	var guest: String = _me.parcel[-1]
+	_me.parcel = [] if guest in _starter["cards"] else [guest]
+	_me.keep()
+
+
 ## Puts an own deck right, one of an older version with other numbers of cards too: what can stay stays, then come
 ## cards that are owned, and at last the first cards, which are given if they are not there
 func _mend(starter: Dictionary) -> void:
@@ -63,7 +93,9 @@ func _mend(starter: Dictionary) -> void:
 		var c := _rules.cards[id]
 		return 2 if c.land else 1 if c.aura else 0
 	var out: Array[Array] = [[], [], []]
-	var most := [_rules.hand, _rules.charms, _rules.grounds]
+	var had: Array = _me.own_cards if _me.own_cards else starter["cards"]
+	var magic := clampi(had.filter(func(id: Variant) -> bool: return sort.call(id) == 1).size(), _rules.charms_least, _rules.charms)
+	var most := [_rules.hand + _rules.charms - magic, magic, _rules.grounds]
 	var given: Array = starter["cards"] + starter["lands"]
 	for list: Array in [_me.own_cards + _me.own_lands, given.filter(func(id: String) -> bool: return _me.count(id) > 0), _me.cards.keys(), given]:
 		for id: Variant in list:
@@ -76,14 +108,19 @@ func _mend(starter: Dictionary) -> void:
 	_me.keep()
 
 
-## A deck that can be played: every card known, owned, only once and in its place
+## A deck that can be played: every card known, owned, only once and in its place, the enchantments last
 func _whole(cards: Array, grounds: Array) -> bool:
 	var all := cards + grounds
-	return cards.size() == _rules.hand + _rules.charms and grounds.size() == _rules.grounds \
+	var magic := cards.filter(_is_charm).size()
+	return cards.size() == _rules.hand + _rules.charms and grounds.size() == _rules.grounds and magic >= _rules.charms_least and magic <= _rules.charms \
 		and all.all(func(id: Variant) -> bool: return id is String and _rules.cards.has(id) and _me.count(id) > 0 and all.count(id) == 1) \
 		and range(all.size()).all(func(i: int) -> bool:
 			var c := _rules.cards[all[i]]
-			return c.land != "" if i >= cards.size() else c.aura > 0 if i >= _rules.hand else c.is_unit() or c.spell and not c.aura)
+			return c.land != "" if i >= cards.size() else c.aura > 0 if i >= cards.size() - magic else c.is_unit() or c.spell and not c.aura)
+
+
+func _is_charm(id: Variant) -> bool:
+	return id is String and _rules.cards.has(id) and _rules.cards[id].aura > 0
 
 
 func decks() -> Array:
@@ -100,7 +137,7 @@ func missing(key: String) -> Array:
 
 
 func can(key: String) -> bool:
-	return _rules.can_chance(_me.cards.keys()) if key == CHANCE else not missing(key)
+	return _rules.can_chance(_me.owned(_rules.cards.keys())) if key == CHANCE else not missing(key)
 
 
 func take_deck(key: String) -> void:
@@ -111,6 +148,7 @@ func take_deck(key: String) -> void:
 ## Looks for an opponent who fits the deck
 func seek() -> Foe:
 	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice)
+	foe.castle_level = clampi(_me.castle_level(_me.castle) + int(foe.skill["levels"]), 1, Castles.most())
 	return foe
 
 
@@ -119,22 +157,36 @@ func swap(out: String, into: String) -> void:
 	for list: Array in [_me.own_cards, _me.own_lands]:
 		if out in list and into not in list:
 			list[list.find(out)] = into
+	_me.own_cards = _me.own_cards.filter(func(id: String) -> bool: return not _is_charm(id)) + _me.own_cards.filter(_is_charm)
 	_me.keep()
 	changed.emit()
 
 
-## Owned cards that could take the place of this one, the dearest last
+## Owned cards that could take the place of this one, the dearest last: those of its kind, then an enchantment for a unit and
+## the other way round as long as the deck keeps the right number of enchantments
 func others(card: String) -> Array:
 	var c := _rules.cards[card]
-	var list: Array = _me.cards.keys().filter(func(id: String) -> bool:
+	var magic := _me.own_cards.filter(_is_charm).size()
+	var list: Array = _me.owned(_rules.cards.keys()).filter(func(id: String) -> bool:
 		var d := _rules.cards[id]
-		return id not in _me.own_cards and id not in _me.own_lands and [d.is_unit(), d.aura > 0, d.land != ""] == [c.is_unit(), c.aura > 0, c.land != ""])
-	list.sort_custom(func(a: String, b: String) -> bool: return [_rules.cards[a].cost, a] < [_rules.cards[b].cost, b])
+		return id not in _me.own_cards and id not in _me.own_lands \
+			and ([d.is_unit(), d.aura > 0, d.land != ""] == [c.is_unit(), c.aura > 0, c.land != ""] or c.is_unit() and d.aura and magic < _rules.charms or c.aura and d.is_unit() and magic > _rules.charms_least))
+	list.sort_custom(func(a: String, b: String) -> bool: return [int(_is_charm(a) != (c.aura > 0)), _rules.cards[a].cost, a] < [int(_is_charm(b) != (c.aura > 0)), _rules.cards[b].cost, b])
 	return list
 
 
 func deck_name(key: String = deck) -> String:
 	return "랜덤 덱" if key == CHANCE else "내 덱" if key == OWN else str(_rules.ready[key]["name"])
+
+
+## How strong the deck is in one number: attack and health of its units, and what the other cards cost, all with their
+## levels. 0 for a deck of chance, nobody knows it before
+func power() -> int:
+	var sum := 0.0
+	for id: String in hand() + charms() + lands():
+		var c := _rules.cards[id]
+		sum += ((c.hp / 10 + c.show / 10 * 3) * c.count if c.is_unit() else 60.0 + 20 * c.cost) * (1 + _rules.level_gain * (_me.level_of(id) - 1))
+	return roundi(sum)
 
 
 func _list(key: String, what: String) -> Array:
@@ -143,14 +195,23 @@ func _list(key: String, what: String) -> Array:
 	return _rules.ready[key][what]
 
 
+## The tribe that three of four units of the deck belong to, or "all"
+func people() -> String:
+	var tribes := hand().map(func(id: String) -> String: return _rules.cards[id].tribe if _rules.cards[id].is_unit() else "").filter(func(t: String) -> bool: return t != "")
+	for t: String in _rules.tribes:
+		if tribes and tribes.count(t) * 4 >= tribes.size() * 3:
+			return t
+	return "all"
+
+
 ## The units and spells of the hand; none for a deck of chance, nobody knows them yet
 func hand() -> Array:
-	return [] if deck == CHANCE else _list(deck, "cards").slice(0, _rules.hand)
+	return [] if deck == CHANCE else _list(deck, "cards").filter(func(id: String) -> bool: return not _is_charm(id))
 
 
 ## The enchantments that come after them
 func charms() -> Array:
-	return [] if deck == CHANCE else _list(deck, "cards").slice(_rules.hand)
+	return [] if deck == CHANCE else _list(deck, "cards").filter(_is_charm)
 
 
 func lands() -> Array:
@@ -159,7 +220,7 @@ func lands() -> Array:
 
 ## Everything for the next match, in the order of the hand; the last one of a deck of chance is its bonus
 func dealt() -> Array[String]:
-	return _rules.random_deck(_me.cards.keys()) if deck == CHANCE else _rules.with_lands(_list(deck, "cards"), _list(deck, "lands"))
+	return _rules.random_deck(_me.owned(_rules.cards.keys())) if deck == CHANCE else _rules.with_lands(_list(deck, "cards"), _list(deck, "lands"))
 
 
 func _keep() -> void:

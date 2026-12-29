@@ -9,6 +9,9 @@ uniform sampler2D mask : filter_linear, repeat_disable;
 uniform vec2 size = vec2(440.0, 956.0);
 uniform float lift = 0.0; // how far the island hangs above its place on a tall screen
 uniform float t = 0.0; // seconds
+uniform vec2 foot = vec2(576.0, 900.0);
+uniform vec3 spray = vec3(0.55, 0.75, 0.95);
+uniform vec2 lamp = vec2(413.0, 462.0);
 
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -56,7 +59,6 @@ void fragment(){
 	if(b.a>0.&&back)c=mix(c,bc,b.a);
 	float bob=3.4*sin(t*.75);
 	vec2 q=(p-vec2(220.,320.+lift+bob))/.35+vec2(416.,565.);
-	vec2 foot=vec2(576.,900.);
 	if(q.x>141.&&q.x<691.&&q.y>216.&&q.y<958.){
 		vec3 m=texture(mask,iuv(q)).rgb;
 		float gust=.55+.45*sin(t*.5+q.x*.006);
@@ -79,14 +81,14 @@ void fragment(){
 		  i=mix(i,w,m.g);
 		  a*=1.-.75*smoothstep(860.,915.,q.y);
 		}
-		i+=vec3(1.,.55,.15)*exp(-dot(q-vec2(413.,462.),q-vec2(413.,462.))/160.)*(.55+.25*noise(vec2(t*3.,2.)));
+		i+=vec3(1.,.55,.15)*exp(-dot(q-lamp,q-lamp)/160.)*(.55+.25*noise(vec2(t*3.,2.)));
 		c=mix(c,i,a);
 	}
 	vec2 u=q-foot; float mist=exp(-dot(u*vec2(.55,1.),u*vec2(.55,1.))/520.);
-	c+=vec3(.55,.75,.95)*mist*(.35+.5*noise(u*.06+vec2(t*.5,t*1.3)));
+	c+=spray*mist*(.35+.5*noise(u*.06+vec2(t*.5,t*1.3)));
 	if(dot(u,u)<9000.)for(int k=0;k<18;k++){float n=float(k),f=fract(t*(.6+.4*h1(n))+h1(n+4.));
 		vec2 o=vec2((h1(n+floor(t*.6)*0.)-.5)*120.*f,-46.*h1(n+8.)*sin(3.1416*f)+34.*f*f);
-		c+=vec3(.8,.93,1.)*(1.-f)*smoothstep(3.2,1.,length(u-o));}
+		c+=mix(spray,vec3(1.),.4)*(1.-f)*smoothstep(3.2,1.,length(u-o));}
 	if(b.a>0.&&!back)c=mix(c,bc,b.a);
 	for(int k=0;k<16;k++){float n=float(k),f=fract(t*(.018+.022*h1(n))+h1(n+2.));
 		vec2 o=vec2(220.+440.*wide*(h1(n+5.)-.5)+16.*sin(t*.4+n*3.),760.-600.*f); if(abs(p.y-o.y)>90.)continue; float d=length(p-o),z=.7+1.1*h1(n+11.);

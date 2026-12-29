@@ -13,10 +13,11 @@ var _picks: Array[Button] = []
 var _done: GoldButton
 var _shown: String ## the deck whose cards lie here; one that is still locked can be looked at
 var swap: SwapSheet
+var _castle: Button
 
 
 func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
-	super("덱 고르기")
+	super("나의 군단")
 	_choice = choice
 	_rules = rules
 	_faces = faces
@@ -32,6 +33,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 		g.add_child(b)
 	_cards.add_theme_constant_override("separation", 5)
 	column.add_theme_constant_override("separation", 5)
+	column.add_child(_castle_row())
 	column.add_child(_cards)
 	_done = GoldButton.new("이 덱으로", "", func() -> void:
 		if _choice.can(_shown):
@@ -40,6 +42,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	swap = SwapSheet.new(choice, rules, faces, me, asked.emit)
 	add_child(swap)
 	choice.changed.connect(_fill)
+	me.changed.connect(func() -> void: _castle.queue_redraw())
 	_shown = choice.deck
 	_fill()
 
@@ -118,14 +121,66 @@ func _fill() -> void:
 		elif not _choice.can(_shown):
 			_tell(Words.of("어두운 카드 %d장을 카드팩에서 얻으면 이 덱이 열립니다.") % _choice.missing(_shown).size())
 		var cards := _choice._list(_shown, "cards")
-		head("cards", Words.of("손패 %d장") % _rules.hand)
-		_row(cards.slice(0, _rules.hand), 4)
-		head("magic", Words.of("부여마법 %d장") % _rules.charms)
-		_row(cards.slice(_rules.hand), 5)
+		_bonds(cards + _choice._list(_shown, "lands"))
+		var magic := cards.filter(_choice._is_charm)
+		var others := cards.filter(func(id: String) -> bool: return id not in magic)
+		head("cards", Words.of("손패 %d장") % others.size())
+		_row(others, 4)
+		head("magic", Words.of("부여마법 %d장") % magic.size())
+		_row(magic, 5)
 		head("land", Words.of("땅 %d장") % _rules.grounds, Style.MINT)
 		_row(_choice._list(_shown, "lands"), 5)
 	column = own
 	_fit_grids()
+
+
+## The castle that goes with the deck; a tap leads to the others
+func _castle_row() -> Button:
+	_castle = Style.bare(func() -> void: go.emit("castle"))
+	_castle.mouse_filter = MOUSE_FILTER_PASS
+	_castle.custom_minimum_size.y = 62
+	_castle.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, _castle.size)
+		Goth.panel(_castle, r, 20, Color("6a4a1a") if _castle.is_pressed() else Color("33413f"), Color("0c1213"), 0)
+		Style.picture(_castle, CastleView.picture(_me.castle), Rect2(9, 8, 66, 46), 8, Color.WHITE, 1, Vector2(0.5, 0.3))
+		Style.write(_castle, "캐슬", Vector2(88, 20), 12, Goth.GILT, 0)
+		var name_ := Castles.name_of(_me.castle)
+		Style.write(_castle, name_, Vector2(88, 40), Style.fit(name_, 17, r.size.x - 200), Style.CREAM, 0)
+		Style.write(_castle, Words.of("레벨 %d") % _me.castle_level(_me.castle), Vector2(r.size.x - 48, 31), 14, Goth.PALE, 1)
+		Style.icon(_castle, "right", Vector2(r.size.x - 26, 31), 20, Style.SAND))
+	return _castle
+
+
+## Which peoples of this deck can grow stronger together: how many kinds there are, and what two and three of them give
+func _bonds(cards: Array) -> void:
+	head("up", "종족 시너지")
+	for tribe: String in _rules.tribes:
+		var n := cards.filter(func(id: String) -> bool: return _rules.cards[id].is_unit() and _rules.cards[id].tribe == tribe).size()
+		if not n:
+			continue
+		var row := Control.new()
+		row.custom_minimum_size.y = 58
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+		row.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var need: Array = _rules.bonds["need"]
+		var level := 2 if n >= need[1] else 1 if n >= need[0] else 0
+		var ink: Color = Crest.INK[tribe]
+		row.draw.connect(func() -> void:
+			var r := Rect2(Vector2.ZERO, row.size)
+			Goth.panel(row, r, 18, ink.darkened(0.62) if level else Color("22282a"), Color("0b1011"), 0)
+			if level:
+				Goth.light(row, Vector2(32, 29), 34, 0.45, ink)
+			Goth.sign_(row, tribe, Vector2(32, 29), 42, Color.WHITE if level else Color(0.5, 0.5, 0.55))
+			var title := "%s · %s" % [Words.of(_rules.bonds[tribe]["name"]), Words.of(_rules.tribes[tribe])]
+			Style.write(row, title, Vector2(60, 19), Style.fit(title, 15, r.size.x - 160), Style.CREAM if level else Style.SOFT, 0)
+			var line := Boons.bond_line(_rules, tribe)
+			Style.write(row, line, Vector2(60, 40), Style.fit(line, 13, r.size.x - 76, Style.TEXT), ink if level else Style.SOFT, 0, 0, Style.TEXT)
+			var kinds := Words.of("%d종") % n
+			for i in 3: # how many are there of the three that it takes
+				row.draw_circle(Vector2(r.size.x - 58 - Style.wide(kinds, 13) + i * 14, 19), 5, ink if i < n else Color(1, 1, 1, 0.16), true, -1, true)
+			Style.write(row, kinds, Vector2(r.size.x - 14, 19), 13, Style.CREAM, 1))
+		column.add_child(row)
+	_tell("같은 종족의 서로 다른 유닛이 전장에 2종, 3종 함께 있으면 켜집니다.")
 
 
 func _tell(text: String) -> void:

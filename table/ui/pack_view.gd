@@ -17,6 +17,9 @@ const FLIP: Array[float] = [0.16, 0.42, 0.75, 2.1] ## how long it lies face down
 const CARD := Vector2(250, 350)
 const MID := Vector2(220, 475) ## where each card is shown
 const LEGEND := 3
+const AHEAD := 3 ## so many large pictures are on their way at a time
+const PATIENCE := 4.0 ## seconds that the opening waits for a picture that does not come
+const SMALL := Vector2i(375, 525) ## dots of a card that lies in its place; the large picture is let go
 const LIGHTS: Array[Color] = [Color("ffecbe"), Color("5aa5ff"), Color("be69ff"), Color("ffc446")]
 const WORDS: Array[Color] = [Color("ffffff"), Color("8dc3ff"), Color("d3a4ff"), Color("ffd76b")]
 const FOUR := {"human": Color("78a5eb"), "elf": Color("5ad77d"), "goblin": Color("ff5f41"), "dark": Color("b46eff")}
@@ -28,6 +31,7 @@ var _buzz: Buzzer
 var _key := Packs.ANY
 var _left: Array = [] ## the packs, each a list of card, grade, fresh
 var _n := 0
+var _gift: bool ## the first pack, which has no chances to tell
 var _t := 0.0
 var _life := 0.0 ## goes on while `_t` waits
 var _wait := true ## for the finger, before the first pack is torn
@@ -43,6 +47,8 @@ var _body := Control.new()
 var _light := Control.new() ## light over the cards
 var _shards := Control.new()
 var _front := Control.new()
+var _late: float ## seconds that the opening has waited for a picture
+var _copies: Array[SubViewport] = []
 var tear: GoldButton
 var take: GoldButton
 
@@ -73,7 +79,8 @@ func _init(faces: CardFaces, packs: Packs, me: Profile) -> void:
 
 
 ## Puts these packs on the altar
-func bring(key: String, packs: Array) -> void:
+func bring(key: String, packs: Array, gift := false) -> void:
+	_gift = gift
 	_key = key
 	_left = packs
 	_n = 0
@@ -85,7 +92,8 @@ func bring(key: String, packs: Array) -> void:
 ## The time table of one pack
 func _set_out() -> void:
 	_t = 0
-	_cards.clear()
+	_late = 0
+	_clear()
 	_beats = [[0.0, "tap"], [0.35, "gather"], [TEAR, "tear"], [BANG, "burst"]]
 	var at := FIRST
 	for q: Dictionary in _left[_n]:
@@ -97,7 +105,6 @@ func _set_out() -> void:
 		c["go"] = at + STAY[g] - 0.16
 		at += STAY[g]
 		_cards.append(c)
-		_faces.ask(c["card"], "full")
 		if g == LEGEND:
 			_beats.append([c["a"] + 0.5, "legend_wait"])
 		_beats.append([c["f"], ["common", "rare", "epic", "legend"][g]])
@@ -107,8 +114,57 @@ func _set_out() -> void:
 func _notification(what: int) -> void:
 	super(what)
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
-		_cards.clear()
+		_clear()
 		_left = []
+
+
+func _clear() -> void:
+	_cards.clear()
+	for v in _copies:
+		v.queue_free()
+	_copies.clear()
+
+
+## Brings the pictures of the next cards, a few at a time, and lets go of those that have been seen. Is the card that
+## turns now still without its picture?
+func _fetch() -> bool:
+	var missing := false
+	var ahead := 0
+	for c in _cards:
+		if not c["face"] and not c.get("lost") and ahead < AHEAD:
+			ahead += 1
+			if not c.get("asked"):
+				c["asked"] = true
+				_faces.ask(c["card"], "full")
+			c["face"] = _faces.got(c["card"], "full")
+			missing = missing or not c["face"] and _t >= c["f"] - 0.12
+		elif c["face"] and not c.get("small") and _t > c["go"] + 0.5:
+			c["small"] = true
+			_shrink(c)
+	return missing
+
+
+## A small copy takes the place of the large picture
+func _shrink(c: Dictionary) -> void:
+	var v := SubViewport.new()
+	v.size = SMALL
+	v.disable_3d = true
+	v.transparent_bg = true
+	v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var t := TextureRect.new()
+	t.texture = c["face"]
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.size = SMALL
+	v.add_child(t)
+	_copies.append(v)
+	add_child(v)
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	if is_instance_valid(v) and not v.is_queued_for_deletion():
+		c["face"] = v.get_texture()
+		_body.queue_redraw()
+		t.queue_free()
 
 
 func _place() -> void:
@@ -169,12 +225,16 @@ func _process(dt: float) -> void:
 
 func run(dt: float) -> void:
 	_life += dt
-	var here := true
-	for c in _cards:
-		if not c["face"]:
-			c["face"] = _faces.got(c["card"], "full")
-			here = here and c["face"] != null
-	if not _wait and (here or _t < TEAR): # the pack is not torn before its pictures have come
+	var missing := _fetch()
+	if missing:
+		_late += dt
+		if _late > PATIENCE: # it is shown without a picture, by its name
+			for c in _cards:
+				if not c["face"] and _t >= c["f"] - 0.12:
+					c["lost"] = true
+	else:
+		_late = 0
+	if not _wait and not missing: # no card is turned before its picture has come
 		var before := _t
 		_t += dt
 		for b in _beats:
@@ -231,8 +291,12 @@ func _night() -> float:
 	return Sparks.soft(Sparks.part(_t, c["a"], 0.5)) * (1 - Sparks.soft(Sparks.part(_t, c["go"], 0.6))) if c else 0.0
 
 
-## Where card i lies in the end: rows of three, four and three; its middle, and its size
-static func seat(i: int) -> Array:
+## Where card i of so many lies in the end: rows of three, four and three, or of four if there are more; its middle, and its size
+static func seat(i: int, all: int = 10) -> Array:
+	if all > 10:
+		var last := all - i / 4 * 4
+		var wide := mini(4, last) * 105.0
+		return [Vector2((WIDE - wide) / 2 + (i % 4 + 0.5) * 105, 146 + i / 4 * 168 + CARD.y * 0.2), 0.4]
 	var row := 0 if i < 3 else 1 if i < 7 else 2
 	var n: int = [3, 4, 3][row]
 	var s: float = [0.5, 0.4, 0.5][row]
@@ -374,15 +438,17 @@ func _paint_card(i: int) -> void:
 	var up := Sparks.out(Sparks.part(_t, a, [0.2, 0.3, 0.36, 0.6][g])) # to the middle
 	var turned := Sparks.out(Sparks.part(_t, f - 0.1, 0.3)) if g == LEGEND else Sparks.soft(Sparks.part(_t, f - 0.1, 0.24))
 	var down := Sparks.soft(Sparks.part(_t, c["go"], 0.34)) # to its place
-	var wait := 9 - i
+	var half := (_cards.size() - 1) / 2.0
+	var wait := 2 * half - i
+	var tight := 4.5 / half
 	var pack := Vector2(220, 549)
-	var way := Vector2.from_angle(-PI / 2 + (i - 4.5) * 0.33) * Vector2(165, 205)
-	var at := pack.lerp(Vector2(220, 470) + way, fly).lerp(Vector2(220 + (wait - 4.5) * 5, 832 + absf(wait - 4.5) * 1.2), home)
+	var way := Vector2.from_angle(-PI / 2 + (i - half) * tight * 0.33) * Vector2(165, 205)
+	var at := pack.lerp(Vector2(220, 470) + way, fly).lerp(Vector2(220 + (wait - half) * tight * 5, 832 + absf(wait - half) * tight * 1.2), home)
 	var big := lerpf(lerpf(0.12, 0.36, fly), 0.3, home)
-	var lean := lerpf((i - 4.5) * 15 * fly + (1 - fly) * 200, (wait - 4.5) * 3.4, home)
+	var lean := lerpf((i - half) * tight * 15 * fly + (1 - fly) * 200, (wait - half) * tight * 3.4, home)
 	var tremble := Sparks.part(_t, a + 0.5, f - a - 0.5) if g == LEGEND and _t < f else 0.0
 	var pop: float = 1 + [0.05, 0.09, 0.13, 0.2][g] * exp(-(_t - f) * 7) if _t >= f else 1.0
-	var place := seat(i)
+	var place := seat(i, _cards.size())
 	at = at.lerp(MID, up).lerp(place[0], down)
 	big = lerpf(lerpf(big, 1, up) * pop * (1 + 0.06 * tremble), place[1], down)
 	lean = lerpf(lean, 0, up) + sin(_t * 66) * 3.2 * tremble
@@ -405,6 +471,9 @@ func _paint_card(i: int) -> void:
 		_body.draw_texture_rect(c["face"], r, false, Color(1, 1, 1, seen))
 	else:
 		Style.picture(_body, BACK, r, 12, Color(1, 1, 1, seen))
+		if flat > 0:
+			var called := _packs.name_of(c["card"])
+			Style.write(_body, called, Vector2.ZERO, Style.fit(called, 30, CARD.x - 30), Color(Style.CREAM, seen), 0.5, 3)
 	# its grade below it, and whether it is the first of its kind
 	var told := down if g == LEGEND else turned
 	if told > 0:
@@ -451,7 +520,7 @@ func _paint_light() -> void:
 	if _t > _over and _t < _over + 1.3: # one gleam runs over the ten
 		var x := -160 + 760 * Sparks.part(_t, _over + 0.1, 1.1)
 		for i in _cards.size():
-			var place := seat(i)
+			var place := seat(i, _cards.size())
 			var r := Rect2(place[0] - CARD * place[1] / 2, CARD * place[1])
 			for side: Array in [[x - 60, x], [x, x + 60]]:
 				var l := clampf(side[0], r.position.x, r.end.x)
@@ -506,7 +575,7 @@ func _paint_flash(c: Control, q: Dictionary, i: int) -> void:
 		LEGEND:
 			_paint_legend(c, a, f)
 	if g and q["go"] < _t:
-		Sparks.burst(c, _t, q["go"] + 0.3, seat(i)[0], {"n": 14, "life": 0.5, "v": 420, "g": 100, "c": [color], "w": 1.8, "s": 130 + i})
+		Sparks.burst(c, _t, q["go"] + 0.3, seat(i, _cards.size())[0], {"n": 14, "life": 0.5, "v": 420, "g": 100, "c": [color], "w": 1.8, "s": 130 + i})
 
 
 func _paint_legend(c: Control, a: float, f: float) -> void:
@@ -560,7 +629,7 @@ func _paint_front() -> void:
 	var top := ScreenFit.top
 	var x := size.x / 2
 	var before := 1 - Sparks.part(_t, 0, 0.35)
-	if before > 0 and _n == 0:
+	if before > 0 and _n == 0 and not _gift:
 		var p := _packs.pack(_key)
 		c.draw_rect(Rect2(0, 0, size.x, top + 100), Color(0, 0, 0, 0.78 * before))
 		Style.fade(c, Rect2(0, top + 100, size.x, 90), Color(0, 0, 0, 0.78 * before), Color(0, 0, 0, 0))

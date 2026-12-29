@@ -12,6 +12,7 @@ var _metal := ShaderMaterial.new()
 var _fill := Control.new()
 var _buttons := VBoxContainer.new()
 var _again: Button
+var _menu: Button
 var _t: float ## seconds since the winners came
 var _title: String
 var _how: String
@@ -40,7 +41,8 @@ func _init(fight: FightView, again: Callable, menu: Callable) -> void:
 	_buttons.add_theme_constant_override("separation", 10)
 	_again = Style.button("한 판 더", again, true, 58)
 	_buttons.add_child(_again)
-	_buttons.add_child(Style.button("로비로 돌아가기", menu))
+	_menu = Style.button("로비로 돌아가기", menu)
+	_buttons.add_child(_menu)
 	add_child(_buttons)
 
 
@@ -61,8 +63,16 @@ func open() -> void:
 	_metal.set_shader_parameter("low", [Color("ffdc96"), Color("b9bccb"), Color("c9ccd8")][g.winner])
 	_t = -1
 	_scene.visible = false
+	_again.text = "한 판 더"
+	_menu.visible = true
 	visible = true
 	run()
+
+
+## After a lesson: the only way is on, unless the player knows the game already
+func teach(on: String, free: bool) -> void:
+	_again.text = on
+	_menu.visible = free
 
 
 ## What the match brought, from Profile.settle

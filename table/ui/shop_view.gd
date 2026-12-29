@@ -30,6 +30,8 @@ func _init(me: Profile, packs: Packs, rules: Rules) -> void:
 	var g := grid(2, int(GAP), false)
 	for p: Dictionary in all.slice(1):
 		_add_pack(g, p, Vector2(204, 274))
+	_heading("캐슬")
+	_add_castles()
 	_heading("보석")
 	_add_tiles(packs.data["gems"], "", Color("1f5a3c"), Color("0a1c13"))
 	_heading("금화")
@@ -167,6 +169,44 @@ func _add_tiles(list: Array, pay: String, inside: Color, outside: Color) -> void
 		g.add_child(c)
 
 
+## The castles; one that is owned already comes as a double and helps it grow
+func _add_castles() -> void:
+	var g := grid(2, int(GAP), false)
+	for key: String in Castles.keys():
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(204, 212)
+		c.mouse_filter = MOUSE_FILTER_PASS
+		c.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var b := PriceButton.new("gold", int(Castles.data["price"]), _build.bind(key))
+		buys["castle " + key] = b
+		c.add_child(b)
+		c.draw.connect(func() -> void:
+			var w := c.size.x
+			Goth.panel(c, Rect2(Vector2.ZERO, c.size), 36, Color("33413f"), Color("0c1213"), 0)
+			Style.picture(c, CastleView.picture(key), Rect2(12, 12, w - 24, 112), 10, Color.WHITE, 1, Vector2(0.5, 0.3))
+			Goth.sign_(c, key, Vector2(31, 31), 30)
+			var name_ := Castles.name_of(key)
+			Style.write(c, name_, Vector2(w / 2, 139), Style.fit(name_, 15, w - 24), Style.CREAM)
+			var n: int = _me.castles.get(key, 0)
+			Style.write(c, Words.of("가진 수 %d") % n if n else "아직 없음", Vector2(w / 2, 156), 12, Color("d6cdb6"), 0.5, 0, Style.TEXT))
+		c.resized.connect(func() -> void:
+			lay(b, Rect2(20, 166, c.size.x - 40, 36))
+			c.queue_redraw())
+		_me.changed.connect(c.queue_redraw)
+		g.add_child(c)
+
+
+func _build(key: String) -> void:
+	if not _me.pay("gold", int(Castles.data["price"])):
+		_say("금화가 모자랍니다. 전투에서 이기면 모입니다")
+		return
+	Castles.gain(_me, key)
+	Tally.note("castle_gain", {"castle": key})
+	_me.keep()
+	Sound.play("castle")
+	_say(Words.of("%s: 이제 %d개") % [Words.of(Castles.name_of(key)), _me.castles[key]])
+
+
 func _buy(p: Dictionary, n: int) -> void:
 	if not _me.pay(p["pay"], int(p["price"]) * n):
 		_say("금화가 모자랍니다. 전투에서 이기면 모입니다" if p["pay"] == "gold" else "보석이 모자랍니다. 전투에서 이기면 모입니다")
@@ -175,11 +215,13 @@ func _buy(p: Dictionary, n: int) -> void:
 	for i in n: # they are in the collection before the first is torn open: nothing is lost if the game is closed
 		var pack: Array[Dictionary] = []
 		for id in _packs.open(p["key"], _dice):
-			pack.append({"card": id, "grade": _packs.grade(id), "fresh": not _me.count(id)})
+			pack.append({"card": id, "grade": _packs.grade(id), "fresh": not _me.cards.has(id)})
 			_me.gain([id])
 		packs.append(pack)
+	_me.opened += n
 	_me.keep()
 	Sound.play("coin")
+	Tally.note("pack_open", {"pack": p["key"], "count": n, "paid": p["pay"], "price": int(p["price"]) * n})
 	bought.emit(p["key"], packs)
 
 

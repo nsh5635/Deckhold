@@ -14,6 +14,7 @@ const LOW := 1.15
 const SIDE := 0.26
 const MEASURE := 0.82 ## the angle at which the whole table is measured
 const FIRST := {"polar": 1.0754, "turn": 0.051, "zoom": 1.1546, "dx": 0.0, "dz": 0.0} ## where the owner left it on 12-24
+const DASH := 0.95 ## seconds that a look at a great skill takes
 const BACK := 1.1 ## so much farther away for each step that they rise
 const FILE := "user://camera.json"
 const RIM: Array[Vector3] = [Vector3(-2.16, 0, 2.36), Vector3(2.16, 0, 2.36), Vector3(-2.12, 0, -2.36), Vector3(2.12, 0, -2.36),
@@ -41,6 +42,10 @@ var _glide: float = 1
 var _time := 1.1 ## seconds one glide takes
 var _whole: Pose
 var _rise: float
+var _seen_now := Pose.new() ## what is really on the screen
+var _dash_at := Vector3.ZERO
+var _dash: float = 99 ## seconds since it began
+var _near: float ## how far the dash has come, 0 to 1
 
 
 func _ready() -> void:
@@ -190,11 +195,31 @@ func _box(p: Pose) -> Rect2:
 	return box
 
 
+## A short look from nearby, then back to where the eye was
+func dash(at: Vector3) -> void:
+	_dash_at = at
+	_dash = 0
+
+
+## 1, or slower while the eye is near
+func pace() -> float:
+	return 1 - 0.62 * _near
+
+
+## Whether it looks at a great skill from nearby just now
+func dashing() -> bool:
+	return _near > 0.05
+
+
+func stop_dash() -> void:
+	_dash = maxf(_dash, DASH * 0.72)
+
+
 ## A place on the screen -> the table there, or Vector3.INF
 func on_table(at: Vector2, height: float) -> Vector3:
 	var ndc := Vector2(at.x / screen.x * 2 - 1, 1 - (at.y + now.slide) / screen.y * 2)
-	var way := _ray(now, ndc)
-	var eye := now.at + _basis_of(now.polar, now.turn) * Vector3(0, 0, now.far)
+	var way := _ray(_seen_now, ndc)
+	var eye := _seen_now.at + _basis_of(now.polar, now.turn) * Vector3(0, 0, _seen_now.far)
 	return eye + way * ((height - eye.y) / way.y) if way.y < -0.01 else Vector3.INF
 
 
@@ -256,13 +281,19 @@ func run(dt: float) -> void:
 		now.at.x = clampf(now.at.x, -1.6 * free, 1.6 * free)
 		now.at.z = clampf(now.at.z, _whole.at.z - 2.4 * free, _whole.at.z + 2.4 * free)
 	RenderingServer.global_shader_parameter_set("near_fight", now.far + _rise * (BACK - 0.6) - 0.55 if fight and _glide == 1 else now.far - 0.22 if staged and now.polar > 1.2 else 0.0)
+	_dash += dt
+	_near = smoothstep(0, 0.16, _dash) * (1 - smoothstep(DASH * 0.72, DASH, _dash))
 	shake *= exp(-9 * dt)
 	_apply()
 
 
 func _apply() -> void:
 	basis = _basis_of(now.polar, now.turn)
-	position = now.at + Vector3(0, _rise * 0.45, 0) + basis * Vector3(0, 0, now.far + _rise * BACK)
+	_seen_now.polar = now.polar
+	_seen_now.turn = now.turn
+	_seen_now.at = (now.at + Vector3(0, _rise * 0.45, 0)).lerp(_dash_at, _near * 0.8)
+	_seen_now.far = (now.far + _rise * BACK) * (1 - (0.3 if fight else 0.45) * _near)
+	position = _seen_now.at + basis * Vector3(0, 0, _seen_now.far)
 	if shake > 0.001:
 		position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake
 	var high := 2 * near * tan(deg_to_rad(FOV / 2))

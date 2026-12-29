@@ -11,6 +11,8 @@ const HIGH := 346.0
 const SLOT := 78.0 ## how high a card of the row is
 const LIFT := 34.0 ## the card lands this far above the finger, so that the place can be seen
 const SAY := 1.8
+const THINK := 0.25 ## seconds between two looks for a card that would do much now
+const WORDS := 12 ## so often a glowing card also says why
 
 enum Way {NONE, TURN, CARD, CAMERA}
 
@@ -41,6 +43,13 @@ var _slots: Array[SlotView] = []
 var _fan: Array[int] = [] ## which hand slot each card of the wheel is
 var _row: Array[int] = [] ## the same for the row
 var _lands: int ## how many of them are lands; they come first
+var _advisor: Advisor
+var hushed: bool ## a rare card is shown large: nothing glows beside it
+var _idea := -1 ## the card that glows, a hand slot
+var _idea_worth: float
+var _idea_word: String
+var _idea_held: float ## seconds that it glows at least
+var _think: float
 var _helper: Bot ## knows which unit an enchantment does most for
 var _mana := ManaBar.new()
 var _info := HelpView.new()
@@ -84,6 +93,8 @@ func deal() -> void:
 	_fan.clear()
 	_row.clear()
 	_helper = Bot.new(_fight.game, 0, {"pause": 0})
+	_advisor = Advisor.new(_fight.game, 0)
+	_idea = -1
 	_dial = 0
 	_dial_to = 0
 	_chosen = -1
@@ -109,9 +120,15 @@ func deal() -> void:
 	queue_redraw()
 	for i: int in kinds[0] + kinds[1] + kinds[2]:
 		_row.append(i)
-		var s := SlotView.new(_def(i), "" if _def(i).land else str(_def(i).cost), _stars(_def(i).id))
+		var s := SlotView.new(_def(i), _price(_def(i)), _stars(_def(i).id))
 		_slots.append(s)
 		add_child(s)
+
+
+## What stands on a small card: "2/4" for an enchantment that costs more on another people
+func _price(c: CardDef) -> String:
+	var both := _fight.rules.aura_cost
+	return "" if c.land else "%d/%d" % both if c.aura and both[0] != both[1] else str(c.cost)
 
 
 func _stars(card: String) -> int:
@@ -151,6 +168,7 @@ func run(dt: float) -> void:
 	if roundi(_dial) != was:
 		Sound.play("flick")
 	_note_for -= dt
+	_advise(dt)
 	var mana := _fight.game.mana[0]
 	var fan := top() + 160
 	for i in _cards.size():
@@ -180,9 +198,12 @@ func run(dt: float) -> void:
 		var moved := taken and not _press.eye
 		_slots[n].size = r.size
 		_slots[n].position = _press.at - Vector2(r.size.x / 2, 70) if moved else r.position
-		_slots[n].scale = Vector2.ONE * (1.3 if moved else 1.0)
+		var up := _slots[n].call_(dt, i == _idea and not taken and not hushed, _idea_word)
+		_slots[n].scale = Vector2.ONE * (1.3 if moved else 1.0 + 0.2 * up)
+		if not moved:
+			_slots[n].position.y -= 9 * up
 		_slots[n].pivot_offset = r.size / 2
-		_slots[n].z_index = 70 if moved else 0
+		_slots[n].z_index = 70 if moved else 50 if i == _idea and not hushed else 0
 		_slots[n].visible = not (moved and _press.over)
 		_slots[n].show_state(maxi(0, h.ready - _fight.game.tick) / float(h.rest), mana < _def(i).cost, _chosen == i or taken)
 	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
@@ -196,6 +217,39 @@ func run(dt: float) -> void:
 		_aim()
 
 
+## Which card would do much just now: the one that glows stays until it is of no use, or another is worth much more
+func _advise(dt: float) -> void:
+	_think -= dt
+	_idea_held -= dt
+	if _think > 0 or hushed:
+		return
+	_think = THINK
+	if not _me.advice or not live or _fight.auto or _fight.foe_stands:
+		_idea = -1
+		return
+	var ideas := _advisor.ideas()
+	if _idea >= 0 and not ideas.has(_idea) and _idea_held > 0 and (_hand()[_idea] as HandCard).ready <= _fight.game.tick:
+		return
+	var best := _idea if ideas.has(_idea) else -1
+	for slot: int in ideas:
+		if best < 0 or ideas[slot][0] > ideas[best][0] + 1.5:
+			best = slot
+	if best == _idea:
+		return
+	_idea = best
+	_idea_held = 1.2
+	if best < 0:
+		return
+	var idea: Array = ideas[best]
+	_idea_word = ""
+	if _me.hints < WORDS:
+		_me.hints += 1
+		_idea_word = Words.of(idea[1]) % idea[2] if idea.size() > 2 else Words.of(idea[1])
+	Sound.play("hint")
+	if _me.buzz:
+		Input.vibrate_handheld(18, 0.4)
+
+
 func _why(word: String, i: int) -> String:
 	return Words.of("다른 종족이라 마나 %d가 들어요") % _fight.rules.aura_cost[1] if word == "mana_other_tribe" else WHY.get(word, word) if word else ""
 
@@ -206,6 +260,27 @@ func spot_of_land() -> Vector2:
 		if _def(_row[n]).land and (_hand()[_row[n]] as HandCard).ready <= _fight.game.tick:
 			var b := _slot_box(n)
 			return b.position + Vector2.ONE * b.size.x / 2 # its picture; the name below stays free
+	return Vector2.INF
+
+
+## Turns the wheel to this card; -1 when it is not in the hand
+func turn_to(card: String) -> int:
+	for i in _hand().size():
+		if _hand()[i].card == card:
+			if _fan.has(i) and not _press and absf(_dial - _dial_to) < 0.01:
+				_dial_to = _dial + _turn(_fan.find(i))
+			return i
+	return -1
+
+
+## Where a card of the hand lies on the screen
+func spot_of(card: String) -> Vector2:
+	for i in _hand().size():
+		if _hand()[i].card == card:
+			if _fan.has(i):
+				return Vector2(size.x / 2 + clampf(_turn(_fan.find(i)), -2, 2) * STEP, top() + 250)
+			var b := _slot_box(_row.find(i))
+			return b.position + Vector2.ONE * b.size.x / 2
 	return Vector2.INF
 
 
@@ -364,20 +439,10 @@ func _aim() -> void:
 	_fight.held_ok = _fight.held_at != Vector2.INF and _fight.game.problem(0, i, _fight.held_at.x, _fight.held_at.y) == ""
 
 
-## Where a card that is held there would go; a spell slides to the nearest land
+## Where a card that is held there would go: beside a land it slides to the nearest one where it may stay
 func _point(at: Vector2, i: int) -> Vector2:
 	var p := _fight.point(at)
-	if p == Vector2.INF or not _aimed(i) or _fight.game.node_at(p.x, p.y) >= 0:
-		return p
-	var best := p
-	var least := 70.0
-	for n in range(1, 6):
-		var place := _fight.rules.places[n]
-		var q := Vector2(clampf(p.x, place.x - place.w / 2, place.x + place.w / 2), clampf(p.y, place.y - place.h / 2, place.y + place.h / 2))
-		if q.distance_to(p) < least:
-			least = q.distance_to(p)
-			best = q
-	return best
+	return p if p == Vector2.INF else _fight.game.settle(0, _def(i), p)
 
 
 func _put(i: int, at: Vector2) -> void:
@@ -455,7 +520,8 @@ func _up(finger: int, at: Vector2, lost: bool) -> void:
 			elif p.table and marks and marks.at(at):
 				land_asked.emit(marks.at(at))
 			elif p.table:
-				_put(_chosen if _chosen >= 0 else _middle(), _fight.point(at))
+				var i := _chosen if _chosen >= 0 else _middle()
+				_put(i, _point(at, i))
 			elif p.card >= 0:
 				_chosen = -1
 				_dial_to += _turn(_fan.find(p.card))

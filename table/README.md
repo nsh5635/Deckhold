@@ -11,7 +11,7 @@
 | `sim/` | 규칙. 화면을 모름. 1초에 20번 |
 | `data/` | 카드, 땅, 숫자. `tools/export_rules.cjs`가 웹 규칙에서 뽑음 |
 | `view/` | 탁자, 땅, 유닛, 효과, 카메라 |
-| `ui/` | 손패, 단추, 창. 전투 전 화면은 `title_view`(첫 화면), `lobby_view`(로비), `seek_view`(상대 찾기), `deck_view`(덱), `album_view`(컬렉션: 덱과 종족 도감), `book_view`(이기는 법), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록과 가진 카드는 `profile`이 기억함. 상점은 `shop_view`, 팩 여는 장면은 `pack_view`(빛 가루 `sparks`, 장미창 `rose_window`), 확률표는 `odds_sheet`, 내 덱의 카드 바꾸기는 `swap_sheet`. 고딕 틀과 금빛 단추는 모두 `goth`가 그림 |
+| `ui/` | 손패, 단추, 창. 전투 전 화면은 `opening_view`(시작 영상 art/scene/opening.ogv, 없으면 건너뜀), `lobby_view`(로비), `seek_view`(상대 찾기), `deck_view`(덱), `album_view`(컬렉션: 덱과 종족 도감), `book_view`(이기는 법), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록과 가진 카드는 `profile`이 기억함. 상점은 `shop_view`, 팩 여는 장면은 `pack_view`(빛 가루 `sparks`, 장미창 `rose_window`), 확률표는 `odds_sheet`, 내 덱의 카드 바꾸기는 `swap_sheet`. 고딕 틀과 금빛 단추는 모두 `goth`가 그림 |
 | `units/` | 캐릭터. **폴더만 넣으면 들어감** ([units/README.md](units/README.md)) |
 | `shaders/`, `art/`, `fonts/` | 빛과 재질, 그림, 글꼴(Pretendard, 제목의 Almendra, 머리말의 Song Myung, 셋 다 OFL) |
 
@@ -24,7 +24,8 @@
 
 | 도구 | 만드는 것 |
 |---|---|
-| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 열 가지 (Blender의 bpy) |
+| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 아직 옛 모습인 땅 (Blender의 bpy) |
+| `../prototype/gpt_land/` | 땅의 3D. GPT가 쓴 코드를 `bake_land.py`가 `art/land/`의 모양과 그림으로 굽습니다. 땅 뒤에서 싸움이 나면 높은 것들이 낮아집니다(`view/lands_view.gd`, `shaders/land.gdshader`의 bow) |
 | `tools/painted_lands.py <콘셉트 그림>` | 시작 화면 그림과 땅 카드 그림. 감독님이 고르신 "마법 카드 탁자" 그림에서 오림 |
 | `tools/cards/make_cards.py <글꼴 폴더>` | 카드의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
 | `tools/goth_art.py` | 고딕 틀, 아래 메뉴 아이콘과 그 빛, 카드팩, 종족 문양 `art/goth`, 제단 배경, 카드 뒷면. 문양의 원본은 `tools/cards/frame/signs.svg` |
@@ -46,6 +47,10 @@
 | `data/buzz.json` | 팩을 열 때의 진동: 언제, 얼마나 길고 세게 |
 | `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
+| `data/castles.json` | 캐슬 네 개의 이름, 레벨 올리는 데 드는 것, 상점 값. **초안** |
+| `data/lessons.json` | 처음 두 판의 튜토리얼: 빌려주는 덱, 걸음, 보상, 선물 카드(`gift`) |
+| `data/deeds.json` | 업적과 메달, 보석 보상. **초안** |
+| `data/trial.json` | 시험판 스위치. `true`면 금화와 보석이 끝없고 모든 카드와 캐슬이 열립니다. **출시 전에 반드시 `false`** (켜져 있으면 `DECKHOLD_TRIAL=yes` 없이는 앱이 만들어지지 않습니다) |
 
 희귀 이상 카드가 나오는 장면은 `ui/entrance.gd`, 땅 위의 표시와 점령 고리는 `ui/land_marks.gd`, 땅의 큰 알림은 `ui/land_sign.gd`, 유닛 위의 효과 글씨는 `view/boons.gd`입니다. 여럿이 싸울 때는 `view/flair.gd`가 가까이 겹친 불빛을 줄이고 같은 유닛의 숫자를 합치며, 유닛이 다섯 이상 선 땅의 긴 글씨는 잠시 숨습니다. 함성은 `tools/sounds.py`가 목소리 없이 계산해서 만듭니다.
 
@@ -65,6 +70,24 @@
 - 화면 확인: `tests/shots.gd -- <폴더> tongue=ja lobby shop …`
 
 스페인어는 스페인과 중남미에서 모두 통하는 말로 골랐습니다. 번역은 Claude가 한 것이고 원어민이 보지 않았습니다.
+
+## 로그인
+
+로그인하면 `profile.json`이 인터넷(Firebase)에도 보관되어 다른 기기에서 이어집니다. 하지 않아도 게임은 같습니다. `ui/sign_in.gd`(창과 때), `ui/cloud.gd`(Firebase), `ui/google_door.gd`(구글에게 누구인지 묻기)로 나뉩니다. 화면은 `SignIn.ask("google")`, `SignIn.state()`, `SignIn.one.changed`만 씁니다.
+
+- 이 기기가 보지 못한 기록은 덮어쓰지 않습니다. 양쪽이 모두 바뀌었으면 사람에게 묻습니다. 바뀌기 전 기록은 `user://profile_before.json`에 하나 남습니다.
+- 진동, 소리, 글씨 크기, 언어(`Cloud.HERE`)는 기기마다 따로입니다. 프로필에 이런 설정을 새로 넣으면 그 목록에도 넣습니다.
+- 더 새로운 버전의 기록은 받지 않고 업데이트하라고 말합니다. 그래서 프로필의 칸을 바꾸면 `config/version`도 올려야 합니다.
+- 어디에 보관하는지는 `data/cloud.json`에 있고 **저장소에 넣지 않습니다**: `{"project", "key", "desktop_id", "desktop_secret", "web_id"}`. 없으면 버튼은 "준비 중"입니다.
+- 보관소의 규칙은 `tools/cloud/firestore.rules`입니다. 자기 기록만 읽고 쓸 수 있습니다. 기록은 기기가 보내므로 금화를 속여 적는 것까지 막지는 못합니다.
+
+### 안드로이드의 로그인과 애널리틱스
+
+`tools/android/google/template.sh`가 Godot의 빈 앱에 자바 부품 하나(구글 계정 창, 애널리틱스)를 넣어 `deckhold_template.apk`를 만듭니다. 구글의 내려받기(dl.google.com)와 안드로이드 SDK가 있는 컴퓨터에서 Godot, 부품, `cloud.json`의 키가 바뀔 때만 다시 만들면 됩니다. 앱은 `DECKHOLD_TEMPLATE=<그 파일> tools/android/build.sh …`로 만듭니다. 주지 않으면 로그인과 애널리틱스가 없는 앱이 됩니다. 두 파일 모두 저장소에 넣지 않습니다.
+
+게임이 알리는 것은 `Tally.note`에 있습니다: `lesson_begin`, `lesson_end`, `match_end`, `pack_open`, `card_raise`, `castle_gain`, `castle_raise`, `login`. 이름이나 메일 주소는 보내지 않습니다. 시험판의 것에는 `trial=1`이 붙습니다. PC에서는 아무것도 보내지 않습니다.
+
+검사: `python3 table/tests/fake_cloud.py 8765 & godot --headless --path table -s tests/net.gd -- 8765`
 
 ## 검사
 
@@ -100,6 +123,8 @@
 ## 아이폰에서 열기
 
     table/tools/web/build.sh <저장소 밖 새 폴더>
+
+휴대폰 브라우저에서도 열리게 하려면 저장소가 아니라 복사본에서 만듭니다. 복사본에 `tools/web/light.py`를 돌리고, 다시 가져온 뒤(`--import`), 복사본의 `tools/web/build.sh`를 돌립니다. 약 160MB이고 로그인은 되지 않습니다.
 
 `site/` 안의 파일을 감독님만 열리는 아티팩트에 올립니다. 모델이 들어 있으니 누구나 보는 곳에는 올리지 않습니다.
 

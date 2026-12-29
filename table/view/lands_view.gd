@@ -2,11 +2,11 @@ class_name LandsView
 extends Node3D
 ## The lands as they lie: any kind on any place, bridges and lanes between them, whose they are, and the two decks.
 
-const PIECES := preload("res://art/table.glb")
-const SWAY := {"wheat": Vector4(0.055, -0.6, -0.38, 0.34), "forest": Vector4(0.03, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
-const GLOOM := {"graveyard": Vector3(0.62, 0.68, 0.76), "storm": Vector3(0.72, 0.78, 0.94), "crystal": Vector3(0.85, 0.8, 0.95), "thorn": Vector3(0.8, 0.84, 0.82), "dragon": Vector3(0.86, 0.76, 0.76)} ## lands without sun
+const SWAY := {"wheat": Vector4(0.055, -0.55, -0.62, 0.34), "forest": Vector4(0.03, 0.72, -0.62, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
+const GLOOM := {"graveyard": Vector3(0.82, 0.86, 0.9), "storm": Vector3(0.86, 0.9, 0.96), "crystal": Vector3(0.9, 0.88, 0.96), "swamp": Vector3(0.84, 0.84, 0.92), "thorn": Vector3(0.8, 0.84, 0.82), "dragon": Vector3(0.86, 0.76, 0.76)} ## lands without sun
 const CROWD := 5 ## with so many units on a land its words give way
-const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
+const BEHIND := {1: [3, 4], 2: [3, 5], 3: [4, 5]} ## which lands lie behind a land
+const SAILS := Vector3(-0.55, 0.8, -0.49) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
 const SIGN := 0.63 ## the name lies on the near edge of a land, so that the bridges stay free
@@ -24,6 +24,8 @@ class Bed: ## one of the five places
 	var lot: MeshInstance3D ## the empty place
 	var lot_words: Label3D
 	var sign_: MeshInstance3D
+	var body: MeshInstance3D
+	var bow: float ## how far its tall things have sunk, 0 to 1
 	var full: float ## how crowded it is, 0 to 1
 	var sign_words: Label3D
 	var hem: MeshInstance3D
@@ -46,6 +48,8 @@ var _curtain := _wall(HEM.x / 2 - 0.03, HEM.y / 2 - 0.03)
 var _beds: Array[Bed] = [null]
 var _decks: Array[MeshInstance3D] = [null, null]
 var _castles: Array[String] = ["", ""]
+var _of: Array[String] = ["", ""] ## whose castle stands there
+var aimed := -1 ## the land that a held card would go to now
 var _pile := Node3D.new()
 var _pile_words := Shapes.words(64, 0.0032, _pile)
 var _roads: Dictionary[int, Node3D] = {}
@@ -54,19 +58,6 @@ var _roads: Dictionary[int, Node3D] = {}
 func _init(f: Field, r: Rules) -> void:
 	field = f
 	rules = r
-	var model := PIECES.instantiate()
-	for n: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		var id := String(n.name)
-		if id.begins_with("deck_"): # the first castles; art/castle has the new ones
-			continue
-		_shapes[id] = n.mesh
-		var look := Shapes.painted(load("res://art/table/%s.jpg" % id))
-		look.set_shader_parameter("thins", true)
-		look.set_shader_parameter("still", SWAY.get(id.trim_prefix("land_"), Vector4.ZERO))
-		if id == "land_swamp": # a place without sun
-			look.set_shader_parameter("gain", Vector3(0.42, 0.40, 0.62))
-		_looks[id] = look
-	model.free()
 	for n in range(1, 6):
 		_beds.append(_make_bed(n))
 	_make_pile()
@@ -150,7 +141,10 @@ func build(tribes: Array[String]) -> void:
 	for team in 2:
 		if _decks[team]:
 			_decks[team].visible = true
-		var id := "%s_%s" % [CASTLES.get(tribes[team], "crag"), "rust" if team else "jade"]
+		_of[team] = tribes[team] if tribes[team] in CASTLES else "human"
+		var id := "%s_%s" % [_of[team], "rust" if team else "jade"]
+		if not ResourceLoader.exists("res://art/castle/%s.glb" % id): # it has no castle of its own yet
+			id = "%s_%s" % [CASTLES.get(tribes[team], "crag"), "rust" if team else "jade"]
 		if _castles[team] == id:
 			ruin(team, 0)
 			continue
@@ -207,6 +201,10 @@ static func danger(g: MatchSim, n: int) -> int:
 	return 1 if foe and not guarded else 0
 
 
+func castle_of(team: int) -> String:
+	return _of[team]
+
+
 func deck_top(team: int) -> Vector3:
 	return DECK_AT[team] + Vector3(0, 1.0, 0)
 
@@ -228,12 +226,11 @@ func arrange(lands: Array[Land], fresh: bool = false) -> void:
 		b.land = Node3D.new()
 		add_child(b.land)
 		b.land.position = b.lot.position * Vector3(1, 0, 1)
-		if _shapes.has("land_" + b.kind):
-			_piece("land_" + b.kind, b.land)
-		else:
-			_model(b.kind, b.land, "land")
+		b.body = _model(b.kind, b.land, "land")
+		b.body.material_override = b.body.material_override.duplicate() # the same land may lie twice
+		b.bow = 0
 		if b.kind == "wheat":
-			b.sails = _piece("sails", b.land)
+			b.sails = _model("sails", b.land, "land")
 			b.sails.position = SAILS
 		b.life = LandLife.new(b.kind)
 		b.land.add_child(b.life)
@@ -287,6 +284,7 @@ func _model(id: String, parent: Node3D, folder: String = "road") -> MeshInstance
 		model.free()
 		_looks[id] = Shapes.painted(load("res://art/%s/%s.jpg" % [folder, id]))
 		_looks[id].set_shader_parameter("thins", folder == "land")
+		_looks[id].set_shader_parameter("still", SWAY.get(id, Vector4.ZERO))
 		if GLOOM.has(id):
 			_looks[id].set_shader_parameter("gain", GLOOM[id])
 	return _piece(id, parent)
@@ -348,8 +346,15 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 			var k := clampf(b.drop / 0.34, 0, 1)
 			b.land.position.y = (1 - k * k) * 1.1
 			b.land.rotation.x = (1 - k) * 0.5
-		if b.sails:
-			b.sails.rotate_z(-dt * 0.9)
+		if b.land: # it makes itself small while somebody fights behind it
+			var hides: bool = BEHIND.has(n) and g.units.any(func(u: Body) -> bool: return u.hp > 0 and u.at in BEHIND[n])
+			b.bow = clampf(b.bow + (dt if hides else -dt * 0.5) * 2, 0, 1)
+			var k := smoothstep(0, 1, b.bow)
+			(b.body.material_override as ShaderMaterial).set_shader_parameter("bow", k)
+			if b.sails:
+				b.sails.rotate_z(-dt * 0.9)
+				b.sails.scale = Vector3.ONE * lerpf(1, 0.55, k)
+				b.sails.position.y = lerpf(SAILS.y, 0.12 + (SAILS.y - 0.12) * 0.46, k)
 		b.lot.visible = not l.kind
 		if signs_on: # who fights there is more important than what is written there; its small sign (ui/land_marks.gd) stays
 			var full := g.units.filter(func(u: Body) -> bool: return u.at == n and u.hp > 0).size() >= CROWD
@@ -363,7 +368,8 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 			b.alarm.visible = false
 			b.alarm_ring.visible = false
 			(b.lot.material_override as ShaderMaterial).set_shader_parameter("edge",
-				Color(LIT if may else INK, 0.7 + 0.3 * sin(now * 5) if may else 0.5))
+				Color(Color("ffe27a") if n == aimed else LIT if may else INK, 1.0 if n == aimed else 0.7 + 0.3 * sin(now * 5) if may else 0.5))
+			(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(Color("ffe27a"), 0.4) if n == aimed else Color(LIT, 0.22) if may else Color(0.05, 0.02, 0.09, 0.5))
 			continue
 		b.sign_.rotation.x = polar * 0.85 * maxf(0, cos(turn))
 		b.sign_.position.y = 0.1 + sin(b.sign_.rotation.x) * 0.1
@@ -374,7 +380,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var c := Color("f4e6c2") if l.owner < 0 else Shapes.TEAM[l.owner]
 		var by := c if l.by < 0 else Shapes.TEAM[l.by]
 		b.cloth.set_instance_shader_parameter("tint", c)
-		var shine := (absf(sin(now * 4)) if may else 0.0) + b.glow
+		var shine := (1.6 if n == aimed else absf(sin(now * 4)) if may else 0.0) + b.glow
 		var hem: ShaderMaterial = b.hem.material_override
 		hem.set_shader_parameter("band", Color(c, 0.75 if l.owner < 0 else 1.0))
 		hem.set_shader_parameter("shine", shine)
@@ -384,7 +390,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var light: ShaderMaterial = b.curtain.material_override
 		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
 		light.set_shader_parameter("strength", minf(1.9, 0.6 + b.glow * 1.3 + part * 0.8) * (1.0 - 0.5 * b.full if signs_on else 0.35))
-		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5
+		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5 + (0.35 if n == aimed else 0.0)
 		_warn(b, now, danger(g, n) if warns else 0)
 	_run_pile(now, g, polar, turn)
 
@@ -413,7 +419,6 @@ func _write(b: Bed, l: Land, g: MatchSim, lit: bool) -> void:
 		var closed := l.n == 3 and not open
 		b.lot_words.text = "상대 빈 자리" if l.n > 3 else Words.of("아직 못 까는 가운데\n우리 땅 %d장부터 (지금 %d장)") % [g.rules.middle_needs, g.held(0)] if closed else "먼저 깔면\n우리 땅" if l.n == 3 else "땅을 깔 자리"
 		b.lot_words.modulate = Color("e6fff4") if lit else INK
-		(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(LIT, 0.22) if lit else Color(0.05, 0.02, 0.09, 0.5))
 		return
 	var d: Dictionary = g.rules.lands[l.kind]
 	var text := Words.of(d["name"]) + "  "

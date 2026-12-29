@@ -19,6 +19,7 @@ var _auto := AutoButton.new(auto_pressed.emit)
 var _banner := Banner.new()
 var _sign := LandSign.new()
 var wait: float ## seconds until a sign may come, while a rare card is shown
+var _flash: float ## the signs of the peoples light up when one of them grows stronger
 var _count: int ## the last second that was heard
 var _alarm: float ## how red the edge of the screen is
 
@@ -160,6 +161,12 @@ func tell(e: Dictionary) -> void:
 				show_land(3, "가운데 땅 선점!", Words.of("8초마다 카드를 뽑고, 마나가 %d%% 더 빨리 찹니다") % roundi((_fight.game.wealth(0) - 1) * 100))
 			elif e["n"] == 3 and e["team"] == 1:
 				show_land(3, "상대가 가운데를 선점했습니다", "유닛을 보내 3초 머물면 빼앗습니다")
+		"bond":
+			if e["team"] == 0:
+				var b: Dictionary = _fight.rules.bonds[e["tribe"]]
+				_flash = 1
+				_sign.tell_bond(e["tribe"], Words.of("%s 시너지!") % Words.of(b["name"]), Words.of(Boons.BOND[e["tribe"]]) % roundi(b["gain"][e["level"] - 1] * 100),
+					Words.of("%s 유닛 %d종이 함께 싸웁니다") % [Words.of(_fight.rules.tribes[e["tribe"]]), int(_fight.rules.bonds["need"][e["level"] - 1])], wait)
 		"rush":
 			Sound.play("horn")
 			say(1, Words.of("마지막 %d초") % (_fight.rules.rush_time / Rules.TPS), Words.of("마나가 %d배 빠르게 찹니다. 성이 받는 피해는 %d배") % [int(_fight.rules.rush_mana), int(_fight.rules.rush_deck)])
@@ -189,9 +196,13 @@ func run(dt: float) -> void:
 	if left != _count and left > 0 and left <= 5 and g.winner < 0:
 		Sound.play("count")
 	_count = left
+	_flash = maxf(0, _flash - dt * 0.7)
+	if _flash > 0:
+		for chip: Control in _bonds[0].get_children():
+			chip.queue_redraw()
 	_banner.position.y = 108
 	wait = maxf(0, wait - dt)
-	_sign.run(dt, size.x)
+	_sign.run(dt, size.x, wait > 0)
 	_sign.position.y = 100
 	var worst := 0
 	for n in range(1, 6):
@@ -223,13 +234,19 @@ func _show_bonds(g: MatchSim, team: int) -> void:
 		old.queue_free()
 	for tribe: String in g.rules.tribes:
 		var level := g.level(team, tribe)
-		if not level:
+		var many: int = g.bonds[team].get(tribe, 0)
+		if not many:
 			continue
-		var chip := Control.new()
-		var text := "%s %d%s" % [Words.of(g.rules.bonds[tribe]["name"]), g.bonds[team][tribe], Words.of(" 2단계") if level > 1 else ""]
-		chip.custom_minimum_size = Vector2(20 + Style.wide(text, 13, Style.TEXT), 18)
+		var chip := Control.new() # one kind alone is shown too, so that one sees what is missing
+		var text := Words.of(g.rules.bonds[tribe]["name"]) + (" 2" if level > 1 else "") if level else "%d/%d" % [many, int(g.rules.bonds["need"][0])]
+		var px := 14 if level else 12
+		chip.custom_minimum_size = Vector2(26 + Style.wide(text, px), 24)
 		chip.mouse_filter = MOUSE_FILTER_IGNORE
+		chip.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		chip.draw.connect(func() -> void:
-			Crest.paint(chip, tribe, Vector2(8, 9), 17)
-			Style.write(chip, text, Vector2(19, 9), 13, Color(1, 1, 1, 0.86), 0, 0.8, Style.TEXT))
+			var lit := _flash if team == 0 and level else 0.0
+			if level:
+				Goth.light(chip, Vector2(12, 12), 20 + 16 * lit, 0.5 + 0.5 * lit, Crest.INK[tribe])
+			Goth.sign_(chip, tribe, Vector2(12, 12), 24 if level else 18, Color.WHITE if level else Color(0.62, 0.62, 0.66))
+			Style.write(chip, text, Vector2(25, 12), px, Crest.INK[tribe].lerp(Color.WHITE, 0.35 + lit * 0.6) if level else Color(1, 1, 1, 0.6), 0, 1))
 		_bonds[team].add_child(chip)

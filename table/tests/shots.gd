@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon guide guide2 middle ring mark entry entry2 entry3 words shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten first breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -21,7 +21,10 @@ func _run() -> void:
 		await process_frame
 	_main.set_process(false)
 	_main.hud.set_process(false)
-	_main.hud.me.gain(_main.fight.rules.cards.keys().filter(func(id: String) -> bool: return not _main.hud.me.count(id)))
+	_main.hud.me.lessons = 99
+	_main.hud.me.bigness = int(OS.get_environment("BIG")) if OS.has_environment("BIG") else 1
+	ScreenFit.fit(root, _main.hud.me.bigness)
+	_main.hud.me.gain(_main.fight.rules.cards.keys().filter(func(id: String) -> bool: return not _main.hud.me.cards.has(id)))
 	var tongue := Words.HOME
 	if args.size() > 1 and args[1].begins_with("tongue="):
 		tongue = args[1].get_slice("=", 1)
@@ -33,7 +36,7 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false # only what is saved is drawn
 	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "magic", "near", "fight", "goblin", "dark", "human", "pause", "end"]):
 		if name_.contains(":"):
-			await call("_shot_" + name_.get_slice(":", 0), name_.trim_prefix("breath:"))
+			await call("_shot_" + name_.get_slice(":", 0), name_.substr(name_.find(":") + 1))
 		else:
 			await call("_shot_" + name_)
 		await _save(name_)
@@ -83,10 +86,6 @@ func _page(where: String, deck: String = "own") -> void:
 	await create_timer(2.5 if where == "lobby" else 0.6).timeout # it comes up softly, and cards are dealt
 
 
-func _shot_title() -> void:
-	await create_timer(0.5).timeout
-
-
 func _shot_lobby() -> void:
 	await _page("lobby")
 
@@ -130,6 +129,18 @@ func _shot_gather() -> void:
 
 func _shot_shop() -> void:
 	await _page("shop")
+
+
+## Signed in: the account, and the choice between two records
+func _shot_signed() -> void:
+	await _page("account")
+	_main.net.cloud.who = {"id": "x", "mail": "anna@example.com", "by": "google"}
+	_main.net._show_account()
+
+
+func _shot_records() -> void:
+	await _page("account")
+	_main.net._choose({"save": JSON.stringify({"level": 7, "gold": 12850, "cards": {"bat": 1, "bones": 2}}), "time": "", "at": 1798531200})
 
 
 func _shot_shop2() -> void:
@@ -182,7 +193,35 @@ func _moment(which: Callable, key: String = Packs.ANY) -> void:
 	var to: float = which.call(v._cards)
 	while v._t < to:
 		v.run(minf(0.05, to - v._t + 0.0001))
+		await create_timer(0.01).timeout # the pictures come one after the other
 	v._wait = to == 0
+
+
+## The pack after the lessons, when all of its cards lie there
+func _shot_first() -> void:
+	_main.hud.choice.welcome()
+	_main.hud._open_gift()
+	var v: PackView = _main.hud._pack
+	v.modulate.a = 1
+	v.set_process(false)
+	await create_timer(0.8).timeout
+	v._wait = false
+	while v._t < v._over + 0.7:
+		v.run(0.05)
+		await create_timer(0.01).timeout
+
+
+func _shot_present() -> void:
+	_main.hud.choice.welcome()
+	_main.hud.menu()
+	await create_timer(0.8).timeout
+
+
+func _shot_pass() -> void:
+	_main.hud.me.lessons = 0
+	_main.hud.teach(0)
+	_main.hud._ask_pass()
+	await create_timer(0.4).timeout
 
 
 func _shot_altar() -> void:
@@ -271,6 +310,13 @@ func _shot_seek3() -> void:
 func _shot_seek4() -> void:
 	seed(9)
 	await _seek(SeekView.SPIN + SeekView.REST + 2.3)
+
+
+## Our half with the people of a deck: seek5:<human|elf|goblin|dark|chance>
+func _shot_seek5(deck: String) -> void:
+	_main.hud.choice.deck = deck
+	seed(deck.hash())
+	await _seek(SeekView.SPIN + SeekView.REST + 1.6)
 
 
 func _shot_deck() -> void:
@@ -382,6 +428,11 @@ func _shot_words() -> void:
 
 func _shot_book() -> void:
 	await _page("book")
+
+
+func _shot_sheet(card: String) -> void:
+	_main.hud._card.open(card)
+	await create_timer(0.3).timeout
 
 
 func _shot_card() -> void:
@@ -570,6 +621,34 @@ func _shot_dragon() -> void:
 	await _alone("dragon")
 
 
+func _shot_only(name_: String) -> void:
+	await _alone(name_.get_slice(":", 1))
+
+
+## board:<five lands with - between them>: the table before anybody comes
+func _shot_board(name_: String) -> void:
+	_main.hud.choice.deck = "own"
+	_meet(0)
+	var g: MatchSim = _main.fight.game
+	var kinds := name_.get_slice(":", 1).split("-")
+	for n in range(1, 6):
+		g.lands[n] = Land.new(n, kinds[n - 1], 0 if n < 3 else 1 if n > 3 else -1)
+	_main.fight._lands.arrange(g.lands, true)
+	_go(1.5)
+
+
+## crowd:<five lands>: the same with a fight on every land
+func _shot_crowd(name_: String) -> void:
+	_shot_board(name_)
+	var g: MatchSim = _main.fight.game
+	_main.fight._cast([["bones", "mace_knight", "elf_blade"]])
+	for n in range(1, 6):
+		var place: Rules.Place = g.rules.places[n]
+		for i in 4:
+			g._add(i % 2, ["bones", "mace_knight", "elf_blade", "bones"][i], n, place.x - 45 + i * 30, place.y + 25 - 14 * i).spawn = 0
+	_go(1.0)
+
+
 func _alone(kind: String) -> void:
 	_main.hud.choice.deck = "own"
 	_meet(0)
@@ -598,22 +677,77 @@ func _shot_middle() -> void:
 	_main.hud._top._banner.queue_redraw()
 
 
-## What the hand shows in the first match
-func _shot_guide() -> void:
-	_main.hud._guide._done = false
-	_main.hud.choice.deck = "own"
-	_meet(0)
-	_go(6)
-	for i in 28:
-		_main.hud._process(0.05)
+## A lesson, played as it asks until this step: lesson:0.4
+func _shot_lesson(what: String) -> void:
+	var at := what.split(".")
+	_main.hud.me.lessons = 0
+	_main.hud.teach(int(at[0]))
+	var coach: Coach = _main.hud._coach
+	var end := int(at[1])
+	for i in 2400:
+		if coach.step >= end:
+			break
+		_step(0.05)
+		if i % 20 == 0:
+			Pupil.act(coach, _main.fight.game, _main.hud._hand)
+	print("step ", coach.step, " after ", _main.fight.game.tick / 20, " s")
+	for i in int(at[2]) if at.size() > 2 else 45:
+		_step(0.05)
+		if at.size() > 3 and _main.fight.camera.dashing(): # and then this far into the look from nearby
+			for k in int(at[3]):
+				_step(0.05)
+			break
 
 
-func _shot_guide2() -> void:
-	var g: MatchSim = _main.fight.game
-	_until_laid(g)
-	_go(1)
-	for i in 28:
-		_main.hud._process(0.05)
+func _step(dt: float) -> void:
+	_main.fight.run(dt)
+	_main.hud._process(dt)
+
+
+func _shot_castle() -> void:
+	await _page("castle")
+
+
+func _shot_castle2() -> void:
+	await _page("castle")
+	_main.hud._castles.look("dark")
+
+
+func _shot_account2() -> void:
+	await _page("account")
+	_main.hud._menus["account"]._scroll.scroll_vertical = 330
+	await create_timer(0.3).timeout
+
+
+func _shot_name() -> void:
+	await _page("account")
+	_main.hud._menus["account"].naming.open()
+
+
+func _shot_shop3() -> void:
+	await _page("shop")
+	_main.hud._shop._scroll.scroll_vertical = 830
+	await create_timer(0.3).timeout
+
+
+## The great sign when a people of ours stands together
+func _shot_bond() -> void:
+	_begin(0, "human", 9)
+	_main.hud._top.tell({"type": "bond", "team": 0, "tribe": "human", "level": 2})
+	for i in 90:
+		_main.hud._top.run(0.05)
+		if _main.hud._top._sign._tribe and _main.hud._top._sign._age > 0.6:
+			break
+
+
+## A card that would do much just now
+func _shot_hint() -> void:
+	_begin(0, "own", 12)
+	for i in 100:
+		_step(0.05)
+		_main.fight.game.mana[0] = 9
+		if _main.hud._hand._idea >= 0 and _main.hud._hand._idea_held < 0.7:
+			break
 
 
 func _until_laid(g: MatchSim) -> void:
@@ -708,7 +842,7 @@ func _shot_film(what: String) -> void:
 	var f: FightView = _main.fight
 	_begin(1, tribe, 0)
 	f._cast([["dragon_" + tribe, "mace_knight", "elf_blade", "bones", "goblin_warrior"]])
-	_main.hud._guide.hide() # nothing lies over the picture
+	_main.hud._coach.hide() # nothing lies over the picture
 	_go(3)
 	var g: MatchSim = f.game
 	var mid: Rules.Place = g.rules.places[2]
@@ -747,7 +881,7 @@ func _shot_squad(what: String) -> void:
 	_begin(1, "human", 0)
 	_main.fight._cast([Array(cards) + ["goblin_warrior"]])
 	_main.hud._change_eye()
-	_main.hud._guide.hide()
+	_main.hud._coach.hide()
 	_go(3)
 	var g: MatchSim = _main.fight.game
 	var mid: Rules.Place = g.rules.places[2]

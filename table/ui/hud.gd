@@ -7,7 +7,7 @@ signal spoken(tongue: String) ## another language was chosen
 var _fight: FightView
 var _hand: HandView
 var _top: TopBar
-var _title := TitleView.new()
+var _opening := OpeningView.new()
 var _lobby: LobbyView
 var _seek: SeekView
 var _decks: DeckView
@@ -21,13 +21,21 @@ var _shop: ShopView
 var _pack: PackView
 var me: Profile
 var _now: Page ## the page that covers the table, if any
+var _castle_from: Page ## the same, while the castles lie over the decks
 var _from: Page ## where the way back from the decks leads
 var _pause := Sheet.new()
+var _pass := Sheet.new() ## asks whether the lessons shall be passed over
 var _end: FinaleView
-var _guide: GuideHand
+var _coach: Coach
+var _castles: CastleView
+var _packs: Packs
+var _leave: Button ## the way out of a match
 var _watch: Button
 var choice: Choice
+var _bye := Label.new() ## the back button in the lobby was pressed once
+var _old: Button ## for who learns the game here but has played on another phone
 var _speed: Button
+const TEMPOS: Array[String] = ["보통", "조금 느리게", "더 느리게"] ## the names of rules.tempos
 
 
 func _init(fight: FightView) -> void:
@@ -39,6 +47,7 @@ func _ready() -> void:
 	me = Profile.new()
 	Sound.follow(me)
 	var packs := Packs.new(rules)
+	_packs = packs
 	choice = Choice.new(rules, me, packs)
 	ScreenFit.fit(get_window(), me.bigness)
 	_shop = ShopView.new(me, packs, rules)
@@ -48,14 +57,15 @@ func _ready() -> void:
 	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, me)
 	_seek = SeekView.new(choice, rules, me)
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
+	_castles = CastleView.new(me, rules)
 	_card = CardSheet.new(rules, _fight.faces, packs, choice.growth, me)
 	_hand = HandView.new(_fight, me, choice.growth)
 	_marks = LandMarks.new(_fight)
 	_hand.marks = _marks
 	_entrance = Entrance.new(_fight.faces, packs, rules, me)
 	_top = TopBar.new(_fight)
-	_guide = GuideHand.new(_fight, _hand)
-	_end = FinaleView.new(_fight, func() -> void: _open(_seek), menu)
+	_coach = Coach.new(_fight, _hand, _marks)
+	_end = FinaleView.new(_fight, _onward, menu)
 	_watch = Style.button("로비로 돌아가기", menu)
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 16)
 	for state: String in ["normal", "hover"]:
@@ -63,16 +73,35 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _guide, _watch, _dark, _title, _lobby, _seek, _decks, _book, _pack] + _menus.values() + [_pause, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_pause, _pass, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
 			(c as Page).asked.connect(_card.open)
 	_fill_pause()
+	_fill_pass()
+	for s: Sheet in [_pause, _pass]:
+		s.z_index = 110 # over the raised cards of the hand and the coach
+	_coach.left.connect(_ask_pass)
+	_bye.add_theme_stylebox_override("normal", Style.glass(14))
+	_bye.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_bye.offset_top = -170
+	_bye.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bye.visible = false
+	add_child(_bye)
 	_shop.bought.connect(func(key: String, list: Array) -> void:
 		_pack.bring(key, list)
 		_open(_pack))
-	_pack.done.connect(func() -> void: _open(_shop))
+	_pack.done.connect(func() -> void:
+		if me.parcel:
+			me.parcel = []
+			me.keep()
+			choice.take_deck(Choice.OWN)
+			_open(_lobby) # there the cards of the new deck are dealt
+			if me.buzz:
+				Input.vibrate_handheld(180, 1.0)
+		else:
+			_open(_shop))
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
 	_top.auto_pressed.connect(func() -> void:
@@ -87,7 +116,22 @@ func _ready() -> void:
 			_hand.drawn(e["slot"]))
 	_fight.finished.connect(_finish)
 	get_viewport().size_changed.connect(refit)
-	_open(_title)
+
+
+## The game was started: the film, and then on by itself
+func begin_day() -> void:
+	if OpeningView.has_film():
+		_open(_opening)
+	else:
+		enter()
+
+
+## The lobby, but who is new learns the game first
+func enter() -> void:
+	if me.lessons < Coach.many():
+		teach(me.lessons)
+	else:
+		menu()
 
 
 func _process(dt: float) -> void:
@@ -101,6 +145,7 @@ func _process(dt: float) -> void:
 		_marks.visible = false
 		_entrance.hush()
 	if _hand.visible:
+		_hand.hushed = _entrance.visible
 		_hand.run(dt)
 	if _marks.visible:
 		_marks.run(dt)
@@ -108,8 +153,12 @@ func _process(dt: float) -> void:
 		_entrance.run(dt)
 	if _top.visible:
 		_top.run(dt)
-		_guide.quiet = _top.telling() or not _hand.live
-		_guide.run(dt)
+		_coach.quiet = _fight.camera.dashing() or _top.telling() or _entrance.visible or not _hand.live
+		if not get_tree().paused:
+			_coach.run(dt)
+	_fight.still = _hand.busy()
+	_fight.zooms = me.zooms
+	_fight.tempo = _fight.rules.tempos[me.tempo % _fight.rules.tempos.size()]
 
 
 func _notification(what: int) -> void:
@@ -121,16 +170,18 @@ func _notification(what: int) -> void:
 
 ## The back button of an Android phone
 func _back() -> void:
-	if _card.visible:
+	if SignIn.one and SignIn.one.back():
+		pass
+	elif _card.visible:
 		_card.visible = false
 	elif _shop.odds.visible and _now == _shop:
 		_shop.odds.hide()
 	elif _decks.swap.visible and _now == _decks:
 		_decks.swap.hide()
-	elif _now == _title:
-		get_tree().quit()
+	elif _now == _opening:
+		_go("lobby")
 	elif _now == _lobby:
-		_open(_title)
+		_leave_game()
 	elif _now == _pack: # the cards are in the collection already
 		_open(_shop)
 	elif _now == _menus["tongue"]:
@@ -138,16 +189,34 @@ func _back() -> void:
 	elif _now == _seek:
 		if _seek.back.visible: # the opponent is not there yet
 			_open(_lobby)
+	elif _now == _castles:
+		_go(_castles.home)
+	elif _now is AccountView and (_now as AccountView).naming.visible:
+		(_now as AccountView).naming.hide()
 	elif _now is MenuView or _watch.visible:
 		_open(_lobby)
 	elif _now:
 		_open(_from)
 	elif _end.visible:
 		_open(_lobby)
-	elif _pause.visible:
+	elif _pause.visible or _pass.visible:
 		_resume()
 	else:
 		pause()
+
+
+## Only the second press in a row ends the game
+func _leave_game() -> void:
+	if _bye.visible:
+		get_tree().quit()
+		return
+	_bye.text = Words.of("한 번 더 누르면 게임을 끝냅니다")
+	_bye.visible = true
+	_bye.modulate.a = 1
+	var fade := _bye.create_tween()
+	fade.tween_interval(1.8)
+	fade.tween_property(_bye, "modulate:a", 0.0, 0.3)
+	fade.tween_callback(_bye.hide)
 
 
 ## Tells the camera which part of the screen is free for the table
@@ -163,13 +232,15 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_title, _lobby, _seek, _decks, _book, _pack, _pause] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _pause, _pass] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
 	_now = sheet as Page
 	_fight.heard = not _now
-	if _now:
+	if _now == _opening: # the film has its own music
+		Sound.tune("")
+	elif _now:
 		Sound.tune("hall")
 	elif _fight.playing:
 		Sound.tune("battle")
@@ -182,7 +253,7 @@ func _show(sheet: Control) -> void:
 	if _now:
 		_entrance.hush()
 	_watch.visible = not _fight.playing and not sheet
-	_guide.modulate.a = 0 # comes back by itself while the match runs
+	_coach.modulate.a = 0 # comes back by itself while the match runs
 	_hand.live = _fight.playing and not sheet
 
 
@@ -191,23 +262,44 @@ func covered() -> bool:
 	return _now != null
 
 
+## No match and no opened pack: the record may be replaced by one from another phone
+func idle() -> bool:
+	return _pause.visible or _pass.visible if not _now else _now != _pack and _now != _seek and _now != _opening
+
+
 # ---- before the match
 
 ## Where a button of a page leads
 func _go(where: String) -> void:
 	match where:
 		"lobby":
-			_open(_lobby)
+			if _now == _opening:
+				enter()
+			else:
+				_open(_lobby)
+		"lesson":
+			teach(0)
+		"gift":
+			_open_gift()
 		"seek":
 			_open(_seek)
 		"deck":
 			_from = _now
 			_open(_decks)
+		"castle":
+			_castles.home = "back" if _now == _decks else "lobby"
+			if _now == _decks:
+				_castle_from = _from
+			_open(_castles)
 		"book":
 			_from = _now
 			_open(_book)
 		"back":
-			_open(_from)
+			if _now == _castles: # it was opened from the decks
+				_from = _castle_from
+				_open(_decks)
+			else:
+				_open(_from)
 		"watch":
 			watch()
 		"match":
@@ -239,7 +331,7 @@ func _make_menus() -> void:
 	for key: String in file:
 		_menus[key] = MenuView.open_file(key, file[key])
 	_menus["shop"] = _shop
-	_menus["account"] = AccountView.new(me, _fight.rules)
+	_menus["account"] = AccountView.new(me, _fight.rules, choice)
 	_menus["news"] = NewsView.new(me)
 	var s := MenuView.new("설정", "battle")
 	s.switch("진동", "카드를 돌리고 팩을 열 때 울립니다", "bolt", func() -> bool: return me.buzz, func() -> void:
@@ -259,6 +351,21 @@ func _make_menus() -> void:
 		me.keep()
 		ScreenFit.fit(get_window(), n)
 		refit())
+	s.switch("추천 카드 빛내기", "지금 쓰면 좋은 카드를 알려 줍니다", "star", func() -> bool: return me.advice, func() -> void:
+		me.advice = not me.advice
+		me.keep())
+	s.switch("강한 스킬 확대", "가끔 화면을 당겨 보여 줍니다", "eye", func() -> bool: return me.zooms, func() -> void:
+		me.zooms = not me.zooms
+		me.keep())
+	s.pick("전투 속도", "bolt", TEMPOS, func() -> int: return me.tempo, func(n: int) -> void:
+		me.tempo = n
+		me.keep())
+	if Trial.on:
+		s.switch("모든 카드 열기", "시험판에만 있습니다", "cards", func() -> bool: return me.trial_cards, func() -> void:
+			me.trial_cards = not me.trial_cards
+			choice.check()
+			me.keep())
+	s.row("튜토리얼 다시 보기", "처음 두 판을 다시 해 봅니다", "play", "lesson")
 	s.row("언어 (Language)", Words.name_now(), "globe", "tongue")
 	var t := MenuView.new("언어 (Language)", "battle")
 	t.home = "settings"
@@ -267,9 +374,9 @@ func _make_menus() -> void:
 			me.tongue = q[0]
 			me.keep()
 			if Words.now != q[0]:
-				spoken.emit(q[0]))
+				spoken.emit(q[0]), load("res://art/flags/%s.png" % q[0]))
 	_menus["tongue"] = t
-	var version := Style.label(Words.of("덱홀드 %s") % ProjectSettings.get_setting("application/config/version"), 14, Style.SOFT, Style.TEXT)
+	var version := Style.label(Words.of("덱홀드 %s") % ProjectSettings.get_setting("application/config/version") + (" · " + Words.of("시험판") if Trial.on else ""), 14, Style.SOFT, Style.TEXT)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.column.add_child(version)
 	_menus["settings"] = s
@@ -294,18 +401,50 @@ func begin() -> void:
 	var deck := choice.deck
 	var chance := deck == Choice.CHANCE
 	var cards := choice.dealt()
-	_fight.start(choice.foe, cards, deck if rules.tribes.has(deck) else "", me.levels)
+	_fight.start(choice.foe, cards, me.castle, me.levels, randi(), me.castle_level(me.castle))
 	_hand.bonus = cards[-1] if chance else ""
+	_set_table()
+	if chance:
+		_top.say(0, Words.of("보너스 카드: %s") % Words.of(rules.cards[_hand.bonus].name), "이번 판에만 함께 싸웁니다")
+	_show(null)
+	refit()
+
+
+func _set_table() -> void:
+	_coach.end()
+	_leave.visible = true
 	_fight.camera.fight = false
 	_top.set_eye(false)
 	_top.fresh()
 	_entrance.hush()
 	_hand.deal()
-	if chance:
-		_top.say(0, Words.of("보너스 카드: %s") % Words.of(rules.cards[_hand.bonus].name), "이번 판에만 함께 싸웁니다")
+
+
+## One of the first matches, with cards that are lent for it
+func teach(n: int) -> void:
+	get_tree().paused = false
+	var l := Coach.lesson(n)
+	choice.foe = Coach.foe(n, _fight.rules)
+	_fight.auto = false
+	_fight.start(choice.foe, _fight.rules.with_lands(l["cards"], l["lands"]), l["castle"])
+	_hand.bonus = ""
+	_set_table()
+	_leave.visible = me.lessons >= Coach.many() # a new player sees both of them
 	_show(null)
 	refit()
-	_guide.begin()
+	_coach.begin(n)
+	if n == me.lessons:
+		Tally.note("lesson_begin", {"lesson": n + 1})
+
+
+## On from the end of a match: the next lesson, or another opponent
+func _onward() -> void:
+	if _coach.at < 0:
+		_open(_seek)
+	elif _coach.at + 1 < Coach.many():
+		teach(_coach.at + 1)
+	else:
+		menu()
 
 
 func watch() -> void:
@@ -315,6 +454,14 @@ func watch() -> void:
 
 func menu() -> void:
 	_open(_lobby)
+
+
+## The first pack, which waits in the lobby after the lessons
+func _open_gift() -> void:
+	if me.parcel:
+		_pack.bring(Packs.ANY, [me.parcel.filter(func(id: Variant) -> bool: return _fight.rules.cards.has(id)).map(func(id: String) -> Dictionary: return {"card": id, "grade": _packs.grade(id), "fresh": true})], true)
+		_open(_pack)
+		_pack._tear() # it was touched in the lobby already
 
 
 # ---- during the match
@@ -345,7 +492,13 @@ func pause() -> void:
 		return
 	_hand.drop()
 	get_tree().paused = true
+	_old.visible = me.lessons < Coach.many() and SignIn.state("google") == "out"
+	_name_speed()
 	_show(_pause)
+
+
+func _name_speed() -> void:
+	_speed.text = "속도: 2배" if _fight.pace > 1 else Words.of("속도: %s") % Words.of(TEMPOS[me.tempo])
 
 
 func _resume() -> void:
@@ -363,11 +516,58 @@ func _fill_pause() -> void:
 		_fight.camera.home()
 		_top.set_eye(false)
 		_resume()))
-	_speed = Style.button("속도: 보통", func() -> void:
-		_fight.pace = 3 - _fight.pace
-		_speed.text = "속도: 보통" if _fight.pace == 1 else "속도: 2배")
+	_speed = Style.button("", func() -> void: # as made, slower, slower still, and then twice as fast for this time only
+		if _fight.pace > 1:
+			_fight.pace = 1
+			me.tempo = 0
+		elif me.tempo + 1 < TEMPOS.size():
+			me.tempo += 1
+		else:
+			me.tempo = 0
+			_fight.pace = 2
+		me.keep()
+		_name_speed())
 	_pause.put(_speed)
-	_pause.put(Style.button("그만두고 로비로", menu))
+	_old = Style.button("하던 기록 이어서 하기", func() -> void: SignIn.ask("google"))
+	_pause.put(_old)
+	_leave = Style.button("그만두고 로비로", menu)
+	_pause.put(_leave)
+
+
+func _fill_pass() -> void:
+	var title := Style.label("튜토리얼을 넘길까요?", 26)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pass.put(title)
+	var text := Style.label("넘기면 튜토리얼 보상인 금화와 보석, 특별한 카드를 받지 못합니다. 바로 싸울 수 있는 기본 카드 팩은 드립니다. 나중에 설정에서 튜토리얼을 마치면 보상을 받을 수 있습니다.", 17, Style.SOFT, Style.TEXT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size.x = 300
+	_pass.put(text)
+	_pass.put(Style.button("계속 배우기", _resume, true))
+	_pass.put(Style.button("보상 없이 넘기기", pass_over))
+
+
+## Who has nothing to lose just goes; in the trial version it is always asked, to look at it
+func _ask_pass() -> void:
+	if me.lessons >= Coach.many() and not me.owed and not Trial.on:
+		menu()
+		return
+	_hand.drop()
+	get_tree().paused = true
+	_show(_pass)
+
+
+## No more lessons, and nothing of what they bring but the first cards
+func pass_over() -> void:
+	get_tree().paused = false
+	if me.lessons < Coach.many():
+		Tally.note("lesson_pass", {"lesson": _coach.at + 1})
+		me.owed = Coach.many() - me.lessons
+		me.lessons = Coach.many()
+		choice.welcome(false)
+	elif Trial.on:
+		choice.welcome(false)
+	menu()
 
 
 # ---- after the match
@@ -378,6 +578,35 @@ func _finish() -> void:
 	var g := _fight.game
 	if g.why != "deck":
 		_top.say(1 if g.winner == 1 else 0, "시간 종료", Words.of("차지한 땅 %d 대 %d") % [g.count(0), g.count(1)])
+	if _coach.at >= 0:
+		_end.bring(_learned(), me.level)
+		_end.open()
+		_end.teach("다음 배우기" if _coach.at + 1 < Coach.many() else "모험 시작하기", me.lessons >= Coach.many())
+		return
 	me.met += 1
 	_end.bring(me.settle(g.winner, choice.foe.stage), me.level)
+	Tally.match_end(g, choice.foe.stage, choice.deck, me.level)
 	_end.open()
+
+
+## A lesson is over, won or not. Only the first time it brings something
+func _learned() -> Dictionary[String, int]:
+	var got: Dictionary[String, int] = {"gold": 0, "gems": 0, "exp": 0, "trophies": 0, "levels": 0}
+	var late := me.owed > 0 and _coach.at == Coach.many() - me.owed
+	if _coach.at < me.lessons and not late:
+		if Trial.on and _coach.at + 1 == Coach.many(): # to look at it once more
+			choice.welcome()
+		return got
+	if late:
+		me.owed -= 1
+	else:
+		me.lessons = _coach.at + 1
+	Tally.note("lesson_end", {"lesson": me.lessons})
+	for key: String in Coach.data["reward"]:
+		got[key] = int(Coach.data["reward"][key])
+	if late and not me.owed:
+		choice.welcome_guest()
+	elif not late and me.lessons == Coach.many():
+		choice.welcome()
+	got["levels"] = me.receive(got)
+	return got

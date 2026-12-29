@@ -5,6 +5,7 @@ extends Node3D
 signal told(event: Dictionary) ## what the words on the screen may want to mention
 signal finished ## the match is decided and the last scene begins
 
+const SEARCH := 0.15 ## seconds between two searches for the hottest place
 const S := Shapes.S
 const STEP := 1.0 / Rules.TPS
 const BARS := 64
@@ -46,6 +47,12 @@ var heard := false ## no page lies over the table, so its sounds may be heard
 var held_card: String ## a card in the person's hand that is being placed
 var held_at := Vector2.INF ## points of the rules
 var held_ok: bool
+var still := false ## a finger is on the table or on a card: the eye must not move by itself
+var tempo := 1.0 ## everything in a match goes so fast, the clock too
+var zooms := true ## great skills are looked at from nearby
+var teaches := false ## one of the first matches: our castle cannot fall
+var foe_stands := false ## and theirs waits for the last step
+var foe_waits := false ## and the other side waits until its lesson begins
 
 var _lands: LandsView
 var _props := TableProps.new()
@@ -68,6 +75,9 @@ var _air: float
 var _word_at: float ## when the effects on the units are looked at again
 var _words: Array[Array] = [] ## the last words over units: when, where and which
 var _hot: Fighter
+var _search: float ## seconds until the hottest place is looked for again
+var _looked := -99.0 ## when the eye went near last
+var _joined: Array[Dictionary] = [{}, {}] ## how strongly each people is bound together, for either side
 
 
 func _init(with: Rules, card_faces: CardFaces, rig: CameraRig) -> void:
@@ -105,17 +115,19 @@ func sound(what: String) -> void:
 
 # ---- a match
 
-## deck, levels: the player's cards; tribe: whose deck it is, "" for a mixed one
-func start(foe: Foe, deck: Array, tribe: String = "", levels: Dictionary = {}, seed_: int = randi()) -> void:
+## deck, levels: the player's cards; castle: whose castle is ours, and how far it has grown
+func start(foe: Foe, deck: Array, castle: String = "", levels: Dictionary = {}, seed_: int = randi(), castle_level: int = 1) -> void:
 	_clear()
 	playing = true
 	_cast([deck, foe.deck])
 	game = MatchSim.new(rules, foe.table, seed_, [deck, foe.deck])
 	game.levels = [levels, foe.levels]
+	game.fortify(0, Castles.strong(castle_level))
+	game.fortify(1, Castles.strong(foe.castle_level))
 	game.gush[1] = float(foe.skill.get("mana", 1))
 	_brains = [Bot.new(game, 1, foe.skill)]
 	auto = auto # goes on from match to match
-	_lands.build([tribe, foe.tribe])
+	_lands.build([castle, foe.tribe])
 	_lands.arrange(game.lands, true)
 
 
@@ -172,6 +184,12 @@ func _clear() -> void:
 	was_x.clear()
 	was_y.clear()
 	held_card = ""
+	teaches = false
+	foe_stands = false
+	foe_waits = false
+	_looked = -99
+	_joined = [{}, {}]
+	camera.stop_dash()
 
 
 func _rest(f: Fighter) -> void:
@@ -249,9 +267,14 @@ func step() -> void:
 			b.due = u.target
 			b.due_hp = u.target.hp if u.target else 0.0
 		was.append(b)
-	for brain in _brains:
-		brain.think()
+	for i in _brains.size():
+		if not (foe_waits and i == 0):
+			_brains[i].think()
 	game.step()
+	for team in 2:
+		if [teaches, foe_stands][team]:
+			game.decks[team].hp = maxf(game.decks[team].hp, game.decks[team].max_hp * [0.35, 0.8][team])
+	_bind()
 	for u in game.units:
 		if not _by_id.has(u.id):
 			_enter(u)
@@ -263,6 +286,37 @@ func step() -> void:
 	for e in game.events:
 		_show(e)
 	game.events.clear()
+
+
+## A people whose fighters have just come together: light on each of them, and a word for the screen
+func _bind() -> void:
+	for team in 2:
+		for tribe: String in rules.tribes:
+			var level := game.level(team, tribe)
+			if level > _joined[team].get(tribe, 0) and playing:
+				told.emit({"type": "bond", "team": team, "tribe": tribe, "level": level})
+				if team == 0:
+					sound("bond")
+				for f in fighters:
+					if f.u and f.team == team and f.u.c.tribe == tribe:
+						fx.flair.circle(f.spot, Shapes.TRIBE_LIGHT[tribe], 1.9, 1.5, 2.2)
+						fx.flair.pillar(f.spot, Shapes.TRIBE_LIGHT[tribe], 0.42, 3.2, 1.1)
+						fx.burst(f.mid(0.4), 10, 1.3, Fx.STAR, [Shapes.TRIBE_LIGHT[tribe], Color.WHITE], 0.11, 0.9, 0, 2)
+			_joined[team][tribe] = level
+
+
+## The next great skill is looked at from nearby, however short ago the last one was
+func look_again() -> void:
+	_looked = -99
+
+
+## Now and then a great skill is seen from nearby, for a moment and a little slower
+func _look_near(card: String, x: float, y: float) -> void:
+	if not playing or not zooms or still or held_card or finale or now - _looked < 11 or Packs.grade_of(card) < 2:
+		return
+	_looked = now
+	camera.dash(field.on(x, y) * S + Vector3(0, 0.35, 0))
+	sound("focus")
 
 
 ## What a step did to one unit: a hit, or the end
@@ -350,6 +404,7 @@ func _show(e: Dictionary) -> void:
 			_show_arrow(e)
 		"area":
 			var p := field.on(e["x"], e["y"])
+			_look_near(e["card"], e["x"], e["y"])
 			fx.flair.flash(p + Vector3(0, 0.3, 0), Color("ffcf7a"), 1.5, 0.12)
 			fx.crack(p, 2.0, 0.2, 1.6)
 			sound("slam")
@@ -394,19 +449,12 @@ func _show_arrow(e: Dictionary) -> void:
 	var to := field.on(e["tx"], e["ty"]) + Vector3(0, 0.65, 0)
 	var by := int(e["by"])
 	var shooter: Fighter = _by_id.get(by)
-	sound("chain" if by == 0 else "magic" if by < 0 or shooter and Blows.weapon(shooter.card) == "magic" else "bow")
+	if by >= 0:
+		sound("chain" if by == 0 else "magic" if shooter and Blows.weapon(shooter.card) == "magic" else "bow")
 	if shooter:
 		shooter.recoil((to - shooter.spot).normalized() * Vector3(1, 0, 1), Blows.SMALL)
 	if by < 0:
-		var top := _lands.deck_top(e["team"]) / S + Vector3(0, 0.4, 0)
-		var bolt: Array[Color] = [Color("8dffe0"), Color("3fd9b0")]
-		if e["team"] != 0:
-			bolt = [Color("ffc07a"), Color("ff6a3c")]
-		fx.flair.flash(top, bolt[1], 1.8, 0.25)
-		fx.shoot(top, to, 0.24, bolt, 0.12)
-		after(0.24, func() -> void:
-			fx.flair.flash(to, bolt[0], 1.6, 0.25)
-			fx.burst(to, 10, 2, Fx.STAR, bolt, 0.09, 0.5, 0, 1.5, 3))
+		_show_castle_shot(e["team"], to)
 	elif by == 0: # the hook
 		fx.shoot(field.on(e["x"], e["y"]) + Vector3(0, 0.4, 0), to, 0.2, [Color("d8d8e0"), Color.WHITE], 0.02)
 	else:
@@ -417,6 +465,44 @@ func _show_arrow(e: Dictionary) -> void:
 			fx.spark(f.muzzle(), Fx.RING, f.tint.lightened(0.6), 0.1, 0.2, Vector3.ZERO, 2.4)
 		elif f:
 			fx.shoot(f.muzzle(), to, 0.2, [f.tint, Color("fff3c4")], 0.06)
+
+
+## Every people shoots from its castle in its own way; it strikes after a quarter of a second in each case
+func _show_castle_shot(team: int, to: Vector3) -> void:
+	var tribe := _lands.castle_of(team)
+	var top := _lands.deck_top(team) / S + Vector3(0, 0.4, 0)
+	var late := 0.24
+	sound("shot_" + tribe)
+	match tribe:
+		"human": # one great bolt
+			fx.dust(top, 5, 0.8)
+			fx.shoot(top, to, late, [Color("fff1cf"), Color("c9a25c")], 0.1, false, 2.6)
+			after(late, func() -> void:
+				fx.crack(to * Vector3(1, 0, 1), 0.9, 0.12, 1.0)
+				fx.dust(to, 7, 1)
+				fx.burst(to, 8, 2.4, Fx.STAR, [Color("fff1cf"), Color("c9a25c")], 0.08, 0.45, 0, 1.5, 4))
+		"elf": # a sheaf of light
+			fx.flair.flash(top, Color("a8ffd0"), 1.6, 0.25)
+			for side: float in [-0.35, 0.0, 0.35]:
+				fx.shoot(top + Vector3(side, 0, 0), to + Vector3(side * 0.4, 0, 0), late, [Color("f0fff0"), Color("7cf0b4")], 0.22 + absf(side) * 0.2, true, 1.2)
+			after(late, func() -> void:
+				fx.flair.flash(to, Color("a8ffd0"), 1.8, 0.3)
+				fx.burst(to, 12, 1.8, Fx.LEAF, [Color("b8f078"), Color("e8ffd0")], 0.1, 0.7, 0, 1, 3))
+		"goblin": # a ball of fire
+			fx.flair.flash(top, Color("ff8a3c"), 2.2, 0.25)
+			fx.flair.star(top, to, late, 0.5)
+			after(late, func() -> void:
+				fx.flair.flash(to, Color("ff9a3c"), 2.4, 0.3)
+				fx.ring(to * Vector3(1, 0, 1), 0.3, 2.0, 0.3, Color("ffb45a"))
+				fx.burst(to, 16, 2.6, Fx.PUFF, [Color("ffb43c"), Color("ff6a2a"), Color("ffe08a")], 0.15, 0.55, 0, 1, 5))
+		_: # violet magic that winds
+			fx.flair.flash(top, Color("b070ff"), 2.2, 0.3)
+			for side: float in [-1.0, 1.0]:
+				fx.shoot(top, to, late, [Color("e0c0ff"), Color("8a3cff")], 0.16 * side, false, 1.6)
+			after(late, func() -> void:
+				fx.flair.flash(to, Color("b070ff"), 2.2, 0.35)
+				fx.flair.circle(to * Vector3(1, 0, 1), Color("a060ff"), 1.2, 0.7, -3)
+				fx.burst(to, 14, 1.8, Fx.STAR, [Color("e0c0ff"), Color("9a5cff")], 0.11, 0.7, 0, 1.5, 1))
 
 
 ## Out of the mouth, wider and wider, over everybody whom the rules count
@@ -443,6 +529,7 @@ func _show_breath(e: Dictionary) -> void:
 	fx.flair.flash(f.mouth(), Breath.FIRE[tribe], 1.6, 0.3)
 	fx.breath.blow(func() -> Vector3: return f.mouth(), to, tribe, wide, 0.8)
 	fx.jolt(0.02)
+	_look_near(f.card, e["x"] + e["nx"] * long * 0.4, e["y"] + e["ny"] * long * 0.4)
 
 
 ## Lightning from the clouds over the hill
@@ -927,6 +1014,28 @@ func _run_calm(dt: float) -> void:
 
 ## The eye goes where the most blows fall, and does not jump about
 func _find_fight(dt: float) -> void:
+	_search -= dt
+	if _search <= 0 or not _hot or not _hot.u:
+		_search = SEARCH
+		_find_hot()
+	if not _hot:
+		return
+	var p := _hot.spot
+	var foe := fighter_of(_hot.u.target)
+	if foe and foe.spot.distance_to(p) < 3:
+		p = p.lerp(foe.spot, 0.5)
+	var peak := 0.0
+	for f in fighters:
+		if f.u and f.spot.distance_to(p) < 2.2:
+			peak = maxf(peak, f.lift + f.size)
+	camera.above = clampf(peak - 1.3, 0, 2) * S
+	p *= S
+	p.y = 0.26
+	camera.focus = camera.focus.lerp(p, 1 - exp(-1.7 * dt))
+
+
+## The one with the most fighting round him. Everybody is measured against everybody, so not for every picture
+func _find_hot() -> void:
 	var best: Fighter = null
 	var top := -1.0
 	for a in fighters:
@@ -940,26 +1049,17 @@ func _find_fight(dt: float) -> void:
 			top = s
 			best = a
 	_hot = best
-	if not best:
-		return
-	var p := best.spot
-	var foe := fighter_of(best.u.target)
-	if foe and foe.spot.distance_to(p) < 3:
-		p = p.lerp(foe.spot, 0.5)
-	var peak := 0.0
-	for f in fighters:
-		if f.u and f.spot.distance_to(p) < 2.2:
-			peak = maxf(peak, f.lift + f.size)
-	camera.above = clampf(peak - 1.3, 0, 2) * S
-	p *= S
-	p.y = 0.26
-	camera.focus = camera.focus.lerp(p, 1 - exp(-1.7 * dt))
 
 
 func run(dt: float) -> void:
 	var real := dt
 	if finale:
 		dt *= finale.pace()
+	elif still:
+		camera.stop_dash()
+	if playing and not finale:
+		dt *= tempo
+	dt *= camera.pace()
 	now += dt
 	RenderingServer.global_shader_parameter_set("wind", fmod(now, 1000.0))
 	_acc += dt * (pace if playing else 1.0)
@@ -993,6 +1093,7 @@ func run(dt: float) -> void:
 	fx.run(dt, camera.basis)
 	_lands.signs_on = not camera.fight and not camera.staged
 	_lands.warns = playing and game.winner < 0
+	_lands.aimed = game.node_at(held_at.x, held_at.y) if held_card and held_ok else -1
 	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn)
 	_props.flicker(now)
 	_run_aim()

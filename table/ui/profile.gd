@@ -29,9 +29,25 @@ var bigness := 1 ## how large words and buttons are: 0 small, 1 as made, 2 large
 var tongue := "" ## a language of Words, "" for that of the phone
 var cards := {} ## every card that is owned, and how many of it
 var levels := {} ## of the cards that have grown; the others are at 1
+var castle := "" ## the one that stands in the lobby and in the match
+var castles := {} ## every castle that is owned, and how many of it
+var castle_levels := {}
+var streak_best: int
+var opened: int ## packs of cards
+var deeds := [] ## whose medals were taken
+var lessons: int ## how many of the first matches, which teach the game, are done
+var owed: int ## lessons that were passed over: who does them later still gets what they bring
+var parcel := [] ## the cards of the first pack, until it has been opened
+var hints: int ## how often a card has said why it glows
+var advice := true ## a card that would do much now glows
+var tempo: int ## how fast a match goes, one of rules.tempos
+var zooms := true ## the eye goes near when a great skill is used
+var trial_cards := true ## in the trial version: every card is there
 var met: int ## how many matches against opponents who were looked for
 var own_cards := [] ## the person's own deck: units and spells, then the enchantments
 var own_lands := []
+const MUCH := 9999999 ## what the purse holds in the trial version
+const NAME := 12 ## letters of a name, at most
 var is_new := false ## this account has only just begun
 var _rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RULES))
 var _file: String
@@ -56,24 +72,31 @@ func _init(file: String = FILE) -> void:
 			elif v is float and get(key) is int:
 				set(key, maxi(0, int(v)))
 		level = maxi(1, level)
-		for id: Variant in cards.keys(): # numbers come back from the file as float
-			if cards[id] is float and cards[id] >= 1:
-				cards[id] = int(cards[id])
-			else:
-				cards.erase(id)
-		for id: Variant in levels.keys():
-			if levels[id] is float and levels[id] > 1:
-				levels[id] = int(levels[id])
-			else:
-				levels.erase(id)
+		for q: Array in [[cards, 1], [levels, 2], [castles, 1], [castle_levels, 2]]: # numbers come back from the file as float
+			_mend(q[0], q[1])
+		if not (old as Dictionary).has("lessons"): # who played before there were any knows the game
+			lessons = 99
+	if castle not in Castles.keys():
+		castle = Castles.data["start"]
+	if not castles.get(castle):
+		castles[castle] = 1
 	is_new = not name
 	if is_new:
 		name = Words.of("용사%d") % randi_range(1000, 9999)
 		keep()
 
 
+static func _mend(list: Dictionary, least: int) -> void:
+	for id: Variant in list.keys():
+		if list[id] is float and list[id] >= least:
+			list[id] = int(list[id])
+		else:
+			list.erase(id)
+
+
 static func _kept() -> Array[String]:
-	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands"]
+	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards"]
 
 
 ## Experience for the next level
@@ -100,24 +123,57 @@ func settle(winner: int, stage: int) -> Dictionary[String, int]:
 		0:
 			wins += 1
 			streak += 1
+			streak_best = maxi(streak_best, streak)
 		1:
 			losses += 1
 			streak = 0
 		_:
 			draws += 1
-	experience += got["exp"]
-	got["levels"] = 0
-	while experience >= goal():
-		experience -= goal()
-		level += 1
-		got["levels"] += 1
+	got["levels"] = _learn(got["exp"])
 	keep()
 	return got
 
 
+## Experience; gives back how many levels it brought
+func _learn(much: int) -> int:
+	var up := 0
+	experience += much
+	while experience >= goal():
+		experience -= goal()
+		level += 1
+		up += 1
+	return up
+
+
+## Something that is not from a match: gold, gems, exp. Gives back the levels that came with it
+func receive(what: Dictionary) -> int:
+	gold += int(what.get("gold", 0))
+	gems += int(what.get("gems", 0))
+	var up := _learn(int(what.get("exp", 0)))
+	keep()
+	return up
+
+
 ## How many of this card are owned
 func count(card: String) -> int:
-	return cards.get(card, 0)
+	return maxi(cards.get(card, 0), 1 if has_all() else 0)
+
+
+func has_all() -> bool:
+	return Trial.on and trial_cards
+
+
+## Those of all these cards that are owned
+func owned(all: Array) -> Array:
+	return all.duplicate() if has_all() else cards.keys()
+
+
+func has_castle(key: String) -> bool:
+	return castles.get(key, 0) > 0 or has_all()
+
+
+func castle_level(key: String) -> int:
+	return castle_levels.get(key, 1)
 
 
 func level_of(card: String) -> int:
@@ -126,13 +182,35 @@ func level_of(card: String) -> int:
 
 func gain(list: Array) -> void:
 	for id: String in list:
-		cards[id] = count(id) + 1
+		cards[id] = cards.get(id, 0) + 1
+
+
+## what: gold or gems; how much of it can be spent
+func purse(what: String) -> int:
+	return MUCH if Trial.on else get(what)
+
+
+## A name the person has written, without what cannot be shown. False: nothing is left of it
+func rename(wish: String) -> bool:
+	var out := ""
+	for i in wish.length():
+		var c := wish.unicode_at(i)
+		if c == 32 or c > 32 and Style.BOLD.has_char(c) or Style.BOLD.fallbacks.any(func(f: Font) -> bool: return c > 32 and f.has_char(c)):
+			out += wish[i]
+	out = out.strip_edges().left(NAME)
+	if not out:
+		return false
+	name = out
+	keep()
+	return true
 
 
 ## what: gold or gems. False, and nothing is taken, when there is not enough
 func pay(what: String, price: int) -> bool:
-	if price < 0 or get(what) < price:
+	if price < 0 or purse(what) < price:
 		return false
+	if Trial.on:
+		return true
 	set(what, get(what) - price)
 	return true
 
