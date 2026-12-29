@@ -13,11 +13,11 @@ const BIRDS := { ## how many, wing length, ring, height, speed, colours
 	"lava": [3, 0.13, 0.5, 1.1, 0.8, ["2a1216", "ff7a2a"]],
 	"crystal": [6, 0.07, 0.6, 0.6, 0.55, ["8fe8ff", "d8a0ff", "ffffff"]],
 	"storm": [3, 0.15, 0.66, 1.1, 0.7, ["e6edf6", "aab6c8"]],
-	"wind": [4, 0.17, 0.7, 1.1, 0.95, ["f4f1e6", "c9d6dc"]],
+	"wind": [4, 0.1, 0.7, 1.1, 0.95, ["f4f1e6", "c9d6dc"]],
 	"fort": [5, 0.11, 0.6, 1.1, 0.6, ["3a3550", "f4f1e6"]],
 	"thorn": [4, 0.09, 0.55, 0.9, 0.7, ["1f1a22", "7a2436"]],
 	"worldtree": [7, 0.09, 0.6, 1.15, 0.5, ["ffe9a0", "9be0c0", "ffffff"]],
-	"dragon": [1, 0.42, 0.66, 1.35, 0.42, ["5a1a1c"]], ## the mother
+	"dragon": [3, 0.12, 0.62, 1.2, 0.6, ["5a1a1c", "ff8a3a"]], ## small ones; the mother is part of the nest
 }
 const EYES := [Vector3(-0.8, 0.2, -0.42), Vector3(0.62, 0.17, -0.5), Vector3(0.84, 0.15, 0.12)]
 
