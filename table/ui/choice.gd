@@ -65,8 +65,8 @@ func _welcome(starter: Dictionary) -> void:
 
 
 ## The pack after the lessons is waiting from now on, and does not change any more. The guest in it joins the own deck
-func welcome() -> void:
-	_me.parcel = _packs.first_pack()
+func welcome(with_guest: bool = true) -> void:
+	_me.parcel = _packs.first_pack(with_guest)
 	var guest: String = _me.parcel[-1]
 	if guest not in _starter["cards"]:
 		_me.gain([guest])
@@ -74,6 +74,14 @@ func welcome() -> void:
 			_me.own_cards[_me.own_cards.find(_starter["seat"])] = guest
 	_me.keep()
 	changed.emit()
+
+
+## The lessons were done after all: only the guest was still missing
+func welcome_guest() -> void:
+	welcome()
+	var guest: String = _me.parcel[-1]
+	_me.parcel = [] if guest in _starter["cards"] else [guest]
+	_me.keep()
 
 
 ## Puts an own deck right, one of an older version with other numbers of cards too: what can stay stays, then come
@@ -142,6 +150,22 @@ func seek() -> Foe:
 	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice)
 	foe.castle_level = clampi(_me.castle_level(_me.castle) + int(foe.skill["levels"]), 1, Castles.most())
 	return foe
+
+
+## Lays another of the own decks out; one that was never used begins as a copy
+func turn_to(slot: int) -> void:
+	if slot == _me.slot or slot < 0 or slot >= Ranks.slots(_me):
+		return
+	while _me.stock.size() < Ranks.slots(_me):
+		_me.stock.append([])
+	_me.stock[_me.slot] = [_me.own_cards.duplicate(), _me.own_lands.duplicate()]
+	var other: Variant = _me.stock[slot]
+	if other is Array and other.size() == 2 and other[0] is Array and other[1] is Array:
+		_me.own_cards = other[0].duplicate()
+		_me.own_lands = other[1].duplicate()
+	_me.slot = slot
+	_me.keep()
+	check()
 
 
 ## Puts another card into the own deck

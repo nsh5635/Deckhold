@@ -3,6 +3,7 @@ extends Button
 ## A card that lies on a page. Its picture comes in the background when the page opens, and goes when it closes.
 
 const FACE := Vector2(94, 131.6)
+const WHOLE := Vector2(130, 182) ## the card with its frame and all its words
 var _faces: CardFaces
 var _card: CardDef
 var _face: Texture2D
@@ -11,13 +12,15 @@ var _packs: Packs ## then a card that is not owned stands there as a black shape
 var _growth: Growth
 var _shape: Texture2D
 var _glint: Glint
+var _kind := "face"
 
 
-func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null, packs: Packs = null, growth: Growth = null) -> void:
+func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null, packs: Packs = null, growth: Growth = null, whole: bool = false) -> void:
 	Style.strip(self)
 	mouse_filter = MOUSE_FILTER_PASS # so that a finger can also move the page there
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	custom_minimum_size = FACE
+	custom_minimum_size = WHOLE if whole else FACE
+	_kind = "mid" if whole else "face"
 	pressed.connect(on.bind(card.id))
 	_faces = faces
 	_card = card
@@ -43,11 +46,11 @@ func _notification(what: int) -> void:
 				_shape = shape_of(_card)
 				queue_redraw()
 			else:
-				_faces.ask(_card.id, "face")
+				_faces.ask(_card.id, _kind)
 
 
 func _process(_dt: float) -> void:
-	_face = _faces.got(_card.id, "face")
+	_face = _faces.got(_card.id, _kind)
 	if _face:
 		set_process(false)
 		queue_redraw()

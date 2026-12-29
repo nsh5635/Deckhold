@@ -27,6 +27,7 @@
 | `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 아직 옛 모습인 땅 (Blender의 bpy) |
 | `../prototype/gpt_land/` | 땅의 3D. GPT가 쓴 코드를 `bake_land.py`가 `art/land/`의 모양과 그림으로 굽습니다. 땅 뒤에서 싸움이 나면 높은 것들이 낮아집니다(`view/lands_view.gd`, `shaders/land.gdshader`의 bow) |
 | `tools/painted_lands.py <콘셉트 그림>` | 시작 화면 그림과 땅 카드 그림. 감독님이 고르신 "마법 카드 탁자" 그림에서 오림 |
+| `tools/cards/small.py` | 큰 카드를 반으로 줄인 `mid`. 컬렉션에서 카드 전체를 여러 장 보일 때 메모리를 아낌. 저장소에 없으므로 **유닛 그림을 넣은 뒤, 가져오기 전에 한 번 실행** |
 | `tools/cards/make_cards.py <글꼴 폴더>` | 카드의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
 | `tools/goth_art.py` | 고딕 틀, 아래 메뉴 아이콘과 그 빛, 카드팩, 종족 문양 `art/goth`, 제단 배경, 카드 뒷면. 문양의 원본은 `tools/cards/frame/signs.svg` |
 | `tools/icons.py` | 화면의 선 아이콘 `art/icons` |
@@ -48,6 +49,7 @@
 | `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
 | `data/castles.json` | 캐슬 네 개의 이름, 레벨 올리는 데 드는 것, 상점 값. **초안** |
+| `data/omens.json` | 마나가 빨라질 때 하는 말과 바람의 색 |
 | `data/lessons.json` | 처음 두 판의 튜토리얼: 빌려주는 덱, 걸음, 보상, 선물 카드(`gift`) |
 | `data/deeds.json` | 업적과 메달, 보석 보상. **초안** |
 | `data/trial.json` | 시험판 스위치. `true`면 금화와 보석이 끝없고 모든 카드와 캐슬이 열립니다. **출시 전에 반드시 `false`** (켜져 있으면 `DECKHOLD_TRIAL=yes` 없이는 앱이 만들어지지 않습니다) |
@@ -123,6 +125,8 @@
 ## 아이폰에서 열기
 
     table/tools/web/build.sh <저장소 밖 새 폴더>
+
+휴대폰 브라우저에서도 열리게 하려면 저장소가 아니라 복사본에서 만듭니다. 복사본에 `tools/web/light.py`를 돌리고, 다시 가져온 뒤(`--import`), 복사본의 `tools/web/build.sh`를 돌립니다. 약 160MB이고 로그인은 되지 않습니다.
 
 `site/` 안의 파일을 감독님만 열리는 아티팩트에 올립니다. 모델이 들어 있으니 누구나 보는 곳에는 올리지 않습니다.
 

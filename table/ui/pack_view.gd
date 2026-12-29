@@ -1,6 +1,6 @@
 class_name PackView
 extends Page
-## The opening of packs: a pack on the altar gathers light, is torn, bursts, and ten cards come one after another, each
+## The opening of packs: a pack on the altar gathers light, is torn, bursts, and its cards come one after another, each
 ## with the light of its grade. Everything follows from the time `_t`, which waits for the finger before the
 ## first pack is torn, and stands still when all cards lie there. A tap in between hurries on to the next card.
 
@@ -23,7 +23,6 @@ const SMALL := Vector2i(375, 525) ## dots of a card that lies in its place; the 
 const LIGHTS: Array[Color] = [Color("ffecbe"), Color("5aa5ff"), Color("be69ff"), Color("ffc446")]
 const WORDS: Array[Color] = [Color("ffffff"), Color("8dc3ff"), Color("d3a4ff"), Color("ffd76b")]
 const FOUR := {"human": Color("78a5eb"), "elf": Color("5ad77d"), "goblin": Color("ff5f41"), "dark": Color("b46eff")}
-const BACK := preload("res://art/card_back.png")
 
 var _faces: CardFaces
 var _packs: Packs
@@ -31,10 +30,11 @@ var _buzz: Buzzer
 var _key := Packs.ANY
 var _left: Array = [] ## the packs, each a list of card, grade, fresh
 var _n := 0
+var _gift: bool ## the first pack, which has no chances to tell
 var _t := 0.0
 var _life := 0.0 ## goes on while `_t` waits
 var _wait := true ## for the finger, before the first pack is torn
-var _over: float ## when all ten lie there
+var _over: float ## when all of them lie there
 var _cards: Array[Dictionary] = [] ## card, grade, fresh, face, and when it comes (a), turns (f), goes to its place (go)
 var _beats: Array[Array] = [] ## when which trembling begins
 var _shake: float
@@ -50,6 +50,9 @@ var _late: float ## seconds that the opening has waited for a picture
 var _copies: Array[SubViewport] = []
 var tear: GoldButton
 var take: GoldButton
+var skip: GoldButton ## over to the cards, for this pack and for those that lie beside it
+var ways: WayBar
+var _hasty: bool ## it was pressed
 
 
 func _init(faces: CardFaces, packs: Packs, me: Profile) -> void:
@@ -73,16 +76,20 @@ func _init(faces: CardFaces, packs: Packs, me: Profile) -> void:
 	_rose.position = MID
 	tear = GoldButton.new("뜯기", "", _tear)
 	take = GoldButton.new("획득", "", _take)
-	for b: Button in [tear, take]:
+	skip = GoldButton.new("넘기기", "fast", hasten)
+	ways = WayBar.new(go.emit.bind("back"), go.emit.bind("lobby"))
+	for b: Control in [tear, take, skip, ways]:
 		add_child(b)
 
 
 ## Puts these packs on the altar
-func bring(key: String, packs: Array) -> void:
+func bring(key: String, packs: Array, gift := false) -> void:
+	_gift = gift
 	_key = key
 	_left = packs
 	_n = 0
 	_life = 0
+	_hasty = false
 	_set_out()
 	_wait = true
 
@@ -128,14 +135,15 @@ func _clear() -> void:
 func _fetch() -> bool:
 	var missing := false
 	var ahead := 0
+	var kind := "mid" if _hasty else "full"
 	for c in _cards:
-		if not c["face"] and not c.get("lost") and ahead < AHEAD:
+		if not c["face"] and not c.get("lost") and (ahead < AHEAD or _hasty):
 			ahead += 1
-			if not c.get("asked"):
-				c["asked"] = true
-				_faces.ask(c["card"], "full")
-			c["face"] = _faces.got(c["card"], "full")
-			missing = missing or not c["face"] and _t >= c["f"] - 0.12
+			if c.get("asked") != kind:
+				c["asked"] = kind
+				_faces.ask(c["card"], kind)
+			c["face"] = _faces.got(c["card"], kind)
+			missing = missing or not c["face"] and (_hasty or _t >= c["f"] - 0.12)
 		elif c["face"] and not c.get("small") and _t > c["go"] + 0.5:
 			c["small"] = true
 			_shrink(c)
@@ -175,6 +183,8 @@ func _place() -> void:
 	for c: Control in [_stage, _under, _body, _light, _shards]: # without a size they are not drawn when the shaking takes them over the edge
 		c.size = Vector2(WIDE, HIGH)
 	lay(tear, Rect2(size.x / 2 - 100, _stage.position.y + 842 * k, 200, 64))
+	ways.fit(size.x)
+	lay(skip, Rect2(ways.position.x + ways.size.x - 136, ways.position.y, 136, WayBar.HIGH + 4))
 	lay(take, Rect2(size.x / 2 - 120, _stage.position.y + 842 * k, 240, 64))
 
 
@@ -216,6 +226,22 @@ func hurry() -> void:
 			return
 
 
+## No more waiting: all cards at once, as soon as their pictures are there
+func hasten() -> void:
+	if not _wait and _t < _over:
+		_hasty = true
+
+
+func _leap() -> void:
+	_t = _over
+	var best := 0
+	for c in _cards:
+		best = maxi(best, c["grade"])
+	var name_: String = ["common", "rare", "epic", "legend"][best]
+	_buzz.play(name_)
+	_sound(name_)
+
+
 func _process(dt: float) -> void:
 	if is_visible_in_tree() and _left:
 		run(minf(dt, 0.1))
@@ -228,11 +254,14 @@ func run(dt: float) -> void:
 		_late += dt
 		if _late > PATIENCE: # it is shown without a picture, by its name
 			for c in _cards:
-				if not c["face"] and _t >= c["f"] - 0.12:
+				if not c["face"] and (_hasty or _t >= c["f"] - 0.12):
 					c["lost"] = true
 	else:
 		_late = 0
-	if not _wait and not missing: # no card is turned before its picture has come
+	if _hasty and _t < _over:
+		if not missing:
+			_leap()
+	elif not _wait and not missing: # no card is turned before its picture has come
 		var before := _t
 		_t += dt
 		for b in _beats:
@@ -241,6 +270,8 @@ func run(dt: float) -> void:
 				_sound(b[1])
 		_t = minf(_t, _over + REST)
 	tear.visible = _wait and _t == 0
+	skip.visible = not _wait and _t < _over and not _hasty
+	ways.visible = _wait or _t >= _over
 	take.visible = _t >= _over
 	take.modulate.a = Sparks.part(_t, _over, 0.35)
 	if take.visible:
@@ -289,18 +320,17 @@ func _night() -> float:
 	return Sparks.soft(Sparks.part(_t, c["a"], 0.5)) * (1 - Sparks.soft(Sparks.part(_t, c["go"], 0.6))) if c else 0.0
 
 
-## Where card i of so many lies in the end: rows of three, four and three, or of four if there are more; its middle, and its size
-static func seat(i: int, all: int = 10) -> Array:
-	if all > 10:
+## Where card i of so many lies in the end: two rows of three, or rows of four if there are more; its middle, and its size
+static func seat(i: int, all: int = 6) -> Array:
+	if all == 1:
+		return [MID, 1.1]
+	if all > 6:
 		var last := all - i / 4 * 4
 		var wide := mini(4, last) * 105.0
 		return [Vector2((WIDE - wide) / 2 + (i % 4 + 0.5) * 105, 146 + i / 4 * 168 + CARD.y * 0.2), 0.4]
-	var row := 0 if i < 3 else 1 if i < 7 else 2
-	var n: int = [3, 4, 3][row]
-	var s: float = [0.5, 0.4, 0.5][row]
-	var gap: float = [12.0, 8.0, 12.0][row]
-	var w := CARD.x * s
-	return [Vector2((WIDE - n * w - (n - 1) * gap) / 2 + (i - [0, 3, 7][row]) * (w + gap) + w / 2, [166.0, 374.0, 556.0][row] + CARD.y * s / 2), s]
+	var w := CARD.x * 0.52
+	var gap := 10.0
+	return [Vector2(WIDE / 2 + (i % 3 - 1) * (w + gap), 240 + i / 3 * (CARD.y * 0.52 + 34) + CARD.y * 0.26), 0.52]
 
 
 func _pack_at() -> Vector2:
@@ -436,12 +466,14 @@ func _paint_card(i: int) -> void:
 	var up := Sparks.out(Sparks.part(_t, a, [0.2, 0.3, 0.36, 0.6][g])) # to the middle
 	var turned := Sparks.out(Sparks.part(_t, f - 0.1, 0.3)) if g == LEGEND else Sparks.soft(Sparks.part(_t, f - 0.1, 0.24))
 	var down := Sparks.soft(Sparks.part(_t, c["go"], 0.34)) # to its place
-	var wait := 9 - i
+	var half := (_cards.size() - 1) / 2.0
+	var wait := 2 * half - i
+	var tight := 4.5 / maxf(half, 0.5)
 	var pack := Vector2(220, 549)
-	var way := Vector2.from_angle(-PI / 2 + (i - 4.5) * 0.33) * Vector2(165, 205)
-	var at := pack.lerp(Vector2(220, 470) + way, fly).lerp(Vector2(220 + (wait - 4.5) * 5, 832 + absf(wait - 4.5) * 1.2), home)
+	var way := Vector2.from_angle(-PI / 2 + (i - half) * tight * 0.33) * Vector2(165, 205)
+	var at := pack.lerp(Vector2(220, 470) + way, fly).lerp(Vector2(220 + (wait - half) * tight * 5, 832 + absf(wait - half) * tight * 1.2), home)
 	var big := lerpf(lerpf(0.12, 0.36, fly), 0.3, home)
-	var lean := lerpf((i - 4.5) * 15 * fly + (1 - fly) * 200, (wait - 4.5) * 3.4, home)
+	var lean := lerpf((i - half) * tight * 15 * fly + (1 - fly) * 200, (wait - half) * tight * 3.4, home)
 	var tremble := Sparks.part(_t, a + 0.5, f - a - 0.5) if g == LEGEND and _t < f else 0.0
 	var pop: float = 1 + [0.05, 0.09, 0.13, 0.2][g] * exp(-(_t - f) * 7) if _t >= f else 1.0
 	var place := seat(i, _cards.size())
@@ -466,7 +498,7 @@ func _paint_card(i: int) -> void:
 	if flat > 0 and c["face"]:
 		_body.draw_texture_rect(c["face"], r, false, Color(1, 1, 1, seen))
 	else:
-		Style.picture(_body, BACK, r, 12, Color(1, 1, 1, seen))
+		Style.picture(_body, CardBack.now(), r, 12, Color(1, 1, 1, seen))
 		if flat > 0:
 			var called := _packs.name_of(c["card"])
 			Style.write(_body, called, Vector2.ZERO, Style.fit(called, 30, CARD.x - 30), Color(Style.CREAM, seen), 0.5, 3)
@@ -625,7 +657,7 @@ func _paint_front() -> void:
 	var top := ScreenFit.top
 	var x := size.x / 2
 	var before := 1 - Sparks.part(_t, 0, 0.35)
-	if before > 0 and _n == 0:
+	if before > 0 and _n == 0 and not _gift:
 		var p := _packs.pack(_key)
 		c.draw_rect(Rect2(0, 0, size.x, top + 100), Color(0, 0, 0, 0.78 * before))
 		Style.fade(c, Rect2(0, top + 100, size.x, 90), Color(0, 0, 0, 0.78 * before), Color(0, 0, 0, 0))

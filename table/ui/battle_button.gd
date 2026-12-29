@@ -1,59 +1,83 @@
 class_name BattleButton
 extends Button
-## The way to the match: a pointed shield of red glass in a gold setting, two swords behind it, the word cut in light.
+## The way to the match: a painted plate of gold and stones, fire behind it, light that runs over it, the word cut in light.
 
+## picture, its width on the screen, middle of its empty plate (part of the picture), room for the word, colours of the fire, the large stone: colour, place, size
+const LOOKS := {
+	"dragon_emerald": ["res://art/goth/battle_dragon_emerald.webp", 182.0, Vector2(0.5, 0.47), Vector2(112, 40), Color("e08a18"), Color("ffd860"), Color("ff9a30"), Vector2(0.5, 0.82), 0.20]}
+static var look := "dragon_emerald" ## chosen on 12-29
+static var frozen := -1.0 ## for pictures: the time that is shown
 var note := "" ## the deck, on a small line under the word
+var _fire := ColorRect.new()
+var _plate := TextureRect.new()
+var _words := Control.new()
 
 
 func _init(on: Callable) -> void:
 	Style.strip(self)
-	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pressed.connect(on)
+	for c: Control in [_fire, _plate, _words]:
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(c)
+	var l: Array = LOOKS[look]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/fire.gdshader")
+	m.set_shader_parameter("low", l[4])
+	m.set_shader_parameter("high", l[5])
+	_fire.material = m
+	_plate.texture = load(l[0])
+	_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_plate.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var j := ShaderMaterial.new()
+	j.shader = load("res://shaders/jewel.gdshader")
+	j.set_shader_parameter("stone", l[6])
+	j.set_shader_parameter("gem", l[7])
+	j.set_shader_parameter("gem_size", l[8])
+	j.set_shader_parameter("aspect", _plate.texture.get_size().aspect())
+	_plate.material = j
+	_words.draw.connect(_write)
 
 
 func _process(_dt: float) -> void:
-	queue_redraw()
+	if _words.size != size:
+		_put()
+	var t := frozen if frozen >= 0 else fmod(Time.get_ticks_msec() / 1000.0, 600)
+	for c: Control in [_fire, _plate]:
+		var m := c.material as ShaderMaterial
+		m.set_shader_parameter("t", t)
+		m.set_shader_parameter("press", 1.0 if is_pressed() else 0.0)
+	_plate.scale = Vector2.ONE * (0.96 if is_pressed() else 1.0)
+	_words.queue_redraw()
 
 
-## A long plate whose ends run to a point like a gothic window laid on its side
-static func _shape(r: Rect2, tip: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	var y := r.get_center().y
-	var h := r.size.y / 2
-	for side: float in [1, -1]:
-		var x := r.end.x if side > 0 else r.position.x
-		for i in 13:
-			var k := i / 6.0 - 1 # -1 above, 1 below, seen from this side
-			out.append(Vector2(x - side * tip * pow(absf(k), 1.6), y + side * k * h))
-	return out
+func _put() -> void:
+	var l: Array = LOOKS[look]
+	var wide: float = l[1]
+	var s := Vector2(wide, wide / _plate.texture.get_size().aspect())
+	_plate.size = s
+	_plate.position = Vector2(size.x / 2 - s.x / 2, size.y + 1 - s.y) # it stands on the lower edge
+	_plate.pivot_offset = s / 2
+	var room := Vector2(s.x + 60, s.y + 76)
+	_fire.size = room
+	_fire.position = _plate.position + s / 2 - room / 2 - Vector2(0, 2)
+	(_fire.material as ShaderMaterial).set_shader_parameter("aspect", room.aspect())
+	(_fire.material as ShaderMaterial).set_shader_parameter("plate", Vector2((s.x - 16) / room.x, (s.y - 22) / room.y))
+	_words.size = size
 
 
-func _draw() -> void:
-	var press := is_pressed()
-	var r := Rect2(Vector2.ZERO, size).grow(-3 if press else 0)
-	var c := r.get_center()
-	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0024)
-	Goth.light(self, c, r.size.x * 0.62, 0.8 if press else 0.22 + 0.14 * beat, Color("ff9a4a"))
-	for side: float in [-1, 1]: # the points of two swords look out behind it
-		for q: Array in [[5.0, Goth.INK], [3.0, Color("d9dfe6")], [1.0, Color("ffffff")]]:
-			for up: float in [-1, 1]:
-				draw_line(c + Vector2(side * r.size.x * 0.32, up * 4), c + Vector2(side * (r.size.x * 0.5 - 6), up * (r.size.y * 0.5 + 1)), q[1], q[0], true)
-	for q: Array in [[0.0, Color("241202")], [1.5, Color("ffe7a4")], [3.5, Color("b27a26")], [6.0, Color("3a1406")]]:
-		draw_colored_polygon(_shape(r.grow(-q[0]), 27), q[1])
-	var glass := _shape(r.grow(-7.5), 25)
-	var colors := PackedColorArray()
-	for p in glass:
-		colors.append(Color("d8402a").lerp(Color("4d0b0c"), clampf((p.y - r.position.y) / r.size.y, 0, 1)))
-	draw_polygon(glass, colors)
-	draw_polyline(_shape(Rect2(r.position + Vector2(18, 10), Vector2(r.size.x - 36, r.size.y - 20)), 20), Color(1, 0.8, 0.5, 0.22), 1, true)
-	var sheen := _shape(Rect2(r.position + Vector2(16, 9), Vector2(r.size.x - 32, r.size.y * 0.3)), 14)
-	draw_colored_polygon(sheen, Color(1, 1, 1, 0.10))
-	for side: float in [-1, 1]:
-		var g := Vector2(c.x + side * (r.size.x / 2 - 23), c.y)
-		for q: Array in [[8.0, Color("241202")], [7.0, Goth.GILT], [4.8, Color("ff7a3c")], [2.0, Color("ffe2b0")]]:
-			var s: float = q[0]
-			draw_colored_polygon(PackedVector2Array([g + Vector2(0, -s), g + Vector2(s, 0), g + Vector2(0, s), g + Vector2(-s, 0)]), q[1])
+func _write() -> void:
+	var l: Array = LOOKS[look]
+	var c: Vector2 = _plate.position + _plate.size * l[2]
 	var word := Words.of("전투")
-	var px := Style.fit(word, 27, r.size.x - 88, Goth.SERIF)
-	Goth.serif(self, word, c - Vector2(0, 8), px, Color("fff1c8"))
-	Style.write(self, note, c + Vector2(0, 17), Style.fit(note, 12, r.size.x - 88, Style.TEXT), Color("ffd9b0"), 0.5, 0.6, Style.TEXT)
+	var px := Style.fit(word, 24 if note != "" else 29, l[3].x, Goth.SERIF)
+	var mid := c + Vector2(0, 0 if note == "" else -7)
+	var gap := px * 0.3 if word.length() == 2 else 0.0 # two letters stand apart
+	if gap == 0:
+		Goth.serif(_words, word, mid, px, Color("fff6d8"))
+	else:
+		var x := -(Style.wide(word, px, Goth.SERIF) + gap) / 2
+		for letter in word:
+			Goth.serif(_words, letter, mid + Vector2(x, 0), px, Color("fff6d8"), 0)
+			x += Style.wide(letter, px, Goth.SERIF) + gap
+	if note != "":
+		Style.write(_words, note, c + Vector2(0, 11), Style.fit(note, 9, l[3].x, Style.TEXT), Color("ffe2b4"), 0.5, 0.6, Style.TEXT)

@@ -65,5 +65,5 @@ func _draw() -> void:
 		var high := _names_high(i)
 		draw_multiline_string(Style.TEXT, Vector2(x + 44, y + 12), text, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 12, -1, Color(_packs.grades[i]["color"], 0.9))
 		y += high + 6
-	var low := Words.of("종족 없는 카드가 %d장 섞이고, 그중 1장은 희귀 이상입니다") % _packs.neutral if _key != Packs.ANY else "카드마다 등급을 먼저 뽑고, 그 등급에서 고르게 나옵니다"
+	var low := "종족 없는 카드 1장이 섞이고, 그 카드도 희귀 이상입니다" if _key != Packs.ANY else "카드마다 등급을 먼저 뽑고, 그 등급에서 고르게 나옵니다"
 	Style.write(self, low, Vector2(x + w / 2, frame.end.y - 40), Style.fit(low, 13, w - 60, Style.TEXT), Color("d9cba6"), 0.5, 0, Style.TEXT)

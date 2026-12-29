@@ -24,7 +24,7 @@ func _draw() -> void:
 	if is_pressed():
 		Goth.light(self, r.get_center(), size.x * 0.62, 0.55)
 	Goth.gold(self, r, is_pressed())
-	var px := Style.fit(_word, roundi(minf(28, size.y * 0.4)), size.x * (0.6 if _sign else 0.72))
+	var px := Style.fit(_word, roundi(minf(28, size.y * 0.4)), size.x * (0.46 if _sign else 0.72))
 	var mid := r.get_center()
 	if note:
 		Style.write(self, note, mid + Vector2(0, 16), Style.fit(note, 12, size.x - 64), Goth.INK)

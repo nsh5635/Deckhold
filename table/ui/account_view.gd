@@ -40,6 +40,7 @@ func _init(me: Profile, rules: Rules, choice: Choice) -> void:
 		b.draw.connect(_paint_door.bind(b, which))
 		_doors.append(b)
 		g.add_child(b)
+	row("레벨 보상", "레벨이 오를 때마다 선물과 꾸미기를 받습니다", "gift", "ranks")
 	head("cup", "업적과 메달")
 	g = grid(3, 8, false)
 	for key: String in Deeds.list:
@@ -116,12 +117,13 @@ static func gauge(on: CanvasItem, r: Rect2, part: float, color: Color) -> void:
 
 
 func _paint_top() -> void:
-	_top.draw_texture_rect(Goth.ROUND, Rect2(-2, 4, 100, 100), false)
+	LobbyHead.rim(_top, Rect2(-2, 4, 100, 100), _me.rim)
 	LobbyHead.round_picture(_top, _faces.get(_me.face), Vector2(48, 54), 35)
 	var name_ := Words.who(_me.name)
 	var x := 112.0
 	Style.write(_top, name_, Vector2(x, 28), Style.fit(name_, 24, _top.size.x - x - 58), Style.CREAM, 0)
-	Style.write(_top, Words.of("레벨 %d") % _me.level, Vector2(x, 58), 16, Goth.PALE, 0)
+	var level := Words.of("레벨 %d") % _me.level + ("  " + Words.of(Ranks.name_of("title", _me.title)) if _me.title else "")
+	Style.write(_top, level, Vector2(x, 58), Style.fit(level, 16, _top.size.x - x - 110), Goth.PALE, 0)
 	Style.write(_top, Words.of("경험치 %d/%d") % [_me.experience, _me.goal()], Vector2(_top.size.x - 6, 58), 13, Style.SAND, 1, 0, Style.TEXT)
 	gauge(_top, Rect2(x, 72, _top.size.x - x - 4, 18), float(_me.experience) / _me.goal(), Color("9a5cf0"))
 

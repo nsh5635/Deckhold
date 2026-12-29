@@ -181,7 +181,7 @@ func _shot_swap() -> void:
 func _moment(which: Callable, key: String = Packs.ANY) -> void:
 	var v: PackView = _main.hud._pack
 	var list := []
-	for id: String in ["swordsman", "goblin_knifer", "land_forest", "zombie", "scout", "bones", "hook", "bat", "healer", "vampire"]:
+	for id: String in ["swordsman", "goblin_knifer", "land_forest", "hook", "healer", "vampire"]:
 		list.append({"card": id, "grade": _main.hud._shop._packs.grade(id), "fresh": id in ["hook", "vampire"]})
 	v.bring(key, [list])
 	_main.hud._open(v)
@@ -200,7 +200,7 @@ func _moment(which: Callable, key: String = Packs.ANY) -> void:
 ## The pack after the lessons, when all of its cards lie there
 func _shot_first() -> void:
 	_main.hud.choice.welcome()
-	_main.hud.menu()
+	_main.hud._open_gift()
 	var v: PackView = _main.hud._pack
 	v.modulate.a = 1
 	v.set_process(false)
@@ -209,6 +209,30 @@ func _shot_first() -> void:
 	while v._t < v._over + 0.7:
 		v.run(0.05)
 		await create_timer(0.01).timeout
+
+
+## One of the rules before the first lesson: basics:<page>.<seconds>
+func _shot_basics(what: String) -> void:
+	_main.hud.me.lessons = 0
+	_main.hud.teach(0)
+	var v: RulesView = _main.hud._basics
+	v.set_process(false)
+	v.at = int(what.get_slice(".", 0))
+	v._turn()
+	v.run(float(what.get_slice(".", 1)) / 10)
+
+
+func _shot_present() -> void:
+	_main.hud.choice.welcome()
+	_main.hud.menu()
+	await create_timer(0.8).timeout
+
+
+func _shot_pass() -> void:
+	_main.hud.me.lessons = 0
+	_main.hud.teach(0)
+	_main.hud._ask_pass()
+	await create_timer(0.4).timeout
 
 
 func _shot_altar() -> void:
@@ -228,19 +252,23 @@ func _shot_common() -> void:
 
 
 func _shot_rare() -> void:
-	await _moment(func(c: Array) -> float: return c[6]["f"] + 0.3)
+	await _moment(func(c: Array) -> float: return c[3]["f"] + 0.3)
 
 
 func _shot_epic() -> void:
-	await _moment(func(c: Array) -> float: return c[8]["f"] + 0.25)
+	await _moment(func(c: Array) -> float: return c[4]["f"] + 0.25)
 
 
 func _shot_wait() -> void:
-	await _moment(func(c: Array) -> float: return c[9]["f"] - 0.25)
+	await _moment(func(c: Array) -> float: return c[5]["f"] - 0.25)
 
 
 func _shot_legend() -> void:
-	await _moment(func(c: Array) -> float: return c[9]["f"] + 1.3)
+	await _moment(func(c: Array) -> float: return c[5]["f"] + 1.3)
+
+
+func _shot_skip() -> void:
+	await _moment(func(c: Array) -> float: return c[1]["f"] + 0.3)
 
 
 func _shot_ten() -> void:
@@ -420,6 +448,67 @@ func _shot_book() -> void:
 func _shot_sheet(card: String) -> void:
 	_main.hud._card.open(card)
 	await create_timer(0.3).timeout
+
+
+## A card that rises, so many tenths of a second after the tap: rise:<card>.<tenths>
+func _shot_rise(what: String) -> void:
+	var hud: Hud = _main.hud
+	var q := what.split(".")
+	hud._card.open(q[0])
+	hud.me.gold = 9999
+	hud.me.cards[q[0]] = 60
+	await create_timer(0.4).timeout
+	hud._card._raise()
+	hud._card.rising.set_process(false)
+	hud._card.rising._t = float(q[1]) / 10
+	hud._card.rising.run(0)
+
+
+func _shot_grind() -> void:
+	_main.hud._card.open("pikeman")
+	await create_timer(0.3).timeout
+	_main.hud._card._ask()
+
+
+func _shot_ground() -> void:
+	await _shot_grind()
+	_main.hud._card.sheet._grind()
+	await create_timer(0.35).timeout
+
+
+## The prizes of the levels: all taken, and the page moved down to them
+func _shot_ranks() -> void:
+	for n in [2, 3, 4, 5, 8, 10, 15, 25, 30]:
+		Ranks.take(_main.hud.me, n)
+	await _page("ranks")
+
+
+func _shot_ranks2() -> void:
+	await _shot_ranks()
+	await create_timer(0.3).timeout
+	(_main.hud._now as PlainPage)._scroll.scroll_vertical = 480
+
+
+## The lobby, the deck and the table of who wears all of it
+func _shot_worn() -> void:
+	await _shot_ranks()
+	await _page("lobby")
+
+
+func _shot_slots() -> void:
+	await _shot_ranks()
+	_main.hud.choice.take_deck("own")
+	await _page("deck")
+
+
+## One card for dust
+func _shot_drawn() -> void:
+	_main.hud._go("army")
+	(_main.hud._now as AlbumView).dust._take()
+	_main.hud._pack._tear()
+	for i in 80:
+		_main.hud._pack.run(0.1)
+		await create_timer(0.02).timeout
 
 
 func _shot_card() -> void:
@@ -669,6 +758,7 @@ func _shot_lesson(what: String) -> void:
 	var at := what.split(".")
 	_main.hud.me.lessons = 0
 	_main.hud.teach(int(at[0]))
+	_main.hud._resume()
 	var coach: Coach = _main.hud._coach
 	var end := int(at[1])
 	for i in 2400:
@@ -680,6 +770,8 @@ func _shot_lesson(what: String) -> void:
 	print("step ", coach.step, " after ", _main.fight.game.tick / 20, " s")
 	for i in int(at[2]) if at.size() > 2 else 45:
 		_step(0.05)
+		if at.size() > 3 and i == 45:
+			Pupil.act(coach, _main.fight.game, _main.hud._hand)
 		if at.size() > 3 and _main.fight.camera.dashing(): # and then this far into the look from nearby
 			for k in int(at[3]):
 				_step(0.05)
@@ -768,6 +860,40 @@ func _shot_extra() -> void:
 	g.extra = true
 	g.tick = 2400 + 1200 - 70
 	_go(0.4)
+
+
+## Mana begins to flow faster: omen:<2 or 3>.<tenths of a second later>
+func _shot_omen(what: String) -> void:
+	_begin(0, "own", 14)
+	var g: MatchSim = _main.fight.game
+	g.tick = 1598 if what[0] == "2" else 2398
+	g.extra = false
+	for l in g.lands:
+		if l:
+			l.owner = -1
+	g.decks[0].hp = g.decks[1].hp
+	for i in 4 + int(what.get_slice(".", 1)) * 2:
+		_go(0.05)
+
+
+## A legend is let go over the table
+func _shot_legend_asked() -> void:
+	_begin(0, "own", 14)
+	var g: MatchSim = _main.fight.game
+	g.hands[0][0].card = "dragon_human"
+	g.hands[0][0].ready = 0
+	g.mana[0] = 10
+	_main.hud._hand.deal()
+	_go(0.4)
+	_main.hud._hand._put(0, Vector2(330, 487))
+	_main.hud._summon._t = 1
+
+
+## And its card afterwards
+func _shot_legend_spent() -> void:
+	_shot_legend_asked()
+	_main.hud._summon.answered.emit(true)
+	_go(3)
 
 
 func _shot_chance() -> void:

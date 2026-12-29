@@ -3,11 +3,14 @@ extends MenuView
 ## The collection: the decks above, then a book for each people and one for the lands and the spell. A card that is not
 ## owned yet stands there as a black shape in the light of its grade, so that everybody sees what can still be found.
 
+signal drawn(card: String) ## for dust
+
 const COMMON := "" ## the book of the cards without a people
 const NIGHT := Color("0b0f12")
 var decks: Dictionary[String, Button] = {}
 var books: Dictionary[String, Button] = {}
 var help: Button
+var dust: DustBox
 var _choice: Choice
 var _rules: Rules
 var _faces: CardFaces
@@ -20,7 +23,7 @@ var _cards := VBoxContainer.new()
 var _book_head := Control.new()
 
 
-func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth: Growth, me: Profile) -> void:
+func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth: Growth, dust_: Dust, me: Profile) -> void:
 	super("컬렉션", "army")
 	_choice = choice
 	_rules = rules
@@ -39,6 +42,9 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth:
 		b.draw.connect(_paint_deck.bind(b, key))
 		decks[key] = b
 		g.add_child(b)
+	dust = DustBox.new(dust_, packs, me)
+	dust.drawn.connect(drawn.emit)
+	column.add_child(dust)
 	head("book", "종족 도감")
 	var tabs := grid(5, 6, false)
 	for key: String in rules.tribes.keys() + [COMMON]:
@@ -109,10 +115,10 @@ func _fill() -> void:
 	_empty()
 	var own := column
 	column = _cards
-	var g := grid(4)
-	g.add_theme_constant_override("v_separation", 14)
+	var g := grid(3)
+	g.add_theme_constant_override("v_separation", 18)
 	for c: CardDef in _list(_open):
-		g.add_child(CardCell.new(c, _faces, asked.emit, _me, _packs, _growth))
+		g.add_child(CardCell.new(c, _faces, asked.emit, _me, _packs, _growth, true))
 	column = own
 	_fit_grids()
 

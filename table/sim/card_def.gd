@@ -32,7 +32,7 @@ var blast: float
 var drain: float
 var regen: float
 var heir: String
-var fly: bool ## only who shoots or flies can hit it, the ground does nothing to it, and it takes no land
+var fly: bool ## only who shoots or flies can hit it, the ground does nothing to it, and it takes a land only when nobody stands on it
 var guard: float ## friends close by take so much less, 0.2 = a fifth
 var splash: float ## an arrow of his hurts so far around, with 60%
 var parry: bool ## the first blow he gets misses, and he strikes back
@@ -61,6 +61,7 @@ var radius: float
 var damage: float
 var aura: int
 var land: String
+var once: bool ## a legend: it comes only once in a match
 
 
 static func parse(card_id: String, d: Dictionary) -> CardDef:

@@ -18,6 +18,7 @@ var _eye := IconButton.new("eye", eye_pressed.emit)
 var _auto := AutoButton.new(auto_pressed.emit)
 var _banner := Banner.new()
 var _sign := LandSign.new()
+var _omen := Omen.new()
 var wait: float ## seconds until a sign may come, while a rare card is shown
 var _flash: float ## the signs of the peoples light up when one of them grows stronger
 var _count: int ## the last second that was heard
@@ -34,7 +35,7 @@ func _init(fight: FightView) -> void:
 		_bonds[team].mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(_bonds[team])
 	_bonds[1].alignment = FlowContainer.ALIGNMENT_END
-	for c: Control in [_banner, _sign, _pause, _eye, _auto]:
+	for c: Control in [_omen, _banner, _sign, _pause, _eye, _auto]:
 		add_child(c)
 
 
@@ -84,7 +85,7 @@ func _draw_clock(x: float) -> void:
 		draw_style_box(Style.box(Style.MINT if n < ours else Style.CORAL if n >= free else Color(1, 1, 1, 0.24), 3), Rect2(x - 38 + n * 15.6, 51, 13, 5))
 	if g.flow() > 1:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
-		Style.write(self, Words.of("%s마나 %d배") % [Words.of("연장 ") if g.extra else "", int(g.flow())], Vector2(x, 71), 14, Style.SKY.lerp(Color.WHITE, beat))
+		Style.write(self, Words.of("%s마나 %d배") % [Words.of("연장 ") if g.extra else "", int(g.flow())], Vector2(x, 72), 17, (Style.SAND if g.extra else Style.SKY).lerp(Color.WHITE, beat))
 
 
 ## The last five seconds in great numbers over the table
@@ -104,6 +105,7 @@ func _draw_countdown() -> void:
 func fresh() -> void:
 	_banner.hush()
 	_sign.hush()
+	_omen.hush()
 	_shown = [1.0, 1.0]
 	_auto.lit = _fight.auto
 
@@ -122,7 +124,7 @@ func _own_lands() -> int:
 
 ## Whether great words stand over the table just now
 func telling() -> bool:
-	return _banner.visible or _sign.visible
+	return _banner.visible or _sign.visible or _omen.visible
 
 
 func say(team: int, big: String, small: String) -> void:
@@ -153,7 +155,7 @@ func tell(e: Dictionary) -> void:
 			if e["team"] == 0:
 				show_land(e["n"], Words.of("%s 차지!") % name_, Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
 			else:
-				show_land(e["n"], Words.of("%s 빼앗겼습니다") % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
+				show_land(e["n"], Words.of("%s 빼앗겼습니다") % HandView.object(name_), "유닛을 보내 3초 머물면 되찾습니다")
 		"lay":
 			if e["team"] == 0 and e["n"] != 3:
 				show_land(e["n"], _fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"], Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
@@ -169,15 +171,21 @@ func tell(e: Dictionary) -> void:
 					Words.of("%s 유닛 %d종이 함께 싸웁니다") % [Words.of(_fight.rules.tribes[e["tribe"]]), int(_fight.rules.bonds["need"][e["level"] - 1])], wait)
 		"rush":
 			Sound.play("horn")
-			say(1, Words.of("마지막 %d초") % (_fight.rules.rush_time / Rules.TPS), Words.of("마나가 %d배 빠르게 찹니다. 성이 받는 피해는 %d배") % [int(_fight.rules.rush_mana), int(_fight.rules.rush_deck)])
+			_blow(int(_fight.rules.rush_mana), "%s · %s" % [Words.of("마지막 %d초") % (_fight.rules.rush_time / Rules.TPS), Words.of("성이 받는 피해 %d배") % int(_fight.rules.rush_deck)])
 		"overtime":
 			Sound.play("horn")
-			say(0, Words.of("연장전 %d분!") % (_fight.rules.overtime / Rules.TPS / 60), Words.of("땅이 같습니다. 마나가 %d배 빠르게 찹니다") % int(_fight.rules.overtime_mana))
+			_blow(int(_fight.rules.overtime_mana), Words.of("연장전 %d분!") % (_fight.rules.overtime / Rules.TPS / 60))
 		"last":
 			if e["team"] == 1:
 				say(1, "상대가 땅을 모두 잃었습니다", "상대 덱이 더 빨리 쏩니다. 조심하세요")
 			else:
 				say(0, "마지막 땅을 잃었습니다", "덱 위에 유닛을 놓아 막고 땅을 되찾으세요")
+
+
+func _blow(times: int, small: String) -> void:
+	_banner.hush()
+	_sign.hush()
+	_omen.blow(times, small)
 
 
 static func clock(ticks: int) -> String:
@@ -192,6 +200,7 @@ static func points(d: Body) -> int:
 func run(dt: float) -> void:
 	var g := _fight.game
 	_banner.run(dt, size.x)
+	_omen.run(dt)
 	var left := ceili((g.ends_at() - g.tick) / float(Rules.TPS))
 	if left != _count and left > 0 and left <= 5 and g.winner < 0:
 		Sound.play("count")
@@ -218,8 +227,8 @@ func run(dt: float) -> void:
 		_shown[team] = move_toward(_shown[team], part, dt * 0.35)
 		_hurt[team] = move_toward(_hurt[team], 0, dt * 2.5)
 		_show_bonds(g, team)
-		_bonds[team].size = Vector2(size.x / 2 - 48, 22)
-		_bonds[team].position = Vector2(14 if team == 0 else size.x / 2 + 34, 68)
+		_bonds[team].size = Vector2(size.x / 2 - 60, 22)
+		_bonds[team].position = Vector2(14 if team == 0 else size.x / 2 + 46, 68)
 	queue_redraw()
 
 

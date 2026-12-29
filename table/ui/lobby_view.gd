@@ -10,6 +10,7 @@ const CHIP := Vector2(78, 54)
 const CASTLE := 4 ## the one of KINDS that is no part of the wheel: it leads to its own page
 var nav := NavBar.new("battle")
 var head: LobbyHead
+var gift := GiftView.new() ## the first pack, while it has not been opened
 var fan: FanView
 var chips: Array[Button] = []
 var sides: Dictionary[String, Button] = {} ## the round ones and the pass
@@ -64,6 +65,8 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 		add_child(c)
 	head.go.connect(go.emit)
 	nav.go.connect(go.emit)
+	gift.taken.connect(go.emit.bind("gift"))
+	add_child(gift)
 	choice.changed.connect(_tell)
 	me.changed.connect(_tell)
 	_tell()
@@ -71,6 +74,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 
 func open() -> void:
 	super()
+	gift.visible = not _me.parcel.is_empty()
 	_dealt = _cards(_kind)
 	fan.deal(_dealt)
 
@@ -129,8 +133,6 @@ func _choose(kind: int) -> void:
 
 
 func _tell() -> void:
-	_on.note = _choice.deck_name()
-	_on.queue_redraw()
 	_hall.stand(_me.castle)
 	_island.queue_redraw()
 	for b in chips:

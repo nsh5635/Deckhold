@@ -50,6 +50,7 @@ var _decks: Array[MeshInstance3D] = [null, null]
 var _castles: Array[String] = ["", ""]
 var _of: Array[String] = ["", ""] ## whose castle stands there
 var aimed := -1 ## the land that a held card would go to now
+var _backs: ShaderMaterial
 var _pile := Node3D.new()
 var _pile_words := Shapes.words(64, 0.0032, _pile)
 var _roads: Dictionary[int, Node3D] = {}
@@ -296,6 +297,11 @@ func breathe(now: float, fx: Fx) -> void:
 			_beds[n].life.run(now, _beds[n].land.position / Shapes.S, fx)
 
 
+## The backs of the cards of the pile
+func wear(back: Texture2D) -> void:
+	_backs.set_shader_parameter("picture", back)
+
+
 ## Three card backs that hover over the middle: its owner draws from them
 func _make_pile() -> void:
 	add_child(_pile)
@@ -303,7 +309,8 @@ func _make_pile() -> void:
 	var shape := Shapes.plate(0.3, 0.42, 0.03)
 	var look := ShaderMaterial.new()
 	look.shader = Fx.MARK
-	look.set_shader_parameter("picture", preload("res://art/card_back.png"))
+	_backs = look
+	wear(preload("res://art/card_back.png"))
 	look.render_priority = 6
 	for i in 3:
 		var c := Shapes.node(shape, look, _pile, false)
@@ -380,7 +387,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var c := Color("f4e6c2") if l.owner < 0 else Shapes.TEAM[l.owner]
 		var by := c if l.by < 0 else Shapes.TEAM[l.by]
 		b.cloth.set_instance_shader_parameter("tint", c)
-		var shine := (1.6 if n == aimed else absf(sin(now * 4)) if may else 0.0) + b.glow
+		var shine := (2.6 if n == aimed else 0.6 + 0.6 * absf(sin(now * 4)) if may else 0.0) + b.glow
 		var hem: ShaderMaterial = b.hem.material_override
 		hem.set_shader_parameter("band", Color(c, 0.75 if l.owner < 0 else 1.0))
 		hem.set_shader_parameter("shine", shine)
@@ -390,7 +397,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var light: ShaderMaterial = b.curtain.material_override
 		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
 		light.set_shader_parameter("strength", minf(1.9, 0.6 + b.glow * 1.3 + part * 0.8) * (1.0 - 0.5 * b.full if signs_on else 0.35))
-		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5 + (0.35 if n == aimed else 0.0)
+		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5 + (1.1 if n == aimed else 0.3 if may else 0.0)
 		_warn(b, now, danger(g, n) if warns else 0)
 	_run_pile(now, g, polar, turn)
 

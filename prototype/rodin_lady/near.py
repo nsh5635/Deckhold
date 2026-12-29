@@ -1,0 +1,6 @@
+import bpy,sys,math
+from mathutils import Vector
+bpy.ops.wm.open_mainfile(filepath='rig/storm_mage_rig.blend');s=bpy.context.scene;arm=bpy.data.objects['rig'];s.render.engine='CYCLES';s.cycles.samples=12;s.cycles.use_denoising=True;s.render.resolution_x=520;s.render.resolution_y=680;s.view_settings.view_transform='Standard';s.world=w=bpy.data.worlds.new('w');w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.75,.75,.8,1)
+l=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN'));l.data.energy=2;l.data.angle=.4;l.rotation_euler=(.8,0,-.3);s.collection.objects.link(l);c=bpy.data.objects.new('c',bpy.data.cameras.new('c'));c.data.type='ORTHO';c.data.ortho_scale=1.25;s.collection.objects.link(c);s.camera=c
+for i,(n,f,a) in enumerate((('idle',60,20),('walk',20,40),('walk',56,40),('atk1',20,-25),('atk1',34,-25),('atk1',34,60),('atk2',29,20),('hit',8,60),('fall',22,30),('fall',100,40),('walk',20,180),('atk1',34,150))):
+    r=math.radians(a);d=Vector((math.sin(r),-math.cos(r),.22));c.location=Vector((0,-.05,.52))+d*6;c.rotation_euler=d.to_track_quat('Z','Y').to_euler();A=bpy.data.actions[n];arm.animation_data.action=A;arm.animation_data.action_slot=A.slots[0];s.frame_set(f);s.render.filepath=f'/tmp/sm/w/n{i}.png';bpy.ops.render.render(write_still=True)

@@ -61,21 +61,52 @@ func _learn(hud: Hud) -> void:
 	for n in Coach.many():
 		_is("lesson %d begins" % n, _main.fight.playing and hud._now == null and hud._coach.at == n)
 		_is("it cannot be left", not hud._leave.visible)
-		for i in 5200:
+		if n == 0:
+			_is("first the rules are told, and nothing moves", hud._basics.visible and paused)
+			for i in RulesView.PAGES.size():
+				_is("rule %d" % (i + 1), hud._basics.visible and hud._basics.at == i)
+				await _tap(hud._basics.next)
+		_is("then it goes on", not hud._basics.visible and not paused)
+		var beat := 20 if n else 300 # the first one as slowly as somebody who has never played: one act in 15 seconds
+		for i in 12000:
 			_main.fight.run(0.05)
 			hud._process(0.05)
-			if i % 20 == 0:
+			if i % beat == 0:
 				Pupil.act(hud._coach, _main.fight.game, hud._hand)
 			if hud._end.visible and hud._end._t > 3:
 				break
 		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
 		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
 		await _tap(hud._end._buttons.get_child(0))
-	_is("then comes the first pack", hud._now == hud._pack and hud._pack._cards.size() == 16)
+	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
+	await _tap(hud._lobby.gift.tear)
+	_is("which is torn at once", hud._now == hud._pack and hud._pack._cards.size() == 16 and not hud._pack._wait)
 	hud._pack._wait = false
 	hud._pack._t = hud._pack._over + 1
 	await _tap(hud._pack.take)
-	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel)
+	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel and not hud._lobby.gift.visible)
+	# once more as somebody new, who passes them over and does them later
+	hud.me.lessons = 0
+	hud.enter()
+	var had := [hud.me.gold, hud.me.gems]
+	await _tap(hud._basics.skip)
+	_is("passing over asks first", hud._pass.visible and paused and hud.me.lessons == 0)
+	await _tap(hud._pass.column.get_child(2))
+	_is("one can stay", not hud._pass.visible and not paused and hud._coach.at == 0)
+	await _tap(hud._coach._skip)
+	await _tap(hud._pass.column.get_child(3))
+	_is("or go: the first cards, no reward", hud._now == hud._lobby and hud._lobby.gift.visible and hud.me.parcel.size() == 16 and [hud.me.gold, hud.me.gems] == had and hud.me.owed == Coach.many())
+	hud.me.parcel = []
+	for n in Coach.many():
+		hud._coach.at = n
+		hud._learned()
+	_is("who does them later gets it once", hud.me.gold > had[0] and hud.me.gems > had[1] and hud.me.owed == 0)
+	had = [hud.me.gold, hud.me.gems]
+	hud._coach.at = 0
+	hud._learned()
+	_is("and not again", [hud.me.gold, hud.me.gems] == had)
+	hud.me.parcel = []
+	hud._coach.end()
 
 
 ## The decks, the opponents, a match given up and a match won
@@ -131,6 +162,17 @@ func _match(hud: Hud) -> void:
 	hud._hand._up(0, hud._marks._spot(2), false)
 	hud._process(0.05)
 	_is("tells what it does", hud._top._sign.visible and g.hands[0].all(func(h: HandCard) -> bool: return h.ready <= g.tick or h.ready > g.tick - 1))
+	var slot: int = g.hands[0].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())
+	g.hands[0][slot].card = "vampire"
+	g.hands[0][slot].ready = 0
+	g.mana[0] = 10
+	hud._hand._put(slot, Vector2(330, 487))
+	_is("a legend asks first", hud._summon.visible and paused and not g.hands[0][slot].spent)
+	await _tap(hud._summon.no)
+	_is("not yet", not hud._summon.visible and not paused and not g.hands[0][slot].spent)
+	hud._hand._put(slot, Vector2(330, 487))
+	await _tap(hud._summon.yes)
+	_is("and then it comes, once", not paused and g.hands[0][slot].spent and hud._hand.live)
 	hud._enter({"type": "summon", "card": "vampire", "team": 0})
 	_is("a legend is shown large", hud._entrance.visible and hud._entrance._grade == Packs.LEGEND)
 	_main.fight.game.decks[1].hp = 0
@@ -168,7 +210,7 @@ func _walk(hud: Hud) -> void:
 	_is("and back", hud._now == lobby)
 	for key: String in lobby.head.buttons:
 		await _tap(lobby.head.buttons[key])
-		var want: String = {"level": "account", "plate": "account", "gold": "shop", "gems": "shop", "globe": "tongue"}.get(key, key)
+		var want: String = {"level": "ranks", "plate": "account", "gold": "shop", "gems": "shop", "globe": "tongue"}.get(key, key)
 		_is("above: " + key, hud._now == hud._menus[want])
 		await _tap((hud._now as MenuView).nav.tabs[2])
 		_is("the bar leads to the lobby", hud._now == lobby)
@@ -191,14 +233,65 @@ func _walk(hud: Hud) -> void:
 	await _tap(album._cards.find_children("*", "CardCell", true, false)[0])
 	_is("a card that is not owned can be read", hud._card.visible and not hud._card.raise.visible)
 	hud._back()
-	hud.me.gain(["zombie", "zombie"])
+	for i in 11: # ten of them for the second level
+		hud.me.gain(["zombie"])
 	hud._card.open("zombie")
 	await _tap(hud._card.raise)
 	_is("a card is raised", Profile.new().level_of("zombie") == 2 and hud.me.count("zombie") == 2 and hud._card.visible)
+	var rising := hud._card.rising
+	_is("and it is a great moment", rising.visible)
+	await _tap_at(get_root().get_visible_rect().get_center())
+	await create_timer(1.6).timeout
+	await _tap_at(get_root().get_visible_rect().get_center())
+	await create_timer(0.2).timeout
+	await _tap_at(get_root().get_visible_rect().get_center())
+	_is("which three taps end", not rising.visible and hud._card.visible)
+	await _tap(hud._card.grind)
+	_is("a spare one can be ground, after a question", hud._card.sheet.visible and hud.me.count("zombie") == 2)
+	await _tap(hud._card.sheet.no)
+	_is("no keeps it", not hud._card.sheet.visible and hud.me.count("zombie") == 2)
+	await _tap(hud._card.grind)
+	await _tap(hud._card.sheet.yes)
+	_is("yes makes dust of it", hud.me.count("zombie") == 1 and hud.me.dust > 0 and not hud._card.grind.visible)
 	hud._back()
+	_is("no card without dust enough", album.dust.take.disabled)
+	hud.me.dust = 250
+	hud.me.keep()
+	var all: int = hud.me.cards.values().reduce(func(a: int, b: int) -> int: return a + b)
+	await _tap(album.dust.take)
+	_is("dust brings a card", hud._now == hud._pack and hud.me.dust == 0 and hud.me.cards.values().reduce(func(a: int, b: int) -> int: return a + b) == all + 1)
+	hud._back()
+	_is("and leads back to the collection", hud._now == album)
 	hud._go("book")
 	await _tap(hud._book._back)
 	_is("the way to win, and back", hud._now == album)
+	hud._go("ranks")
+	var ranks := hud._now as RanksView
+	hud.me.level = 6
+	ranks.open()
+	var gold_was := hud.me.gold
+	await _tap(ranks.takes[2])
+	_is("a level brings gold", Profile.new().gold > gold_was and Ranks.taken(hud.me, 2))
+	await _tap(ranks.takes[7])
+	_is("a higher one is still closed", not Ranks.taken(hud.me, 7))
+	await _tap(ranks.takes[5])
+	_is("a title is worn at once", Profile.new().title == "squire")
+	await _tap(ranks.tiles["title "])
+	_is("and can be laid down", Profile.new().title == "")
+	await _tap(ranks.takes[6])
+	_is("a pack is opened", hud._now == hud._pack)
+	hud._back()
+	_is("and leads back to the levels", hud._now == ranks)
+	await _tap(ranks.takes[3])
+	hud.choice.take_deck("own")
+	hud._go("deck")
+	await _tap(hud._decks.slots[1])
+	_is("a second deck of one's own", Profile.new().slot == 1)
+	await _tap(hud._decks.slots[0])
+	_is("and the first again", Profile.new().slot == 0)
+	await _tap(hud._decks.slots[2])
+	_is("a closed one leads to the levels", hud._now == ranks)
+	hud.me.level = 1
 	hud._go("account")
 	await _tap((hud._now as AccountView).picks["vampire"])
 	_is("another face", Profile.new().face == "vampire")
@@ -304,7 +397,7 @@ func _shop(hud: Hud) -> void:
 	var has := 0
 	for n: int in Profile.new().cards.values():
 		has += n
-	_is("ten cards are kept before it is opened", has == had + 10)
+	_is("its cards are kept before it is opened", has == had + hud._packs.size)
 	await create_timer(0.5).timeout
 	_is("the pack waits", hud._pack._t == 0)
 	await _tap(hud._pack.tear)
@@ -314,13 +407,40 @@ func _shop(hud: Hud) -> void:
 			break
 		await _tap_at(Vector2(220, 400))
 		await create_timer(0.2).timeout
-	_is("all ten lie there", hud._pack._t > hud._pack._over)
+	_is("all of them lie there", hud._pack._t > hud._pack._over)
 	var felt := hud._pack._buzz.felt
-	_is("it trembled for every card", felt.slice(0, 4) == ["tap", "gather", "tear", "burst"] and felt.size() >= 14)
+	_is("it trembled for every card", felt.slice(0, 4) == ["tap", "gather", "tear", "burst"] and felt.size() >= 4 + hud._packs.size)
 	var heard := Sound._one.heard
-	_is("and every card was heard", heard.has("coin") and heard.has("pack_gather") and heard.has("pack_burst") and heard.filter(func(s: String) -> bool: return s in ["pack_common", "pack_rare", "pack_epic", "pack_legend"]).size() >= 8)
+	_is("and every card was heard", heard.has("coin") and heard.has("pack_gather") and heard.has("pack_burst") and heard.filter(func(s: String) -> bool: return s in ["pack_common", "pack_rare", "pack_epic", "pack_legend"]).size() >= hud._packs.size - 1)
 	await _tap(hud._pack.take)
 	_is("back in the shop", hud._now == shop)
+	hud.me.gold += 300
+	await _tap(shop.buys["any 1"])
+	_is("no way past before it is torn", not hud._pack.skip.visible and hud._pack.ways.visible)
+	await _tap(hud._pack.tear)
+	await _tap(hud._pack.skip)
+	for i in 50:
+		if hud._pack._t >= hud._pack._over:
+			break
+		await create_timer(0.1).timeout
+	_is("one tap brings all cards at once", hud._pack._t >= hud._pack._over and hud._pack._cards.all(func(c: Dictionary) -> bool: return c["face"] != null) and hud._pack.take.visible and not hud._pack.skip.visible)
+	await _tap(hud._pack.ways.back)
+	_is("and the way back leads to the shop", hud._now == shop)
+	hud._go("army")
+	hud._go("ranks")
+	await _tap((hud._now as PlainPage).ways.back)
+	_is("back is the page before", hud._now == hud._menus["army"])
+	hud._go("ranks")
+	await _tap((hud._now as PlainPage).ways.lobby)
+	_is("and the house is the lobby", hud._now == hud._lobby)
+	hud._go("army")
+	hud._card.open("zombie")
+	await _tap(hud._card.ways.back)
+	_is("a card is closed", not hud._card.visible and hud._now == hud._menus["army"])
+	hud._card.open("zombie")
+	await _tap(hud._card.ways.lobby)
+	_is("or left for the lobby", not hud._card.visible and hud._now == hud._lobby)
+	hud._go("shop")
 	await _tap(shop.buys["any 10"])
 	_is("ten packs are too dear", hud._now == shop and hud.me.gold == 300)
 	await _tap(shop.buys["human 1"])

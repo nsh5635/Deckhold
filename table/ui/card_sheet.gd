@@ -1,11 +1,19 @@
 class_name CardSheet
 extends ColorRect
-## One card, as large as the screen allows, with all its words, its level and the way to raise it. A tap beside the button closes it.
+## One card, as large as the screen allows, with all its words, its level and the way to raise it. A tap beside the buttons closes it.
+
+signal go(where: String)
 
 const SHAPE := 750.0 / 1050
+const PILE := 10 ## so many doubles lie behind it at most; more look the same
+const STEP := Vector2(4.6, -4.0) ## from one of them to the next
 const FOOT := 236.0 ## kept free below the card
 var _glint: Glint
 var raise: GoldButton
+var ways := WayBar.new(hide, func() -> void: go.emit("lobby"))
+var grind := Style.button("분해", _ask)
+var sheet: GrindSheet
+var rising: RiseView
 var _rules: Rules
 var _faces: CardFaces
 var _card: CardDef
@@ -14,9 +22,11 @@ var _packs: Packs
 var _growth: Growth
 var _me: Profile
 var _glow: float ## 1 when it has just grown
+var _dust: float ## 1 when copies have just been ground
+var _got: int ## how much dust that was
 
 
-func _init(rules: Rules, faces: CardFaces, packs: Packs, growth: Growth, me: Profile) -> void:
+func _init(rules: Rules, faces: CardFaces, packs: Packs, growth: Growth, dust: Dust, me: Profile) -> void:
 	_rules = rules
 	_packs = packs
 	_growth = growth
@@ -28,6 +38,13 @@ func _init(rules: Rules, faces: CardFaces, packs: Packs, growth: Growth, me: Pro
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	raise = GoldButton.new("레벨 올리기", "", _raise)
 	add_child(raise)
+	add_child(grind)
+	add_child(ways)
+	sheet = GrindSheet.new(dust, growth, me)
+	sheet.ground.connect(_ground)
+	add_child(sheet)
+	rising = RiseView.new(me)
+	add_child(rising)
 	resized.connect(_place)
 
 
@@ -39,12 +56,16 @@ func open(card: String) -> void:
 	_card = _rules.cards[card]
 	_face = null
 	_glow = 0
+	_dust = 0
+	sheet.hide()
+	rising.hide()
 	_faces.ask(card, "full")
 	if _glint:
 		_glint.queue_free()
 	_glint = Glint.of(card, _frame().size)
 	if _glint:
 		add_child(_glint)
+		move_child(_glint, 0)
 		_glint.visible = false
 	visible = true
 	set_process(true)
@@ -57,7 +78,8 @@ func _process(dt: float) -> void:
 		_face = _faces.got(_card.id, "full")
 	if _face and _glint:
 		_glint.visible = true
-	if _face and _glow <= 0:
+	_dust = maxf(0, _dust - dt * 0.6)
+	if _face and _glow <= 0 and _dust <= 0:
 		set_process(false)
 	queue_redraw()
 
@@ -75,19 +97,28 @@ func _gui_input(e: InputEvent) -> void:
 
 ## Where the card lies
 func _frame() -> Rect2:
-	var room := size.y - ScreenFit.top - FOOT + 30
-	var wide := minf(size.x - 40, room * SHAPE)
-	return Rect2((size.x - wide) / 2, ScreenFit.top - 24 + maxf(0, room - wide / SHAPE) / 2, wide, wide / SHAPE)
+	var room := size.y - ScreenFit.top - FOOT - 34
+	var pile := STEP * _doubles()
+	var wide := minf(size.x - 40 - pile.x, (room + pile.y) * SHAPE)
+	return Rect2((size.x - wide - pile.x) / 2, ScreenFit.top + 40 - pile.y + maxf(0, room + pile.y - wide / SHAPE) / 2, wide, wide / SHAPE)
+
+
+func _doubles() -> int:
+	return clampi(_me.count(_card.id) - 1, 0, PILE)
 
 
 func _place() -> void:
 	if not _card:
 		return
+	ways.fit(size.x)
 	if _glint:
 		_glint.fit(_frame())
-	Page.lay(raise, Rect2(size.x / 2 - 130, _frame().end.y + 116, 260, 60))
 	var level := _me.level_of(_card.id)
 	raise.visible = _me.count(_card.id) > 0 and level < _growth.most
+	grind.visible = Dust.spare(_me, _card.id) > 0
+	var y := _frame().end.y + 116
+	Page.lay(grind, Rect2(size.x / 2 - (186 if raise.visible else 55), y + 5, 110, 50))
+	Page.lay(raise, Rect2(size.x / 2 - (66 if grind.visible else 130), y, 252 if grind.visible else 260, 60))
 	raise.disabled = not _growth.can(_me, _card.id)
 	raise.modulate = Color(0.6, 0.6, 0.65) if raise.disabled else Color.WHITE
 	raise.note = Words.of("금화 %s") % Profile.number(_growth.gold(level))
@@ -95,15 +126,30 @@ func _place() -> void:
 	queue_redraw()
 
 
+func _ask() -> void:
+	sheet.ask(_card)
+
+
+func _ground(card: String, many: int, got: int) -> void:
+	Tally.note("card_grind", {"card": card, "count": many, "dust": got})
+	Sound.play("pack_epic")
+	if _me.buzz:
+		Input.vibrate_handheld(90, 0.8)
+	_got = got
+	_dust = 1
+	set_process(true)
+	_place()
+
+
 func _raise() -> void:
+	var level := _me.level_of(_card.id)
+	var used := _growth.copies(_card.id, level)
 	if not _growth.raise(_me, _card.id):
 		return
 	Tally.note("card_raise", {"card": _card.id, "level": _me.level_of(_card.id)})
 	_glow = 1
 	set_process(true)
-	Sound.play("pack_epic" if _me.level_of(_card.id) % 2 == 0 else "pack_rare")
-	if _me.buzz:
-		Input.vibrate_handheld(120, 1.0)
+	rising.rise(_card, _face if _face else _faces.face(_card.id), _packs.grade(_card.id), level + 1, used, _rules.level_gain, _growth.stars(level + 1) > _growth.stars(level))
 	_place()
 
 
@@ -120,7 +166,17 @@ func _draw() -> void:
 	var r := _frame()
 	if _glow > 0:
 		Goth.light(self, r.get_center(), r.size.y * 0.8, _glow)
+	for i in range(_doubles(), 0, -1):
+		var back := Rect2(r.position + STEP * i, r.size)
+		draw_texture_rect(_face, back, false, Color(0.62, 0.62, 0.66) if i % 2 else Color(0.5, 0.5, 0.54))
+		draw_style_box(Style.box(Color.TRANSPARENT, r.size.x * 0.045, Color(0, 0, 0, 0.6), 1), back)
 	draw_texture_rect(_face, r, false, Color.WHITE.lerp(Color(1.7, 1.6, 1.2), _glow * _glow))
+	if _dust > 0: # they fall to dust
+		var t := (1 - _dust) * 1.6
+		var tints: Array[Color] = [DustBox.TINT, Color("ffd98a"), Color("9fd8ff")]
+		for i in 3:
+			Sparks.burst(self, t, 0.08 * i, r.get_center() + Vector2(0, r.size.y * (i - 1) * 0.3), {"n": 80, "life": 1.3, "v": 760, "g": 380, "c": tints, "w": 4.5, "s": 50 + i})
+		Style.title(self, Words.of("가루 %s") % ("+" + Profile.number(_got)), r.get_center() - Vector2(0, 60 * t), 40, 0, Color("2a1540"), 10, 0, Color(DustBox.TINT.lerp(Color.WHITE, 0.4), minf(1, _dust * 3)))
 	var grade: Dictionary = _packs.grades[_packs.grade(_card.id)]
 	var n := _me.count(_card.id)
 	var mid := size.x / 2

@@ -23,6 +23,7 @@ var units: Array[Body] = []
 var decks: Array[Body] = []
 var lands: Array[Land] = [null] ## 1 to 5
 var fires: Array[Dictionary] = [] ## ground that a breath has set alight: x, y, r, team, dmg (a second), until
+const NEVER := 1 << 30
 var hands: Array[Array] = [[], []] ## team -> Array of HandCard
 var mana: Array[float] = [0.0, 0.0]
 var levels: Array[Dictionary] = [{}, {}] ## of the cards of each side, by card; none is 1
@@ -39,6 +40,9 @@ var rng: SimRng
 var _id: int = 1
 
 
+var halted: bool ## a lesson stands still: nobody moves or strikes, but cards can be played
+var firm: bool ## in a lesson our lands are nearly taken, but never quite
+var only: int ## in a lesson our units can be put on no other land than this one, 0 for all
 var longer: int ## ticks that a match lasts beyond the usual ones
 var forts: Array[float] = [1.0, 1.0] ## how strong each castle is, 1 for one that has not grown
 
@@ -167,6 +171,8 @@ func may_take(team: int, n: int) -> bool:
 
 
 func may_place(team: int, n: int) -> bool:
+	if only and team == 0:
+		return n == only
 	return n == rules.home(team) or n >= 1 and n <= 5 and (lands[n].owner == team or _free(team, n))
 
 
@@ -254,6 +260,8 @@ func problem(team: int, slot: int, x: float, y: float) -> String:
 	var c := rules.cards[h.card]
 	if winner >= 0:
 		return "over"
+	if h.spent:
+		return "spent"
 	if h.ready > tick:
 		return "resting"
 	var on := aura_at(team, x, y) if c.aura else null
@@ -373,6 +381,9 @@ func play(team: int, slot: int, x: float, y: float) -> String:
 	h.gift = 0
 	h.rest = need * rules.rest_per_mana
 	h.ready = tick + h.rest
+	if c.once:
+		h.spent = true
+		h.ready = NEVER
 	if c.aura:
 		_enchant(on, h.card, c, team)
 	elif c.spell:
@@ -1170,9 +1181,12 @@ func _step_lands() -> void:
 	for i in range(1, 6):
 		var l := lands[i]
 		var on: Array[bool] = [false, false]
+		var over: Array[bool] = [false, false]
 		for u in units:
-			if u.at == l.n and u.to < 0 and active(u) and not u.c.fly:
-				on[u.team] = true
+			if u.at == l.n and u.to < 0 and active(u):
+				(over if u.c.fly else on)[u.team] = true
+		if rules.flyers_take and not on[0] and not on[1]:
+			on = over
 		var by := (0 if on[0] else 1) if on[0] != on[1] else -1
 		if by < 0 or by == l.owner or not may_take(by, l.n):
 			l.by = -1
@@ -1182,6 +1196,8 @@ func _step_lands() -> void:
 			l.by = by
 			l.hold = 0
 		l.hold += 1
+		if firm and l.owner == 0:
+			l.hold = mini(l.hold, capture_time(l) * 3 / 4)
 		if l.hold >= capture_time(l):
 			var before := l.owner
 			l.owner = by
@@ -1234,7 +1250,7 @@ func _draw_card() -> void:
 	var best := -1
 	for i in hands[team].size():
 		var h: HandCard = hands[team][i]
-		if rules.cards[h.card].is_unit() and not h.gift and h.ready > tick + 20 and (best < 0 or h.ready > (hands[team][best] as HandCard).ready):
+		if rules.cards[h.card].is_unit() and not h.gift and not h.spent and h.ready > tick + 20 and (best < 0 or h.ready > (hands[team][best] as HandCard).ready):
 			best = i
 	if best < 0:
 		return # everything is at hand: the right to draw is kept
@@ -1275,19 +1291,8 @@ func _fill_mana() -> void:
 			+ (rules.mana["middle"] * k if lands[3].owner == t else 0.0) + land_mana * k) * gush[t])
 
 
-func step() -> void:
-	if winner >= 0:
-		return
-	tick += 1
-	_gather()
-	if tick == rules.match_length + longer - rules.rush_time: # rushing() from here on
-		events.append({"type": "rush"})
-	if tick == rules.link_by and not linked_at and not lands[3].kind:
-		lands[3] = Land.new(3, table["start"], -1)
-		events.append({"type": "lay", "n": 3, "team": -1})
-		_note_link()
-	_fill_mana()
-	_draw_card()
+## What the units, the castles and the lands do in one tick
+func _move() -> void:
 	# alternate the order, so that neither side always strikes first
 	var order: Array[Body] = units.duplicate()
 	if tick % 2 == 0:
@@ -1303,6 +1308,31 @@ func step() -> void:
 	for u: Body in units.duplicate():
 		_step_gift(u)
 		_wear(u)
+
+
+## Only who has just been sent out still arrives
+func _stand() -> void:
+	for u in units:
+		u.spawn = maxi(u.spawn - 1, 0)
+
+
+func step() -> void:
+	if winner >= 0:
+		return
+	tick += 1
+	_gather()
+	if tick == rules.match_length + longer - rules.rush_time: # rushing() from here on
+		events.append({"type": "rush"})
+	if tick == rules.link_by and not linked_at and not lands[3].kind:
+		lands[3] = Land.new(3, table["start"], -1)
+		events.append({"type": "lay", "n": 3, "team": -1})
+		_note_link()
+	_fill_mana()
+	_draw_card()
+	if halted:
+		_stand()
+	else:
+		_move()
 	while rules.all_fall:
 		var late := units.filter(func(u: Body) -> bool: return u.hp <= 0 and not u.fallen)
 		if late.is_empty():
@@ -1315,5 +1345,6 @@ func step() -> void:
 			u.target = null
 			u.whom = null
 	units.assign(units.filter(func(u: Body) -> bool: return u.hp > 0))
-	_step_lands()
+	if not halted:
+		_step_lands()
 	_finish()

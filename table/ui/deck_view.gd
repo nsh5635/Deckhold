@@ -14,6 +14,7 @@ var _done: GoldButton
 var _shown: String ## the deck whose cards lie here; one that is still locked can be looked at
 var swap: SwapSheet
 var _castle: Button
+var slots: Array[Button] = []
 
 
 func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
@@ -113,10 +114,11 @@ func _fill() -> void:
 			back.custom_minimum_size = CardCell.FACE
 			back.mouse_filter = MOUSE_FILTER_IGNORE
 			back.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			back.draw.connect(func() -> void: Style.picture(back, FanView.BACK, Rect2(Vector2.ZERO, back.size), 6))
+			back.draw.connect(func() -> void: Style.picture(back, CardBack.now(), Rect2(Vector2.ZERO, back.size), 6))
 			g.add_child(back)
 	else:
 		if _shown == Choice.OWN:
+			_slots()
 			_tell("카드를 누르면 가진 다른 카드로 바꿀 수 있습니다.")
 		elif not _choice.can(_shown):
 			_tell(Words.of("어두운 카드 %d장을 카드팩에서 얻으면 이 덱이 열립니다.") % _choice.missing(_shown).size())
@@ -132,6 +134,32 @@ func _fill() -> void:
 		_row(_choice._list(_shown, "lands"), 5)
 	column = own
 	_fit_grids()
+
+
+## The own decks side by side; the levels of the account open more of them
+func _slots() -> void:
+	slots.clear()
+	var g := grid(3, 8, false)
+	var opens := [1] + Ranks.slot_levels()
+	for i in opens.size():
+		var free := i < Ranks.slots(_me)
+		var b := Style.bare(func() -> void:
+			if free:
+				_choice.turn_to(i)
+			else:
+				go.emit("ranks"))
+		b.mouse_filter = MOUSE_FILTER_PASS
+		b.custom_minimum_size = Vector2(128, 44)
+		b.draw.connect(func() -> void:
+			var on := i == _me.slot
+			Goth.plate(b, Rect2(Vector2.ZERO, b.size), Color("ffe9a6") if on else Color("22302f"), Color("c78f35") if on else Color("0f1617"), 0.12 if b.is_pressed() else 0.0)
+			var text := Words.of("%d번 덱") % (i + 1) if free else Words.of("레벨 %d") % int(opens[i])
+			var mid := b.size / 2 + Vector2(0 if free else 10, 0)
+			Style.write(b, text, mid, Style.fit(text, 15, 88), Goth.INK if on else Style.CREAM if free else Color("b9ae93"))
+			if not free:
+				Style.icon(b, "lock", Vector2(mid.x - Style.wide(text, 15) / 2 - 14, mid.y), 15, Color("b9ae93")))
+		slots.append(b)
+		g.add_child(b)
 
 
 ## The castle that goes with the deck; a tap leads to the others

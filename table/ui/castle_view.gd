@@ -17,7 +17,6 @@ var _glow: float
 
 func _init(me: Profile, rules: Rules) -> void:
 	super("캐슬")
-	home = "lobby"
 	_low = 112
 	_me = me
 	_rules = rules

@@ -41,6 +41,7 @@ var rush_time: int
 var rush_deck: float
 var rush_mana: float ## mana fills so many times faster at the end
 var land_mana: float ## every land makes the mana come so much faster
+var flyers_take: bool ## a flyer takes a land on which nobody stands; else he hangs over it for ever when he is alone
 var first_owns: bool ## the first card on the middle makes it one's own; else someone has to stay there
 var overtime: int ## added when both hold as many lands. 0 = never: then health decides before lands, as in the web rules
 var overtime_mana: float
@@ -68,10 +69,13 @@ var level_gain: float ## a card is so much stronger with every level
 var all_fall: bool ## who is killed by the end of another has his own end too
 
 
-## `blows`: card id -> attacks of the unit's own folder
-static func open(blows: Dictionary = {}) -> Rules:
+## `blows`: card id -> attacks of the unit's own folder. `later`: also the cards that wait for their 3D body; only the tests ask for them
+static func open(blows: Dictionary = {}, later := false) -> Rules:
 	var rules := Rules.new()
-	rules._read(JSON.parse_string(FileAccess.get_file_as_string(FILE)))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if later:
+		(d["cards"] as Dictionary).merge(d["later"])
+	rules._read(d)
 	for id: String in blows:
 		if rules.cards.has(id):
 			rules.cards[id].set_attacks(blows[id])
@@ -114,6 +118,7 @@ func _read(d: Dictionary) -> void:
 	tempos = n["tempos"]
 	mana = n["mana"]
 	first_owns = bool(n["first_owns"])
+	flyers_take = bool(n["flyers_take"])
 	land_mana = float(mana["land"])
 	deck = n["deck"]
 	last = n["last"]
@@ -126,6 +131,8 @@ func _read(d: Dictionary) -> void:
 	greet = int(n["greet"])
 	level_gain = float(n["level_gain"])
 	slide = float(n["slide"])
+	for id in cards:
+		cards[id].once = cards[id].is_unit() and int(n["once"]) > 0 and Packs.grade_of(id) >= int(n["once"])
 	all_fall = bool(n["all_fall"])
 	for row: Dictionary in d["places"]:
 		var p := Place.new()

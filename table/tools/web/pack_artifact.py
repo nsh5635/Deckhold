@@ -3,7 +3,7 @@
 
 Usage: pack_artifact.py <export folder> <output folder>
 Artifacts limit each file to 32 MiB and do not know .wasm/.pck, so those are
-cut into .bin parts that the page joins again. Sound is off (the game has none).
+cut into .bin parts that the page joins again.
 """
 import json
 import pathlib
@@ -42,6 +42,18 @@ window.fetch = (what, options) => {
 </script>"""
 
 
+NOTE = """<p id="wait" style="position:fixed;left:0;right:0;bottom:12%;margin:0;text-align:center;color:#e9dcc0;font:16px/1.5 sans-serif;pointer-events:none">게임을 받는 중입니다</p>
+<script>
+{ // goes away with Godot's own bar
+const wait = document.getElementById('wait'), bar = document.getElementById('status');
+const look = setInterval(() => {
+	if (!bar.isConnected || bar.style.visibility === 'hidden') { clearInterval(look); wait.remove(); }
+}, 200);
+}
+</script>
+"""
+
+
 def swap(text, old, new):
     if text.count(old) != 1:
         sys.exit(f"the Godot page changed: expected one {old!r}")
@@ -59,12 +71,12 @@ def main():
             part = f"{name.replace('.', '-')}-{i // PART}.bin"
             (out / part).write_bytes(data[i:i + PART])
             names[name].append(part)
-    for name in ("index.js", "index.png", "index.icon.png", "index.apple-touch-icon.png"):
+    for name in ("index.js", "index.audio.worklet.js", "index.audio.position.worklet.js", "index.png", "index.icon.png", "index.apple-touch-icon.png"):
         shutil.copy(src / name, out / name)
     page = (src / "index.html").read_text()
     page = swap(page, "<title>Deckhold Table</title>",
                 f'<title>DECKHOLD</title>\n<meta name="claude:search" content="{SEARCH}">\n' + SHIM % json.dumps(names))
-    page = swap(page, '"args":[]', '"args":["--audio-driver","Dummy"]')
+    page = swap(page, "</body>", NOTE + "</body>")
     (out / "index.html").write_text(page)
 
 
