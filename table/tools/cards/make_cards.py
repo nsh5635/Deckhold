@@ -59,7 +59,6 @@ ART = {"dragon_human": ("70% 0%/128%", "88% 30%/cover"), "dragon_elf": ("54% 10%
        "reaper": ("50% 30%/104%", "50% 30%/cover"),
        "night_witch": ("50% 30%/104%", "50% 30%/cover"),
        "storm_mage": ("50% 0%/100%", "50% 12%/125%"),
-       "butterfly_mage": ("50% 6%/100%", "50% 14%/125%"),
        "petal_queen": ("50% 2%/100%", "50% 10%/125%"),
        "rose_countess": ("50% 4%/100%", "50% 12%/125%")}
 # title and story, rules; the kinds of cards; between the kind and the people; the end of a sentence

@@ -8,7 +8,7 @@ cast2.ACT.update(butterfly_mage=(I_, WF, ('Yes', 0, 1.6, 0), ['cast', 'lift']), 
 from acts import plays, pick
 J = dict(floor=0., top=H['top'], out=8, aim=(0, -.3, 5))
 for c in 'LR': J |= {k + c: H[b + c] for k, b in (('sh', 'arm'), ('el', 'fore'), ('wr', 'hand'), ('hip', 'leg'), ('kn', 'shin'), ('an', 'foot'), ('toe', 'toe'), ('tip', 'tip'))}; t_ = H['fing12' + c] - H['hand' + c]; d_ = (H['tip' + c] - H['hand' + c]).normalized(); J['thumb' + c] = (t_ - d_ * t_.dot(d_)).normalized()
-J |= {b: H[b] for b in ('pelvis', 'spine', 'chest', 'neck', 'head')}; held = 'weapon' in H
+J |= {b: H[b] for b in ('pelvis', 'spine', 'chest', 'neck', 'head')}; J |= told.get('stance', {}); held = 'weapon' in H
 if held: J |= dict(hand='R', grip=H['weapon'], way=told.get('way', (0, 0, 1)))
 W_[WHO] = J; CL = pick(WHO); lib = Library([f'/tmp/ual/{f}' for f in CL], list(CL.values())); body = Body(J, lib, J.get('hand'))
 bpy.ops.wm.open_mainfile(filepath=f'{OUT}/{WHO}.blend'); me = [o for o in bpy.data.objects if o.type == 'MESH'][0]; S = bpy.context.scene

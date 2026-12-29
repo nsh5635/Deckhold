@@ -420,8 +420,6 @@ func _show(e: Dictionary) -> void:
 			_show_bolt(field.on(e["x"], e["y"]))
 		"leap":
 			_show_leap(field.on(e["x"], e["y"]) + Vector3(0, 0.45, 0), field.on(e["tx"], e["ty"]) + Vector3(0, 0.45, 0))
-		"sleep":
-			_show_sleep(field.on(e["x"], e["y"]))
 		"raise":
 			_show_risen(field.on(e["x"], e["y"]))
 		"regrow":
@@ -570,16 +568,6 @@ func _show_leap(from: Vector3, to: Vector3) -> void:
 		last = q
 	fx.flair.flash(to, Color("b8d4ff"), 1.6, 0.2)
 	fx.burst(to, 6, 1.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.08, 0.35, 0, 1.5, 3)
-
-
-## Green butterflies settle on who falls asleep
-func _show_sleep(p: Vector3) -> void:
-	fx.flair.circle(p, Color("6df0a8"), 0.9, 1.6, 0.8)
-	fx.ring(p + Vector3(0, 0.5, 0), 0.9, -0.9, 0.6, Color("9dffc8"))
-	for i in 10:
-		var a := i * TAU / 10
-		fx.spark(p + Vector3(cos(a) * 0.5, 0.5 + 0.05 * (i % 4), sin(a) * 0.5), Fx.LEAF, Color("9dffc8") if i % 2 else Color("4fd68c"),
-			0.12, 1.5, Vector3(-sin(a) * 0.5, 0.16, cos(a) * 0.5), 0, 0.5, 0, 1.5)
 
 
 func _show_risen(p: Vector3) -> void:

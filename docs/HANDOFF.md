@@ -4,7 +4,7 @@
 
 > **카드 탁자 게임(`table/`)은 따로 진행한다.** 12-28 기준 0.3.0: 고딕 화면, 카드팩 상점과 여는 장면, 가진 카드만 쓰기와 내 덱 짜기, 모든 화면 크기. 설명은 `table/README.md`. 카드 등급, 확률, 값(`table/data/shop.json`)은 감독님이 아직 정하지 않은 초안이고 실제 결제는 없다. 카드 형태(인간형, 몬스터형)도 정하지 않아 넣지 않았다.
 >
-> **새 여자 캐릭터 4장 (12-29).** `storm_mage`, `butterfly_mage`, `petal_queen`, `rose_countess`: 영웅 등급, 규칙(`chain` `sleep` `cheer` `gives`)과 카드 그림까지 게임에 있고, 3D 몸은 아직 없어 이름 카드로 서 있다. 3D는 GPT가 만든다: 작업서와 바탕 몸(MakeHuman, CC0)은 `prototype/gpt_lady/`, `woman.npz`는 `pack.py`로 다시 만들 수 있다. 큰 그림 `hero.webp`도 아직 없다.
+> **새 여자 캐릭터 3장 (12-29).** `storm_mage`, `petal_queen`, `rose_countess`: 영웅 등급, 규칙(`chain` `cheer` `gives`)과 카드 그림까지 게임에 있고, 3D 몸은 아직 없어 이름 카드로 서 있다. `butterfly_mage`(나비 마법사)와 `sleep` 규칙은 감독님 결정으로 뺐다. 남은 셋은 3D를 보고 마음에 드실 때만 넣는다. 3D 재료: 작업서와 바탕 몸(MakeHuman, CC0)은 `prototype/gpt_lady/`, `woman.npz`는 `pack.py`로 다시 만들 수 있다. 큰 그림 `hero.webp`도 아직 없다.
 
 ## 0. 감독님이 GPT에게 붙여 넣을 문구
 

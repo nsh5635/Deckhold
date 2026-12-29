@@ -312,7 +312,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [33, 42, 15, 10], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 42, 14, 10], "how many cards each grade has: %s" % [counts])
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -1118,20 +1118,6 @@ func _check_rares(rules: Rules) -> void:
 	g.events.clear()
 	strike.call(u, a)
 	_ok(g.events.filter(func(e: Dictionary) -> bool: return e["type"] == "leap").size() == 3, "and to three at most")
-
-	g = fresh.call()
-	u = stand.call(0, "butterfly_mage", 0)
-	a = stand.call(1, "swordsman", 30)
-	strike.call(u, a)
-	var at := Vector2(a.x, a.y)
-	var hp := u.hp
-	for i in 39:
-		a.target = u
-		g.tick += 1
-		g._step_unit(a)
-	_ok(a.asleep > g.tick and at == Vector2(a.x, a.y) and u.hp == hp, "who is put to sleep neither walks nor strikes")
-	g.tick += 2
-	_ok(a.asleep <= g.tick, "and wakes after two seconds")
 
 	g = fresh.call()
 	u = stand.call(0, "swordsman", 0)

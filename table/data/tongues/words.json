@@ -651,7 +651,6 @@
 "한 번에 피해 %s": ["%s damage at once", "一度に%sダメージ", "一次造成%s点伤害", "一次造成%s點傷害", "%s dégâts d'un coup", "%s de daño de una vez", "%s Schaden auf einmal"],
 "한 번에 피해 %s · %s초마다": ["%s damage a blow · every %s s", "1回%sダメージ・%s秒ごと", "每次%s点伤害 · 每%s秒", "每次%s點傷害 · 每%s秒", "%s dégâts par coup · toutes les %s s", "%s de daño por golpe · cada %s s", "%s Schaden pro Schlag · alle %s s"],
 "차례로 피해 %s · 한 바퀴 %s초": ["Damage in turn %s · round of %s s", "順にダメージ %s・一巡%s秒", "依次造成伤害 %s · 一轮%s秒", "依次造成傷害 %s · 一輪%s秒", "Dégâts à la suite %s · cycle de %s s", "Daño por turno %s · ciclo de %s s", "Schaden der Reihe nach %s · Runde %s s"],
-"잠듦": ["Asleep", "眠り", "沉睡", "沉睡", "Endormi", "Dormido", "Schläft"],
 "폭풍의 마법사": ["Storm Mage", "嵐の魔術師", "风暴法师", "風暴法師", "Mage des tempêtes", "Maga de tormentas", "Sturmmagierin"],
 "나비 마법사": ["Butterfly Mage", "蝶の魔術師", "蝴蝶法师", "蝴蝶法師", "Mage aux papillons", "Maga de mariposas", "Schmetterlingsmagierin"],
 "꽃잎의 여왕": ["Petal Queen", "花びらの女王", "花瓣女王", "花瓣女王", "Reine des pétales", "Reina de pétalos", "Blütenkönigin"],

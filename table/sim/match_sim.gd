@@ -728,10 +728,6 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		events.append({"type": "area", "card": u.card, "x": t.x, "y": t.y, "r": u.c.splash, "team": u.team})
 	if not t.is_deck and u.atk and u.atk.root:
 		t.rooted = tick + u.atk.root
-	if not t.is_deck and u.atk and u.atk.sleep and t.hp > 0 and not has(t, "steady"):
-		t.asleep = tick + u.atk.sleep
-		t.atk = null
-		events.append({"type": "sleep", "x": t.x, "y": t.y, "team": t.team})
 	if u.atk and u.atk.chain:
 		_leap(u, t, dmg)
 	if not t.is_deck and u.c.spark:
@@ -1031,8 +1027,6 @@ func _step_unit(u: Body) -> void:
 		return
 	if u.stun > 0:
 		u.stun -= 1
-		return
-	if u.asleep > tick:
 		return
 	if u.down > 0:
 		u.down -= 1

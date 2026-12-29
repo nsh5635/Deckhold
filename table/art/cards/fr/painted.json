@@ -41,7 +41,6 @@
 "necromancer": "해골 술사|4|5|32|싸우는 동안 해골 병사를 하나씩 불러냅니다|Appeleur d'os|Appelle les os|Appelle, et ils viennent. De gré ou non.|Tant qu'il combat, appelle un à un des archers squelettes.",
 "gravekeeper": "묘지기 구울|3|8|56|곁에서 적이 쓰러질 때마다 체력을 8 채우고 조금씩 세집니다|Goule fossoyeuse|Mange les morts|Les tombes d'aujourd'hui sont déjà creusées.|Chaque fois qu'un ennemi tombe tout près, regagne 8 de vie et devient un peu plus forte.",
 "storm_mage": "폭풍의 마법사|5|12|52|세 번째 공격은 번개가 튀어 둘레의 적 셋까지 함께 때립니다|Mage des tempêtes|Éclair en chaîne|Le ciel a prononcé son nom le premier.|Toutes les trois attaques, l'éclair bondit sur trois ennemis proches au plus.",
-"butterfly_mage": "나비 마법사|5|10|52|세 번째 공격에 맞은 적은 2초 동안 잠들어 움직이지 못합니다|Mage aux papillons|Endort l'ennemi|Qui suit les papillons dort jusqu'à l'aube.|Toutes les trois attaques, l'ennemi touché s'endort pendant 2 secondes.",
 "petal_queen": "꽃잎의 여왕|5|10|62|같은 땅의 우리 유닛이 공격력 25%를 더 얻습니다|Reine des pétales|Renforce les alliés|Son sourire fait fleurir les bois en hiver.|Les unités alliées sur le même terrain frappent 25 % plus fort.",
 "rose_countess": "장미의 여백작|5|10|40|준 피해의 절반만큼 가장 많이 다친 우리 유닛을 회복합니다|Comtesse aux roses|Soigne par le sang|Une rose, contre une nuit de vie.|La moitié des dégâts infligés soigne votre unité la plus blessée.",
 "falcon": "왕실 전령매|2|6|20|바로 날아올라 멀리 있는 적부터 노립니다|Faucon royal|Chasse au loin|Les serres sont arrivées avant la lettre.|S'envole aussitôt et chasse d'abord l'ennemi le plus éloigné.",
