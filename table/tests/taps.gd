@@ -73,7 +73,7 @@ func _learn(hud: Hud) -> void:
 		await _tap(hud._end._buttons.get_child(0))
 	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
 	await _tap(hud._lobby.gift.tear)
-	_is("which is opened", hud._now == hud._pack and hud._pack._cards.size() == 16)
+	_is("which is torn at once", hud._now == hud._pack and hud._pack._cards.size() == 16 and not hud._pack._wait)
 	hud._pack._wait = false
 	hud._pack._t = hud._pack._over + 1
 	await _tap(hud._pack.take)

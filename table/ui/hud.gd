@@ -80,6 +80,8 @@ func _ready() -> void:
 			(c as Page).asked.connect(_card.open)
 	_fill_pause()
 	_fill_pass()
+	for s: Sheet in [_pause, _pass]:
+		s.z_index = 110 # over the raised cards of the hand and the coach
 	_coach.left.connect(_ask_pass)
 	_bye.add_theme_stylebox_override("normal", Style.glass(14))
 	_bye.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -457,8 +459,9 @@ func menu() -> void:
 ## The first pack, which waits in the lobby after the lessons
 func _open_gift() -> void:
 	if me.parcel:
-		_pack.bring(Packs.ANY, [me.parcel.filter(func(id: Variant) -> bool: return _fight.rules.cards.has(id)).map(func(id: String) -> Dictionary: return {"card": id, "grade": _packs.grade(id), "fresh": true})])
+		_pack.bring(Packs.ANY, [me.parcel.filter(func(id: Variant) -> bool: return _fight.rules.cards.has(id)).map(func(id: String) -> Dictionary: return {"card": id, "grade": _packs.grade(id), "fresh": true})], true)
 		_open(_pack)
+		_pack._tear() # it was touched in the lobby already
 
 
 # ---- during the match

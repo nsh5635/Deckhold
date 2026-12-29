@@ -31,6 +31,7 @@ var _buzz: Buzzer
 var _key := Packs.ANY
 var _left: Array = [] ## the packs, each a list of card, grade, fresh
 var _n := 0
+var _gift: bool ## the first pack, which has no chances to tell
 var _t := 0.0
 var _life := 0.0 ## goes on while `_t` waits
 var _wait := true ## for the finger, before the first pack is torn
@@ -78,7 +79,8 @@ func _init(faces: CardFaces, packs: Packs, me: Profile) -> void:
 
 
 ## Puts these packs on the altar
-func bring(key: String, packs: Array) -> void:
+func bring(key: String, packs: Array, gift := false) -> void:
+	_gift = gift
 	_key = key
 	_left = packs
 	_n = 0
@@ -627,7 +629,7 @@ func _paint_front() -> void:
 	var top := ScreenFit.top
 	var x := size.x / 2
 	var before := 1 - Sparks.part(_t, 0, 0.35)
-	if before > 0 and _n == 0:
+	if before > 0 and _n == 0 and not _gift:
 		var p := _packs.pack(_key)
 		c.draw_rect(Rect2(0, 0, size.x, top + 100), Color(0, 0, 0, 0.78 * before))
 		Style.fade(c, Rect2(0, top + 100, size.x, 90), Color(0, 0, 0, 0.78 * before), Color(0, 0, 0, 0))
