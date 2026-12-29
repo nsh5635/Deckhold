@@ -81,6 +81,12 @@
 - 어디에 보관하는지는 `data/cloud.json`에 있고 **저장소에 넣지 않습니다**: `{"project", "key", "desktop_id", "desktop_secret", "web_id"}`. 없으면 버튼은 "준비 중"입니다.
 - 보관소의 규칙은 `tools/cloud/firestore.rules`입니다. 자기 기록만 읽고 쓸 수 있습니다. 기록은 기기가 보내므로 금화를 속여 적는 것까지 막지는 못합니다.
 
+### 안드로이드의 로그인과 애널리틱스
+
+`tools/android/google/template.sh`가 Godot의 빈 앱에 자바 부품 하나(구글 계정 창, 애널리틱스)를 넣어 `deckhold_template.apk`를 만듭니다. 구글의 내려받기(dl.google.com)와 안드로이드 SDK가 있는 컴퓨터에서 Godot, 부품, `cloud.json`의 키가 바뀔 때만 다시 만들면 됩니다. 앱은 `DECKHOLD_TEMPLATE=<그 파일> tools/android/build.sh …`로 만듭니다. 주지 않으면 로그인과 애널리틱스가 없는 앱이 됩니다. 두 파일 모두 저장소에 넣지 않습니다.
+
+게임이 알리는 것은 `Tally.note`에 있습니다: `lesson_begin`, `lesson_end`, `match_end`, `pack_open`, `card_raise`, `castle_gain`, `castle_raise`, `login`. 이름이나 메일 주소는 보내지 않습니다. 시험판의 것에는 `trial=1`이 붙습니다. PC에서는 아무것도 보내지 않습니다.
+
 검사: `python3 table/tests/fake_cloud.py 8765 & godot --headless --path table -s tests/net.gd -- 8765`
 
 ## 검사

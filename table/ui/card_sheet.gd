@@ -98,6 +98,7 @@ func _place() -> void:
 func _raise() -> void:
 	if not _growth.raise(_me, _card.id):
 		return
+	Tally.note("card_raise", {"card": _card.id, "level": _me.level_of(_card.id)})
 	_glow = 1
 	set_process(true)
 	Sound.play("pack_epic" if _me.level_of(_card.id) % 2 == 0 else "pack_rare")

@@ -410,6 +410,8 @@ func teach(n: int) -> void:
 	_show(null)
 	refit()
 	_coach.begin(n)
+	if n == me.lessons:
+		Tally.note("lesson_begin", {"lesson": n + 1})
 
 
 ## On from the end of a match: the next lesson, or another opponent
@@ -506,6 +508,7 @@ func _finish() -> void:
 		return
 	me.met += 1
 	_end.bring(me.settle(g.winner, choice.foe.stage), me.level)
+	Tally.match_end(g, choice.foe.stage, choice.deck, me.level)
 	_end.open()
 
 
@@ -515,6 +518,7 @@ func _learned() -> Dictionary[String, int]:
 	if _coach.at < me.lessons:
 		return got
 	me.lessons = _coach.at + 1
+	Tally.note("lesson_end", {"lesson": me.lessons})
 	for key: String in Coach.data["reward"]:
 		got[key] = int(Coach.data["reward"][key])
 	if me.lessons == Coach.many() and Coach.data["gift"]:

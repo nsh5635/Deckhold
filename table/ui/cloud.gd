@@ -26,7 +26,7 @@ var _until: int
 
 func _init(file: String = FILE, where: Variant = null) -> void:
 	_file = file
-	var got: Variant = where if where else Keeper.read(PLACE)
+	var got: Variant = where if where != null else Keeper.read(PLACE)
 	place = got if got is Dictionary else {}
 	_urls = place.get("urls", URLS)
 	var old: Variant = Keeper.read(file)

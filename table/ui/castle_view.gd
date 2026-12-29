@@ -109,6 +109,7 @@ func _take() -> void:
 
 func _raise() -> void:
 	if Castles.raise(_me, _seen):
+		Tally.note("castle_raise", {"castle": _seen, "level": _me.castle_level(_seen)})
 		_glow = 1
 		Sound.play("pack_epic")
 		if _me.buzz:
