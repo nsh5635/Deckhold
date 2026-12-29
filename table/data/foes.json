@@ -4,7 +4,7 @@
 	"first": "gift",
 	"plan": ["easy", "hard", "easy", "hard", "hard"],
 	"kinds": {
-		"gift": {"pause": 220, "guard": false, "front": false, "rush": false, "mana": 0.6, "shift": -3, "levels": -2, "share": 1, "stage": 0},
+		"gift": {"pause": 280, "guard": false, "front": false, "rush": false, "mana": 0.45, "shift": -3, "levels": -2, "share": 1, "stage": 0},
 		"easy": {"pause": 190, "guard": false, "front": false, "rush": false, "mana": 0.6, "shift": -1, "levels": -1, "share": 1, "stage": 0},
 		"hard": {"pause": 35, "guard": true, "front": true, "rush": true, "mana": 1.2, "shift": 1, "levels": 1, "share": 0.5, "stage": 2}
 	}

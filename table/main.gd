@@ -1,6 +1,7 @@
 extends Node3D
 ## Puts the game together: light, table, camera, and the words on the screen.
 
+const LONGEST := 0.2 ## seconds that one picture may stand for: down to five pictures a second the match keeps the time of the clock
 var fight: FightView
 var hud: Hud
 var net: SignIn
@@ -134,7 +135,7 @@ func _process(dt: float) -> void:
 		get_viewport().disable_3d = false
 		OS.low_processor_usage_mode = false
 		_hidden = false
-	fight.run(minf(dt, 0.05))
+	fight.run(minf(dt, LONGEST))
 	if dt < 0.2:
 		_slow += dt
 		_count += 1

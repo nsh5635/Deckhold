@@ -145,7 +145,9 @@ func _draw() -> void:
 		var line := "%s: %s" % [bond, Boons.bond_line(_rules, _card.tribe)]
 		var px := Style.fit(line, 14, size.x - 74)
 		var from := mid - Style.wide(line, px) / 2 + 15
-		Goth.sign_(self, _card.tribe, Vector2(from - 18, r.end.y + 194), 28)
-		Style.write(self, line, Vector2(from, r.end.y + 194), px, Crest.INK[_card.tribe], 0)
+		Goth.sign_(self, _card.tribe, Vector2(from - 18, r.end.y + 188), 28)
+		Style.write(self, line, Vector2(from, r.end.y + 188), px, Crest.INK[_card.tribe], 0)
+		var blow := Boons.blow_line(_card, 1 + _rules.level_gain * (maxi(level, 1) - 1))
+		Style.write(self, blow, Vector2(mid, r.end.y + 212), Style.fit(blow, 13, size.x - 24, Style.TEXT), Style.CREAM, 0.5, 0, Style.TEXT)
 		return
 	Style.write(self, low, Vector2(mid, r.end.y + 194), Style.fit(low, 13, size.x - 24, Style.TEXT), Style.SOFT, 0.5, 0, Style.TEXT)

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten first breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -193,7 +193,22 @@ func _moment(which: Callable, key: String = Packs.ANY) -> void:
 	var to: float = which.call(v._cards)
 	while v._t < to:
 		v.run(minf(0.05, to - v._t + 0.0001))
+		await create_timer(0.01).timeout # the pictures come one after the other
 	v._wait = to == 0
+
+
+## The pack after the lessons, when all of its cards lie there
+func _shot_first() -> void:
+	_main.hud.choice.welcome()
+	_main.hud.menu()
+	var v: PackView = _main.hud._pack
+	v.modulate.a = 1
+	v.set_process(false)
+	await create_timer(0.8).timeout
+	v._wait = false
+	while v._t < v._over + 0.7:
+		v.run(0.05)
+		await create_timer(0.01).timeout
 
 
 func _shot_altar() -> void:
@@ -400,6 +415,11 @@ func _shot_words() -> void:
 
 func _shot_book() -> void:
 	await _page("book")
+
+
+func _shot_sheet(card: String) -> void:
+	_main.hud._card.open(card)
+	await create_timer(0.3).timeout
 
 
 func _shot_card() -> void:

@@ -1,6 +1,5 @@
 {
-	"_": "처음 두 판의 튜토리얼. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기, bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기, win 성 부수기. foe가 true인 걸음부터 상대가 움직임. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. gift는 두 판을 마치면 주는 카드이고 \"\"로 비우면 주지 않음.",
-	"gift": "dragon_human",
+	"_": "처음 두 판의 튜토리얼. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기, bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기, win 성 부수기. foe가 true인 걸음부터 상대가 움직임. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. 두 판을 마치면 시작 팩(shop.json의 starter)을 엶.",
 	"reward": {"gold": 300, "gems": 10, "exp": 40},
 	"lessons": [
 		{

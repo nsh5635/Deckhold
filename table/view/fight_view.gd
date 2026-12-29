@@ -5,6 +5,7 @@ extends Node3D
 signal told(event: Dictionary) ## what the words on the screen may want to mention
 signal finished ## the match is decided and the last scene begins
 
+const SEARCH := 0.15 ## seconds between two searches for the hottest place
 const S := Shapes.S
 const STEP := 1.0 / Rules.TPS
 const BARS := 64
@@ -73,6 +74,7 @@ var _air: float
 var _word_at: float ## when the effects on the units are looked at again
 var _words: Array[Array] = [] ## the last words over units: when, where and which
 var _hot: Fighter
+var _search: float ## seconds until the hottest place is looked for again
 var _looked := -99.0 ## when the eye went near last
 var _joined: Array[Dictionary] = [{}, {}] ## how strongly each people is bound together, for either side
 
@@ -1011,6 +1013,28 @@ func _run_calm(dt: float) -> void:
 
 ## The eye goes where the most blows fall, and does not jump about
 func _find_fight(dt: float) -> void:
+	_search -= dt
+	if _search <= 0 or not _hot or not _hot.u:
+		_search = SEARCH
+		_find_hot()
+	if not _hot:
+		return
+	var p := _hot.spot
+	var foe := fighter_of(_hot.u.target)
+	if foe and foe.spot.distance_to(p) < 3:
+		p = p.lerp(foe.spot, 0.5)
+	var peak := 0.0
+	for f in fighters:
+		if f.u and f.spot.distance_to(p) < 2.2:
+			peak = maxf(peak, f.lift + f.size)
+	camera.above = clampf(peak - 1.3, 0, 2) * S
+	p *= S
+	p.y = 0.26
+	camera.focus = camera.focus.lerp(p, 1 - exp(-1.7 * dt))
+
+
+## The one with the most fighting round him. Everybody is measured against everybody, so not for every picture
+func _find_hot() -> void:
 	var best: Fighter = null
 	var top := -1.0
 	for a in fighters:
@@ -1024,20 +1048,6 @@ func _find_fight(dt: float) -> void:
 			top = s
 			best = a
 	_hot = best
-	if not best:
-		return
-	var p := best.spot
-	var foe := fighter_of(best.u.target)
-	if foe and foe.spot.distance_to(p) < 3:
-		p = p.lerp(foe.spot, 0.5)
-	var peak := 0.0
-	for f in fighters:
-		if f.u and f.spot.distance_to(p) < 2.2:
-			peak = maxf(peak, f.lift + f.size)
-	camera.above = clampf(peak - 1.3, 0, 2) * S
-	p *= S
-	p.y = 0.26
-	camera.focus = camera.focus.lerp(p, 1 - exp(-1.7 * dt))
 
 
 func run(dt: float) -> void:

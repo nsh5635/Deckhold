@@ -73,3 +73,29 @@ static func _of_land(g: MatchSim, u: Body, out: Dictionary) -> void:
 				out[key] = [Words.of("때리면 아픔"), false]
 			"dragon":
 				out[key] = [Words.of("불길 조심"), false]
+
+
+## What one blow of a unit really does and how often it comes; the number on the card is an average. might: 1 at level 1
+static func blow_line(c: CardDef, might: float) -> String:
+	var blows: Array[String] = []
+	var ticks := 0
+	for a in c.attacks:
+		ticks += a.length + a.fall
+		blows.append(_blow(a, might))
+	if blows.all(func(b: String) -> bool: return b == "0"): # it throws itself at them, once
+		return Words.of("한 번에 피해 %s") % _short(c.show * might / 10)
+	if blows.all(func(b: String) -> bool: return b == blows[0]):
+		return Words.of("한 번에 피해 %s · %s초마다") % [blows[0], _short(ticks / float(Rules.TPS) / blows.size())]
+	return Words.of("차례로 피해 %s · 한 바퀴 %s초") % [", ".join(blows), _short(ticks / float(Rules.TPS))]
+
+
+## "8", "6+9" for two hits, "1×12" for many of the same
+static func _blow(a: AttackDef, might: float) -> String:
+	var hits := a.hits.map(func(h: AttackDef.Hit) -> String: return _short(h.damage * might / 10))
+	if hits.size() > 2 and hits.count(hits[0]) == hits.size():
+		return "%s×%d" % [hits[0], hits.size()]
+	return "+".join(hits) if hits else "0"
+
+
+static func _short(x: float) -> String:
+	return String.num(x, 1).trim_suffix(".0")

@@ -56,7 +56,7 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 
-## Who is new cannot pass the two lessons; they end with a gift
+## Who is new cannot pass the two lessons; they end with the first pack
 func _learn(hud: Hud) -> void:
 	for n in Coach.many():
 		_is("lesson %d begins" % n, _main.fight.playing and hud._now == null and hud._coach.at == n)
@@ -71,9 +71,11 @@ func _learn(hud: Hud) -> void:
 		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
 		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
 		await _tap(hud._end._buttons.get_child(0))
-	_is("then comes the lobby", hud._now == hud._lobby)
-	_is("with a gift", hud._card.visible and hud.me.cards.has(Coach.data["gift"]))
-	hud._card.visible = false
+	_is("then comes the first pack", hud._now == hud._pack and hud._pack._cards.size() == 16)
+	hud._pack._wait = false
+	hud._pack._t = hud._pack._over + 1
+	await _tap(hud._pack.take)
+	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel)
 
 
 ## The decks, the opponents, a match given up and a match won
@@ -362,11 +364,11 @@ func _turn_cards(hud: Hud) -> void:
 	for i: int in [1, 2, 3]:
 		await _tap(hud._lobby.chips[i])
 		await create_timer(2.2).timeout
-		_is("kind %d" % i, fan._cards.size() == [9, 1, 4, 2][i] and fan._phase == FanView.Phase.REST)
+		_is("kind %d" % i, fan._cards.size() == [11, 1, 2, 2][i] and fan._phase == FanView.Phase.REST)
 	await _tap(hud._lobby.chips[1])
 	await _tap(hud._lobby.chips[0])
 	await create_timer(2.5).timeout
-	_is("two kinds in a hurry", fan._cards.size() == 9)
+	_is("two kinds in a hurry", fan._cards.size() == 11)
 
 
 func _press(at: Vector2, down: bool) -> void:

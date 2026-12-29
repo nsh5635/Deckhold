@@ -49,7 +49,8 @@ var middle_gift: float ## mana for whoever lays the middle; mana["gift"] is for 
 var middle_draw: int ## every so many ticks the owner of the middle draws a card; 0 = never. Only in this table, not in the web rules
 var aura_cost: Array[int] = []
 var hand: int ## units and spells of a deck
-var charms: int ## its enchantments
+var charms: int ## its enchantments, at most
+var charms_least: int ## an own deck may have fewer of them, and so many more units
 var grounds: int ## its lands
 var mana: Dictionary = {}
 var deck: Dictionary = {}
@@ -107,6 +108,7 @@ func _read(d: Dictionary) -> void:
 	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
 	hand = int(n["hand"])
 	charms = int(n["charms"])
+	charms_least = int(n["charms_least"])
 	grounds = int(n["lands"])
 	mana = n["mana"]
 	first_owns = bool(n["first_owns"])
@@ -194,8 +196,10 @@ func can_chance(from: Array) -> bool:
 		and many.call(func(c: CardDef) -> bool: return c.aura > 0) >= charms and many.call(func(c: CardDef) -> bool: return c.land != "") >= grounds
 
 
-## All cards and the lands of a ready deck, in the order of the hand
+## All cards and the lands of a ready deck, in the order of the hand: the lands lie before the enchantments
 func with_lands(list: Array, own_lands: Array) -> Array[String]:
 	var out: Array[String] = []
-	out.assign(list.slice(0, hand) + own_lands + list.slice(hand))
+	var at := list.find_custom(func(id: String) -> bool: return cards[id].aura > 0)
+	at = at if at >= 0 else mini(hand, list.size())
+	out.assign(list.slice(0, at) + own_lands + list.slice(at))
 	return out

@@ -120,9 +120,15 @@ func deal() -> void:
 	queue_redraw()
 	for i: int in kinds[0] + kinds[1] + kinds[2]:
 		_row.append(i)
-		var s := SlotView.new(_def(i), "" if _def(i).land else str(_def(i).cost), _stars(_def(i).id))
+		var s := SlotView.new(_def(i), _price(_def(i)), _stars(_def(i).id))
 		_slots.append(s)
 		add_child(s)
+
+
+## What stands on a small card: "2/4" for an enchantment that costs more on another people
+func _price(c: CardDef) -> String:
+	var both := _fight.rules.aura_cost
+	return "" if c.land else "%d/%d" % both if c.aura and both[0] != both[1] else str(c.cost)
 
 
 func _stars(card: String) -> int:

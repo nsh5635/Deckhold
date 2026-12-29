@@ -295,7 +295,6 @@ func _check_deeds() -> void:
 
 ## The lessons lend real cards, and every step asks for something that these cards can do
 func _check_lessons(rules: Rules) -> void:
-	_ok(Coach.data["gift"] == "" or rules.cards.has(Coach.data["gift"]), "the gift is a card")
 	for n in Coach.many():
 		var l := Coach.lesson(n)
 		_ok(l["cards"].size() == rules.hand + rules.charms and l["lands"].size() == rules.grounds, "lesson %d: as many cards as a deck" % n)
@@ -364,7 +363,20 @@ func _check_own_cards(rules: Rules) -> void:
 		_ok(not choice.can(tribe) and choice.missing(tribe).size() > 0, tribe + ": locked at first")
 	_ok(choice.others("scout").is_empty(), "nothing to change yet")
 	me.gain(["vampire", "land_lava", "cloak"])
-	_ok(choice.others("scout") == ["vampire"] and choice.others("land_ice") == ["land_lava"] and choice.others(me.own_cards[10]) == ["cloak"], "a card changes only for one of its kind")
+	_ok(choice.others("scout") == ["vampire", "cloak"] and choice.others("land_ice") == ["land_lava"] and choice.others("ward") == ["cloak"] and choice.others("firestorm") == [], "a card changes for one of its kind, a unit also for an enchantment while there are few of them")
+	choice.swap("scout", "cloak")
+	_ok(choice.charms() == ["cloak", "ward", "flame"] and choice.hand().size() == 11 and choice.dealt().size() == 16 and choice.others("ward") == ["scout", "vampire"], "now it holds three enchantments, and there are units for them")
+	choice.swap("cloak", "scout")
+	_ok(choice.charms() == ["ward", "flame"] and choice.hand().size() == 12 and choice._whole(me.own_cards, me.own_lands), "and two again")
+	var gone := choice.dealt()
+	choice.welcome()
+	_ok(me.parcel.size() == 16 and me.parcel.all(func(id: String) -> bool: return id in gone) and Profile.new(file).parcel == me.parcel, "the first pack holds the first deck and is kept")
+	starter["guests"] = ["vampire"]
+	choice.welcome()
+	_ok(me.parcel.size() == 16 and me.parcel[-1] == "vampire" and starter["seat"] not in me.parcel and "vampire" in me.own_cards and choice._whole(me.own_cards, me.own_lands), "a guest comes in it and joins the deck")
+	starter["guests"] = []
+	me.cards["vampire"] = 1
+	choice.swap("vampire", starter["seat"])
 	choice.swap("scout", "vampire")
 	_ok("vampire" in me.own_cards and "scout" not in me.own_cards and me.count("scout") == 1, "changed, and the old one is still owned")
 	var again := Profile.new(file)
@@ -861,7 +873,7 @@ func _check_foes(rules: Rules) -> void:
 			tongues[f.tongue] = true
 			sums[foes.kind(i)] += weight.call(f.deck)
 			var whole := f.deck.size() == mine.size() and f.deck.all(func(id: String) -> bool: return rules.cards.has(id) and f.deck.count(id) == 1)
-			whole = whole and f.deck.filter(func(id: String) -> bool: return rules.cards[id].land != "").size() == rules.grounds and f.deck.filter(func(id: String) -> bool: return rules.cards[id].aura > 0).size() == rules.charms
+			whole = whole and f.deck.filter(func(id: String) -> bool: return rules.cards[id].land != "").size() == rules.grounds and f.deck.filter(func(id: String) -> bool: return rules.cards[id].aura > 0).size() == mine.filter(func(id: String) -> bool: return rules.cards[id].aura > 0).size()
 			if not whole or not f.name or f.level < 1 or f.trophies < 0 or f.levels.values().any(func(n: int) -> bool: return n < 1 or n > 10):
 				_ok(false, "an opponent: %s %s" % [f.name, f.deck])
 				return

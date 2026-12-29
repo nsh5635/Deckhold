@@ -14,6 +14,7 @@
 		"aura_cost": [2,4],
 		"hand": 10,
 		"charms": 4,
+		"charms_least": 2,
 		"lands": 2,
 		"mana": {"max":10,"start":5,"regen":0.018,"gift":3,"middle":0.002,"land":0.15},
 		"deck": {"hp":3000,"dmg":70,"range":120,"cycle":20,"r":40},

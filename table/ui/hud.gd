@@ -27,7 +27,7 @@ var _pause := Sheet.new()
 var _end: FinaleView
 var _coach: Coach
 var _castles: CastleView
-var _gift := "" ## a card that is shown when the lobby opens
+var _packs: Packs
 var _leave: Button ## the way out of a match
 var _watch: Button
 var choice: Choice
@@ -45,6 +45,7 @@ func _ready() -> void:
 	me = Profile.new()
 	Sound.follow(me)
 	var packs := Packs.new(rules)
+	_packs = packs
 	choice = Choice.new(rules, me, packs)
 	ScreenFit.fit(get_window(), me.bigness)
 	_shop = ShopView.new(me, packs, rules)
@@ -85,7 +86,13 @@ func _ready() -> void:
 	_shop.bought.connect(func(key: String, list: Array) -> void:
 		_pack.bring(key, list)
 		_open(_pack))
-	_pack.done.connect(func() -> void: _open(_shop))
+	_pack.done.connect(func() -> void:
+		if me.parcel:
+			me.parcel = []
+			me.keep()
+			_open(_lobby)
+		else:
+			_open(_shop))
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
 	_top.auto_pressed.connect(func() -> void:
@@ -115,7 +122,7 @@ func enter() -> void:
 	if me.lessons < Coach.many():
 		teach(me.lessons)
 	else:
-		_open(_lobby)
+		menu()
 
 
 func _process(dt: float) -> void:
@@ -431,10 +438,11 @@ func watch() -> void:
 
 
 func menu() -> void:
-	_open(_lobby)
-	if _gift:
-		_card.open(_gift)
-		_gift = ""
+	if me.parcel: # the first pack, after the lessons
+		_pack.bring(Packs.ANY, [me.parcel.filter(func(id: Variant) -> bool: return _fight.rules.cards.has(id)).map(func(id: String) -> Dictionary: return {"card": id, "grade": _packs.grade(id), "fresh": true})])
+		_open(_pack)
+	else:
+		_open(_lobby)
 
 
 # ---- during the match
@@ -517,13 +525,14 @@ func _finish() -> void:
 func _learned() -> Dictionary[String, int]:
 	var got: Dictionary[String, int] = {"gold": 0, "gems": 0, "exp": 0, "trophies": 0, "levels": 0}
 	if _coach.at < me.lessons:
+		if Trial.on and _coach.at + 1 == Coach.many(): # to look at it once more
+			choice.welcome()
 		return got
 	me.lessons = _coach.at + 1
 	Tally.note("lesson_end", {"lesson": me.lessons})
 	for key: String in Coach.data["reward"]:
 		got[key] = int(Coach.data["reward"][key])
-	if me.lessons == Coach.many() and Coach.data["gift"]:
-		_gift = Coach.data["gift"]
-		me.gain([_gift])
+	if me.lessons == Coach.many():
+		choice.welcome()
 	got["levels"] = me.receive(got)
 	return got

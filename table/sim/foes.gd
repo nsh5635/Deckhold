@@ -57,7 +57,7 @@ func _arm(f: Foe, mine: Array, levels: Dictionary, dice: RandomNumberGenerator) 
 		var card := _like(row[1], f.tribe, want, hand + charms + lands, dice)
 		(row[0] as Array).append(card)
 		f.levels[card] = clampi(levels.get(row[1], 1) + int(k["levels"]), 1, int(data["most_level"]))
-	f.deck = _rules.with_lands(_first_cheap(hand.slice(0, _rules.hand)) + charms, lands)
+	f.deck = _rules.with_lands(_first_cheap(hand.slice(0, _rules.hand + _rules.charms - charms.size())) + charms, lands)
 
 
 ## A card of the same sort, of this people if it can be, and of a grade as near as can be
