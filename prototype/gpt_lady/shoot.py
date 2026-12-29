@@ -3,7 +3,7 @@ Calls build(name, folder of the script) on an empty scene and photographs what i
 'clay' shows the bare shape, without colours. Also front.png, side.png, back.png, face.png: 1536 px straight-on pictures of the bare shape with their frames in frames.json, to paint over and project back."""
 import bpy, json, math, os, sys
 from mathutils import Vector
-SRC, NAME, OUT = sys.argv[1:4]; CLAY = 'clay' in sys.argv; os.makedirs(OUT, exist_ok=True); sys.path.insert(0, os.path.dirname(os.path.abspath(SRC)))
+SRC, NAME, OUT = sys.argv[1:4]; OUT = os.path.abspath(OUT); CLAY = 'clay' in sys.argv; os.makedirs(OUT, exist_ok=True); sys.path.insert(0, os.path.dirname(os.path.abspath(SRC)))
 bpy.ops.wm.read_factory_settings(use_empty=True); mod = __import__(os.path.splitext(os.path.basename(SRC))[0]); told = mod.build(NAME, os.path.dirname(os.path.abspath(SRC))) or {}
 S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = False; S.view_settings.view_transform = 'Standard'
 S.world = bpy.data.worlds.new('w'); S.world.use_nodes = True; S.world.node_tree.nodes['Background'].inputs[0].default_value = (.62, .64, .7, 1); S.world.node_tree.nodes['Background'].inputs[1].default_value = .75
