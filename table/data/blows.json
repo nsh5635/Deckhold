@@ -20,7 +20,8 @@
   "pikeman": "spear", "rider": "spear", "hook": "spear",
   "mace_knight": "club", "bone_ogre": "club", "goblin_warrior": "club", "elf_tree": "club", "bomber": "club",
   "spiker": "fist", "warden": "fist", "zombie": "claw", "bat": "claw", "werewolf": "claw",
-  "dragon_human": "breath", "dragon_elf": "breath", "dragon_goblin": "breath", "dragon_dark": "breath"
+  "dragon_human": "breath", "dragon_elf": "breath", "dragon_goblin": "breath", "dragon_dark": "breath",
+  "paladin": "club", "cannoneer": "magic", "duelist": "spear", "moon_priestess": "magic", "moss_bear": "claw", "thorn_lancer": "spear", "boar_rider": "spear", "tinkerer": "fist", "drummer": "club", "necromancer": "magic", "gravekeeper": "claw", "falcon": "claw", "balloon": "arrow", "owl": "claw", "sprite": "magic", "vulture": "claw", "raven": "claw", "wisp": "magic", "pegasus": "spear", "ornithopter": "breath", "guardian_angel": "spear", "moth_rider": "magic", "winged_stag": "fist", "wind_elemental": "fist", "wasp_rider": "spear", "harpy": "claw", "rocket_goblin": "fist", "gargoyle": "claw", "night_witch": "magic"
  },
  "feel": {
   "small": 0.03, "heavy": 0.16,

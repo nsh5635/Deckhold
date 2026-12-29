@@ -126,8 +126,8 @@ func _breathe(s: Stream) -> void:
 	var sway := sin(_now * 9) * 0.3
 	var out_ := (side * (randfn(0, 0.5) + sway) + way.cross(side) * randfn(0, 0.28)) * s.wide
 	var drag := 2.2
-	_puff(from, (way + out_).normalized() * far * drag * randf_range(1.0, 1.5), s.to.y + 0.05, randf_range(0.1, 0.8), drag, s.color,
-		randf_range(0.65, 1.0), randf_range(0.12, 0.2), randf_range(0.75, 1.15) * (0.6 + s.wide), 0.8)
+	_puff(from, (way + out_).normalized() * far * drag * randf_range(1.0, 1.5), s.to.y + 0.05, randf_range(0.3, 1.2), drag, s.color,
+		randf_range(0.75, 1.15), randf_range(0.2, 0.34), randf_range(1.2, 1.9) * (0.6 + s.wide), 0.95)
 	if randf() < 0.35:
 		var leaf := s.tribe == "elf"
 		_fx.spark(from, Fx.LEAF if leaf else Fx.STAR, ([Color("a9dd6b"), Color("ffe27a"), Color("e3f7b5")] as Array[Color]).pick_random() if leaf else s.color.lightened(0.6),

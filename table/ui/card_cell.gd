@@ -10,6 +10,7 @@ var _me: Profile
 var _packs: Packs ## then a card that is not owned stands there as a black shape in the light of its grade
 var _growth: Growth
 var _shape: Texture2D
+var _glint: Glint
 
 
 func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null, packs: Packs = null, growth: Growth = null) -> void:
@@ -30,6 +31,8 @@ static func picture_of(card: CardDef) -> Texture2D:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _glint:
+		_glint.fit(Rect2(Vector2.ZERO, size))
 	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_READY:
 		_face = null
 		_shape = null
@@ -48,6 +51,10 @@ func _process(_dt: float) -> void:
 	if _face:
 		set_process(false)
 		queue_redraw()
+		if not _glint and (not _me or _me.count(_card.id)):
+			_glint = Glint.of(_card.id, size)
+			if _glint:
+				add_child(_glint)
 
 
 ## A unit without its background, else the painting of the card

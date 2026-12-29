@@ -98,6 +98,9 @@ func deal() -> void:
 			if c.id == bonus:
 				_dial_to = _cards.size()
 				_dial = _dial_to + 3
+			var glint := Glint.of(c.id, CardView.SIZE)
+			if glint:
+				v.add_child(glint)
 			_cards.append(v)
 			add_child(v)
 		else:

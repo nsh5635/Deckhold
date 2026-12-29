@@ -187,11 +187,13 @@ func _cast(decks: Array) -> void:
 		for card: String in deck:
 			if _bodies.has(card):
 				wanted[card] = true
-			if card == "land_graveyard" or card == "warden": # the dead that rise
-				wanted["zombie"] = true
-			for a in rules.cards[card].attacks:
-				if a.raises:
-					wanted[a.raises] = true
+			var c := rules.cards[card]
+			var others := ["zombie" if card == "land_graveyard" else c.heir, c.calls] # who comes without being in the deck
+			for a in c.attacks:
+				others.append(a.raises)
+			for other: String in others:
+				if _bodies.has(other):
+					wanted[other] = true
 	for card: String in _spare.keys():
 		if not wanted.has(card):
 			for f: Fighter in _spare[card]:
@@ -424,7 +426,7 @@ func _show_breath(e: Dictionary) -> void:
 	var to := field.on(e["x"] + e["nx"] * long * 0.85, e["y"] + e["ny"] * long * 0.85)
 	sound("fire")
 	fx.flair.flash(f.mouth(), Breath.FIRE[tribe], 1.6, 0.3)
-	fx.breath.blow(func() -> Vector3: return f.mouth(), to, tribe, wide, 0.6)
+	fx.breath.blow(func() -> Vector3: return f.mouth(), to, tribe, wide, 0.8)
 	fx.jolt(0.02)
 
 

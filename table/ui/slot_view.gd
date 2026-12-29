@@ -2,6 +2,7 @@ class_name SlotView
 extends Control
 ## A land, a spell or an enchantment, in the row above the fan: its picture, what it costs, its name below.
 
+const RIM: Array[Color] = [Color.WHITE, Color("5fb0ff"), Color("b860ff"), Color("ffc63a")]
 var card: CardDef
 var _small: String
 var _part: float
@@ -44,6 +45,9 @@ func _draw() -> void:
 		draw_style_box(Style.box(Style.SKY, 13), r.grow(2.5))
 	if _picture:
 		Style.picture(self, _picture, r, 11, Color.WHITE if ready else Color(0.5, 0.5, 0.56))
+	var grade := Packs.grade_of(card.id)
+	if grade: # a rim in the colour of its grade
+		draw_style_box(Style.box(Color.TRANSPARENT, 11, Color(RIM[grade], 1.0 if ready else 0.55), 2 + (1 if grade == Packs.LEGEND else 0)), r)
 	if _part > 0: # what is left of its rest runs down
 		Style.low(self, r, 11, _part, Color(Style.COAL, 0.62))
 	Goth.stars(self, Vector2(size.x / 2, r.end.y - 4), _stars, 3.6)

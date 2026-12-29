@@ -476,6 +476,7 @@ func _shot_breath(what: String) -> void:
 	var mid: Rules.Place = g.rules.places[2]
 	var stand := func(team: int, card: String, x: float, y: float) -> void:
 		g._add(team, card, 2, mid.x + x, mid.y + y).spawn = 0
+	_main.fight._cast([["dragon_" + tribe, "bone_ogre", "mace_knight", "elf_blade", "bones"]])
 	_go(3)
 	stand.call(0, "dragon_" + tribe, -20, 50)
 	for x: float in [-30, 0, 30]:

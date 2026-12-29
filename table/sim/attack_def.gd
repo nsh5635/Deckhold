@@ -12,6 +12,9 @@ var length: int
 var hits: Array[Hit] = []
 var fall: int ## ticks on the ground afterwards
 var mend: float ## health given to friends close by
+var tends: float ## health given to the friend in reach who is hurt most
+var pull: float ## with an area: so far everybody is drawn to him
+var bombs: bool ## the line is a row of bombs, no breath
 var root: int ## ticks the one who is hit cannot walk
 var spin: bool
 var line: float ## breath: so far it goes straight ahead, through everybody
@@ -27,6 +30,9 @@ static func parse(d: Dictionary) -> AttackDef:
 	a.length = int(d["len"])
 	a.fall = int(d.get("fall", 0))
 	a.mend = float(d.get("mend", 0))
+	a.tends = float(d.get("tends", 0))
+	a.pull = float(d.get("pull", 0))
+	a.bombs = bool(d.get("bombs", false))
 	a.root = int(d.get("root", 0))
 	a.spin = bool(d.get("spin", false))
 	a.line = float(d.get("line", 0))
