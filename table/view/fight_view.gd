@@ -946,6 +946,11 @@ func _find_fight(dt: float) -> void:
 	var foe := fighter_of(best.u.target)
 	if foe and foe.spot.distance_to(p) < 3:
 		p = p.lerp(foe.spot, 0.5)
+	var peak := 0.0
+	for f in fighters:
+		if f.u and f.spot.distance_to(p) < 2.2:
+			peak = maxf(peak, f.lift + f.size)
+	camera.above = clampf(peak - 1.3, 0, 2) * S
 	p *= S
 	p.y = 0.26
 	camera.focus = camera.focus.lerp(p, 1 - exp(-1.7 * dt))

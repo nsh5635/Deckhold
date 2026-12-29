@@ -5,7 +5,7 @@
 
 **저장소는 공개라서 모델과 그림은 올리지 않습니다.** 깃에는 `unit.json`만 들어가고, 나머지는
 프로젝트 폴더 `/mnt/project-files/고도_카드탁자/units_가벼운/`에 있습니다. 새로 받은 저장소에서는 그 안의 것을 `.import` 파일까지 여기에 복사합니다.
-`units/`에는 삼각형을 줄이기 전 원본이 있습니다. 새 캐릭터는 넣은 뒤 `tools/slim.mjs`로 줄이고, 그림 세 장의 `.import`에서 `compress/mode=2`로 바꿉니다.
+`units/`에는 삼각형을 줄이기 전 원본이 있습니다. 새 캐릭터는 넣은 뒤 `tools/slim.mjs`로 줄이고, 그림 세 장의 `.import`에서 `compress/mode=2`로 바꿉니다. `color.webp`와 `card.jpg`의 `process/size_limit`은 512입니다(전설 유닛의 `color.webp`만 1024). 가장 가까이 보아도 차이가 보이지 않고 앱이 30MB쯤 가벼워집니다.
 
 ## 넣는 법
 
