@@ -14,6 +14,12 @@ var fall: int ## ticks on the ground afterwards
 var mend: float ## health given to friends close by
 var root: int ## ticks the one who is hit cannot walk
 var spin: bool
+var line: float ## breath: so far it goes straight ahead, through everybody
+var wide: float ## half as wide as the line, or half the angle of the fan in degrees
+var fan: float ## breath: so far it sweeps before him
+var burn: float ## damage a second of the fire it leaves on the ground
+var burn_for: int ## ticks that the fire lasts
+var raises: String ## who is slain by it rises as this card, on the side of the slayer
 
 
 static func parse(d: Dictionary) -> AttackDef:
@@ -23,6 +29,12 @@ static func parse(d: Dictionary) -> AttackDef:
 	a.mend = float(d.get("mend", 0))
 	a.root = int(d.get("root", 0))
 	a.spin = bool(d.get("spin", false))
+	a.line = float(d.get("line", 0))
+	a.wide = float(d.get("wide", 0))
+	a.fan = float(d.get("fan", 0))
+	a.burn = float(d.get("burn", 0))
+	a.burn_for = int(d.get("burn_for", 0))
+	a.raises = d.get("raises", "")
 	for row: Array in d["hits"]:
 		var h := Hit.new()
 		h.tick = int(row[0])

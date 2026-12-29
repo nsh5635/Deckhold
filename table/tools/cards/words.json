@@ -53,5 +53,9 @@
 "land_graveyard": {"short": "적이 좀비로", "story": "이름은 잊혀도, 부르면 일어난다."},
 "land_lava": {"short": "적이 1초 -2", "story": "땅이 먼저 싸움을 건다."},
 "land_crystal": {"short": "우리 1초 +2", "story": "빛이 고인 곳에서는 상처도 잠든다."},
-"land_storm": {"short": "4초마다 벼락", "story": "하늘은 가장 큰 자를 먼저 본다."}
+"land_storm": {"short": "4초마다 벼락", "story": "하늘은 가장 큰 자를 먼저 본다."},
+"dragon_human": {"short": "빛의 숨결", "story": "성벽이 무너진 날에도 용은 자리를 지켰다.", "key": "공중 · 수호"},
+"dragon_elf": {"short": "묶고 회복", "story": "숲이 숨을 쉬면, 발소리가 멎는다.", "key": "공중 · 속박"},
+"dragon_goblin": {"short": "넓은 불길", "story": "길들인 게 아니다. 같이 배고팠을 뿐이다.", "key": "공중 · 화염"},
+"dragon_dark": {"short": "적을 해골로", "story": "죽음도 그를 두 번 데려가지는 못했다.", "key": "공중 · 부활"}
 }

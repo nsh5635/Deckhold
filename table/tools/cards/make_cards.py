@@ -21,6 +21,9 @@ TRIBE = {"human": ("#8494aa", "#62738b"), "goblin": ("#9a5245", "#7b3c32"), "elf
 # where a unit stands in the picture of its full card, when half a body from the middle is not right
 STAND = {"elf_archer": "height:600px;top:-1px;bottom:auto;left:47%", "bat": "height:400px;bottom:14px"}
 STAND_SMALL = {"elf_archer": "height:640px;top:0;bottom:auto", "bat": "height:300px;bottom:130px"}
+# units/<card>/art.webp is a whole painting that needs no back: which part of it the full card and the small one show
+ART = {"dragon_human": ("70% 0%/128%", "88% 30%/cover"), "dragon_elf": ("54% 10%/125%", "60% 30%/cover"),
+       "dragon_goblin": ("62% 20%/122%", "70% 30%/cover"), "dragon_dark": ("60% 10%/118%", "62% 30%/cover")}
 # title and story, rules; the kinds of cards; between the kind and the people; the end of a sentence
 TONGUES = {
     "ko": ("songmyung", "notosanskr", ("땅", "유닛", "부여마법", "스킬"), "."),
@@ -79,6 +82,8 @@ def one(card, rules, words, tongue):
     if tongue != "ko":
         people = SAID.get(people, [""] * 4)[list(TONGUES).index(tongue) - 1]
     kind = ground if land else f"{body if unit else charm} — {people}" if unit or aura else spell
+    if d.get("fly"):
+        kind += " · " + ("공중" if tongue == "ko" else SAID["공중"][list(TONGUES).index(tongue) - 1])
     text = d["text"]
     if aura and tongue == "ko":
         text = text.split("부여마법, ")[1].replace("초: ", "초 동안 ", 1)
@@ -94,7 +99,11 @@ def one(card, rules, words, tongue):
         back, hero = f"{HERE}/frame/back_{tribe}.jpg", f'<img class="hero" style="%s" src="{TABLE}/units/{card}/hero.webp">'
     else:
         back, hero = f"{TABLE}/art/cards/{card}.jpg", ""
-    art = f'<div class="bg" style="background-image:url({back})"></div>'
+    art = small_art = f'<div class="bg" style="background-image:url({back})"></div>'
+    whole = f"{TABLE}/units/{card}/art.webp"
+    if unit and os.path.exists(whole):
+        hero = ""
+        art, small_art = (f'<div class="bg" style="background:url({whole}) {at}"></div>' for at in ART[card])
     cost = "" if land else f'<div class="cost"><img src="{HERE}/frame/hex.svg"><b>{d["cost"]}</b></div>'
     stats = f'<div class="atk"><img src="{HERE}/frame/atk.png"><b>{round(d["show"] / 10)}</b></div>' if d.get("show") else ""
     if unit:
@@ -106,7 +115,7 @@ def one(card, rules, words, tongue):
     full = f'''<div class="full{other}{" nocost" if land else " signed" if badge else ""}" id="full_{card}"><img class="fr" src="{frame}"><div class="nm"><span>{name}</span></div>
 <div class="art">{art}{hero % STAND.get(card, "") if hero else ""}</div><div class="ty" style="background:linear-gradient({TRIBE[tribe][0]},{TRIBE[tribe][1]})">{kind}{small}</div>
 <div class="bx"><div class="tx">{key}<p style="margin:0">{text}</p></div><div class="fl"><span>{w["story"]}</span></div></div>{cost}{stats}{badge}</div>'''
-    face = f'''<div class="face" id="face_{card}"><img class="fr" src="{HERE}/frame/small_{tribe}.webp"><div class="art">{art}{hero % STAND_SMALL.get(card, "") if hero else ""}</div>
+    face = f'''<div class="face" id="face_{card}"><img class="fr" src="{HERE}/frame/small_{tribe}.webp"><div class="art">{small_art}{hero % STAND_SMALL.get(card, "") if hero else ""}</div>
 <div class="nm"><span>{name}</span><i>{w["short"]}</i></div>{cost}{stats}{badge}</div>'''
     return full + face
 

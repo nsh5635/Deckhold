@@ -38,7 +38,7 @@
 		"shaman": {"name":"불씨 주술사","mark":"주","tribe":"goblin","cost":3,"hp":280,"range":96,"r":12,"speed":24,"show":50,"ranged":1,"spark":40,"text":"맞은 적이 2초 안에 쓰러지면 터집니다","attacks":[{"len":22,"hits":[[12,50]]}]},
 		"bones": {"name":"해골 활잡이","mark":"해","tribe":"dark","cost":3,"hp":270,"range":120,"r":12,"speed":24,"show":70,"ranged":1,"pierce":1,"text":"멀리서 쏘고, 남은 피해가 뒤로 이어집니다","attacks":[{"len":28,"hits":[[14,70]]}]},
 		"warden": {"name":"녹슨 방패 파수꾼","mark":"녹","tribe":"dark","cost":5,"hp":960,"range":38,"r":17,"speed":18,"show":80,"heir":"zombie","text":"쓰러지면 좀비 하나를 남깁니다","attacks":[{"len":28,"hits":[[12,80]]}]},
-		"bat": {"name":"흡혈박쥐","mark":"박","tribe":"dark","cost":3,"hp":230,"range":35,"r":10,"speed":40,"show":50,"count":2,"haste":1,"drain":0.3,"text":"두 마리가 빠르게 날며 피를 빱니다","attacks":[{"len":18,"hits":[[7,50]]}]},
+		"bat": {"name":"흡혈박쥐","fly":1,"mark":"박","tribe":"dark","cost":3,"hp":230,"range":35,"r":10,"speed":40,"show":50,"count":2,"haste":1,"drain":0.3,"text":"두 마리가 빠르게 날며 피를 빱니다","attacks":[{"len":18,"hits":[[7,50]]}]},
 		"bomber": {"name":"고블린 폭탄꾼","mark":"폭","tribe":"goblin","cost":3,"hp":320,"range":35,"r":12,"speed":34,"show":40,"blast":200,"text":"쓰러지면 터져 둘레의 적에게 피해 20","attacks":[{"len":20,"hits":[[8,40]]}]},
 		"elf_archer": {"name":"엘프 명사수","mark":"명","tribe":"elf","cost":3,"hp":210,"range":150,"r":12,"speed":28,"show":36,"ranged":1,"text":"아주 멀리서 빠르게 쏩니다","attacks":[{"len":18,"hits":[[10,36]]}]},
 		"elf_blade": {"name":"엘프 칼춤꾼","mark":"춤","tribe":"elf","cost":3,"hp":460,"range":38,"r":13,"speed":36,"show":60,"text":"빨리 걷고 두 번씩 벱니다","attacks":[{"len":20,"hits":[[6,60],[12,60]]}]},
@@ -49,6 +49,10 @@
 		"zombie": {"name":"좀비","mark":"좀","tribe":"dark","cost":2,"hp":600,"range":36,"r":14,"speed":15,"show":60,"text":"느리지만 싸고 질깁니다","attacks":[{"len":28,"hits":[[12,60]]}]},
 		"vampire": {"name":"뱀파이어","mark":"뱀","tribe":"dark","cost":4,"hp":600,"range":38,"r":14,"speed":26,"show":100,"drain":0.6,"text":"준 피해의 60%만큼 체력을 채웁니다","attacks":[{"len":22,"hits":[[9,100]]}]},
 		"werewolf": {"name":"늑대인간","mark":"늑","tribe":"dark","cost":4,"hp":780,"range":38,"r":16,"speed":32,"show":90,"wild":1,"text":"체력이 절반 아래면 공격이 1.5배 빨라집니다","attacks":[{"len":20,"hits":[[8,90]]}]},
+		"dragon_human": {"name":"강철 파수룡","mark":"파","tribe":"human","cost":7,"hp":1500,"range":92,"r":21,"speed":24,"show":220,"fly":1,"guard":0.2,"text":"퍼지는 빛의 숨결이 적을 뚫고 밀어내며, 곁의 우리 유닛을 지킵니다","attacks":[{"len":52,"line":130,"wide":16,"hits":[[20,220,0,1]]}]},
+		"dragon_elf": {"name":"고목의 숲룡","mark":"숲","tribe":"elf","cost":7,"hp":1300,"range":92,"r":21,"speed":24,"show":160,"fly":1,"text":"숲의 숨결에 닿은 적은 덩굴에 묶이고, 곁의 우리 유닛은 회복합니다","attacks":[{"len":48,"line":120,"wide":24,"root":40,"mend":60,"hits":[[20,160]]}]},
+		"dragon_goblin": {"name":"붉은 송곳니 화룡","mark":"화","tribe":"goblin","cost":7,"hp":1100,"range":76,"r":21,"speed":26,"show":240,"fly":1,"text":"불길로 앞을 넓게 휩쓸고, 불탄 자리가 잠시 남아 적을 계속 태웁니다","attacks":[{"len":56,"fan":100,"wide":34,"burn":30,"burn_for":80,"hits":[[20,240]]}]},
+		"dragon_dark": {"name":"달빛 뼈룡","mark":"뼈","tribe":"dark","cost":7,"hp":1200,"range":88,"r":21,"speed":24,"show":200,"fly":1,"text":"보랏빛 숨결에 쓰러진 적이 우리 해골 병사가 되어 다시 일어납니다","attacks":[{"len":48,"line":120,"wide":20,"raises":"bones","hits":[[20,200]]}]},
 		"ward": {"name":"화살막이","mark":"막","tribe":"human","cost":2,"aura":100,"show":0,"text":"강철 왕국 부여마법, 5초: 활 공격이 통하지 않습니다"},
 		"nullify": {"name":"마법막이","mark":"마","tribe":"human","cost":2,"aura":200,"show":0,"text":"강철 왕국 부여마법, 10초: 주문 피해를 받지 않고, 다른 피해도 35% 줄어듭니다"},
 		"steady": {"name":"굳센 방패","mark":"방","tribe":"human","cost":2,"aura":120,"show":0,"text":"강철 왕국 부여마법, 6초: 밀리거나 느려지지 않고 피해가 40% 줄어듭니다"},
@@ -80,7 +84,7 @@
 		"land_crystal": {"name":"수정 동굴","mark":"땅","land":"crystal","cost":0,"show":0,"text":"우리 유닛이 1초마다 2씩 회복합니다"},
 		"land_storm": {"name":"폭풍 언덕","mark":"땅","land":"storm","cost":0,"show":0,"text":"4초마다 가장 튼튼한 적에게 벼락이 떨어집니다"}
 	},
-	"units": ["swordsman","wall_archer","mace_knight","pikeman","goblin_knifer","goblin_warrior","bone_ogre","firestorm","healer","hook","spiker","shaman","bones","warden","bat","bomber","elf_archer","elf_blade","elf_tree","druid","scout","rider","zombie","vampire","werewolf"],
+	"units": ["swordsman","wall_archer","mace_knight","pikeman","goblin_knifer","goblin_warrior","bone_ogre","firestorm","healer","hook","spiker","shaman","bones","warden","bat","bomber","elf_archer","elf_blade","elf_tree","druid","scout","rider","zombie","vampire","werewolf","dragon_human","dragon_elf","dragon_goblin","dragon_dark"],
 	"lands": {
 		"forest": {"name":"소나무 숲","range":1.25,"cover":0.9,"text":"우리 유닛 피해 -10%, 궁수 사거리 +25%","ours":"우리 피해 -10%, 사거리 +25%","theirs":"상대 피해 -10%, 사거리 +25%"},
 		"canyon": {"name":"붉은 협곡","crowd":1,"text":"적은 한 번에 하나만 싸웁니다","ours":"적은 하나씩만 싸움","theirs":"우리는 하나씩만 싸움"},

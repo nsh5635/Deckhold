@@ -8,6 +8,7 @@ extends RefCounted
 const BOLT := 80 ## ticks between two strokes of lightning
 const RISEN := 160 ## how long the dead of a graveyard fight
 const DRAW := 2
+const GUARD := 78.0 ## how far a guardian covers his friends
 
 ## What happened during the last step, for the view: Dictionaries with a "type"
 var events: Array[Dictionary] = []
@@ -17,6 +18,7 @@ var table: Dictionary
 var units: Array[Body] = []
 var decks: Array[Body] = []
 var lands: Array[Land] = [null] ## 1 to 5
+var fires: Array[Dictionary] = [] ## ground that a breath has set alight: x, y, r, team, dmg (a second), until
 var hands: Array[Array] = [[], []] ## team -> Array of HandCard
 var mana: Array[float] = [0.0, 0.0]
 var bonds: Array[Dictionary] = [{}, {}]
@@ -262,6 +264,8 @@ func _power(l: Land, key: String, team: int, good: bool) -> float:
 
 ## The land under a body's feet: what it does counts from the first step onto it
 func under(u: Body) -> Land:
+	if u.c.fly:
+		return null
 	for i in range(1, 6):
 		if lands[i].kind and rules.inside(i, u.x, u.y):
 			return lands[i]
@@ -374,7 +378,7 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 		return 0
 	var cover := _power(under(e), "cover", e.team, true)
 	dmg = floorf(dmg * (cover if cover else 1.0) * (1.2 if has(e, "rage") else 1.0) * (1 - _bond(e, "human")) \
-		* (0.6 if has(e, "steady") else 1.0) * (0.65 if has(e, "nullify") else 1.0) * (1.5 if e.down > 0 else 1.0) + 0.5)
+		* (1 - _guarded(e)) * (0.6 if has(e, "steady") else 1.0) * (0.65 if has(e, "nullify") else 1.0) * (1.5 if e.down > 0 else 1.0) + 0.5)
 	var low := minf(e.hp, 10) if has(e, "breath") else 0.0
 	var done := minf(dmg, e.hp - low)
 	e.hp -= done
@@ -397,6 +401,20 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	return 0.0 if low else dmg - done
 
 
+## The best guardian close by; he does not cover himself
+func _guarded(e: Body) -> float:
+	var most := 0.0
+	for v in units:
+		if v.c.guard > most and v != e and v.team == e.team and active(v) and dist(v, e) <= GUARD + e.r:
+			most = v.c.guard
+	return most
+
+
+## Swords do not reach what flies
+func can_hit(u: Body, e: Body) -> bool:
+	return e.is_deck or not e.c.fly or u.c.fly or u.c.ranged
+
+
 func _reach(u: Body, e: Body) -> float:
 	var far := _power(under(u), "range", u.team, true) if u.c.ranged else 0.0
 	var short := _power(under(u), "short", u.team, false) if u.c.ranged else 0.0 # sand in the eyes
@@ -405,7 +423,7 @@ func _reach(u: Body, e: Body) -> float:
 
 ## Two bodies can fight when they share a land, or the path that touches it
 func _can_fight(u: Body, e: Body) -> bool:
-	if e.hp <= 0 or not e.is_deck and e.spawn > 0:
+	if e.hp <= 0 or not e.is_deck and e.spawn > 0 or not can_hit(u, e):
 		return false
 	var d := dist(u, e)
 	if d <= _reach(u, e):
@@ -542,9 +560,12 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		dmg *= 3
 	u.auras.erase("cloak") # the first blow gives it away
 	var t := u.target
+	if u.atk and (u.atk.line or u.atk.fan):
+		_breathe(u, hit, dmg)
+		return
 	if hit.area:
 		for e in units:
-			if e.team != u.team and active(e) and dist(u, e) <= hit.area + e.r:
+			if e.team != u.team and active(e) and can_hit(u, e) and dist(u, e) <= hit.area + e.r:
 				_hurt(e, dmg, "", u)
 		var d := decks[1 - u.team]
 		if t and t.is_deck and dist(u, d) <= hit.area + d.r:
@@ -572,7 +593,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		var back: Body = null
 		var least := INF
 		for e in units:
-			if e == t or e.team == u.team or not active(e):
+			if e == t or e.team == u.team or not active(e) or not can_hit(u, e):
 				continue
 			var d := dist(e, t)
 			if d <= rules.pierce + e.r + t.r and d < least and (e.x - t.x) * (t.x - u.x) + (e.y - t.y) * (t.y - u.y) > 0:
@@ -580,6 +601,55 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 				back = e
 		if back:
 			_hurt(back, left, "", u)
+
+
+## Whether e stands in the breath of u, who looks at nx, ny
+func _in_breath(u: Body, a: AttackDef, nx: float, ny: float, e: Body) -> bool:
+	var ahead := (e.x - u.x) * nx + (e.y - u.y) * ny
+	var aside := absf((e.x - u.x) * ny - (e.y - u.y) * nx)
+	if a.line:
+		return ahead > -e.r and ahead <= a.line + e.r and aside <= a.wide + e.r
+	return dist(u, e) <= a.fan + e.r and aside <= maxf(0, ahead) * tan(deg_to_rad(a.wide)) + e.r
+
+
+## A dragon's breath reaches everybody before him, and the castle if he aims at it
+func _breathe(u: Body, hit: AttackDef.Hit, dmg: float) -> void:
+	var a := u.atk
+	var t := u.target
+	if not t:
+		return
+	var d := dist(u, t)
+	var nx := (t.x - u.x) / d if d else 0.0
+	var ny := (t.y - u.y) / d if d else (1.0 if u.team else -1.0)
+	events.append({"type": "breath", "x": u.x, "y": u.y, "nx": nx, "ny": ny, "long": a.line if a.line else a.fan, "wide": a.wide, "fan": a.fan > 0, "team": u.team, "by": u.id})
+	for e: Body in units.duplicate(): # the slain rise while we count
+		if e.team == u.team or not active(e) or not _in_breath(u, a, nx, ny, e):
+			continue
+		_hurt(e, dmg, "", u)
+		if e.hp > 0:
+			if a.root:
+				e.rooted = tick + a.root
+			_push(u, e, hit.heavy)
+		elif a.raises and e.leaves == Body.NEVER and not e.c.heir and not has(e, "undying"):
+			var risen := _add(u.team, a.raises, e.at, e.x, e.y)
+			risen.leaves = tick + RISEN
+			events.append({"type": "raise", "x": e.x, "y": e.y, "team": u.team})
+	if t.is_deck and _in_breath(u, a, nx, ny, t):
+		_hurt(t, dmg, "", u)
+	if a.burn and not t.is_deck:
+		fires.append({"x": t.x, "y": t.y, "r": 34.0, "team": u.team, "dmg": a.burn, "until": tick + a.burn_for})
+		events.append({"type": "burn", "x": t.x, "y": t.y, "r": 34.0, "time": a.burn_for / float(Rules.TPS)})
+
+
+func _step_fires() -> void:
+	if fires.is_empty():
+		return
+	if tick % 10 == 0:
+		for f in fires:
+			for e in units:
+				if e.team != f["team"] and active(e) and not e.c.fly and gap(e.x, e.y, f["x"], f["y"]) <= f["r"] + e.r:
+					_hurt(e, f["dmg"] / 2, "wear")
+	fires.assign(fires.filter(func(f: Dictionary) -> bool: return f["until"] > tick))
 
 
 func _push(u: Body, t: Body, heavy: bool) -> void:
@@ -788,6 +858,8 @@ func _separate() -> void:
 		var a := us[i]
 		for j in range(i + 1, us.size()):
 			var b := us[j]
+			if a.c.fly != b.c.fly:
+				continue
 			var d := dist(a, b)
 			var over := (a.r + b.r) * 0.9 - d
 			if over <= 0:
@@ -817,7 +889,7 @@ func _step_lands() -> void:
 		var l := lands[i]
 		var on: Array[bool] = [false, false]
 		for u in units:
-			if u.at == l.n and u.to < 0 and active(u):
+			if u.at == l.n and u.to < 0 and active(u) and not u.c.fly:
 				on[u.team] = true
 		var by := (0 if on[0] else 1) if on[0] != on[1] else -1
 		if by < 0 or by == l.owner or not may_take(by, l.n):
@@ -944,6 +1016,7 @@ func step() -> void:
 	_step_decks()
 	_separate()
 	_thunder()
+	_step_fires()
 	for u: Body in units.duplicate():
 		_wear(u)
 	for u in units:

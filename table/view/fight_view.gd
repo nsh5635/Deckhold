@@ -184,6 +184,9 @@ func _cast(decks: Array) -> void:
 				wanted[card] = true
 			if card == "land_graveyard" or card == "warden": # the dead that rise
 				wanted["zombie"] = true
+			for a in rules.cards[card].attacks:
+				if a.raises:
+					wanted[a.raises] = true
 	for card: String in _spare.keys():
 		if not wanted.has(card):
 			for f: Fighter in _spare[card]:
@@ -265,7 +268,7 @@ func _feel(b: Before) -> void:
 	var struck := b.u.hit_tick >= b.tick
 	var who := _by_id.get(b.u.hit_by) as Fighter if struck else null
 	var how := _how(b.u, who) if struck else ""
-	var late: float = {"arrow": 0.16, "magic": 0.16, "blast": 0.36}.get(how, 0.0)
+	var late: float = {"arrow": 0.16, "magic": 0.16, "blast": 0.36, "breath": 0.2}.get(how, 0.0)
 	var from := Vector3.INF
 	if how == "arrow" and not who: # from the castle
 		late = 0.24
@@ -347,6 +350,10 @@ func _show(e: Dictionary) -> void:
 			fx.dust(p, 10, 1.2)
 		"fire":
 			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
+		"breath":
+			_show_breath(e)
+		"burn":
+			fx.breath.blaze(field.on(e["x"], e["y"]), e["r"] / 100 / S, "goblin", e["time"])
 		"bolt":
 			_show_bolt(field.on(e["x"], e["y"]))
 		"raise":
@@ -399,6 +406,21 @@ func _show_arrow(e: Dictionary) -> void:
 			fx.spark(f.muzzle(), Fx.RING, f.tint.lightened(0.6), 0.1, 0.2, Vector3.ZERO, 2.4)
 		elif f:
 			fx.shoot(f.muzzle(), to, 0.2, [f.tint, Color("fff3c4")], 0.06)
+
+
+## Out of the mouth, wider and wider, over everybody whom the rules count
+func _show_breath(e: Dictionary) -> void:
+	var f: Fighter = _by_id.get(e["by"])
+	if not f:
+		return
+	var tribe := rules.cards[f.card].tribe
+	var long: float = e["long"]
+	var wide: float = tan(deg_to_rad(e["wide"])) if e["fan"] else e["wide"] * 1.6 / long
+	var to := field.on(e["x"] + e["nx"] * long * 0.85, e["y"] + e["ny"] * long * 0.85)
+	sound("fire")
+	fx.flair.flash(f.mouth(), Breath.FIRE[tribe], 1.6, 0.3)
+	fx.breath.blow(func() -> Vector3: return f.mouth(), to, tribe, wide, 0.6)
+	fx.jolt(0.02)
 
 
 ## Lightning from the clouds over the hill
@@ -618,7 +640,7 @@ func _run_bars() -> void:
 		if not f.u or f.age < 1 or n >= BARS - 2 or camera.staged:
 			continue
 		f.shown_hp += (f.u.hp / f.u.max_hp - f.shown_hp) * 0.15
-		_bar(n, (f.spot + f.off + Vector3(0, 1.2 * f.size, 0)) * S, 0.36 * f.size, f.shown_hp, f.team)
+		_bar(n, (f.mid(1.2) + f.off) * S, 0.36 * f.size, f.shown_hp, f.team)
 		n += 1
 	for d in game.decks:
 		_hurt_deck(d)

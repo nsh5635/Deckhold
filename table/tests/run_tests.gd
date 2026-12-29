@@ -23,11 +23,13 @@ func _initialize() -> void:
 	_check_clock(rules)
 	_check_chance(rules)
 	_check_lands(rules)
+	_check_dragons(rules)
 	_check_wealth(rules)
 	rules.land_mana = 0
 	rules.first_owns = false
 	rules.last["mana"] = 1.7
 	rules.last["behind"] = 1.4
+	rules.cards["bat"].fly = false
 	rules.middle_draw = 0 # the web prototype does not have these rules
 	rules.match_length = 3600
 	rules.rush_time = 1200
@@ -169,7 +171,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [25, 15, 10, 5], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [25, 15, 10, 9], "how many cards each grade has: %s" % [counts])
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -396,6 +398,87 @@ func _check_lands(rules: Rules) -> void:
 	_until(g, MatchSim.RISEN + 5)
 	_ok(g.units.is_empty(), "and lies down again")
 	g.close()
+
+
+## Who flies is out of reach of swords, and each dragon breathes in its own way
+func _check_dragons(rules: Rules) -> void:
+	var now: Array[MatchSim] = []
+	var g: MatchSim
+	var stand := func(team: int, card: String, up: float) -> Body: # up: how far before the middle, seen from team 0
+		var u := now[0]._add(team, card, 2, rules.places[2].x, rules.places[2].y - up)
+		u.spawn = 0
+		return u
+	var breathe := func(u: Body, at: Body) -> void:
+		u.target = at
+		u.atk = u.c.attacks[0]
+		now[0]._strike(u, u.atk.hits[0])
+	var fresh := func() -> MatchSim:
+		if now:
+			now[0].close()
+		now.assign([MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])])
+		return now[0]
+
+	g = fresh.call()
+	var bird: Body = stand.call(0, "bat", 0)
+	var sword: Body = stand.call(1, "swordsman", 20)
+	var bow: Body = stand.call(1, "elf_archer", 20)
+	_ok(not g._can_fight(sword, bird) and g._can_fight(bow, bird) and g._can_fight(bird, sword), "swords do not reach what flies, bows do")
+	_ok(g.can_hit(stand.call(1, "dragon_elf", 60), bird), "flyers reach each other")
+	_ok(g.under(bird) == null, "who flies does not feel the ground")
+
+	g = fresh.call()
+	var u: Body = stand.call(0, "dragon_human", 0)
+	var near: Body = stand.call(1, "zombie", 40)
+	var far: Body = stand.call(1, "zombie", 110)
+	var aside: Body = stand.call(1, "zombie", 40)
+	aside.x += 80
+	var was := far.y
+	breathe.call(u, near)
+	_ok(near.hp < near.max_hp and far.hp < far.max_hp and aside.hp == aside.max_hp, "the breath goes through all before him, and nobody else")
+	_ok(far.y < was, "the light pushes them back")
+	var friend: Body = stand.call(0, "zombie", 10)
+	g._hurt(friend, 100)
+	_ok(is_equal_approx(friend.max_hp - friend.hp, 80), "beside him the friends are hurt less")
+
+	g = fresh.call()
+	u = stand.call(0, "dragon_elf", 0)
+	near = stand.call(1, "bone_ogre", 40)
+	friend = stand.call(0, "zombie", -30)
+	friend.hp = 50
+	breathe.call(u, near)
+	_ok(near.rooted > g.tick, "the forest dragon binds")
+	_ok(friend.hp > 50, "and mends")
+
+	g = fresh.call()
+	u = stand.call(0, "dragon_goblin", 0)
+	near = stand.call(1, "bone_ogre", 50)
+	aside = stand.call(1, "bone_ogre", 60)
+	aside.x += 40
+	breathe.call(u, near)
+	_ok(near.hp < near.max_hp and aside.hp < aside.max_hp, "the fire dragon burns a wide piece")
+	_ok(g.fires.size() == 1, "and sets the ground alight")
+	u.hp = 0
+	near.x = g.fires[0]["x"]
+	near.y = g.fires[0]["y"]
+	var before := near.hp
+	g.tick = 9
+	g._step_fires()
+	g.tick = 10
+	g._step_fires()
+	_ok(near.hp < before, "which hurts who stands there")
+	g.tick = 200
+	g._step_fires()
+	_ok(g.fires.is_empty(), "until it goes out")
+
+	g = fresh.call()
+	u = stand.call(0, "dragon_dark", 0)
+	near = stand.call(1, "swordsman", 40)
+	near.hp = 1
+	breathe.call(u, near)
+	_ok(g.units.any(func(v: Body) -> bool: return v.team == 0 and v.card == "bones"), "who dies in the violet breath stands up as bones")
+	g.close()
+	for card: String in ["dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark"]:
+		_ok(rules.cards[card].fly, card + " flies")
 
 
 ## The more lands, the faster the mana; the first card on the middle takes it

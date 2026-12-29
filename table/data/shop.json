@@ -7,7 +7,7 @@
 		{"name": "전설", "color": "ffcf5a", "odds": 10}],
 	"rare": ["hook", "banner", "nullify", "druid", "boots", "longshot", "shaman", "loot", "rage", "warden", "bat", "leech", "land_crystal", "land_canyon", "firestorm"],
 	"epic": ["healer", "breath", "elf_tree", "cloak", "spiker", "double", "werewolf", "undying", "land_graveyard", "land_lava"],
-	"legend": ["mace_knight", "rider", "bone_ogre", "vampire", "land_storm"],
+	"legend": ["mace_knight", "rider", "bone_ogre", "vampire", "land_storm", "dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark"],
 	"size": 10,
 	"least": 1,
 	"neutral": 2,

@@ -32,6 +32,8 @@ var blast: float
 var drain: float
 var regen: float
 var heir: String
+var fly: bool ## only who shoots or flies can hit it, the ground does nothing to it, and it takes no land
+var guard: float ## friends close by take so much less, 0.2 = a fifth
 
 var spell: bool
 var radius: float
@@ -69,6 +71,8 @@ static func parse(card_id: String, d: Dictionary) -> CardDef:
 	c.drain = float(d.get("drain", 0))
 	c.regen = float(d.get("regen", 0))
 	c.heir = d.get("heir", "")
+	c.fly = bool(d.get("fly", false))
+	c.guard = float(d.get("guard", 0))
 	c.spell = bool(d.get("spell", false))
 	c.radius = float(d.get("radius", 0))
 	c.damage = float(d.get("dmg", 0))
