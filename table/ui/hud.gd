@@ -34,6 +34,7 @@ var choice: Choice
 var _bye := Label.new() ## the back button in the lobby was pressed once
 var _old: Button ## for who learns the game here but has played on another phone
 var _speed: Button
+const TEMPOS: Array[String] = ["보통", "조금 느리게", "더 느리게"] ## the names of rules.tempos
 
 
 func _init(fight: FightView) -> void:
@@ -149,6 +150,7 @@ func _process(dt: float) -> void:
 			_coach.run(dt)
 	_fight.still = _hand.busy()
 	_fight.zooms = me.zooms
+	_fight.tempo = _fight.rules.tempos[me.tempo % _fight.rules.tempos.size()]
 
 
 func _notification(what: int) -> void:
@@ -345,6 +347,9 @@ func _make_menus() -> void:
 	s.switch("강한 스킬 확대", "가끔 화면을 당겨 보여 줍니다", "eye", func() -> bool: return me.zooms, func() -> void:
 		me.zooms = not me.zooms
 		me.keep())
+	s.pick("전투 속도", "bolt", TEMPOS, func() -> int: return me.tempo, func(n: int) -> void:
+		me.tempo = n
+		me.keep())
 	if Trial.on:
 		s.switch("모든 카드 열기", "시험판에만 있습니다", "cards", func() -> bool: return me.trial_cards, func() -> void:
 			me.trial_cards = not me.trial_cards
@@ -474,7 +479,12 @@ func pause() -> void:
 	_hand.drop()
 	get_tree().paused = true
 	_old.visible = me.lessons < Coach.many() and SignIn.state("google") == "out"
+	_name_speed()
 	_show(_pause)
+
+
+func _name_speed() -> void:
+	_speed.text = "속도: 2배" if _fight.pace > 1 else Words.of("속도: %s") % Words.of(TEMPOS[me.tempo])
 
 
 func _resume() -> void:
@@ -492,9 +502,17 @@ func _fill_pause() -> void:
 		_fight.camera.home()
 		_top.set_eye(false)
 		_resume()))
-	_speed = Style.button("속도: 보통", func() -> void:
-		_fight.pace = 3 - _fight.pace
-		_speed.text = "속도: 보통" if _fight.pace == 1 else "속도: 2배")
+	_speed = Style.button("", func() -> void: # as made, slower, slower still, and then twice as fast for this time only
+		if _fight.pace > 1:
+			_fight.pace = 1
+			me.tempo = 0
+		elif me.tempo + 1 < TEMPOS.size():
+			me.tempo += 1
+		else:
+			me.tempo = 0
+			_fight.pace = 2
+		me.keep()
+		_name_speed())
 	_pause.put(_speed)
 	_old = Style.button("하던 기록 이어서 하기", func() -> void: SignIn.ask("google"))
 	_pause.put(_old)

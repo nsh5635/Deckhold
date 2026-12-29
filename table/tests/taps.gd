@@ -254,6 +254,12 @@ func _walk(hud: Hud) -> void:
 		await create_timer(0.3).timeout
 		await _tap_at(row.global_position + Vector2(160 + (i + 0.5) * (row.size.x - 178) / 3, 40))
 		_is("words %s" % ScreenFit.NAMES[i], Profile.new().bigness == i and root.content_scale_size == Vector2i((ScreenFit.LEAST * ScreenFit.SIZES[i]).round()))
+	for i: int in [2, 0]:
+		var row: Control = hud._menus["settings"].rows[6]
+		(hud._now.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer).ensure_control_visible(row)
+		await create_timer(0.3).timeout
+		await _tap_at(row.global_position + Vector2(160 + (i + 0.5) * (row.size.x - 178) / 3, 40))
+		_is("speed %d" % i, Profile.new().tempo == i)
 	hud._go("lobby")
 
 

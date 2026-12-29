@@ -39,6 +39,7 @@ var lessons: int ## how many of the first matches, which teach the game, are don
 var parcel := [] ## the cards of the first pack, until it has been opened
 var hints: int ## how often a card has said why it glows
 var advice := true ## a card that would do much now glows
+var tempo: int ## how fast a match goes, one of rules.tempos
 var zooms := true ## the eye goes near when a great skill is used
 var trial_cards := true ## in the trial version: every card is there
 var met: int ## how many matches against opponents who were looked for
@@ -94,7 +95,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "parcel", "hints", "advice", "zooms", "trial_cards"]
+		"streak_best", "opened", "deeds", "lessons", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards"]
 
 
 ## Experience for the next level

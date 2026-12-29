@@ -48,6 +48,7 @@ var held_card: String ## a card in the person's hand that is being placed
 var held_at := Vector2.INF ## points of the rules
 var held_ok: bool
 var still := false ## a finger is on the table or on a card: the eye must not move by itself
+var tempo := 1.0 ## everything in a match goes so fast, the clock too
 var zooms := true ## great skills are looked at from nearby
 var teaches := false ## one of the first matches: our castle cannot fall
 var foe_stands := false ## and theirs waits for the last step
@@ -1056,6 +1057,8 @@ func run(dt: float) -> void:
 		dt *= finale.pace()
 	elif still:
 		camera.stop_dash()
+	if playing and not finale:
+		dt *= tempo
 	dt *= camera.pace()
 	now += dt
 	RenderingServer.global_shader_parameter_set("wind", fmod(now, 1000.0))

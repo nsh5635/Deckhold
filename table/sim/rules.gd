@@ -52,6 +52,7 @@ var hand: int ## units and spells of a deck
 var charms: int ## its enchantments, at most
 var charms_least: int ## an own deck may have fewer of them, and so many more units
 var grounds: int ## its lands
+var tempos: Array = [] ## how fast everything goes in a match, as the person chooses it: as made, a little slower, slower
 var mana: Dictionary = {}
 var deck: Dictionary = {}
 var last: Dictionary = {}
@@ -110,6 +111,7 @@ func _read(d: Dictionary) -> void:
 	charms = int(n["charms"])
 	charms_least = int(n["charms_least"])
 	grounds = int(n["lands"])
+	tempos = n["tempos"]
 	mana = n["mana"]
 	first_owns = bool(n["first_owns"])
 	land_mana = float(mana["land"])
