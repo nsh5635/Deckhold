@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/glider_face.webp-35881e9c2f656e9e129e2e17b7b5
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

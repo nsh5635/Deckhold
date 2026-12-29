@@ -3,12 +3,15 @@
 
   python3 table/tools/fonts.py <folder with the fonts>
 
-Run it again when a word is added; tests/run_tests.gd tells when a letter is missing. English needs none of them.
+Run it again when a word is added; tests/run_tests.gd tells when a letter is missing. English needs none of them;
+French, Spanish and German need only the letters with accents, which are the same for all three (lat_*).
 Fonts, all OFL, from github.com/google/fonts: notosans{jp,sc,tc}.ttf and notoserif{jp,sc,tc}.ttf. Needs fonttools.
+Pretendard-{ExtraBold,SemiBold}.otf, OFL, from github.com/orioncactus/pretendard: our own BOLD and TEXT are cut from them.
 """
 import json, os, sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.varLib import instancer
 
 TABLE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,6 +31,26 @@ def cut(source, weight, letters, name):
     print(name, len(set(letters)), "letters", os.path.getsize(f"{TABLE}/fonts/{name}.otf") // 1024, "KB")
 
 
+ACCENTS = "\u00a0¡¿«»„ºª" + "".join(map(chr, range(0xC0, 0x180)))
+
+
+def accents(fonts):
+    for name, source in (("lat_bold", "Pretendard-ExtraBold.otf"), ("lat_text", "Pretendard-SemiBold.otf"), ("lat_serif", "notoserifkr.ttf")):
+        font = TTFont(f"{fonts}/{source}")
+        options = subset.Options()
+        options.layout_features = []
+        options.name_IDs = [0, 13, 14]
+        tool = subset.Subsetter(options)
+        tool.populate(text=ACCENTS)
+        tool.subset(font)
+        if name == "lat_serif": # as heavy and as high as the letters of Song Myung, which stand beside them
+            font = instancer.instantiateVariableFont(font, {"wght": 650})
+            scale_upem(font, 866)
+            font["head"].unitsPerEm = 1000
+        font.save(f"{TABLE}/fonts/{name}.otf")
+        print(name, os.path.getsize(f"{TABLE}/fonts/{name}.otf") // 1024, "KB")
+
+
 def main():
     fonts = sys.argv[1]
     words = json.load(open(f"{TABLE}/data/tongues/words.json"))
@@ -35,6 +58,7 @@ def main():
         letters = "".join(sorted(set("".join(w[i] for w in words.values()))))
         for face, (family, weight) in FACES.items():
             cut(f"{fonts}/{family}{script}.ttf", weight, "".join(c for c in letters if ord(c) > 127), f"{tongue}_{face}")
+    accents(fonts)
     names = json.load(open(f"{TABLE}/data/tongues/names.json"))  # of the opponents
     for tongue, script in (("ja", "jp"), ("zh", "sc")):
         cut(f"{fonts}/notosans{script}.ttf", 700, "".join(sorted(set("".join(names[tongue])))), f"names_{tongue}")

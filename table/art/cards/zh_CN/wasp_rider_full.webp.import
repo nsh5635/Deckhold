@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/wasp_rider_full.webp-2e0a51e6c591645a618fb149
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

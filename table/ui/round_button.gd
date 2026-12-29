@@ -37,4 +37,4 @@ func _draw() -> void:
 	Style.icon(self, _sign, c + Vector2(0, 1), _wide * 0.44, Color(0, 0, 0, 0.5))
 	Style.icon(self, _sign, c, _wide * 0.44, Style.CREAM)
 	if _word:
-		Style.write(self, _word, Vector2(c.x, _wide + 15), Style.fit(_word, 14, _wide + 26), Color.WHITE, 0.5, 1)
+		Style.write(self, _word, Vector2(c.x, _wide + 15), Style.fit(_word, 14, _wide + 20), Color.WHITE, 0.5, 1)

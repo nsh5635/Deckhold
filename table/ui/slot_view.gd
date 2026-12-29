@@ -19,10 +19,10 @@ func _init(c: CardDef, small: String, stars: int = 0) -> void:
 	_small = small
 	_picture = CardFaces.picture(c.id)
 	var called := Words.of(c.name)
-	if c.land: # "보랏빛 늪" is known by its last word
-		_lines = [called.get_slice(" ", called.get_slice_count(" ") - 1)]
+	if c.land: # "보랏빛 늪" is known by its last word, a French or Spanish one by its first
+		_lines = [called.get_slice(" ", 0 if Words.now in ["fr", "es"] else called.get_slice_count(" ") - 1)]
 	else:
-		_lines = called.split(" ") if called.length() > 5 else PackedStringArray([called])
+		_lines = Words.two(called) if called.length() > 5 else PackedStringArray([called])
 	if called.length() > 5 and Words.now in Words.UNSPACED:
 		var cut := Words.cut(called)
 		_lines = [called.substr(cut)] if c.land else [called.left(cut), called.substr(cut)]

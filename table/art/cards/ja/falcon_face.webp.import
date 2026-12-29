@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/falcon_face.webp-0bd68851b6d4fea869c6f781bb11
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

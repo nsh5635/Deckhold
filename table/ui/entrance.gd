@@ -98,4 +98,4 @@ func _draw() -> void:
 	Style.fade(self, Rect2(0, y - 34, size.x, 34), Color(0, 0, 0, 0), Color(0.02, 0.01, 0.04, 0.85 * seen))
 	Style.fade(self, Rect2(0, y, size.x, 74), Color(0.02, 0.01, 0.04, 0.85 * seen), Color(0, 0, 0, 0))
 	Style.write(self, grade if _team == 0 else Words.of("상대의 %s 카드") % grade, Vector2(c.x, y), 16 + _grade * 2, Color(light, seen), 0.5, 1)
-	Goth.serif(self, _name, Vector2(c.x, y + 28 + _grade * 2), Style.fit(_name, 20 + _grade * 4, size.x - 60, Goth.SERIF), Color(Style.CREAM, seen))
+	Goth.serif(self, _name, Vector2(c.x, y + 28 + _grade * 2), Style.fit(_name, 20 + _grade * 4, size.x - 210, Goth.SERIF), Color(Style.CREAM, seen))

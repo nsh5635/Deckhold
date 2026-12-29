@@ -145,7 +145,7 @@ func _check_tongues(rules: Rules) -> void:
 			_ok(painted.get(id) == said and all[c.name][i - 1] == w["name"], "%s in %s: its picture says something else; run tools/cards/make_cards.py" % [id, tongue])
 			_ok(["full", "face"].all(func(kind: String) -> bool: return ResourceLoader.exists("res://art/cards/%s/%s_%s.webp" % [tongue, id, kind])), "%s in %s: its pictures" % [id, tongue])
 	Words.use(Words.HOME)
-	for q: Array in [["ko_KR", "ko"], ["en_US", "en"], ["ja_JP", "ja"], ["zh_CN", "zh_CN"], ["zh_Hans_CN", "zh_CN"], ["zh_TW", "zh_TW"], ["zh_Hant_TW", "zh_TW"], ["zh-Hant-HK", "zh_TW"], ["zh_Hans_HK", "zh_CN"], ["zh", "zh_CN"], ["fr_FR", "en"]]:
+	for q: Array in [["ko_KR", "ko"], ["en_US", "en"], ["ja_JP", "ja"], ["zh_CN", "zh_CN"], ["zh_Hans_CN", "zh_CN"], ["zh_TW", "zh_TW"], ["zh_Hant_TW", "zh_TW"], ["zh-Hant-HK", "zh_TW"], ["zh_Hans_HK", "zh_CN"], ["zh", "zh_CN"], ["fr_CA", "fr"], ["es_MX", "es"], ["de_AT", "de"], ["it_IT", "en"]]:
 		_ok(Words.guess(q[0]) == q[1], "a phone in %s begins in %s" % q)
 	_ok(Words.who("용사1234") == "용사1234" and Words.of("땅") == "땅", "Korean stays as it is")
 

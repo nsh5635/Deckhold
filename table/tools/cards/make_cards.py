@@ -3,7 +3,7 @@
 
   python3 table/tools/cards/make_cards.py <folder with the fonts> [tongue=en] [card ...]
 
-With tongue=en, ja, zh_CN or zh_TW it paints them with the words of words.<tongue>.json and keeps only the strips that hold
+With tongue=en, ja, zh_CN, zh_TW, fr, es or de it paints them with the words of words.<tongue>.json and keeps only the strips that hold
 words, in art/cards/<tongue>/; view/worded_face.gd lays them over the Korean pictures. Paint the Korean ones first.
 
 Units go to units/<card>/ and stay out of git like their other pictures; lands and magic go to art/cards/<card>_full.webp
@@ -64,7 +64,10 @@ TONGUES = {
     "en": ("songmyung", "notosanskr", ("Land", "Unit", "Enchantment", "Spell"), "."),
     "ja": ("notoserifjp", "notosansjp", ("土地", "ユニット", "エンチャント", "スキル"), "。"),
     "zh_CN": ("notoserifsc", "notosanssc", ("土地", "单位", "附魔", "技能"), "。"),
-    "zh_TW": ("notoseriftc", "notosanstc", ("土地", "單位", "附魔", "技能"), "。")}
+    "zh_TW": ("notoseriftc", "notosanstc", ("土地", "單位", "附魔", "技能"), "。"),
+    "fr": ("songmyung", "notosanskr", ("Terrain", "Unité", "Enchantement", "Sort"), "."),
+    "es": ("songmyung", "notosanskr", ("Tierra", "Unidad", "Encantamiento", "Hechizo"), "."),
+    "de": ("songmyung", "notosanskr", ("Land", "Einheit", "Verzauberung", "Zauber"), ".")}
 # the strips that hold words, as [y, height]: the same as in view/worded_face.gd
 CUT = {"full": [(34, 110), (586, 378)], "face": [(384, 146)]}
 OTHER = """
@@ -119,7 +122,7 @@ def one(card, rules, words, tongue):
     ground, body, charm, spell = TONGUES[tongue][2]
     people = "" if land else rules["tribes"][tribe]
     if tongue != "ko":
-        people = SAID.get(people, [""] * 4)[list(TONGUES).index(tongue) - 1]
+        people = SAID.get(people, [""] * 7)[list(TONGUES).index(tongue) - 1]
     kind = ground if land else f"{body if unit else charm} — {people}" if unit or aura else spell
     if d.get("fly"):
         kind += " · " + ("공중" if tongue == "ko" else SAID["공중"][list(TONGUES).index(tongue) - 1])
@@ -169,6 +172,7 @@ def main():
     cards = rest or list(rules["cards"])
     faces = "".join(f"@font-face{{font-family:{n};src:url({fonts}/{f}.ttf);font-weight:{w}}}" for n, f, w in
                     (("N", TONGUES[tongue][0], "400" if TONGUES[tongue][0] == "songmyung" else "200 900"), ("D", "notoserifkr", "200 900"), ("S", TONGUES[tongue][1], "100 900")))
+    faces += f"@font-face{{font-family:N;src:url({TABLE}/fonts/lat_serif.otf);unicode-range:U+A0-24F}}" if TONGUES[tongue][0] == "songmyung" else ""
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda some: paint(some, rules, words, faces, tongue), filter(None, (cards[i::4] for i in range(4)))))
     # what stands on each picture, so that tests/run_tests.gd can tell when a card changed and its picture did not

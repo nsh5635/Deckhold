@@ -7,9 +7,11 @@ extends RefCounted
 const UNSPACED := ["ja", "zh_CN", "zh_TW"] ## written without spaces
 const FILE := "res://data/tongues/words.json"
 const HOME := "ko"
-## as Godot names it, its own name, and the font that has its letters
-const TONGUES: Array[Array] = [["ko", "한국어", ""], ["en", "English", ""], ["ja", "日本語", "ja"], ["zh_CN", "简体中文", "cn"], ["zh_TW", "繁體中文", "tw"]]
-const NAMES := preload("res://fonts/tongues.otf") ## only the letters of the five names, and the dot that the headings lack
+## as Godot names it, its own name, and the font that has its letters; "" where our own fonts and those of ACCENTS do
+const TONGUES: Array[Array] = [["ko", "한국어", ""], ["en", "English", ""], ["ja", "日本語", "ja"], ["zh_CN", "简体中文", "cn"], ["zh_TW", "繁體中文", "tw"],
+	["fr", "Français", ""], ["es", "Español", ""], ["de", "Deutsch", ""]]
+const NAMES := preload("res://fonts/tongues.otf") ## only the letters of the names, and the dot that the headings lack
+const ACCENTS: Array[Font] = [preload("res://fonts/lat_bold.otf"), preload("res://fonts/lat_text.otf"), preload("res://fonts/lat_serif.otf")] ## é, ñ, ß and the like
 static var now := HOME
 static var _said: Translation
 
@@ -25,7 +27,7 @@ static func begin() -> void:
 static func guess(locale: String) -> String:
 	var parts := locale.replace("-", "_").split("_")
 	match parts[0].to_lower():
-		"ko", "ja":
+		"ko", "ja", "fr", "es", "de":
 			return parts[0].to_lower()
 		"zh":
 			for part in parts.slice(1):
@@ -49,8 +51,8 @@ static func use(tongue: String) -> void:
 			_said.add_message(word, all[word][i - 1])
 		TranslationServer.add_translation(_said)
 	TranslationServer.set_locale(tongue)
-	for q: Array in [[Style.BOLD, "bold"], [Style.TEXT, "text"], [Goth.SERIF, "serif"]]:
-		var more: Array[Font] = []
+	for q: Array in [[Style.BOLD, "bold", ACCENTS[0]], [Style.TEXT, "text", ACCENTS[1]], [Goth.SERIF, "serif", ACCENTS[2]]]:
+		var more: Array[Font] = [q[2]]
 		if TONGUES[i][2]:
 			more.append(load("res://fonts/%s_%s.otf" % [TONGUES[i][2], q[1]]))
 		more.append(NAMES)
@@ -87,3 +89,12 @@ static func who(name: String) -> String:
 static func cut(name_: String) -> int:
 	var at := maxi(name_.rfind("の"), maxi(name_.rfind("た"), name_.rfind("的"))) + 1
 	return at if at > 0 else name_.length() / 2
+
+
+## A name of several words in two lines, the longer of them as short as can be
+static func two(name_: String) -> PackedStringArray:
+	var best := PackedStringArray([name_])
+	for i in name_.length():
+		if name_[i] == " " and (best.size() == 1 or maxi(i, name_.length() - i - 1) < maxi(best[0].length(), best[1].length())):
+			best = PackedStringArray([name_.left(i), name_.substr(i + 1)])
+	return best

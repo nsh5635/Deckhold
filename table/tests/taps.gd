@@ -198,7 +198,7 @@ func _walk(hud: Hud) -> void:
 
 ## Every language by its row, and a match in the last one
 func _speak() -> void:
-	for i: int in [1, 2, 3, 4, 0, 4]:
+	for i: int in [1, 2, 3, 4, 5, 6, 7, 0, 4]:
 		_main.hud._go("tongue")
 		await create_timer(0.3).timeout
 		await _tap(_main.hud._menus["tongue"].rows[i])

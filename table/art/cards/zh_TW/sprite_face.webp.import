@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sprite_face.webp-ed56e0225c5494fdae8b8efca2d5
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
