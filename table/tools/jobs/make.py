@@ -7,7 +7,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def shape(name, views, up=1024, remesh=512, faces=200000, tex=2048):
+def shape(name, views, up=768, remesh=512, faces=120000, tex=1024): # up=1024, tex=2048 made ComfyUI crash with 16 GB of memory
     n = {}
     def a(i, t, **k): n[str(i)] = {"class_type": t, "inputs": k}
     r = lambda i, s=0: [str(i), s]
