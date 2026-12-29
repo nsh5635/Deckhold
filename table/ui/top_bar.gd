@@ -227,8 +227,8 @@ func run(dt: float) -> void:
 		_shown[team] = move_toward(_shown[team], part, dt * 0.35)
 		_hurt[team] = move_toward(_hurt[team], 0, dt * 2.5)
 		_show_bonds(g, team)
-		_bonds[team].size = Vector2(size.x / 2 - 48, 22)
-		_bonds[team].position = Vector2(14 if team == 0 else size.x / 2 + 34, 68)
+		_bonds[team].size = Vector2(size.x / 2 - 60, 22)
+		_bonds[team].position = Vector2(14 if team == 0 else size.x / 2 + 46, 68)
 	queue_redraw()
 
 
