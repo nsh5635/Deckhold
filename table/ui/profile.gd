@@ -36,6 +36,7 @@ var streak_best: int
 var opened: int ## packs of cards
 var deeds := [] ## whose medals were taken
 var lessons: int ## how many of the first matches, which teach the game, are done
+var owed: int ## lessons that were passed over: who does them later still gets what they bring
 var parcel := [] ## the cards of the first pack, until it has been opened
 var hints: int ## how often a card has said why it glows
 var advice := true ## a card that would do much now glows
@@ -95,7 +96,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards"]
 
 
 ## Experience for the next level

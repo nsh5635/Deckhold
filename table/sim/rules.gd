@@ -41,6 +41,7 @@ var rush_time: int
 var rush_deck: float
 var rush_mana: float ## mana fills so many times faster at the end
 var land_mana: float ## every land makes the mana come so much faster
+var flyers_take: bool ## a flyer takes a land on which nobody stands; else he hangs over it for ever when he is alone
 var first_owns: bool ## the first card on the middle makes it one's own; else someone has to stay there
 var overtime: int ## added when both hold as many lands. 0 = never: then health decides before lands, as in the web rules
 var overtime_mana: float
@@ -114,6 +115,7 @@ func _read(d: Dictionary) -> void:
 	tempos = n["tempos"]
 	mana = n["mana"]
 	first_owns = bool(n["first_owns"])
+	flyers_take = bool(n["flyers_take"])
 	land_mana = float(mana["land"])
 	deck = n["deck"]
 	last = n["last"]

@@ -1155,9 +1155,12 @@ func _step_lands() -> void:
 	for i in range(1, 6):
 		var l := lands[i]
 		var on: Array[bool] = [false, false]
+		var over: Array[bool] = [false, false]
 		for u in units:
-			if u.at == l.n and u.to < 0 and active(u) and not u.c.fly:
-				on[u.team] = true
+			if u.at == l.n and u.to < 0 and active(u):
+				(over if u.c.fly else on)[u.team] = true
+		if rules.flyers_take and not on[0] and not on[1]:
+			on = over
 		var by := (0 if on[0] else 1) if on[0] != on[1] else -1
 		if by < 0 or by == l.owner or not may_take(by, l.n):
 			l.by = -1

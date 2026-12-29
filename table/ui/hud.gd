@@ -24,6 +24,7 @@ var _now: Page ## the page that covers the table, if any
 var _castle_from: Page ## the same, while the castles lie over the decks
 var _from: Page ## where the way back from the decks leads
 var _pause := Sheet.new()
+var _pass := Sheet.new() ## asks whether the lessons shall be passed over
 var _end: FinaleView
 var _coach: Coach
 var _castles: CastleView
@@ -72,12 +73,14 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_pause, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_pause, _pass, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
 			(c as Page).asked.connect(_card.open)
 	_fill_pause()
+	_fill_pass()
+	_coach.left.connect(_ask_pass)
 	_bye.add_theme_stylebox_override("normal", Style.glass(14))
 	_bye.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_bye.offset_top = -170
@@ -91,7 +94,10 @@ func _ready() -> void:
 		if me.parcel:
 			me.parcel = []
 			me.keep()
-			_open(_lobby)
+			choice.take_deck(Choice.OWN)
+			_open(_lobby) # there the cards of the new deck are dealt
+			if me.buzz:
+				Input.vibrate_handheld(180, 1.0)
 		else:
 			_open(_shop))
 	_top.stop_pressed.connect(pause)
@@ -191,7 +197,7 @@ func _back() -> void:
 		_open(_from)
 	elif _end.visible:
 		_open(_lobby)
-	elif _pause.visible:
+	elif _pause.visible or _pass.visible:
 		_resume()
 	else:
 		pause()
@@ -224,7 +230,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _pause] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _pause, _pass] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -256,7 +262,7 @@ func covered() -> bool:
 
 ## No match and no opened pack: the record may be replaced by one from another phone
 func idle() -> bool:
-	return _pause.visible if not _now else _now != _pack and _now != _seek and _now != _opening
+	return _pause.visible or _pass.visible if not _now else _now != _pack and _now != _seek and _now != _opening
 
 
 # ---- before the match
@@ -271,6 +277,8 @@ func _go(where: String) -> void:
 				_open(_lobby)
 		"lesson":
 			teach(0)
+		"gift":
+			_open_gift()
 		"seek":
 			_open(_seek)
 		"deck":
@@ -443,11 +451,14 @@ func watch() -> void:
 
 
 func menu() -> void:
-	if me.parcel: # the first pack, after the lessons
+	_open(_lobby)
+
+
+## The first pack, which waits in the lobby after the lessons
+func _open_gift() -> void:
+	if me.parcel:
 		_pack.bring(Packs.ANY, [me.parcel.filter(func(id: Variant) -> bool: return _fight.rules.cards.has(id)).map(func(id: String) -> Dictionary: return {"card": id, "grade": _packs.grade(id), "fresh": true})])
 		_open(_pack)
-	else:
-		_open(_lobby)
 
 
 # ---- during the match
@@ -520,6 +531,40 @@ func _fill_pause() -> void:
 	_pause.put(_leave)
 
 
+func _fill_pass() -> void:
+	var title := Style.label("튜토리얼을 넘길까요?", 26)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pass.put(title)
+	var text := Style.label("넘기면 튜토리얼 보상인 금화와 보석, 특별한 카드를 받지 못합니다. 바로 싸울 수 있는 기본 카드 팩은 드립니다. 나중에 설정에서 튜토리얼을 마치면 보상을 받을 수 있습니다.", 17, Style.SOFT, Style.TEXT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size.x = 300
+	_pass.put(text)
+	_pass.put(Style.button("계속 배우기", _resume, true))
+	_pass.put(Style.button("보상 없이 넘기기", pass_over))
+
+
+## Who has nothing to lose just goes
+func _ask_pass() -> void:
+	if me.lessons >= Coach.many() and not me.owed:
+		menu()
+		return
+	_hand.drop()
+	get_tree().paused = true
+	_show(_pass)
+
+
+## No more lessons, and nothing of what they bring but the first cards
+func pass_over() -> void:
+	get_tree().paused = false
+	if me.lessons < Coach.many():
+		Tally.note("lesson_pass", {"lesson": _coach.at + 1})
+		me.owed = Coach.many() - me.lessons
+		me.lessons = Coach.many()
+		choice.welcome(false)
+	menu()
+
+
 # ---- after the match
 
 func _finish() -> void:
@@ -542,15 +587,21 @@ func _finish() -> void:
 ## A lesson is over, won or not. Only the first time it brings something
 func _learned() -> Dictionary[String, int]:
 	var got: Dictionary[String, int] = {"gold": 0, "gems": 0, "exp": 0, "trophies": 0, "levels": 0}
-	if _coach.at < me.lessons:
+	var late := me.owed > 0 and _coach.at == Coach.many() - me.owed
+	if _coach.at < me.lessons and not late:
 		if Trial.on and _coach.at + 1 == Coach.many(): # to look at it once more
 			choice.welcome()
 		return got
-	me.lessons = _coach.at + 1
+	if late:
+		me.owed -= 1
+	else:
+		me.lessons = _coach.at + 1
 	Tally.note("lesson_end", {"lesson": me.lessons})
 	for key: String in Coach.data["reward"]:
 		got[key] = int(Coach.data["reward"][key])
-	if me.lessons == Coach.many():
+	if late and not me.owed:
+		choice.welcome_guest()
+	elif not late and me.lessons == Coach.many():
 		choice.welcome()
 	got["levels"] = me.receive(got)
 	return got

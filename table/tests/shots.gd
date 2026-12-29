@@ -200,7 +200,7 @@ func _moment(which: Callable, key: String = Packs.ANY) -> void:
 ## The pack after the lessons, when all of its cards lie there
 func _shot_first() -> void:
 	_main.hud.choice.welcome()
-	_main.hud.menu()
+	_main.hud._open_gift()
 	var v: PackView = _main.hud._pack
 	v.modulate.a = 1
 	v.set_process(false)
@@ -209,6 +209,19 @@ func _shot_first() -> void:
 	while v._t < v._over + 0.7:
 		v.run(0.05)
 		await create_timer(0.01).timeout
+
+
+func _shot_present() -> void:
+	_main.hud.choice.welcome()
+	_main.hud.menu()
+	await create_timer(0.8).timeout
+
+
+func _shot_pass() -> void:
+	_main.hud.me.lessons = 0
+	_main.hud.teach(0)
+	_main.hud._ask_pass()
+	await create_timer(0.4).timeout
 
 
 func _shot_altar() -> void:

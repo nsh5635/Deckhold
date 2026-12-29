@@ -71,11 +71,35 @@ func _learn(hud: Hud) -> void:
 		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
 		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
 		await _tap(hud._end._buttons.get_child(0))
-	_is("then comes the first pack", hud._now == hud._pack and hud._pack._cards.size() == 16)
+	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
+	await _tap(hud._lobby.gift.tear)
+	_is("which is opened", hud._now == hud._pack and hud._pack._cards.size() == 16)
 	hud._pack._wait = false
 	hud._pack._t = hud._pack._over + 1
 	await _tap(hud._pack.take)
-	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel)
+	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel and not hud._lobby.gift.visible)
+	# once more as somebody new, who passes them over and does them later
+	hud.me.lessons = 0
+	hud.enter()
+	var had := [hud.me.gold, hud.me.gems]
+	await _tap(hud._coach._skip)
+	_is("passing over asks first", hud._pass.visible and paused and hud.me.lessons == 0)
+	await _tap(hud._pass.column.get_child(2))
+	_is("one can stay", not hud._pass.visible and not paused and hud._coach.at == 0)
+	await _tap(hud._coach._skip)
+	await _tap(hud._pass.column.get_child(3))
+	_is("or go: the first cards, no reward", hud._now == hud._lobby and hud._lobby.gift.visible and hud.me.parcel.size() == 16 and [hud.me.gold, hud.me.gems] == had and hud.me.owed == Coach.many())
+	hud.me.parcel = []
+	for n in Coach.many():
+		hud._coach.at = n
+		hud._learned()
+	_is("who does them later gets it once", hud.me.gold > had[0] and hud.me.gems > had[1] and hud.me.owed == 0)
+	had = [hud.me.gold, hud.me.gems]
+	hud._coach.at = 0
+	hud._learned()
+	_is("and not again", [hud.me.gold, hud.me.gems] == had)
+	hud.me.parcel = []
+	hud._coach.end()
 
 
 ## The decks, the opponents, a match given up and a match won

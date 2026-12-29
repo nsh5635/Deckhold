@@ -45,6 +45,7 @@ func _initialize() -> void:
 	rules.spin_walks = false
 	rules.all_fall = false
 	rules.first_owns = false
+	rules.flyers_take = false
 	rules.last["mana"] = 1.7
 	rules.last["behind"] = 1.4
 	rules.cards["bat"].fly = false
@@ -693,6 +694,23 @@ func _check_dragons(rules: Rules) -> void:
 	g.close()
 	for card: String in ["dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark"]:
 		_ok(rules.cards[card].fly, card + " flies")
+	# alone he goes from land to land and on to the castle
+	g = MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
+	for n in range(1, 6):
+		g.lands[n] = Land.new(n, "forest", 0 if n < 4 else 1)
+	u = g._add(0, "dragon_human", 3, rules.places[3].x, rules.places[3].y)
+	while g.tick < 1000 and g.winner < 0 and g.decks[1].hp == g.decks[1].max_hp:
+		g.step()
+	_ok(g.captures > 0 and g.decks[1].hp < g.decks[1].max_hp, "a dragon alone takes the land before him and strikes the castle after %d s" % (g.tick / 20))
+	g.close()
+	g = MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
+	g.lands[1] = Land.new(1, "forest", 1)
+	g._add(0, "bat", 1, rules.places[1].x, rules.places[1].y).spawn = 0
+	g._add(1, "zombie", 1, rules.places[1].x + 30, rules.places[1].y).spawn = 0
+	for i in rules.capture + 5:
+		g._step_lands()
+	_ok(g.lands[1].owner == 1, "but not while somebody stands on it")
+	g.close()
 
 
 ## The more lands, the faster the mana; the first card on the middle takes it

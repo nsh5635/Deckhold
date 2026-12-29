@@ -21,6 +21,7 @@
 		"deck": {"hp":3000,"dmg":70,"range":120,"cycle":20,"r":40},
 		"last": {"mana":1.5,"cycle":12,"behind":1.25},
 		"first_owns": true,
+		"flyers_take": true,
 		"sight": 130,
 		"taunt": 72,
 		"pierce": 24,

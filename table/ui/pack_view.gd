@@ -436,12 +436,14 @@ func _paint_card(i: int) -> void:
 	var up := Sparks.out(Sparks.part(_t, a, [0.2, 0.3, 0.36, 0.6][g])) # to the middle
 	var turned := Sparks.out(Sparks.part(_t, f - 0.1, 0.3)) if g == LEGEND else Sparks.soft(Sparks.part(_t, f - 0.1, 0.24))
 	var down := Sparks.soft(Sparks.part(_t, c["go"], 0.34)) # to its place
-	var wait := 9 - i
+	var half := (_cards.size() - 1) / 2.0
+	var wait := 2 * half - i
+	var tight := 4.5 / half
 	var pack := Vector2(220, 549)
-	var way := Vector2.from_angle(-PI / 2 + (i - 4.5) * 0.33) * Vector2(165, 205)
-	var at := pack.lerp(Vector2(220, 470) + way, fly).lerp(Vector2(220 + (wait - 4.5) * 5, 832 + absf(wait - 4.5) * 1.2), home)
+	var way := Vector2.from_angle(-PI / 2 + (i - half) * tight * 0.33) * Vector2(165, 205)
+	var at := pack.lerp(Vector2(220, 470) + way, fly).lerp(Vector2(220 + (wait - half) * tight * 5, 832 + absf(wait - half) * tight * 1.2), home)
 	var big := lerpf(lerpf(0.12, 0.36, fly), 0.3, home)
-	var lean := lerpf((i - 4.5) * 15 * fly + (1 - fly) * 200, (wait - 4.5) * 3.4, home)
+	var lean := lerpf((i - half) * tight * 15 * fly + (1 - fly) * 200, (wait - half) * tight * 3.4, home)
 	var tremble := Sparks.part(_t, a + 0.5, f - a - 0.5) if g == LEGEND and _t < f else 0.0
 	var pop: float = 1 + [0.05, 0.09, 0.13, 0.2][g] * exp(-(_t - f) * 7) if _t >= f else 1.0
 	var place := seat(i, _cards.size())
