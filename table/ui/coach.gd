@@ -17,6 +17,7 @@ var _fight: FightView
 var _hand: HandView
 var _marks: LandMarks
 var _t: float
+var _tick: int ## of the match, when it was looked at last
 var _done: bool ## the event that this step waits for has come
 var _lays: int
 var _face: Texture2D
@@ -68,6 +69,7 @@ func begin(n: int) -> void:
 	for h: HandCard in _fight.game.hands[0]: # nobody waits before the first step
 		h.ready = 0
 	_face = CardFaces.portrait(l["guide"])
+	_tick = 0
 	step = -1
 	visible = true
 	_next()
@@ -99,6 +101,7 @@ func _next() -> void:
 	var s := _now()
 	var g := _fight.game
 	_lays = g.lays[0]
+	_fight.foe_stands = s["do"] != "win"
 	if s.get("foe"):
 		_fight.foe_waits = false
 	if s.has("card"):
@@ -158,6 +161,9 @@ func run(dt: float) -> void:
 	if _fight.game.winner >= 0:
 		visible = false
 		return
+	if not _is("win"): # the clock stands still while one learns
+		_fight.game.longer += _fight.game.tick - _tick
+	_tick = _fight.game.tick
 	_t += dt
 	_cheer = maxf(0, _cheer - dt * 1.4)
 	if _now().has("card") and fmod(_t, 1.5) < dt and not _hand.busy(): # the wheel comes back to it

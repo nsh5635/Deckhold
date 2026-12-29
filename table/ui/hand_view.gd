@@ -217,7 +217,7 @@ func _advise(dt: float) -> void:
 	if _think > 0:
 		return
 	_think = THINK
-	if not _me.advice or not live or _fight.auto or _fight.teaches:
+	if not _me.advice or not live or _fight.auto or _fight.foe_stands:
 		_idea = -1
 		return
 	var ideas := _advisor.ideas()

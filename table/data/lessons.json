@@ -1,5 +1,5 @@
 {
-	"_": "처음 두 판의 튜토리얼. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, more는 늘려 주는 시간(1초에 20). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기, bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기, win 성 부수기. foe가 true인 걸음부터 상대가 움직임. spawn은 그때 나타나는 적. gift는 두 판을 마치면 주는 카드이고 \"\"로 비우면 주지 않음.",
+	"_": "처음 두 판의 튜토리얼. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기, bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기, win 성 부수기. foe가 true인 걸음부터 상대가 움직임. spawn은 그때 나타나는 적. gift는 두 판을 마치면 주는 카드이고 \"\"로 비우면 주지 않음.",
 	"gift": "dragon_human",
 	"reward": {"gold": 300, "gems": 10, "exp": 40},
 	"lessons": [
@@ -8,7 +8,7 @@
 			"cards": ["swordsman", "paladin", "mace_knight", "cannoneer", "pegasus", "guardian_angel", "healer", "duelist", "dragon_human", "firestorm", "ward", "banner", "steady", "breath"],
 			"lands": ["land_forest", "land_crystal"],
 			"foe": {"tribe": "goblin", "cards": ["goblin_knifer", "goblin_warrior", "bomber", "spiker", "shaman", "land_canyon"], "pause": 260},
-			"mine": 2.2, "theirs": 0.45, "more": 1800,
+			"mine": 2.2, "theirs": 0.45, "more": 1200,
 			"steps": [
 				{"do": "lay", "say": "환영합니다! 먼저 땅 카드를 빈 자리로 끌어 놓으세요"},
 				{"do": "send", "card": "paladin", "say": "잘하셨어요! 이제 성기사를 우리 땅에 내보내세요"},
@@ -24,7 +24,7 @@
 			"cards": ["vampire", "werewolf", "reaper", "night_witch", "gargoyle", "headless", "necromancer", "bones", "dragon_dark", "firestorm", "leech", "undying", "moon", "thorns"],
 			"lands": ["land_graveyard", "land_storm"],
 			"foe": {"tribe": "human", "cards": ["swordsman", "pikeman", "wall_archer", "hook", "healer", "land_wheat"], "pause": 260},
-			"mine": 2.4, "theirs": 0.45, "more": 1800,
+			"mine": 2.4, "theirs": 0.45, "more": 1200,
 			"steps": [
 				{"do": "lay", "say": "이번에는 밤의 궁정입니다. 땅부터 깔아 주세요"},
 				{"do": "gain", "say": "땅마다 힘이 다릅니다. 땅 위의 작은 표시를 눌러 보세요"},

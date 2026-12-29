@@ -46,6 +46,10 @@
 | `data/buzz.json` | 팩을 열 때의 진동: 언제, 얼마나 길고 세게 |
 | `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
+| `data/castles.json` | 캐슬 네 개의 이름, 레벨 올리는 데 드는 것, 상점 값. **초안** |
+| `data/lessons.json` | 처음 두 판의 튜토리얼: 빌려주는 덱, 걸음, 보상, 선물 카드(`gift`) |
+| `data/deeds.json` | 업적과 메달, 보석 보상. **초안** |
+| `data/trial.json` | 시험판 스위치. `true`면 금화와 보석이 끝없고 모든 카드와 캐슬이 열립니다. **출시 전에 반드시 `false`** (켜져 있으면 `DECKHOLD_TRIAL=yes` 없이는 앱이 만들어지지 않습니다) |
 
 희귀 이상 카드가 나오는 장면은 `ui/entrance.gd`, 땅 위의 표시와 점령 고리는 `ui/land_marks.gd`, 땅의 큰 알림은 `ui/land_sign.gd`, 유닛 위의 효과 글씨는 `view/boons.gd`입니다. 여럿이 싸울 때는 `view/flair.gd`가 가까이 겹친 불빛을 줄이고 같은 유닛의 숫자를 합치며, 유닛이 다섯 이상 선 땅의 긴 글씨는 잠시 숨습니다. 함성은 `tools/sounds.py`가 목소리 없이 계산해서 만듭니다.
 

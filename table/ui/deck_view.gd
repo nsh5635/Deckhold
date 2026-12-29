@@ -173,9 +173,10 @@ func _bonds(cards: Array) -> void:
 			Style.write(row, title, Vector2(60, 19), Style.fit(title, 15, r.size.x - 160), Style.CREAM if level else Style.SOFT, 0)
 			var line := Boons.bond_line(_rules, tribe)
 			Style.write(row, line, Vector2(60, 40), Style.fit(line, 13, r.size.x - 76, Style.TEXT), ink if level else Style.SOFT, 0, 0, Style.TEXT)
+			var kinds := Words.of("%d종") % n
 			for i in 3: # how many are there of the three that it takes
-				row.draw_circle(Vector2(r.size.x - 76 + i * 14, 19), 5, ink if i < n else Color(1, 1, 1, 0.16), true, -1, true)
-			Style.write(row, Words.of("%d종") % n, Vector2(r.size.x - 14, 19), 13, Style.CREAM, 1))
+				row.draw_circle(Vector2(r.size.x - 58 - Style.wide(kinds, 13) + i * 14, 19), 5, ink if i < n else Color(1, 1, 1, 0.16), true, -1, true)
+			Style.write(row, kinds, Vector2(r.size.x - 14, 19), 13, Style.CREAM, 1))
 		column.add_child(row)
 	_tell("같은 종족의 서로 다른 유닛이 전장에 2종, 3종 함께 있으면 켜집니다.")
 

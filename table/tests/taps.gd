@@ -68,7 +68,7 @@ func _learn(hud: Hud) -> void:
 			hud._process(0.05)
 			if i % 20 == 0:
 				Pupil.act(hud._coach, _main.fight.game, hud._hand)
-			if hud._end._buttons.visible:
+			if hud._end.visible and hud._end._t > 3:
 				break
 		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
 		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
@@ -200,14 +200,47 @@ func _walk(hud: Hud) -> void:
 	hud._go("account")
 	await _tap((hud._now as AccountView).picks["vampire"])
 	_is("another face", Profile.new().face == "vampire")
+	var page := hud._now as AccountView
+	page.open()
+	await _tap(page.pen)
+	_is("the pen opens the sheet for the name", page.naming.visible)
+	page.naming.line.text = "별하나"
+	await _tap(page.naming._on)
+	_is("a name of one's own", Profile.new().name == "별하나" and not page.naming.visible)
+	hud.me.wins = maxi(1, hud.me.wins)
+	var gems := hud.me.gems
+	await _tap(page.medals["first_win"])
+	_is("a medal is taken", Profile.new().gems == gems + 5)
+	hud._go("lobby")
+	await _tap(hud._lobby._island)
+	_is("the castle in the lobby leads to the castles", hud._now == hud._castles)
+	await _tap(hud._castles.tiles["elf"])
+	await _tap(hud._castles.take)
+	_is("one that is not owned leads to the shop", hud._now == hud._shop)
+	hud.me.gold += 5000
+	await _tap(hud._shop.buys["castle elf"])
+	await _tap(hud._shop.buys["castle elf"])
+	_is("where it is bought, twice", Profile.new().castles.get("elf") == 2)
+	hud._go("lobby")
+	hud._go("deck")
+	await _tap(hud._decks._castle)
+	await _tap(hud._castles.tiles["elf"])
+	await _tap(hud._castles.take)
+	await _tap(hud._castles.raise)
+	_is("it is chosen and raised", Profile.new().castle == "elf" and Profile.new().castle_level("elf") == 2)
+	hud._back()
+	_is("back to the decks", hud._now == hud._decks)
+	hud._back()
+	_is("and to the lobby, where it stands", hud._now == hud._lobby and hud._lobby._hall.castle == "elf")
 	hud._go("settings")
-	await _tap(hud._menus["settings"].rows[4])
+	await _tap(hud._menus["settings"].rows[-1])
 	_is("the settings lead to the languages", hud._now == hud._menus["tongue"])
 	hud._back()
 	_is("and back", hud._now == hud._menus["settings"])
 	await _tap(hud._menus["settings"].rows[0])
 	_is("no trembling", not Profile.new().buzz)
 	await _tap(hud._menus["settings"].rows[0])
+	hud._now.open()
 	for q: Array in [[1, 0.0, 0], [1, 0.8, 8], [2, 0.3, 3], [2, 0.7, 7]]:
 		var bar: Control = hud._menus["settings"].rows[q[0]]
 		await create_timer(0.3).timeout
@@ -362,6 +395,12 @@ func _is(what: String, right: bool) -> void:
 
 
 func _tap(c: Control) -> void:
+	var above: Node = c.get_parent()
+	while above and not above is ScrollContainer:
+		above = above.get_parent()
+	if above: # far down on its page
+		(above as ScrollContainer).ensure_control_visible(c)
+		await create_timer(0.1).timeout
 	await create_timer(0.3).timeout # laid out by now
 	await _tap_at(c.get_global_rect().get_center())
 

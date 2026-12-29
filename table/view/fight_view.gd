@@ -49,6 +49,7 @@ var held_ok: bool
 var still := false ## a finger is on the table or on a card: the eye must not move by itself
 var zooms := true ## great skills are looked at from nearby
 var teaches := false ## one of the first matches: our castle cannot fall
+var foe_stands := false ## and theirs waits for the last step
 var foe_waits := false ## and the other side waits until its lesson begins
 
 var _lands: LandsView
@@ -181,6 +182,7 @@ func _clear() -> void:
 	was_y.clear()
 	held_card = ""
 	teaches = false
+	foe_stands = false
 	foe_waits = false
 	_looked = -99
 	_joined = [{}, {}]
@@ -266,8 +268,9 @@ func step() -> void:
 		if not (foe_waits and i == 0):
 			_brains[i].think()
 	game.step()
-	if teaches:
-		game.decks[0].hp = maxf(game.decks[0].hp, game.decks[0].max_hp * 0.35)
+	for team in 2:
+		if [teaches, foe_stands][team]:
+			game.decks[team].hp = maxf(game.decks[team].hp, game.decks[team].max_hp * 0.35)
 	_bind()
 	for u in game.units:
 		if not _by_id.has(u.id):
