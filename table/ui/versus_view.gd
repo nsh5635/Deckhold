@@ -86,7 +86,7 @@ func _draw() -> void:
 	var shade: Color = SHADES[foe]
 	var y := maxf(208, size.y * 0.222)
 	_word(_rules.tribes[foe], Vector2(ScreenFit.column(size.x, 20).x, y), 32, shade)
-	_word("%s, %s" % [Words.of(_rules.tables[_choice.table]["name"]), Words.of(LEVELS[_choice.table])], Vector2(ScreenFit.column(size.x, 21).x, y + 30), 16, shade)
+	_word("%s · %s" % [Words.of(_rules.tables[_choice.table]["name"]), Words.of(LEVELS[_choice.table])], Vector2(ScreenFit.column(size.x, 21).x, y + 30), 16, shade)
 	draw_set_transform_matrix(Transform2D(Vector2(1, -0.06), Vector2(-0.2, 1), (a + b) / 2 + Vector2(0, -2)))
 	Style.title(self, "VS", Vector2.ZERO, 54, 0, Color("33190a"), 15, 4)
 	draw_set_transform(Vector2.ZERO)

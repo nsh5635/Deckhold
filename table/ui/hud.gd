@@ -233,9 +233,9 @@ func _make_menus() -> void:
 	t.home = "settings"
 	for q in Words.TONGUES:
 		t.choice(q[1], "globe", func() -> bool: return Words.now == q[0], func() -> void:
+			me.tongue = q[0]
+			me.keep()
 			if Words.now != q[0]:
-				me.tongue = q[0]
-				me.keep()
 				spoken.emit(q[0]))
 	_menus["tongue"] = t
 	var version := Style.label(Words.of("덱홀드 %s") % ProjectSettings.get_setting("application/config/version"), 14, Style.SOFT, Style.TEXT)

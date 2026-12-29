@@ -35,7 +35,7 @@ def main():
         letters = "".join(sorted(set("".join(w[i] for w in words.values()))))
         for face, (family, weight) in FACES.items():
             cut(f"{fonts}/{family}{script}.ttf", weight, "".join(c for c in letters if ord(c) > 127), f"{tongue}_{face}")
-    cut(f"{fonts}/notosanssc.ttf", 700, "日本語简体中文繁體", "tongues")
+    cut(f"{fonts}/notosanssc.ttf", 700, "日本語简体中文繁體·", "tongues")
 
 
 main()

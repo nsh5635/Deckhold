@@ -75,7 +75,7 @@ func _paint_pick(b: Button, key: String) -> void:
 		Style.icon(b, SIGNS[key], Vector2(38, mid), 25, Goth.PALE if can else Style.SOFT)
 	else:
 		Goth.sign_(b, key, Vector2(38, mid), 34, Color.WHITE if can else Color(0.5, 0.5, 0.55))
-	Style.write(b, _choice.deck_name(key), Vector2(60, mid), Style.fit(_choice.deck_name(key), 16, b.size.x - 60 - (28 if _choice.can(key) and key != _choice.deck else 74 if not _choice.can(key) else 48)), Style.CREAM if can else Style.SOFT, 0)
+	Style.write(b, _choice.deck_name(key), Vector2(60, mid), Style.fit(_choice.deck_name(key), 16, b.size.x - 60 - (48 if key == _choice.deck else 22 if can else 64 if _choice.missing(key) else 74)), Style.CREAM if can else Style.SOFT, 0)
 	if key == _choice.deck:
 		Style.icon(b, "yes", Vector2(b.size.x - 34, mid), 19, Goth.PALE)
 	elif not can:

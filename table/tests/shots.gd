@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
-##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
+##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -22,6 +22,14 @@ func _run() -> void:
 	_main.set_process(false)
 	_main.hud.set_process(false)
 	_main.hud.me.gain(_main.fight.rules.cards.keys().filter(func(id: String) -> bool: return not _main.hud.me.count(id)))
+	var tongue := Words.HOME
+	if args.size() > 1 and args[1].begins_with("tongue="):
+		tongue = args[1].get_slice("=", 1)
+		args.remove_at(1)
+	_main.speak(tongue)
+	_main.hud.set_process(false)
+	_main.hud._go("lobby")
+	await create_timer(0.3).timeout
 	RenderingServer.render_loop_enabled = false # only what is saved is drawn
 	for name_ in args.slice(1) if args.size() > 1 else PackedStringArray(["menu", "play", "drag", "spell", "aura", "alarm", "magic", "near", "fight", "goblin", "dark", "human", "pause", "end"]):
 		await call("_shot_" + name_)
@@ -223,6 +231,10 @@ func _shot_news() -> void:
 
 func _shot_settings() -> void:
 	await _page("settings")
+
+
+func _shot_tongue() -> void:
+	await _page("tongue")
 
 
 func _shot_versus() -> void:

@@ -4,11 +4,12 @@ extends RefCounted
 ## in the other languages. Style.write, Style.wide, Goth.serif and every Label and Button look a plain word up by
 ## themselves. Words that are put together do it before: Words.of("카드 %d장") % n.
 
+const UNSPACED := ["ja", "zh_CN", "zh_TW"] ## written without spaces
 const FILE := "res://data/tongues/words.json"
 const HOME := "ko"
 ## as Godot names it, its own name, and the font that has its letters
 const TONGUES: Array[Array] = [["ko", "한국어", ""], ["en", "English", ""], ["ja", "日本語", "ja"], ["zh_CN", "简体中文", "cn"], ["zh_TW", "繁體中文", "tw"]]
-const NAMES := preload("res://fonts/tongues.otf") ## only the letters of the five names
+const NAMES := preload("res://fonts/tongues.otf") ## only the letters of the five names, and the dot that the headings lack
 static var now := HOME
 static var _said: Translation
 
@@ -75,3 +76,9 @@ static func of(word: String) -> String:
 ## The name a person was given at the start is a word and a number
 static func who(name: String) -> String:
 	return of("용사") + name.trim_prefix("용사") if name.trim_prefix("용사").is_valid_int() else name
+
+
+## Where a long name without spaces is best cut in two: after its last "of", or in the middle
+static func cut(name_: String) -> int:
+	var at := maxi(name_.rfind("の"), maxi(name_.rfind("た"), name_.rfind("的"))) + 1
+	return at if at > 0 else name_.length() / 2

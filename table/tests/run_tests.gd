@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_check_cards(rules)
 	_check_pictures(rules)
 	_check_letters()
+	_check_tongues(rules)
 	_check_profile()
 	_check_packs(rules)
 	_check_own_cards(rules)
@@ -62,7 +63,7 @@ func _check_letters() -> void:
 	var words := ""
 	for folder: String in ["ui", "data"]:
 		for file in DirAccess.get_files_at("res://" + folder):
-			if file.get_extension() in ["gd", "json"]:
+			if file.get_extension() in ["gd", "json"] and file != "words.gd":
 				words += FileAccess.get_file_as_string("res://%s/%s" % [folder, file])
 	var none := ""
 	for i in words.length():
@@ -76,6 +77,72 @@ func _check_letters() -> void:
 		if c >= 0xAC00 and c <= 0xD7A3 and not Goth.SERIF.has_char(c) and not none.contains(words[i]):
 			none += words[i]
 	_ok(none == "", "letters that the font of the headings does not have: " + none)
+
+
+## Every word on the screen is said in every language, with letters that its fonts have, and the pictures of the cards too.
+## After a new word: a line in data/tongues/words.json, then tools/fonts.py; after a new card: tools/cards/words.<language>.json
+func _check_tongues(rules: Rules) -> void:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Words.FILE))
+	var hangul := RegEx.create_from_string("[가-힣]")
+	var mark := RegEx.create_from_string("%[ds%]")
+	var marks := func(text: String) -> Array: return mark.search_all(text).map(func(m: RegExMatch) -> String: return m.get_string())
+	for word: String in all:
+		var said: Array = all[word]
+		_ok(said.size() == Words.TONGUES.size() - 1 and said.all(func(t: String) -> bool: return t != "" and not hangul.search(t) and marks.call(t) == marks.call(word)), "in other languages: " + word)
+	var seen: Array[String] = []
+	var literal := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for folder: String in ["ui", "view"]:
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.get_extension() == "gd" and file not in ["start_view.gd", "words.gd"]:
+				for line in FileAccess.get_file_as_string("res://%s/%s" % [folder, file]).split("\n"):
+					if not line.strip_edges().begins_with("#") and "\"을\"" not in line: # the ending of Korean words
+						for m in literal.search_all(line.get_slice(" # ", 0).get_slice(" ## ", 0)):
+							seen.append(m.get_string(1).c_unescape())
+	for file: String in ["menus", "news", "shop"]:
+		_words_in(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)), seen)
+	for c: CardDef in rules.cards.values():
+		seen.append(c.name)
+	for d: Dictionary in rules.lands.values() + rules.bonds.values().filter(func(b: Variant) -> bool: return b is Dictionary) + rules.ready.values() + rules.tables:
+		for key: String in ["name", "ours", "theirs"]:
+			seen.append(d.get(key, ""))
+	seen.append_array(rules.tribes.values())
+	for word in seen:
+		if hangul.search(word) and not all.has(word) and word != "용사%d": # Words.who
+			_ok(false, "no other language says: " + word)
+	for i in range(1, Words.TONGUES.size()):
+		var tongue: String = Words.TONGUES[i][0]
+		Words.use(tongue)
+		var none := ""
+		for word: String in all:
+			for font: FontFile in [Style.BOLD, Style.TEXT, Goth.SERIF]:
+				for letter: String in all[word][i - 1]:
+					var has := func(f: Font) -> bool: return f.has_char(letter.unicode_at(0))
+					if letter.unicode_at(0) > 32 and not has.call(font) and not font.fallbacks.any(has) and letter not in none:
+						none += letter
+		_ok(none == "", "%s: letters that its fonts do not have: %s; run tools/fonts.py" % [tongue, none])
+		var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/cards/words.%s.json" % tongue))
+		var painted: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/cards/%s/painted.json" % tongue))
+		for id: String in rules.cards:
+			var c := rules.cards[id]
+			var w: Dictionary = words[id]
+			var said := "|".join([c.name, str(c.cost), str(roundi(c.show / 10)), str(roundi(c.hp / 10)), c.text, w["name"], w["short"], w["story"], w["text"]])
+			_ok(painted.get(id) == said and all[c.name][i - 1] == w["name"], "%s in %s: its picture says something else; run tools/cards/make_cards.py" % [id, tongue])
+			_ok(["full", "face"].all(func(kind: String) -> bool: return ResourceLoader.exists("res://art/cards/%s/%s_%s.webp" % [tongue, id, kind])), "%s in %s: its pictures" % [id, tongue])
+	Words.use(Words.HOME)
+	for q: Array in [["ko_KR", "ko"], ["en_US", "en"], ["ja_JP", "ja"], ["zh_CN", "zh_CN"], ["zh_Hans_CN", "zh_CN"], ["zh_TW", "zh_TW"], ["zh_Hant_TW", "zh_TW"], ["zh-Hant-HK", "zh_TW"], ["zh_Hans_HK", "zh_CN"], ["zh", "zh_CN"], ["fr_FR", "en"]]:
+		_ok(Words.guess(q[0]) == q[1], "a phone in %s begins in %s" % q)
+	_ok(Words.who("용사1234") == "용사1234" and Words.of("땅") == "땅", "Korean stays as it is")
+
+
+func _words_in(what: Variant, into: Array[String]) -> void:
+	if what is String:
+		into.append(what)
+	elif what is Array or what is Dictionary:
+		for key: Variant in what:
+			if what is Array:
+				_words_in(key, into)
+			elif key != "_":
+				_words_in(what[key], into)
 
 
 func _check_profile() -> void:

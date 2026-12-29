@@ -567,8 +567,12 @@ func _paint_front() -> void:
 		Goth.serif(c, p["name"] if _left.size() < 2 else Words.of("%s %d팩") % [Words.of(p["name"]), _left.size()], Vector2(x, top + 62), 36, Color(Goth.PALE, before))
 		Style.write(c, Words.of("카드 %d장 · %s 이상 1장 보장") % [_packs.size, Words.of(_packs.grades[_packs.least]["name"])], Vector2(x, top + 100), 14, Color(1, 1, 1, before), 0.5, 1)
 		var odds := _packs.odds()
-		for i in odds.size():
-			Style.write(c, "%s %s" % [Words.of(_packs.grades[i]["name"]), OddsSheet.part(odds[i])], Vector2(x + (i - 1.5) * 84, top + 126), 14, Color(_packs.grades[i]["color"], before), 0.5, 1)
+		var parts := range(odds.size()).map(func(i: int) -> String: return "%s %s" % [Words.of(_packs.grades[i]["name"]), OddsSheet.part(odds[i])])
+		var gap := 18.0
+		var at := x - (parts.reduce(func(sum: float, t: String) -> float: return sum + Style.wide(t, 14) + gap, -gap) as float) / 2
+		for i in parts.size():
+			Style.write(c, parts[i], Vector2(at, top + 126), 14, Color(_packs.grades[i]["color"], before), 0, 1)
+			at += Style.wide(parts[i], 14) + gap
 	var legend := _shown_legend()
 	if legend:
 		var k := Sparks.part(_t, legend["f"] + 0.12, 0.3)

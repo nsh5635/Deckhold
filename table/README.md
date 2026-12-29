@@ -48,6 +48,17 @@
 
 진동은 안드로이드의 `VIBRATE` 권한을 쓰고, 설정에서 끌 수 있습니다.
 
+## 언어
+
+한국어, 영어, 일본어, 중국어 간체와 번체(대만)로 할 수 있고, 처음에는 휴대폰의 언어를 따릅니다. 설정의 "언어"에서 바꿉니다. 코드와 데이터는 모두 한국어로 쓰고, `ui/words.gd`가 `data/tongues/words.json`에서 다른 언어의 말을 찾습니다.
+
+- **화면의 말을 새로 쓰거나 고치면** `words.json`에 같은 한국어를 열쇠로 네 언어의 말을 적습니다: `"한국어": [영어, 일본어, 간체, 번체]`. 숫자가 들어가는 말은 코드에서 `Words.of("카드 %d장") % n`처럼 씁니다. 빠뜨리면 검사가 알려 줍니다.
+- 그다음 `tools/fonts.py <Noto 글꼴 폴더>`를 다시 돌립니다. 게임에 쓰인 글자만 담은 글꼴 `fonts/{ja,cn,tw}_*.otf`을 만듭니다.
+- 카드 그림의 말은 `tools/cards/words.<언어>.json`에 있고 `tools/cards/make_cards.py <글꼴 폴더> tongue=en`처럼 언어마다 뽑습니다. 그림 전체가 아니라 글자가 있는 띠만 `art/cards/<언어>/`에 저장해 한국어 카드 위에 겹칩니다(언어마다 약 2.4MB).
+- 화면 확인: `tests/shots.gd -- <폴더> tongue=ja lobby shop …`
+
+번역은 Claude가 한 것이고 원어민이 보지 않았습니다.
+
 ## 검사
 
     for i in 0 1 2 3; do godot --headless --path table -s tests/run_tests.gd -- $i/4 & done; wait

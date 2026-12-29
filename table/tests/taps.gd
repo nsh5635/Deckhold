@@ -1,7 +1,7 @@
 extends SceneTree
 ## Walks through the pages with real taps, plays a match to its end and comes back:
-##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/taps.gd [-- pages|cards|match]
-## Without a word all three parts; side by side each needs its own XDG_DATA_HOME.
+##   xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 --fixed-fps 60 -s tests/taps.gd [-- pages|cards|match|tongues]
+## Without a word all four parts; side by side each needs its own XDG_DATA_HOME.
 
 var _main: Node
 var _failed := 0
@@ -23,6 +23,7 @@ func _run() -> void:
 	while not _main.hud:
 		await process_frame
 	_main.set_process(false)
+	RenderingServer.render_loop_enabled = false # nothing is looked at; needs --fixed-fps, and goes if the game gets GPU particles
 	var hud: Hud = _main.hud
 	hud.choice.take_table(0)
 	hud.choice.take_deck("own")
@@ -33,11 +34,16 @@ func _run() -> void:
 	if part in ["", "pages"]:
 		await _walk(hud)
 	if part in ["", "cards"]:
+		var slow := func() -> void: OS.delay_msec(16) # the fan and the sounds go by the real clock
+		process_frame.connect(slow)
 		await _turn_cards(hud)
 		await _shop(hud)
+		process_frame.disconnect(slow)
 		await _own_deck(hud)
 	if part in ["", "match"]:
 		await _match(hud)
+	if part in ["", "tongues"]:
+		await _speak()
 	for file: String in [Choice.FILE, Profile.FILE]:
 		if kept.has(file):
 			FileAccess.open(file, FileAccess.WRITE).store_string(kept[file])
@@ -136,6 +142,10 @@ func _walk(hud: Hud) -> void:
 	await _tap((hud._now as AccountView).picks["vampire"])
 	_is("another face", Profile.new().face == "vampire")
 	hud._go("settings")
+	await _tap(hud._menus["settings"].rows[4])
+	_is("the settings lead to the languages", hud._now == hud._menus["tongue"])
+	hud._back()
+	_is("and back", hud._now == hud._menus["settings"])
 	await _tap(hud._menus["settings"].rows[0])
 	_is("no trembling", not Profile.new().buzz)
 	await _tap(hud._menus["settings"].rows[0])
@@ -151,6 +161,26 @@ func _walk(hud: Hud) -> void:
 		await _tap_at(row.global_position + Vector2(160 + (i + 0.5) * (row.size.x - 178) / 3, 40))
 		_is("words %s" % ScreenFit.NAMES[i], Profile.new().bigness == i and root.content_scale_size == Vector2i((ScreenFit.LEAST * ScreenFit.SIZES[i]).round()))
 	hud._go("lobby")
+
+
+## Every language by its row, and a match in the last one
+func _speak() -> void:
+	for i: int in [1, 2, 3, 4, 0, 4]:
+		_main.hud._go("tongue")
+		await create_timer(0.3).timeout
+		await _tap(_main.hud._menus["tongue"].rows[i])
+		await create_timer(0.3).timeout
+		var hud: Hud = _main.hud
+		_is("speaks %s" % Words.TONGUES[i][0], Words.now == Words.TONGUES[i][0] and Profile.new().tongue == Words.now and hud._now == hud._menus["tongue"])
+		_is("the cards too", (_main.fight.faces.face("zombie") is WordedFace) == (i > 0) and (Words.of("전투") == "전투") == (i == 0))
+	Words.use(Words.HOME)
+	Words.begin()
+	_is("and still does when it is opened again", Words.now == "zh_TW")
+	_main.hud.begin(0)
+	for i in 60:
+		_main.fight.run(0.05)
+		_main.hud._process(0.05)
+	_is("a match runs in it", _main.fight.playing)
 
 
 func _again(hud: Hud) -> Choice:

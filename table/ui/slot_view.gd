@@ -20,6 +20,9 @@ func _init(c: CardDef, small: String) -> void:
 		_lines = [called.get_slice(" ", called.get_slice_count(" ") - 1)]
 	else:
 		_lines = called.split(" ") if called.length() > 5 else PackedStringArray([called])
+	if called.length() > 5 and Words.now in Words.UNSPACED:
+		var cut := Words.cut(called)
+		_lines = [called.substr(cut)] if c.land else [called.left(cut), called.substr(cut)]
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
