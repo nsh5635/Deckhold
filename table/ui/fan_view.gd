@@ -15,7 +15,6 @@ const NEAR := 2.08 ## how large the middle card is, and the others
 const FAR := 1.5
 const GATHER := 0.65 ## seconds
 const SPREAD := 1.06
-const BACK := preload("res://art/card_back.png")
 
 enum Phase {REST, GATHER, SPREAD}
 
@@ -201,7 +200,7 @@ func _draw_card(i: int) -> void:
 	if face and flip > 0:
 		draw_texture_rect(face, r, false, Color(light, light, light, seen))
 	else:
-		Style.picture(self, BACK, r, 5, Color(light, light, light, seen))
+		Style.picture(self, CardBack.now(), r, 5, Color(light, light, light, seen))
 
 
 # ---- the finger

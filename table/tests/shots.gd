@@ -472,6 +472,31 @@ func _shot_ground() -> void:
 	await create_timer(0.35).timeout
 
 
+## The prizes of the levels: all taken, and the page moved down to them
+func _shot_ranks() -> void:
+	for n in [2, 3, 4, 5, 8, 10, 15, 25, 30]:
+		Ranks.take(_main.hud.me, n)
+	await _page("ranks")
+
+
+func _shot_ranks2() -> void:
+	await _shot_ranks()
+	await create_timer(0.3).timeout
+	(_main.hud._now as PlainPage)._scroll.scroll_vertical = 480
+
+
+## The lobby, the deck and the table of who wears all of it
+func _shot_worn() -> void:
+	await _shot_ranks()
+	await _page("lobby")
+
+
+func _shot_slots() -> void:
+	await _shot_ranks()
+	_main.hud.choice.take_deck("own")
+	await _page("deck")
+
+
 ## One card for dust
 func _shot_drawn() -> void:
 	_main.hud._go("army")

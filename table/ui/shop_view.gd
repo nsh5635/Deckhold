@@ -211,15 +211,7 @@ func _buy(p: Dictionary, n: int) -> void:
 	if not _me.pay(p["pay"], int(p["price"]) * n):
 		_say("금화가 모자랍니다. 전투에서 이기면 모입니다" if p["pay"] == "gold" else "보석이 모자랍니다. 전투에서 이기면 모입니다")
 		return
-	var packs := []
-	for i in n: # they are in the collection before the first is torn open: nothing is lost if the game is closed
-		var pack: Array[Dictionary] = []
-		for id in _packs.open(p["key"], _dice):
-			pack.append({"card": id, "grade": _packs.grade(id), "fresh": not _me.cards.has(id)})
-			_me.gain([id])
-		packs.append(pack)
-	_me.opened += n
-	_me.keep()
+	var packs := _packs.deal(_me, p["key"], n, _dice)
 	Sound.play("coin")
 	Tally.note("pack_open", {"pack": p["key"], "count": n, "paid": p["pay"], "price": int(p["price"]) * n})
 	bought.emit(p["key"], packs)

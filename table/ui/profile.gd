@@ -15,6 +15,12 @@ var level: int
 var experience: int ## since the last level
 var gold: int
 var gems: int
+var prizes := [] ## levels of the account whose prize was taken, see Ranks
+var back := "" ## of the cards
+var rim := "" ## round the picture
+var title := "" ## under the name
+var slot: int ## which of the own decks is the one below
+var stock := [] ## the others: cards and lands
 var dust: int ## of ground cards, see Dust
 var trophies: int
 var best: int ## the most trophies ever
@@ -98,7 +104,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock"]
 
 
 ## Experience for the next level
@@ -147,10 +153,11 @@ func _learn(much: int) -> int:
 	return up
 
 
-## Something that is not from a match: gold, gems, exp. Gives back the levels that came with it
+## Something that is not from a match: gold, gems, dust, exp. Gives back the levels that came with it
 func receive(what: Dictionary) -> int:
 	gold += int(what.get("gold", 0))
 	gems += int(what.get("gems", 0))
+	dust += int(what.get("dust", 0))
 	var up := _learn(int(what.get("exp", 0)))
 	keep()
 	return up

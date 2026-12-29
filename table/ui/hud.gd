@@ -354,6 +354,11 @@ func language_home(to: String = "") -> String:
 
 
 ## The places of the bar below, and the pages of the small signs
+## The backs of the cards on the table
+func _wear() -> void:
+	_fight.wear(CardBack.now())
+
+
 func _make_menus() -> void:
 	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MenuView.FILE))
 	for key: String in file:
@@ -361,6 +366,15 @@ func _make_menus() -> void:
 	_menus["shop"] = _shop
 	_menus["account"] = AccountView.new(me, _fight.rules, choice)
 	_menus["news"] = NewsView.new(me)
+	var ranks := RanksView.new(me, _packs)
+	_menus["ranks"] = ranks
+	ranks.won.connect(func(list: Array) -> void:
+		_pack.bring(Packs.ANY, list)
+		_after = ranks
+		_open(_pack))
+	CardBack.follow(me)
+	me.changed.connect(_wear)
+	_wear()
 	var s := MenuView.new("설정", "battle")
 	s.switch("진동", "카드를 돌리고 팩을 열 때 울립니다", "bolt", func() -> bool: return me.buzz, func() -> void:
 		me.buzz = not me.buzz

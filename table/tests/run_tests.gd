@@ -857,6 +857,57 @@ func _check_greeting(rules: Rules) -> void:
 	g.close()
 
 
+## What the levels of the account bring
+func _check_ranks(rules: Rules, packs: Packs) -> void:
+	var file := "user://rank_test%d.json" % OS.get_process_id()
+	var me := Profile.new(file)
+	for n in range(2, Ranks.last() + 2):
+		var p := Ranks.prize(n)
+		_ok(p.size() > 0 and Ranks.lines(p).size() == p.size(), "level %d brings something, and it can be told" % n)
+		for what in Ranks.WORN:
+			_ok(not p.has(what) or Ranks.data[what].has(p[what]), "it is known what is worn: %d" % n)
+	for what in Ranks.WORN:
+		for key: String in Ranks.data[what]:
+			_ok(not key or Ranks.level_for(what, key) > 1, "%s %s comes with a level" % [what, key])
+			_ok(what != "back" or not key or CardBack.of(key) != CardBack.FIRST, "a back of its own: " + key)
+	var trial := Trial.on
+	Trial.on = false
+	_ok(not Ranks.any_ready(me) and Ranks.take(me, 2).is_empty(), "nothing at the first level")
+	me.level = 10
+	var gold := me.gold
+	_ok(Ranks.take(me, 2).size() > 0 and me.gold > gold and Ranks.take(me, 2).is_empty(), "a prize is taken once")
+	_ok(not Ranks.has(me, "back", "ruby") and Ranks.take(me, 10).has("pack") and me.back == "ruby", "what is worn is put on at once")
+	Ranks.wear(me, "back", "night")
+	_ok(me.back == "ruby", "only what one has can be worn")
+	Ranks.wear(me, "back", "")
+	_ok(Profile.new(file).back == "" and Ranks.taken(Profile.new(file), 10), "and it is kept")
+	var many := me.cards.values().reduce(func(a: int, b: int) -> int: return a + b, 0) as int
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	_ok(packs.deal(me, Packs.ANY, 2, dice).size() == 2 and me.cards.values().reduce(func(a: int, b: int) -> int: return a + b, 0) == many + 2 * packs.size, "packs are owned at once")
+	var other := "user://rank_choice%d.json" % OS.get_process_id()
+	var choice := Choice.new(rules, me, packs, other)
+	choice.turn_to(1)
+	_ok(me.slot == 0 and Ranks.slots(me) == 1, "a second deck needs its level")
+	Ranks.take(me, 3)
+	me.gain(["wall_archer", "vampire"])
+	var first := me.own_cards.duplicate()
+	choice.turn_to(1)
+	_ok(me.slot == 1 and me.own_cards == first, "the second deck begins as a copy")
+	var out: String = me.own_cards[0]
+	choice.swap(out, "vampire")
+	choice.turn_to(0)
+	_ok(me.own_cards == first and "vampire" not in me.own_cards, "the first one stayed as it was")
+	choice = Choice.new(rules, Profile.new(file), packs, other)
+	choice.turn_to(1)
+	_ok("vampire" in choice._me.own_cards and out not in choice._me.own_cards, "and the second one is kept")
+	Trial.on = true
+	_ok(Ranks.any_ready(Profile.new(file)), "the trial version opens all of them")
+	Trial.on = trial
+	Keeper.drop(file)
+	Keeper.drop(other)
+
+
 ## A card grows with doubles and gold, and is stronger in the match
 func _check_levels(rules: Rules) -> void:
 	var packs := Packs.new(rules)
@@ -902,6 +953,7 @@ func _check_levels(rules: Rules) -> void:
 	var had := me.cards.duplicate()
 	var got := dust.draw(me, lot)
 	_ok(me.cards[got] == had.get(got, 0) + 1 and me.dust == dust.price * 3999, "one card for dust")
+	_check_ranks(rules, packs)
 	Keeper.drop(file)
 	var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie", "firestorm"], ["zombie"]])
 	g.levels[0] = {"zombie": 3, "firestorm": 5}

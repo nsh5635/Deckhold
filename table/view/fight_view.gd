@@ -1158,3 +1158,9 @@ func _end(dt: float) -> void:
 	_over += dt
 	if _over > 5:
 		demo()
+
+
+## The backs of all cards on the table
+func wear(back: Texture2D) -> void:
+	_lands.wear(back)
+	_props.wear(back)

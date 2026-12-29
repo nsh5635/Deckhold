@@ -17,6 +17,8 @@ var _gust: float ## how hard the air is moved, 0 to 1
 var _wind: float ## seconds that a wind still blows over the table
 
 
+var _backs: ShaderMaterial
+
 func _init() -> void:
 	add_child(_leaves)
 	add_child(_god)
@@ -49,6 +51,7 @@ func _init() -> void:
 	_fire(Vector3(-0.95, 0.55, -3.35), 1.0, 4.6)
 	var card := Shapes.plate(0.5, 0.7, 0.04)
 	var back := Shapes.painted(preload("res://art/card_back.png"))
+	_backs = back
 	for i in 12:
 		var n := Shapes.node(card, back, self)
 		n.position = Vector3(1.15 + randf_range(-0.012, 0.012), 0.012 + i * 0.012, 3.05 + randf_range(-0.012, 0.012))
@@ -124,3 +127,8 @@ func flicker(now: float, dt: float) -> void:
 		_glows[i].set_shader_parameter("strength", 0.42 * k * (1 + 0.35 * _gust))
 	for i in _shines.size():
 		_shines[i].scale = Vector3.ONE * (1 + 0.06 * sin(now * 2.2 + i * 1.7) + 0.03 * sin(now * 9 + i)) * (1 + _gust * 0.22 * sin(now * 21 + i * 1.9))
+
+
+## The backs of the cards that lie beside the board
+func wear(back: Texture2D) -> void:
+	_backs.set_shader_parameter("picture", back)

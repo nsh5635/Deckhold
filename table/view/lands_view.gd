@@ -50,6 +50,7 @@ var _decks: Array[MeshInstance3D] = [null, null]
 var _castles: Array[String] = ["", ""]
 var _of: Array[String] = ["", ""] ## whose castle stands there
 var aimed := -1 ## the land that a held card would go to now
+var _backs: ShaderMaterial
 var _pile := Node3D.new()
 var _pile_words := Shapes.words(64, 0.0032, _pile)
 var _roads: Dictionary[int, Node3D] = {}
@@ -296,6 +297,11 @@ func breathe(now: float, fx: Fx) -> void:
 			_beds[n].life.run(now, _beds[n].land.position / Shapes.S, fx)
 
 
+## The backs of the cards of the pile
+func wear(back: Texture2D) -> void:
+	_backs.set_shader_parameter("picture", back)
+
+
 ## Three card backs that hover over the middle: its owner draws from them
 func _make_pile() -> void:
 	add_child(_pile)
@@ -303,7 +309,8 @@ func _make_pile() -> void:
 	var shape := Shapes.plate(0.3, 0.42, 0.03)
 	var look := ShaderMaterial.new()
 	look.shader = Fx.MARK
-	look.set_shader_parameter("picture", preload("res://art/card_back.png"))
+	_backs = look
+	wear(preload("res://art/card_back.png"))
 	look.render_priority = 6
 	for i in 3:
 		var c := Shapes.node(shape, look, _pile, false)

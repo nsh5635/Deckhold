@@ -152,6 +152,22 @@ func seek() -> Foe:
 	return foe
 
 
+## Lays another of the own decks out; one that was never used begins as a copy
+func turn_to(slot: int) -> void:
+	if slot == _me.slot or slot < 0 or slot >= Ranks.slots(_me):
+		return
+	while _me.stock.size() < Ranks.slots(_me):
+		_me.stock.append([])
+	_me.stock[_me.slot] = [_me.own_cards.duplicate(), _me.own_lands.duplicate()]
+	var other: Variant = _me.stock[slot]
+	if other is Array and other.size() == 2 and other[0] is Array and other[1] is Array:
+		_me.own_cards = other[0].duplicate()
+		_me.own_lands = other[1].duplicate()
+	_me.slot = slot
+	_me.keep()
+	check()
+
+
 ## Puts another card into the own deck
 func swap(out: String, into: String) -> void:
 	for list: Array in [_me.own_cards, _me.own_lands]:

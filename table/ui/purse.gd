@@ -15,7 +15,7 @@ var _me: Profile
 func _init(me: Profile) -> void:
 	_me = me
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for row: Array in [["level", "account", _paint_level], ["gold", "shop", _paint_money.bind("coin")], ["gems", "shop", _paint_money.bind("gem")]]:
+	for row: Array in [["level", "ranks", _paint_level], ["gold", "shop", _paint_money.bind("coin")], ["gems", "shop", _paint_money.bind("gem")]]:
 		var b := Style.bare(func() -> void: go.emit(row[1]))
 		b.draw.connect((row[2] as Callable).bind(b))
 		buttons[row[0]] = b
@@ -49,6 +49,8 @@ func _paint_level(b: Button) -> void:
 		var r: float = q[0]
 		b.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), q[1])
 	Style.write(b, str(_me.level), c, 15 if _me.level < 100 else 11, Style.INK, 0.5, 0.6)
+	if Ranks.any_ready(_me): # a prize waits
+		LobbyHead.dot(b, Vector2(33, 5))
 
 
 func _paint_money(b: Button, what: String) -> void:

@@ -23,7 +23,6 @@ const SMALL := Vector2i(375, 525) ## dots of a card that lies in its place; the 
 const LIGHTS: Array[Color] = [Color("ffecbe"), Color("5aa5ff"), Color("be69ff"), Color("ffc446")]
 const WORDS: Array[Color] = [Color("ffffff"), Color("8dc3ff"), Color("d3a4ff"), Color("ffd76b")]
 const FOUR := {"human": Color("78a5eb"), "elf": Color("5ad77d"), "goblin": Color("ff5f41"), "dark": Color("b46eff")}
-const BACK := preload("res://art/card_back.png")
 
 var _faces: CardFaces
 var _packs: Packs
@@ -469,7 +468,7 @@ func _paint_card(i: int) -> void:
 	if flat > 0 and c["face"]:
 		_body.draw_texture_rect(c["face"], r, false, Color(1, 1, 1, seen))
 	else:
-		Style.picture(_body, BACK, r, 12, Color(1, 1, 1, seen))
+		Style.picture(_body, CardBack.now(), r, 12, Color(1, 1, 1, seen))
 		if flat > 0:
 			var called := _packs.name_of(c["card"])
 			Style.write(_body, called, Vector2.ZERO, Style.fit(called, 30, CARD.x - 30), Color(Style.CREAM, seen), 0.5, 3)

@@ -99,6 +99,21 @@ func open(key: String, dice: RandomNumberGenerator) -> Array[String]:
 	return sorted
 
 
+## So many packs for this person: the cards are owned at once, nothing is lost if the game is closed before they are torn open.
+## Each pack is a list of card, grade and whether it is the first of its kind
+func deal(me: Profile, key: String, many: int, dice: RandomNumberGenerator) -> Array:
+	var out := []
+	for i in many:
+		var pack_: Array[Dictionary] = []
+		for id in open(key, dice):
+			pack_.append({"card": id, "grade": grade(id), "fresh": not me.cards.has(id)})
+			me.gain([id])
+		out.append(pack_)
+	me.opened += many
+	me.keep()
+	return out
+
+
 ## One card of any people, as likely as in a pack
 func one(dice: RandomNumberGenerator) -> String:
 	var from := pool(ANY, _roll(odds(), dice))

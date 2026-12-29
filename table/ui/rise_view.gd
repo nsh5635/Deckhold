@@ -173,7 +173,7 @@ func _paint_body() -> void:
 		k = Vector2.ONE * (0.82 + 0.18 * Sparks.out(pop) + 0.1 * sin(pop * PI))
 		k.x *= maxf(absf(x), 0.02)
 		if x < 0:
-			picture = PackView.BACK
+			picture = CardBack.now()
 		white = 1.5 * (1 - Sparks.part(_t, BANG, 0.7))
 	if _t > STAMP:
 		k *= 1 + 0.05 * exp(-(_t - STAMP) / 0.09)
