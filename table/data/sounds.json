@@ -50,6 +50,7 @@
   "horn": {"files": ["horn"], "db": -7, "most": 1, "gap": 1, "first": true},
   "count": {"files": ["bell"], "db": -10, "most": 2, "gap": 0.5, "first": true},
   "pack_gather": {"files": ["gather"], "db": -8, "most": 1, "gap": 0.5, "first": true},
+  "pack_tear": {"files": ["rip"], "db": -9, "most": 1, "gap": 0.5, "first": true},
   "pack_burst": {"files": ["burst"], "db": -2, "most": 1, "gap": 0.5, "first": true},
   "pack_common": {"files": ["flip"], "db": -11, "most": 2, "gap": 0.05, "wide": 0.05, "first": true},
   "pack_rare": {"files": ["rare"], "db": -8, "most": 2, "gap": 0.05, "first": true},

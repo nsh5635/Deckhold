@@ -185,9 +185,9 @@ func run(dt: float) -> void:
 			v.rotation = 0
 			v.scale = Vector2.ONE
 		else:
-			v.position = Vector2(size.x / 2 - CardView.SIZE.x / 2 + d * STEP, fan + 16 + a * a * 5.5)
+			v.position = Vector2(size.x / 2 - CardView.SIZE.x / 2 + d * STEP, fan + 16 + a * a * 5.5 - maxf(0, 1 - a) * 8)
 			v.rotation = d * 0.11
-			v.scale = Vector2.ONE * (1 + maxf(0, 1 - a) * 0.17)
+			v.scale = Vector2.ONE * (1 + maxf(0, 1 - a) * 0.22)
 		v.lit = a < 0.5
 		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)

@@ -1,7 +1,8 @@
 class_name CardFaces
 extends Node
-## The front of every card, painted beforehand by tools/cards/make_cards.py: "full" with all its words, and "face" with
-## only its name and one short word, for the hand and for cards that fly to the table; "mid" is the full one halved (tools/cards/small.py). Pictures are large, so they are
+## The front of every card, painted beforehand by tools/cards/make_cards.py: "full", and "mid", the same halved
+## (tools/cards/small.py) for where many are seen. The card looks the same everywhere, in the lobby and in the match:
+## the simple "face" with large letters is no longer shown. Pictures are large, so they are
 ## loaded when they are needed, in the background if someone asks early. Units whose pictures are not here (they are
 ## not in the public repository) get a plain card with their name.
 
@@ -28,7 +29,7 @@ func _file(card: String, kind: String) -> String:
 
 
 func has(card: String) -> bool:
-	return ResourceLoader.exists(_path(card, "face"))
+	return ResourceLoader.exists(_path(card, "full"))
 
 
 ## Begins to load a picture that will be wanted soon
@@ -57,7 +58,7 @@ func _strips(card: String, kind: String) -> String:
 func _take(card: String, kind: String) -> Texture2D:
 	var picture := _fetch(card, _path(card, kind))
 	var words := _strips(card, kind)
-	return WordedFace.new(picture, _fetch(card, words), "mid" if words.ends_with("_mid.webp") else "face" if kind == "face" else "full") if words else picture
+	return WordedFace.new(picture, _fetch(card, words), "mid" if words.ends_with("_mid.webp") else "full") if words else picture
 
 
 func _fetch(card: String, path: String) -> Texture2D:
@@ -69,10 +70,10 @@ func _fetch(card: String, path: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else _plain.get(card)
 
 
-## At once, and kept until the match is over
+## The whole card, small, at once, and kept until the match is over
 func face(card: String) -> Texture2D:
 	if not _held.has(card):
-		_held[card] = _take(card, "face")
+		_held[card] = _take(card, "mid")
 	return _held[card]
 
 

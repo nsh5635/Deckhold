@@ -5,8 +5,7 @@ extends Texture2D
 
 ## Per kind: the size of the whole picture, and the strips in it as [y, height]; they lie one below the other in their file.
 ## tools/cards/make_cards.py cuts them the same way
-const CUT := {"full": [Vector2(750, 1050), [[34, 110], [586, 378]]], "mid": [Vector2(375, 525), [[17, 55], [293, 189]]],
-	"face": [Vector2(384, 536), [[384, 146]]]}
+const CUT := {"full": [Vector2(750, 1050), [[34, 110], [586, 378]]], "mid": [Vector2(375, 525), [[17, 55], [293, 189]]]}
 var under: Texture2D
 var strips: Texture2D
 var kind: String

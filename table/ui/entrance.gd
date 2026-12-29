@@ -16,6 +16,7 @@ var _packs: Packs
 var _rules: Rules
 var _buzz: Buzzer
 var _face: Texture2D
+var _card := "" ## whose large picture is still on its way
 var _name: String
 var _grade: int
 var _team: int
@@ -51,6 +52,8 @@ func play(card: String, team: int) -> float:
 		_awake.take(card)
 	_team = team
 	_face = _faces.face(card)
+	_card = card
+	_faces.ask(card, "full")
 	_name = _rules.cards[card].name
 	_t = 0
 	_dust.clear()
@@ -79,6 +82,7 @@ func hush() -> void:
 	_settle()
 	visible = false
 	_face = null
+	_card = ""
 
 
 func run(dt: float) -> void:
@@ -86,6 +90,11 @@ func run(dt: float) -> void:
 		return
 	var was := _t
 	_t += dt
+	if _card:
+		var large := _faces.got(_card, "full")
+		if large:
+			_face = large
+			_card = ""
 	if _alive:
 		if was < Awakening.LEAPS and _t >= Awakening.LEAPS:
 			leaps.emit()

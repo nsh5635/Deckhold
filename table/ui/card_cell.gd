@@ -12,7 +12,6 @@ var _packs: Packs ## then a card that is not owned stands there as a black shape
 var _growth: Growth
 var _shape: Texture2D
 var _glint: Glint
-var _kind := "face"
 
 
 func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null, packs: Packs = null, growth: Growth = null, whole: bool = false) -> void:
@@ -20,7 +19,6 @@ func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null, pa
 	mouse_filter = MOUSE_FILTER_PASS # so that a finger can also move the page there
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	custom_minimum_size = WHOLE if whole else FACE
-	_kind = "mid" if whole else "face"
 	pressed.connect(on.bind(card.id))
 	_faces = faces
 	_card = card
@@ -46,11 +44,11 @@ func _notification(what: int) -> void:
 				_shape = shape_of(_card)
 				queue_redraw()
 			else:
-				_faces.ask(_card.id, _kind)
+				_faces.ask(_card.id, "mid")
 
 
 func _process(_dt: float) -> void:
-	_face = _faces.got(_card.id, _kind)
+	_face = _faces.got(_card.id, "mid")
 	if _face:
 		set_process(false)
 		queue_redraw()

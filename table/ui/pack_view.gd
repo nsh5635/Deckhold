@@ -8,9 +8,12 @@ signal done
 
 const WIDE := 440.0 ## the stage is drawn as large as the drafts and then fitted to the screen
 const HIGH := 956.0
-const TEAR := 2.2 ## after the tap; then the burst, and the first card
-const BANG := 2.9
-const FIRST := 4.4
+const TEAR := 2.0 ## after the tap; then the burst, and the first card
+const BANG := 3.0
+const FIRST := 4.5
+const CUT := 0.125 ## here, from its top, the pack is torn
+const CURL := 0.5 ## the strip rolls up while it is torn off: the radius in widths of the pack
+const PAPER := Color("f6efdf") ## what shows where the foil is torn
 const REST := 3.0 ## the time stands still so long after the last card
 const STAY: Array[float] = [0.62, 1.15, 1.75, 4.3] ## how long a card of each grade is alone
 const FLIP: Array[float] = [0.16, 0.42, 0.75, 2.1] ## how long it lies face down before
@@ -28,6 +31,8 @@ var _faces: CardFaces
 var _packs: Packs
 var _buzz: Buzzer
 var _key := Packs.ANY
+var _edge := PackedVector2Array() ## where it tears this time, never the same twice; both in parts of the pack
+var _fringe := PackedVector2Array() ## how far the paper stands out there, below the strip and above the pack
 var _left: Array = [] ## the packs, each a list of card, grade, fresh
 var _n := 0
 var _gift: bool ## the first pack, which has no chances to tell
@@ -99,6 +104,10 @@ func _set_out() -> void:
 	_t = 0
 	_late = 0
 	_clear()
+	_edge = ragged()
+	_fringe.clear()
+	for p in _edge:
+		_fringe.append(Vector2(randf_range(0.002, 0.012), randf_range(0.005, 0.018) if randf() < 0.8 else 0.028))
 	_beats = [[0.0, "tap"], [0.35, "gather"], [TEAR, "tear"], [BANG, "burst"]]
 	var at := FIRST
 	for q: Dictionary in _left[_n]:
@@ -295,7 +304,7 @@ func run(dt: float) -> void:
 
 ## What is heard with a trembling; the bang and the first moments of the tearing are one sound
 func _sound(what: String) -> void:
-	if what in ["gather", "burst", "common", "rare", "epic", "legend_wait", "legend"]:
+	if what in ["gather", "tear", "burst", "common", "rare", "epic", "legend_wait", "legend"]:
 		Sound.play("pack_" + what)
 	if what.begins_with("legend"):
 		Sound.hush(4.5 if what == "legend" else 2.5)
@@ -427,10 +436,11 @@ func _paint_grade(c: Control, q: Dictionary, i: int, four: Array[Color]) -> void
 
 ## The pack, and the cards from the lowest to the highest
 func _paint_body() -> void:
-	var full := Sparks.part(_t, 0.15, TEAR - 0.15)
 	var away := 1 - Sparks.part(_t, BANG + 0.04, 0.24)
 	if away > 0:
-		_paint_pack(full * full, Sparks.out(Sparks.part(_t, BANG, 0.55)), away)
+		_paint_pack(Sparks.out(Sparks.part(_t, BANG, 0.55)), away)
+	if _t > TEAR and _t < BANG + 1.1:
+		_paint_shreds(Goth.art("pack_" + _key).get_size())
 	if _t <= BANG + 0.03:
 		return
 	var order := range(_cards.size())
@@ -441,18 +451,100 @@ func _paint_body() -> void:
 	_body.draw_set_transform(Vector2.ZERO)
 
 
-func _paint_pack(sway: float, off: float, a: float) -> void:
+## An uneven line from the left to the right: it wanders, with teeth of every size, as foil and paper tear
+static func ragged() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var x := 0.0
+	var drift := 0.0
+	var side := 1
+	while x < 1:
+		out.append(Vector2(x, CUT + drift + side * (0.004 + 0.03 * pow(randf(), 1.7))))
+		x += randf_range(0.012, 0.055)
+		drift = clampf(drift + randf_range(-0.013, 0.013), -0.022, 0.022)
+		side = -side if randf() < 0.85 else side
+	out.append(Vector2(1, CUT + drift))
+	return out
+
+
+## How far it is torn: by fits and starts, 0 to 1
+func _torn() -> float:
+	var k := Sparks.part(_t, TEAR, BANG - TEAR)
+	return k + 0.045 * sin(k * TAU * 3)
+
+
+## How the pack stands now, trembling before it bursts; x and y of it run from -0.5 to 0.5 of its picture
+func _pack_stand(s: Vector2) -> Transform2D:
+	var full := Sparks.part(_t, 0.15, TEAR - 0.15)
+	var sway := full * full
+	var near := Sparks.soft(Sparks.part(_t, TEAR - 0.35, 0.45)) # closer, to see it tear
+	var big := 150 / s.x * (1 + 0.09 * sway + 0.42 * near + 0.25 * Sparks.out(Sparks.part(_t, BANG, 0.55)))
+	return Transform2D(deg_to_rad(sin(_t * 55) * 2.2 * sway), Vector2.ONE * big, 0, _pack_at() + Vector2(sin(_t * 71) * 4, cos(_t * 63) * 2) * sway)
+
+
+func _paint_pack(off: float, a: float) -> void:
 	var t := Goth.art("pack_" + _key)
 	var s := t.get_size()
-	var at := _pack_at() + Vector2(sin(_t * 71) * 4, cos(_t * 63) * 2) * sway
-	var big := 150 / s.x * (1 + 0.09 * sway + 0.25 * off)
-	var lean := deg_to_rad(sin(_t * 55) * 2.2 * sway)
-	const CUT := 0.125 # here it is torn
-	var top := Transform2D(lean + deg_to_rad(off * 140), Vector2.ONE * big, 0, at + Vector2(off * 120, -off * 230))
-	_body.draw_set_transform_matrix(top)
-	_body.draw_texture_rect_region(t, Rect2(-s / 2, Vector2(s.x, s.y * CUT)), Rect2(0, 0, s.x, s.y * CUT), Color(1, 1, 1, a))
-	_body.draw_set_transform_matrix(Transform2D(lean, Vector2.ONE * big, 0, at + Vector2(0, off * 30)))
-	_body.draw_texture_rect_region(t, Rect2(-s.x / 2, -s.y / 2 + s.y * CUT, s.x, s.y * (1 - CUT)), Rect2(0, s.y * CUT, s.x, s.y * (1 - CUT)), Color(1, 1, 1, a))
+	var stand := _pack_stand(s)
+	var white := Color(1, 1, 1, a)
+	_body.draw_set_transform_matrix(stand)
+	if _t <= TEAR:
+		_body.draw_texture_rect(t, Rect2(-s / 2, s), false, white)
+		_body.draw_set_transform(Vector2.ZERO)
+		return
+	var k := _torn()
+	var paper := Color(PAPER, a)
+	_body.draw_set_transform_matrix(stand.translated(Vector2(0, off * 30)))
+	for i in _edge.size() - 1: # what stays: the paper that stands out, and the pack below the line
+		var p := _edge[i]
+		var q := _edge[i + 1]
+		if q.x <= k:
+			_piece([p - Vector2(0, _fringe[i].y), q - Vector2(0, _fringe[i + 1].y), q, p], s, paper.darkened(0.12), paper.darkened(0.12), null)
+		_piece([p, q, Vector2(q.x, 1), Vector2(p.x, 1)], s, white, white, t)
+	_body.draw_set_transform_matrix(Transform2D(deg_to_rad(off * 140), Vector2(off * 120, -off * 230) + stand.origin) * Transform2D(stand.x, stand.y, Vector2.ZERO))
+	for i in _edge.size() - 1: # the strip above it rolls away where it is torn
+		var p := _edge[i]
+		var q := _edge[i + 1]
+		var dark := func(x: float) -> Color: return white.darkened(0.45 * clampf((k - x) / CURL / 1.9, 0, 1))
+		if q.x <= k:
+			_piece([_rolled(p, k, s), _rolled(q, k, s), _rolled(q + Vector2(0, _fringe[i + 1].x), k, s), _rolled(p + Vector2(0, _fringe[i].x), k, s)], s, paper, paper, null)
+		var up: Array = [Vector2(p.x, 0), Vector2(q.x, 0), q, p]
+		_piece(up.map(func(v: Vector2) -> Vector2: return _rolled(v, k, s)), s, dark.call(p.x), dark.call(q.x), t, up)
+	_body.draw_set_transform(Vector2.ZERO)
+
+
+## Where a point of the strip lies when it is torn as far as k
+func _rolled(v: Vector2, k: float, s: Vector2) -> Vector2:
+	if v.x >= k:
+		return v
+	var turn := (k - v.x) / CURL
+	var round_ := Vector2(k * s.x, CUT * s.y) - Vector2(sin(turn), 1 - cos(turn)) * CURL * s.x
+	return (round_ + Vector2(sin(turn), -cos(turn)) * (CUT - v.y) * s.y) / s
+
+
+## Four corners in parts of the pack, the left two and the right two of one colour
+func _piece(at: Array, s: Vector2, left: Color, right: Color, t: Texture2D, uv: Array = at) -> void:
+	var points := PackedVector2Array()
+	var on := PackedVector2Array()
+	for i in 4:
+		points.append((at[i] - Vector2(0.5, 0.5)) * s)
+		on.append(uv[i])
+	_body.draw_primitive(points, PackedColorArray([left, right, right, left]), on, t)
+
+
+## Shreds that spring from the tear
+func _paint_shreds(s: Vector2) -> void:
+	var stand := _pack_stand(s)
+	for i in 26:
+		var x := Sparks.dice(i, 201)
+		var u := _t - TEAR - x * (BANG - TEAR)
+		if u <= 0 or u > 1.1:
+			continue
+		var from := stand * ((_edge[int(x * (_edge.size() - 1))] - Vector2(0.5, 0.5)) * s)
+		var way := Vector2((Sparks.dice(i, 202) - 0.65) * 240, -120 - 190 * Sparks.dice(i, 203)) * u + Vector2(0, 420 * u * u)
+		var r := 2.5 + 5 * Sparks.dice(i, 204)
+		_body.draw_set_transform(from + way, u * (5 + 12 * Sparks.dice(i, 205)) + i, Vector2(1, maxf(0.15, absf(cos(u * 11 + i)))))
+		var c := Color(PAPER if i % 3 else _signs()[i % 4].darkened(0.25), 1 - Sparks.part(u, 0.7, 0.4))
+		_body.draw_colored_polygon(PackedVector2Array([Vector2(-r, -r * 0.3), Vector2(-r * 0.1, -r * 0.6), Vector2(r, -r * 0.1), Vector2(r * 0.3, r * 0.2), Vector2(r * 0.4, r * 0.6), Vector2(-r * 0.5, r * 0.35)]), c)
 	_body.draw_set_transform(Vector2.ZERO)
 
 
@@ -535,7 +627,7 @@ func _paint_light() -> void:
 			Sparks.dot(c, spot, 24 + 26 * pop * on, four[i], on * (0.5 + 0.5 * pop) * (1 - gone) * (1.0 if _key == Packs.ANY else 0.5))
 			Sparks.ring(c, _t, from + 0.05, spot, 62, four[i], 0.5, 6)
 	if _t > TEAR and _t < BANG + 0.5:
-		_paint_tear(c, at)
+		_paint_tear(c)
 	if _t > BANG and _t < BANG + 2.6:
 		var a := 1 - Sparks.part(_t, BANG + 0.1, 1.3)
 		Sparks.dot(c, at, 430 * Sparks.out(Sparks.part(_t, BANG, 0.25)), Color("ffd782"), a * 0.8)
@@ -559,21 +651,30 @@ func _paint_light() -> void:
 					c.draw_primitive(PackedVector2Array([Vector2(l, r.position.y), Vector2(m, r.position.y), Vector2(m, r.end.y), Vector2(l, r.end.y)]), PackedColorArray([cl, cm, cm, cl]), PackedVector2Array())
 
 
-## A blade of light where the pack is torn
-func _paint_tear(c: Control, at: Vector2) -> void:
-	var k := Sparks.soft(Sparks.part(_t, TEAR, BANG - TEAR - 0.08))
+## Light comes out of the pack where it is torn
+func _paint_tear(c: Control) -> void:
+	var s := Goth.art("pack_" + _key).get_size()
+	var stand := _pack_stand(s)
+	var k := _torn()
 	var a := 1 - Sparks.part(_t, BANG, 0.25)
-	var y := at.y - 86
-	var x := 145 + 150 * k
-	var hot := Color(1, 0.94, 0.75, a * (0.55 + 0.35 * k))
-	var cold := Color(1, 0.75, 0.27, 0)
-	if a > 0:
-		c.draw_primitive(PackedVector2Array([Vector2(145, y), Vector2(x, y), Vector2(x + 90 * k, y - 330), Vector2(145 - 90 * k, y - 330)]), PackedColorArray([hot, hot, cold, cold]), PackedVector2Array())
-		c.draw_line(Vector2(145, y), Vector2(x, y), Color(1, 0.87, 0.54, a * 0.6), 11)
-		c.draw_line(Vector2(145, y), Vector2(x, y), Color(1, 1, 1, a), 4)
-		Sparks.dot(c, Vector2(x, y), 46, Color("ffe196"), a)
+	var line := PackedVector2Array()
+	for p in _edge:
+		if p.x <= k:
+			line.append(stand * ((p - Vector2(0.5, 0.5)) * s))
+	if a > 0 and line.size() > 1:
+		var hot := Color(1, 0.94, 0.75, a * (0.12 + 0.22 * k))
+		var cold := Color(1, 0.75, 0.27, 0)
+		var mid := stand * Vector2.ZERO
+		for i in line.size() - 1: # every tooth throws its own ray
+			var p := line[i]
+			var q := line[i + 1]
+			var ray := hot * Color(1, 1, 1, 0.55 + 0.45 * Sparks.dice(i, 211))
+			c.draw_primitive(PackedVector2Array([p, q, q + Vector2((q.x - mid.x) * 0.9, -330) * k, p + Vector2((p.x - mid.x) * 0.9, -330) * k]), PackedColorArray([ray, ray, cold, cold]), PackedVector2Array())
+		Sparks.dot(c, line[-1], 26, Color("ffe196"), a * (1 - Sparks.part(_t, BANG - 0.1, 0.1)))
 	for i in 9:
-		Sparks.burst(c, _t, TEAR + i * 0.07, Vector2(145 + 150 * Sparks.soft(i / 9.0), y), {"n": 9, "life": 0.42, "v": 520, "g": 900, "c": [Color("ffe196"), Color("ffaa3c")], "w": 1.8, "s": 20 + i})
+		var x := i / 9.0
+		var from := stand * ((_edge[int(x * (_edge.size() - 1))] - Vector2(0.5, 0.5)) * s)
+		Sparks.burst(c, _t, TEAR + x * (BANG - TEAR), from, {"n": 3, "life": 0.4, "v": 420, "g": 900, "c": [Color("ffe196"), Color("ffaa3c")], "w": 1.6, "s": 20 + i})
 
 
 ## Sparks when a card turns

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten first breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten first rip:<hundredths of a second> breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -241,6 +241,12 @@ func _shot_altar() -> void:
 
 func _shot_gather2() -> void:
 	await _moment(func(_c: Array) -> float: return 1.7, "goblin")
+
+
+## The pack while it is torn, so many hundredths of a second after it began: rip:<n>
+func _shot_rip(what: String) -> void:
+	seed(int(what))
+	await _moment(func(_c: Array) -> float: return PackView.TEAR + float(what) / 100, ["any", "human", "goblin", "dark"][int(what) % 4])
 
 
 func _shot_burst2() -> void:

@@ -29,6 +29,7 @@ EFFECTS = {
     "tap": [("sfx/click", 0.125, 0.12, 0.55, 0.5, 0), ("drum", 175, 0.14, 0.4, 1, 0)],
     "coin": [("drum", 160, 0.2, 0.5, 1, 0), ("sfx/hit", 0, 0.18, 0.55, 0.6, 0), ("drum", 130, 0.26, 0.5, 0.8, 0.085)],
     "flip": [("sfx/wind", 0.3, 0.2, 1, 1, 0)],
+    "rip": [("rip", 6000, 1.0, 0.5, 1, 0)],
     "blade1": [("sfx/sword1", 0, 0.32, 1, 1, 0), BODY],
     "blade2": [("sfx/sword1", 0.82, 0.18, 1, 1, 0), BODY],
     "blade3": [("sfx/sword2", 0.37, 0.5, 1, 1, 0), BODY],
@@ -192,6 +193,21 @@ def rush(hz: tuple, seconds: float, hard: float) -> np.ndarray:
     return _even(x[:n] * np.minimum(1, k / (0.3 - 0.25 * hard)) * (1 - k) ** 1.5)
 
 
+def rip(high: float, seconds: float, hard: float) -> np.ndarray:
+    """Foil and paper torn by fits and starts: thousands of small cracks over a hiss, no sound file is needed"""
+    n = round(seconds * RATE)
+    dice = np.random.default_rng(round(high))
+    t = np.linspace(0, 1, n)
+    pull = (0.35 + 0.65 * np.maximum(0, np.sin(2 * np.pi * (3 * t - 0.12))) ** 0.7) * np.minimum(1, t / 0.03) * np.minimum(1, (1 - t) / 0.05)
+    cracks = np.zeros(n)
+    at = np.flatnonzero(dice.uniform(size=n) < 1500 / RATE * pull)
+    cracks[at] = dice.normal(size=len(at)) * dice.uniform(0.3, 1, len(at)) ** 3
+    small = dice.normal(size=round(0.004 * RATE)) * np.exp(-np.linspace(0, 6, round(0.004 * RATE)))
+    big = dice.normal(size=round(0.02 * RATE)) * np.exp(-np.linspace(0, 7, round(0.02 * RATE)))
+    rough = np.convolve(cracks, small)[:n] + hard * np.convolve(cracks, big)[:n]
+    return _even(_band(rough, 300, high)) + 0.12 * _even(_band(dice.normal(size=n), 1500, high)) * pull
+
+
 def growl(hz: float, seconds: float, hard: float) -> np.ndarray:
     """Dark magic: low, torn waves that beat against each other and sink"""
     n = round(seconds * RATE)
@@ -204,7 +220,7 @@ def growl(hz: float, seconds: float, hard: float) -> np.ndarray:
     return _even(x * np.minimum(1, k / 0.06) * (1 - k) ** 1.3)
 
 
-MAKERS = {"drum": drum, "horns": horns, "choir": choir, "rush": rush, "growl": growl}
+MAKERS = {"drum": drum, "horns": horns, "choir": choir, "rush": rush, "growl": growl, "rip": rip}
 
 
 def hall(x: np.ndarray, wet: float) -> np.ndarray:

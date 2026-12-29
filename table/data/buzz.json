@@ -2,7 +2,7 @@
  "_": "팩 열기 진동. ms: 길이, strength: 세기(0~1, Godot Input.vibrate_handheld(ms, strength)), wait: 앞 진동이 시작된 뒤 기다리는 ms. 설정의 진동 스위치가 꺼져 있으면 울리지 않는다.",
  "tap": [{"ms": 30, "strength": 0.5}],
  "gather": [{"ms": 40, "strength": 0.3}, {"wait": 340, "ms": 50, "strength": 0.45}, {"wait": 340, "ms": 60, "strength": 0.6}, {"wait": 340, "ms": 70, "strength": 0.75}],
- "tear": [{"ms": 600, "strength": 0.7}],
+ "tear": [{"ms": 90, "strength": 0.45}, {"wait": 130, "ms": 60, "strength": 0.7}, {"wait": 170, "ms": 120, "strength": 0.55}, {"wait": 160, "ms": 50, "strength": 0.8}, {"wait": 120, "ms": 140, "strength": 0.6}, {"wait": 190, "ms": 160, "strength": 0.85}],
  "burst": [{"ms": 350, "strength": 1.0}],
  "common": [{"ms": 35, "strength": 0.5}],
  "rare": [{"ms": 110, "strength": 0.8}],

@@ -16,6 +16,7 @@ var _words := Style.label("", 22, Goth.PALE, Goth.SERIF)
 var _small := Style.label("전설은 한 판에 한 번만 부를 수 있어요", 14, Style.SOFT, Style.TEXT)
 var _faces: CardFaces
 var _face: Texture2D
+var _small_yet := false ## its large picture is still on its way
 var _card: CardDef
 var _frame: Rect2
 var _t: float
@@ -42,6 +43,8 @@ func ask(card: CardDef, slot_: int, at_: Vector2) -> void:
 	slot = slot_
 	at = at_
 	_face = _faces.face(card.id)
+	_small_yet = true
+	_faces.ask(card.id, "full")
 	_words.text = Words.of("지금 %s 부르시겠습니까?") % HandView.object(card.name)
 	_t = 0
 	Sound.play("focus")
@@ -75,6 +78,11 @@ func _gui_input(e: InputEvent) -> void:
 func _process(dt: float) -> void:
 	if visible:
 		_t += dt
+		if _small_yet:
+			var large := _faces.got(_card.id, "full")
+			if large:
+				_face = large
+				_small_yet = false
 		queue_redraw()
 
 

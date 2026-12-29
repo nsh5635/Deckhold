@@ -849,8 +849,10 @@ func _deal(card: String, team: int, x: float, y: float, wait: float = 0) -> void
 	var worded := face as WordedFace
 	s.look.set_shader_parameter("picture", worded.under if worded else face)
 	s.look.set_shader_parameter("words", worded.strips if worded else null)
-	var cut: Array = WordedFace.CUT["face"]
-	s.look.set_shader_parameter("strip", Vector2(cut[1][0][0], cut[1][0][1]) / cut[0].y if worded else Vector2(2, 1))
+	var cut: Array = WordedFace.CUT[worded.kind if worded else "mid"]
+	var one: Vector2 = Vector2(cut[1][0][0], cut[1][0][1]) / cut[0].y
+	var two: Vector2 = Vector2(cut[1][1][0], cut[1][1][1]) / cut[0].y
+	s.look.set_shader_parameter("strips", Vector4(one.x, one.y, two.x, two.y) if worded else Vector4(2, 1, 2, 1))
 
 
 func _run_slips(dt: float) -> void:
