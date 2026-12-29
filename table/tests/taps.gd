@@ -61,10 +61,17 @@ func _learn(hud: Hud) -> void:
 	for n in Coach.many():
 		_is("lesson %d begins" % n, _main.fight.playing and hud._now == null and hud._coach.at == n)
 		_is("it cannot be left", not hud._leave.visible)
-		for i in 5200:
+		if n == 0:
+			_is("first the rules are told, and nothing moves", hud._basics.visible and paused)
+			for i in RulesView.PAGES.size():
+				_is("rule %d" % (i + 1), hud._basics.visible and hud._basics.at == i)
+				await _tap(hud._basics.next)
+		_is("then it goes on", not hud._basics.visible and not paused)
+		var beat := 20 if n else 300 # the first one as slowly as somebody who has never played: one act in 15 seconds
+		for i in 12000:
 			_main.fight.run(0.05)
 			hud._process(0.05)
-			if i % 20 == 0:
+			if i % beat == 0:
 				Pupil.act(hud._coach, _main.fight.game, hud._hand)
 			if hud._end.visible and hud._end._t > 3:
 				break
@@ -82,7 +89,7 @@ func _learn(hud: Hud) -> void:
 	hud.me.lessons = 0
 	hud.enter()
 	var had := [hud.me.gold, hud.me.gems]
-	await _tap(hud._coach._skip)
+	await _tap(hud._basics.skip)
 	_is("passing over asks first", hud._pass.visible and paused and hud.me.lessons == 0)
 	await _tap(hud._pass.column.get_child(2))
 	_is("one can stay", not hud._pass.visible and not paused and hud._coach.at == 0)

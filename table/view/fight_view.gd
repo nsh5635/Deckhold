@@ -29,6 +29,7 @@ class Before: ## a unit just before a step of the rules
 	var due_hp: float
 	var ranged: bool
 
+const FIRST_CARD: Array[float] = [0.0, 0.5, 0.7, 1.0] ## seconds that the large card of each grade has for itself (ui/entrance.gd)
 var rules: Rules
 var field := Field.new()
 var faces: CardFaces
@@ -51,11 +52,13 @@ var still := false ## a finger is on the table or on a card: the eye must not mo
 var tempo := 1.0 ## everything in a match goes so fast, the clock too
 var zooms := true ## great skills are looked at from nearby
 var teaches := false ## one of the first matches: our castle cannot fall
+var bait := Vector2.INF ## where the spell of a lesson falls
 var foe_stands := false ## and theirs waits for the last step
 var foe_waits := false ## and the other side waits until its lesson begins
 
 var _lands: LandsView
 var _props := TableProps.new()
+var _reveals_until := -99.0
 var _bodies: Dictionary[String, Dictionary] = {} ## what the unit folders say
 var _models: Dictionary[String, UnitModel] = {} ## of this match only, a phone cannot hold them all
 var _spare: Dictionary[String, Array] = {}
@@ -186,9 +189,12 @@ func _clear() -> void:
 	held_card = ""
 	teaches = false
 	foe_stands = false
+	bait = Vector2.INF
 	foe_waits = false
 	_looked = -99
 	_joined = [{}, {}]
+	_reveals_until = -99
+	_props.hush()
 	camera.stop_dash()
 
 
@@ -399,7 +405,7 @@ func _show(e: Dictionary) -> void:
 			sound("block")
 			fx.spark(field.on(e["x"], e["y"]) + Vector3(0, 0.5, 0), Fx.RING, Color("e6d6ff"), 0.3, 0.35, Vector3.ZERO, 2)
 		"summon":
-			_deal(e["card"], e["team"], e["x"], e["y"])
+			_deal(e["card"], e["team"], e["x"], e["y"], _reveal(e))
 		"arrow":
 			_show_arrow(e)
 		"area":
@@ -411,6 +417,9 @@ func _show(e: Dictionary) -> void:
 			fx.ring(p, 0.4, 4.4, 0.4, Color("ffe3a0"))
 			fx.dust(p, 10, 1.2)
 		"fire":
+			if teaches and e["team"] == 0: # who learns it always sees it from nearby
+				camera.dash(field.on(e["x"], e["y"]) * S + Vector3(0, 0.35, 0))
+				sound("focus")
 			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
 		"breath":
 			_show_breath(e)
@@ -430,6 +439,8 @@ func _show(e: Dictionary) -> void:
 			_draw_card(e["card"], e["team"])
 		"aura":
 			_show_aura(field.on(e["x"], e["y"]))
+		"rush", "overtime":
+			_props.blow(e["type"] == "overtime")
 	if playing:
 		told.emit(e)
 
@@ -741,12 +752,40 @@ func _draw_card(card: String, team: int) -> void:
 	fx.burst(p, 26, 1.9, Fx.STAR, [Color("fff3c4"), Color("ffd873"), Shapes.TEAM[team]], 0.12, 0.8, 0, 2)
 
 
-func _deal(card: String, team: int, x: float, y: float) -> void:
+## A unit of ours comes: in a lesson always, else only a great one is seen from nearby. Its large card comes first, then the
+## small one falls and it stands there. Gives back how long all that waits
+func _reveal(e: Dictionary) -> float:
+	var grade := Packs.grade_of(e["card"])
+	if not playing or e["team"] or finale or not teaches and (grade < 2 or not zooms or still or held_card):
+		return 0
+	var wait := FIRST_CARD[grade]
+	var at := field.on(e["x"], e["y"]) * S + Vector3(0, 0.35, 0)
+	_looked = now
+	_reveals_until = now + wait + 0.4
+	after(wait + 0.12, func() -> void:
+		if not finale and (teaches or not still):
+			camera.dash(at, 1.9 if teaches else 1.2)
+			sound("focus"))
+	for f in fighters:
+		if f.u and f.team == 0 and f.u.card == e["card"] and f.age == 0:
+			f.visible = false
+			after(wait + 0.5, func() -> void:
+				if f.u:
+					f.visible = true)
+	return wait
+
+
+## Whether one is being shown who has just come
+func revealing() -> bool:
+	return now < _reveals_until or camera.dashing()
+
+
+func _deal(card: String, team: int, x: float, y: float, wait: float = 0) -> void:
 	var s := _slips[0]
 	for q in _slips:
 		if q.t > s.t:
 			s = q
-	s.t = 0
+	s.t = -wait
 	s.home = false
 	s.team = team
 	s.to = field.on(x, y)
@@ -762,10 +801,12 @@ func _deal(card: String, team: int, x: float, y: float) -> void:
 
 func _run_slips(dt: float) -> void:
 	for s in _slips:
-		s.node.visible = s.t < 1.4
-		if not s.node.visible:
+		s.node.visible = s.t >= 0 and s.t < 1.4
+		if s.t >= 1.4:
 			continue
 		s.t += dt
+		if s.t < 0:
+			continue
 		if s.home:
 			_run_home(s)
 			continue
@@ -1088,6 +1129,8 @@ func run(dt: float) -> void:
 		_find_fight(dt)
 	_run_calm(dt)
 	camera.shake = maxf(camera.shake, fx.shake)
+	if fx.shake:
+		_props.stir(fx.shake, fx.flair.calm)
 	fx.shake = 0
 	camera.run(real)
 	fx.run(dt, camera.basis)
@@ -1095,7 +1138,7 @@ func run(dt: float) -> void:
 	_lands.warns = playing and game.winner < 0
 	_lands.aimed = game.node_at(held_at.x, held_at.y) if held_card and held_ok else -1
 	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn)
-	_props.flicker(now)
+	_props.flicker(now, dt)
 	_run_aim()
 	_run_bars()
 

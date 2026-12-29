@@ -211,6 +211,17 @@ func _shot_first() -> void:
 		await create_timer(0.01).timeout
 
 
+## One of the rules before the first lesson: basics:<page>.<seconds>
+func _shot_basics(what: String) -> void:
+	_main.hud.me.lessons = 0
+	_main.hud.teach(0)
+	var v: RulesView = _main.hud._basics
+	v.set_process(false)
+	v.at = int(what.get_slice(".", 0))
+	v._turn()
+	v.run(float(what.get_slice(".", 1)) / 10)
+
+
 func _shot_present() -> void:
 	_main.hud.choice.welcome()
 	_main.hud.menu()
@@ -682,6 +693,7 @@ func _shot_lesson(what: String) -> void:
 	var at := what.split(".")
 	_main.hud.me.lessons = 0
 	_main.hud.teach(int(at[0]))
+	_main.hud._resume()
 	var coach: Coach = _main.hud._coach
 	var end := int(at[1])
 	for i in 2400:
@@ -693,6 +705,8 @@ func _shot_lesson(what: String) -> void:
 	print("step ", coach.step, " after ", _main.fight.game.tick / 20, " s")
 	for i in int(at[2]) if at.size() > 2 else 45:
 		_step(0.05)
+		if at.size() > 3 and i == 45:
+			Pupil.act(coach, _main.fight.game, _main.hud._hand)
 		if at.size() > 3 and _main.fight.camera.dashing(): # and then this far into the look from nearby
 			for k in int(at[3]):
 				_step(0.05)
@@ -781,6 +795,20 @@ func _shot_extra() -> void:
 	g.extra = true
 	g.tick = 2400 + 1200 - 70
 	_go(0.4)
+
+
+## Mana begins to flow faster: omen:<2 or 3>.<tenths of a second later>
+func _shot_omen(what: String) -> void:
+	_begin(0, "own", 14)
+	var g: MatchSim = _main.fight.game
+	g.tick = 1598 if what[0] == "2" else 2398
+	g.extra = false
+	for l in g.lands:
+		if l:
+			l.owner = -1
+	g.decks[0].hp = g.decks[1].hp
+	for i in 4 + int(what.get_slice(".", 1)) * 2:
+		_go(0.05)
 
 
 func _shot_chance() -> void:

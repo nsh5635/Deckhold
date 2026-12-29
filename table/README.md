@@ -48,6 +48,7 @@
 | `data/menus.json` | 컬렉션, 시즌, 소셜, 출석, 이벤트, 트로피 길에 놓인 줄. `go`가 없으면 "준비 중" |
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
 | `data/castles.json` | 캐슬 네 개의 이름, 레벨 올리는 데 드는 것, 상점 값. **초안** |
+| `data/omens.json` | 마나가 빨라질 때 하는 말과 바람의 색 |
 | `data/lessons.json` | 처음 두 판의 튜토리얼: 빌려주는 덱, 걸음, 보상, 선물 카드(`gift`) |
 | `data/deeds.json` | 업적과 메달, 보석 보상. **초안** |
 | `data/trial.json` | 시험판 스위치. `true`면 금화와 보석이 끝없고 모든 카드와 캐슬이 열립니다. **출시 전에 반드시 `false`** (켜져 있으면 `DECKHOLD_TRIAL=yes` 없이는 앱이 만들어지지 않습니다) |

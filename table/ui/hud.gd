@@ -24,6 +24,7 @@ var _now: Page ## the page that covers the table, if any
 var _castle_from: Page ## the same, while the castles lie over the decks
 var _from: Page ## where the way back from the decks leads
 var _pause := Sheet.new()
+var _basics: RulesView ## the rules before the first lesson
 var _pass := Sheet.new() ## asks whether the lessons shall be passed over
 var _end: FinaleView
 var _coach: Coach
@@ -65,6 +66,7 @@ func _ready() -> void:
 	_entrance = Entrance.new(_fight.faces, packs, rules, me)
 	_top = TopBar.new(_fight)
 	_coach = Coach.new(_fight, _hand, _marks)
+	_basics = RulesView.new(rules, _fight.faces)
 	_end = FinaleView.new(_fight, _onward, menu)
 	_watch = Style.button("로비로 돌아가기", menu)
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 16)
@@ -73,7 +75,7 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_pause, _pass, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_basics, _pause, _pass, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -83,6 +85,8 @@ func _ready() -> void:
 	for s: Sheet in [_pause, _pass]:
 		s.z_index = 110 # over the raised cards of the hand and the coach
 	_coach.left.connect(_ask_pass)
+	_basics.left.connect(_ask_pass)
+	_basics.done.connect(_resume)
 	_bye.add_theme_stylebox_override("normal", Style.glass(14))
 	_bye.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_bye.offset_top = -170
@@ -199,6 +203,9 @@ func _back() -> void:
 		_open(_from)
 	elif _end.visible:
 		_open(_lobby)
+	elif _basics.visible:
+		if not _basics.back():
+			_ask_pass()
 	elif _pause.visible or _pass.visible:
 		_resume()
 	else:
@@ -232,7 +239,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _pause, _pass] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _basics, _pause, _pass] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -264,7 +271,7 @@ func covered() -> bool:
 
 ## No match and no opened pack: the record may be replaced by one from another phone
 func idle() -> bool:
-	return _pause.visible or _pass.visible if not _now else _now != _pack and _now != _seek and _now != _opening
+	return _pause.visible or _pass.visible or _basics.visible if not _now else _now != _pack and _now != _seek and _now != _opening
 
 
 # ---- before the match
@@ -433,6 +440,10 @@ func teach(n: int) -> void:
 	_show(null)
 	refit()
 	_coach.begin(n)
+	if n == 0:
+		get_tree().paused = true
+		_show(_basics)
+		_basics.open()
 	if n == me.lessons:
 		Tally.note("lesson_begin", {"lesson": n + 1})
 

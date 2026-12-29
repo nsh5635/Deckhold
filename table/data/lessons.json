@@ -1,39 +1,42 @@
 {
-	"_": "처음 두 판의 튜토리얼. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기, bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기, win 성 부수기. foe가 true인 걸음부터 상대가 움직임. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. 두 판을 마치면 시작 팩(shop.json의 starter)을 엶.",
+	"_": "처음 두 판의 튜토리얼. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기, bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기(joy는 잘했다는 빛), win 성 부수기. guard는 적 하나가 빈 우리 땅에 들어오고, 멈춘 채로 유닛을 놓기를 기다림(stop, hold는 그때 할 말). take, guard, win이 아닌 걸음에서는 아무도 움직이지 않음. foe가 true인 걸음부터 상대가 카드를 냄. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. 두 판을 마치면 시작 팩(shop.json의 starter)을 엶.",
 	"reward": {"gold": 300, "gems": 10, "exp": 40},
 	"lessons": [
 		{
 			"name": "첫 번째 전투", "guide": "paladin", "castle": "human",
 			"cards": ["swordsman", "paladin", "mace_knight", "cannoneer", "pegasus", "guardian_angel", "healer", "duelist", "dragon_human", "firestorm", "ward", "banner", "steady", "breath"],
 			"lands": ["land_forest", "land_crystal"],
-			"foe": {"tribe": "goblin", "cards": ["goblin_knifer", "goblin_warrior", "bomber", "spiker", "shaman", "land_canyon"], "pause": 260},
-			"mine": 2.2, "theirs": 0.45, "more": 1200,
+			"foe": {"tribe": "goblin", "cards": ["goblin_knifer", "goblin_warrior", "bomber", "spiker", "shaman", "land_canyon"], "pause": 400},
+			"mine": 2.2, "theirs": 0.35, "more": 1200,
 			"steps": [
 				{"do": "lay", "say": "환영합니다! 먼저 땅 카드를 빈 자리로 끌어 놓으세요"},
 				{"do": "send", "card": "paladin", "say": "잘하셨어요! 이제 성기사를 우리 땅에 내보내세요"},
 				{"do": "lay", "say": "가운데에도 땅을 깔면 길이 이어집니다"},
-				{"do": "take", "foe": true, "say": "유닛이 상대 땅에 3초 서 있으면 우리 땅이 됩니다"},
+				{"do": "guard", "card": "swordsman", "spawn": ["goblin_warrior"], "say": "적이 우리 땅에 들어왔어요", "stop": "땅이 빼앗겨요! 검사를 이 땅에 놓아 막으세요", "hold": "좋아요! 검사가 땅을 지키고 있어요"},
+				{"do": "read", "joy": true, "say": "우리 땅의 방어가 성공되었어요!"},
+				{"do": "burn", "spawn": ["goblin_knifer", "goblin_knifer", "goblin_knifer", "goblin_knifer", "goblin_knifer"], "say": "적이 몰려왔어요! 스킬 카드 불벼락을 적들 위로 끌어 놓으세요"},
+				{"do": "read", "joy": true, "say": "불벼락 한 번에 모두 쓰러졌어요! 스킬은 적이 모였을 때 쓰면 좋습니다"},
+				{"do": "take", "say": "이제 빼앗을 차례예요! 유닛이 상대 땅에 3초 서 있으면 우리 땅이 됩니다"},
 				{"do": "mana", "card": "dragon_human", "say": "땅이 많을수록 마나가 빨리 찹니다. 마나를 모아 보세요"},
 				{"do": "send", "card": "dragon_human", "say": "마나가 찼어요! 강철 용을 불러내세요"},
-				{"do": "win", "before": "dragon_human", "spawn": ["goblin_warrior", "goblin_knifer", "goblin_warrior", "goblin_knifer", "goblin_knifer"], "say": "이제 상대 성을 무너뜨리세요!"}
+				{"do": "win", "foe": true, "before": "dragon_human", "spawn": ["goblin_warrior", "goblin_knifer", "goblin_warrior", "goblin_knifer", "goblin_knifer"], "say": "이제 상대 성을 무너뜨리세요!"}
 			]
 		},
 		{
 			"name": "두 번째 전투", "guide": "vampire", "castle": "dark",
 			"cards": ["vampire", "werewolf", "reaper", "night_witch", "gargoyle", "headless", "necromancer", "bones", "dragon_dark", "firestorm", "leech", "undying", "moon", "thorns"],
 			"lands": ["land_graveyard", "land_storm"],
-			"foe": {"tribe": "human", "cards": ["swordsman", "pikeman", "wall_archer", "hook", "healer", "land_wheat"], "pause": 260},
-			"mine": 2.4, "theirs": 0.45, "more": 1200,
+			"foe": {"tribe": "human", "cards": ["swordsman", "pikeman", "wall_archer", "hook", "healer", "land_wheat"], "pause": 400},
+			"mine": 2.4, "theirs": 0.35, "more": 1200,
 			"steps": [
 				{"do": "lay", "say": "이번에는 밤의 궁정입니다. 땅부터 깔아 주세요"},
 				{"do": "gain", "say": "땅마다 힘이 다릅니다. 땅 위의 작은 표시를 눌러 보세요"},
 				{"do": "send", "card": "vampire", "say": "뱀파이어를 내보내세요"},
 				{"do": "bond", "tribe": "dark", "say": "같은 종족의 다른 유닛을 하나 더 내면 모두 강해집니다"},
-				{"do": "burn", "spawn": ["goblin_knifer", "goblin_knifer", "goblin_knifer", "goblin_knifer", "goblin_knifer"], "say": "적이 몰려옵니다! 불벼락을 적들 위에 끌어 놓으세요"},
-				{"do": "aura", "foe": true, "say": "부여마법을 누르면 알맞은 유닛에게 걸립니다"},
+				{"do": "aura", "say": "부여마법을 누르면 알맞은 유닛에게 걸립니다"},
 				{"do": "mana", "card": "dragon_dark", "say": "마나를 모으면 전설을 부를 수 있습니다"},
 				{"do": "send", "card": "dragon_dark", "say": "달빛 뼈룡을 불러내세요!"},
-				{"do": "win", "before": "dragon_dark", "spawn": ["swordsman", "pikeman", "swordsman", "pikeman", "goblin_knifer"], "say": "모두 배우셨어요. 상대 성을 무너뜨리세요!"}
+				{"do": "win", "foe": true, "before": "dragon_dark", "spawn": ["swordsman", "pikeman", "swordsman", "pikeman", "goblin_knifer"], "say": "모두 배우셨어요. 상대 성을 무너뜨리세요!"}
 			]
 		}
 	]

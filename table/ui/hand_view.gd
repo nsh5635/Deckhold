@@ -9,7 +9,8 @@ signal land_asked(n: int) ## the small mark over a land was tapped
 const STEP := 80.0
 const HIGH := 346.0
 const SLOT := 78.0 ## how high a card of the row is
-const LIFT := 34.0 ## the card lands this far above the finger, so that the place can be seen
+const LIFT := 42.0 ## the card lands this far above the finger, so that the place can be seen
+const FLICK := 80.0 ## a card of the wheel that is pulled up so far is on its way to the table
 const SAY := 1.8
 const THINK := 0.25 ## seconds between two looks for a card that would do much now
 const WORDS := 12 ## so often a glowing card also says why
@@ -413,7 +414,7 @@ func _move(finger: int, at: Vector2) -> void:
 	elif p.way == Way.CARD:
 		if not p.eye:
 			_chosen = -1
-		p.over = at.y < top() + 6
+		p.over = at.y < top() + 6 or not p.slot and not p.eye and -d.y > FLICK # let go lower down it goes back into the hand
 		_aim()
 
 
@@ -441,7 +442,12 @@ func _aim() -> void:
 
 ## Where a card that is held there would go: beside a land it slides to the nearest one where it may stay
 func _point(at: Vector2, i: int) -> Vector2:
+	if _fight.bait != Vector2.INF and _aimed(i): # the first fire hits, wherever it is let go
+		return _fight.bait
 	var p := _fight.point(at)
+	while p == Vector2.INF and at.y < top(): # over the edge of the table
+		at.y += 30
+		p = _fight.point(at)
 	return p if p == Vector2.INF else _fight.game.settle(0, _def(i), p)
 
 

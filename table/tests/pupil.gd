@@ -16,6 +16,10 @@ static func act(coach: Coach, g: MatchSim, hand: HandView) -> void:
 						return
 		"send":
 			put(coach, g, s["card"])
+		"guard":
+			if coach.stopped:
+				var p := g.rules.places[coach.guarded]
+				g.play(0, slot(g, s["card"]), p.x, p.y + 10)
 		"bond":
 			var card := coach._another(s["tribe"])
 			if card:

@@ -380,7 +380,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var c := Color("f4e6c2") if l.owner < 0 else Shapes.TEAM[l.owner]
 		var by := c if l.by < 0 else Shapes.TEAM[l.by]
 		b.cloth.set_instance_shader_parameter("tint", c)
-		var shine := (1.6 if n == aimed else absf(sin(now * 4)) if may else 0.0) + b.glow
+		var shine := (2.6 if n == aimed else 0.6 + 0.6 * absf(sin(now * 4)) if may else 0.0) + b.glow
 		var hem: ShaderMaterial = b.hem.material_override
 		hem.set_shader_parameter("band", Color(c, 0.75 if l.owner < 0 else 1.0))
 		hem.set_shader_parameter("shine", shine)
@@ -390,7 +390,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 		var light: ShaderMaterial = b.curtain.material_override
 		light.set_shader_parameter("tint", by if part > 0 and sin(now * 12) > -0.3 else c)
 		light.set_shader_parameter("strength", minf(1.9, 0.6 + b.glow * 1.3 + part * 0.8) * (1.0 - 0.5 * b.full if signs_on else 0.35))
-		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5 + (0.35 if n == aimed else 0.0)
+		b.curtain.scale.y = 0.2 + b.glow * 1.5 + part * 0.5 + (1.1 if n == aimed else 0.3 if may else 0.0)
 		_warn(b, now, danger(g, n) if warns else 0)
 	_run_pile(now, g, polar, turn)
 

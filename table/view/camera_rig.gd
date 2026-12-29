@@ -44,6 +44,7 @@ var _whole: Pose
 var _rise: float
 var _seen_now := Pose.new() ## what is really on the screen
 var _dash_at := Vector3.ZERO
+var _dash_long := DASH
 var _dash: float = 99 ## seconds since it began
 var _near: float ## how far the dash has come, 0 to 1
 
@@ -196,7 +197,8 @@ func _box(p: Pose) -> Rect2:
 
 
 ## A short look from nearby, then back to where the eye was
-func dash(at: Vector3) -> void:
+func dash(at: Vector3, long: float = DASH) -> void:
+	_dash_long = long
 	_dash_at = at
 	_dash = 0
 
@@ -212,7 +214,7 @@ func dashing() -> bool:
 
 
 func stop_dash() -> void:
-	_dash = maxf(_dash, DASH * 0.72)
+	_dash = maxf(_dash, _dash_long * 0.72)
 
 
 ## A place on the screen -> the table there, or Vector3.INF
@@ -282,7 +284,7 @@ func run(dt: float) -> void:
 		now.at.z = clampf(now.at.z, _whole.at.z - 2.4 * free, _whole.at.z + 2.4 * free)
 	RenderingServer.global_shader_parameter_set("near_fight", now.far + _rise * (BACK - 0.6) - 0.55 if fight and _glide == 1 else now.far - 0.22 if staged and now.polar > 1.2 else 0.0)
 	_dash += dt
-	_near = smoothstep(0, 0.16, _dash) * (1 - smoothstep(DASH * 0.72, DASH, _dash))
+	_near = smoothstep(0, 0.17 * _dash_long, _dash) * (1 - smoothstep(_dash_long * 0.72, _dash_long, _dash))
 	shake *= exp(-9 * dt)
 	_apply()
 

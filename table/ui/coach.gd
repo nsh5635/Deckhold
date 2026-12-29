@@ -5,10 +5,12 @@ extends Control
 
 const FILE := "res://data/lessons.json"
 const ROUND := 2.2 ## seconds for one gesture
-const READ := 3.6 ## seconds for a step that only wants to be read
+const READ := 4.0 ## seconds for a step that only wants to be read
 const HIGH := 92.0
 const DARK := 0.62 ## how dark everything else is
 const LOOK := 4.5 ## seconds that a step which is a fight stays dark; then the whole table must be seen
+const COMES := 1.5 ## seconds that a foe has on our land before everything stands still
+const WEAK := 240.0 ## health of who comes alone, so that he is surely beaten
 const WINDOWS := 6 ## as in shaders/spot.gdshader
 
 signal left ## the player wants no lesson
@@ -18,6 +20,8 @@ static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FI
 var at := -1 ## which lesson, -1 for none
 var quiet: bool ## great words stand over the table just now
 var step: int
+var guarded: int ## the land that is being taken from us in this step
+var stopped: bool ## everything waits until somebody is sent there
 var _fight: FightView
 var _hand: HandView
 var _marks: LandMarks
@@ -84,6 +88,7 @@ func begin(n: int) -> void:
 	var l := lesson(n)
 	_fight.teaches = true
 	_fight.foe_waits = true
+	_fight.game.firm = true
 	_fight.game.longer = int(l["more"])
 	_fight.game.gush[0] = l["mine"]
 	for h: HandCard in _fight.game.hands[0]: # nobody waits before the first step
@@ -131,9 +136,14 @@ func _next() -> void:
 				h.ready = g.tick
 	if s.has("card"):
 		_hand.turn_to(s["card"])
+	g.halted = s["do"] not in ["take", "guard", "win"]
+	stopped = false
+	g.only = 0
+	_fight.bait = Vector2.INF
+	guarded = _bare() if s["do"] == "guard" else 0
 	var n := 0
 	for card: String in s.get("spawn", []):
-		var on := _front()
+		var on := guarded if guarded else _front()
 		var p := _fight.rules.places[on]
 		var there := Vector2(p.x, p.y - 20)
 		for u in g.units: # the great one of the lesson shows on them what it can do
@@ -141,10 +151,55 @@ func _next() -> void:
 				on = u.at
 				there = Vector2(u.x, u.y - 42)
 				_fight.look_again()
+		if guarded:
+			there.x += 40
 		g._add(1, card, on, there.x - 40 + n * 20, there.y + (n % 2) * 12)
+		if guarded:
+			g.units[-1].hp = WEAK
+		elif s["do"] == "burn": # one fire is enough
+			g.units[-1].hp = minf(g.units[-1].hp, _fight.rules.cards["firestorm"].damage)
 		n += 1
-	if step:
+		if s["do"] == "burn":
+			_fight.bait = Vector2(there.x, there.y + 6)
+	if s.has("joy"):
+		Sound.play("medal")
+	elif step:
 		Sound.play("coin")
+
+
+## One of our lands on which nobody of ours stands
+func _bare() -> int:
+	for n in [1, 2, 3]:
+		if _fight.game.lands[n].owner == 0 and not _has(0, n):
+			return n
+	return 1
+
+
+func _has(team: int, n: int) -> bool:
+	return _fight.game.units.any(func(u: Body) -> bool: return u.team == team and u.hp > 0 and u.at == n and u.to < 0)
+
+
+## A foe is on our land: everything stops until one of ours is there too, and goes on until the foe is beaten
+func _watch() -> void:
+	var g := _fight.game
+	var was := stopped
+	stopped = _t > COMES and not _has(0, guarded) and _has(1, guarded)
+	g.halted = stopped
+	g.only = guarded if stopped else 0
+	if stopped:
+		_serve(_now()["card"])
+		if not was:
+			Sound.play("horn")
+			_hand.turn_to(_now()["card"])
+
+
+## There is always enough for what is asked here
+func _serve(card: String) -> void:
+	var g := _fight.game
+	g.mana[0] = maxf(g.mana[0], _fight.rules.cards[card].cost)
+	for h: HandCard in g.hands[0]:
+		if h.card == card:
+			h.ready = mini(h.ready, g.tick)
 
 
 ## Our land that lies nearest to the foe
@@ -162,8 +217,6 @@ func _heard(e: Dictionary) -> void:
 	match e["type"]:
 		"capture":
 			_done = _done or _is("take")
-		"fire":
-			_done = _done or _is("burn")
 		"aura":
 			_done = _done or _is("aura")
 
@@ -175,13 +228,19 @@ func _ready_now() -> bool:
 		"lay":
 			return g.lays[0] > _lays or not _free_place()
 		"send":
-			return g.units.any(func(u: Body) -> bool: return u.team == 0 and u.card == s["card"])
+			return g.units.any(func(u: Body) -> bool: return u.team == 0 and u.card == s["card"]) and not _fight.revealing()
 		"mana":
 			return g.mana[0] >= _fight.rules.cards[s["card"]].cost and _t > READ
 		"bond":
-			return g.level(0, s["tribe"]) > 0
+			return g.level(0, s["tribe"]) > 0 and not _fight.revealing()
 		"read":
 			return _t > READ
+		"burn":
+			return not _has(1, _front()) and not _fight.camera.dashing()
+		"guard":
+			return _t > COMES and not g.units.any(func(u: Body) -> bool: return u.team == 1 and u.hp > 0)
+		"take":
+			return _done or [4, 5].any(func(n: int) -> bool: return g.lands[n].owner == 0)
 		"win":
 			return false
 	return _done
@@ -197,9 +256,13 @@ func run(dt: float) -> void:
 		_fight.game.longer += _fight.game.tick - _tick
 	_tick = _fight.game.tick
 	_t += dt
-	_cheer = maxf(0, _cheer - dt * 1.4)
+	_cheer = 0.75 + 0.25 * sin(_t * 6) if _now().has("joy") else maxf(0, _cheer - dt * 1.4)
 	if _now().has("card") and fmod(_t, 1.5) < dt and not _hand.busy(): # the wheel comes back to it
 		_hand.turn_to(_now()["card"])
+	if _is("guard"):
+		_watch()
+	elif _is("burn") and not _done:
+		_serve("firestorm")
 	if _t > 0.8 and _ready_now():
 		_next()
 	modulate.a = move_toward(modulate.a, 0.0 if quiet else 1.0, dt * 6)
@@ -214,8 +277,8 @@ func run(dt: float) -> void:
 
 ## Everything grows dark but the places where the next thing is done
 func _dim(dt: float) -> void:
-	var fights: bool = _now()["do"] in ["take", "win"]
-	var goal := 0.0 if fights and _t > LOOK else DARK
+	var fights: bool = _now()["do"] in ["take", "win"] or _is("guard") and not stopped
+	var goal := 0.0 if fights and (_t > LOOK or guarded) else DARK
 	if _hand.busy(): # the card under the finger must be seen on its way
 		goal = minf(goal, 0.3)
 	var list := _lit()
@@ -245,6 +308,8 @@ func _lit() -> Array[Rect2]:
 				out = [_round(_hand.spot_of_land(), 34, 34), _ground(_free_place())]
 		"send":
 			out = [_card(s["card"]), _ground(_front())]
+		"guard":
+			out = [_card(s["card"]), _ground(guarded)]
 		"bond":
 			var card := _another(s["tribe"])
 			if card:
@@ -346,6 +411,11 @@ func _show_how() -> void:
 				_drag(_hand.spot_of_land(), _place(_free_place()))
 		"send":
 			_drag(_hand.spot_of(s["card"]), _place(_front()))
+		"guard":
+			var r := _ground(guarded).grow(3 + 3 * sin(_t * 8))
+			draw_style_box(Style.box(Color(Style.CORAL, 0.16), 14, Style.CORAL, 4), r)
+			if stopped:
+				_drag(_hand.spot_of(s["card"]), _place(guarded))
 		"bond":
 			var card := _another(s["tribe"])
 			if card and g.units.size() < 9:
@@ -372,15 +442,22 @@ func _show_how() -> void:
 			_point(_on_screen(LandsView.DECK_AT[1] + Vector3(0, 1.1, 0)) - Vector2(0, 14))
 
 
+func _say() -> String:
+	var s := _now()
+	if _is("guard"):
+		return s["stop"] if stopped else s["hold"] if _has(0, guarded) else s["say"]
+	return s["say"]
+
+
 ## Who speaks, what is to be done, and how far the lesson has come
 func _panel() -> void:
 	var wide := minf(size.x - 20, 460)
 	var r := Rect2((size.x - wide) / 2, 112 + ScreenFit.cut, wide, HIGH)
 	Goth.light(self, r.get_center(), wide * 0.6, 0.12 + 0.6 * _cheer)
-	Goth.panel(self, r, 30, Color("3b2f16").lerp(Color("7a5c1e"), _cheer), Color("120d05"), 0.12)
+	Goth.panel(self, r, 30, (Color("6e1f16") if stopped else Color("3b2f16")).lerp(Color("7a5c1e"), _cheer), Color("120d05"), 0.12)
 	var c := r.position + Vector2(50, HIGH / 2)
 	LobbyHead.round_picture(self, _face, c, 33)
-	var text := Words.of(_now()["say"])
+	var text := Words.of(_say())
 	var x := r.position.x + 96
 	var room := r.end.x - 20 - x
 	var px := 17

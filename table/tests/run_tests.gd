@@ -122,7 +122,7 @@ func _check_tongues(rules: Rules) -> void:
 					if not line.strip_edges().begins_with("#") and "\"을\"" not in line: # the ending of Korean words
 						for m in literal.search_all(line.get_slice(" # ", 0).get_slice(" ## ", 0)):
 							seen.append(m.get_string(1).c_unescape())
-	for file: String in ["menus", "news", "shop", "castles", "deeds", "lessons"]:
+	for file: String in ["menus", "news", "shop", "castles", "deeds", "lessons", "omens"]:
 		_words_in(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)), seen)
 	for c: CardDef in rules.cards.values():
 		seen.append(c.name)
@@ -217,7 +217,7 @@ func _check_castles(rules: Rules) -> void:
 	_ok(is_equal_approx(g.decks[0].hp, roundf(before * 1.2)) and g.decks[0].max_hp == g.decks[0].hp and g.decks[1].hp == before, "a castle of level 6 has a fifth more health")
 
 
-## A card that falls beside its land slides onto it, from far away it does not
+## A card that falls beside its land slides onto it, from anywhere, and to the nearest
 func _check_sliding(rules: Rules) -> void:
 	var deck := rules.with_lands(rules.ready["human"]["cards"], rules.ready["human"]["lands"])
 	var g := _match_of(rules, deck, deck)
@@ -231,8 +231,11 @@ func _check_sliding(rules: Rules) -> void:
 	if g.node_at(beside.x, beside.y) < 0:
 		var to := g.settle(0, man, beside)
 		_ok(g.node_at(to.x, to.y) >= 0 and g.fits(0, man, g.node_at(to.x, to.y)), "a unit slides to its land")
-	var far := Vector2(p.x, p.y + 5000)
-	_ok(g.settle(0, man, far) == far, "not from far away")
+	var far := Vector2(p.x, p.y + 1500)
+	_ok(g.fits(0, man, g.node_at(g.settle(0, man, far).x, g.settle(0, man, far).y)), "from far away too")
+	var theirs := rules.places[5]
+	var there := g.settle(0, man, Vector2(theirs.x, theirs.y))
+	_ok(g.fits(0, man, g.node_at(there.x, there.y)), "and from a land of the other side")
 	var q := rules.places[2]
 	var by := Vector2(q.x + q.w / 2 + 25, q.y)
 	if g.node_at(by.x, by.y) < 0:
@@ -302,9 +305,11 @@ func _check_lessons(rules: Rules) -> void:
 		for id: String in l["cards"] + l["lands"] + l["foe"]["cards"]:
 			_ok(rules.cards.has(id), "lesson %d: %s is a card" % [n, id])
 		for s: Dictionary in l["steps"]:
-			_ok(s["do"] in ["lay", "send", "take", "mana", "bond", "gain", "burn", "aura", "read", "win"], "lesson %d: %s" % [n, s["do"]])
-			_ok(s["do"] not in ["send", "mana"] or s["card"] in l["cards"], "lesson %d: the card of %s is lent" % [n, s["do"]])
+			_ok(s["do"] in ["lay", "send", "guard", "take", "mana", "bond", "gain", "burn", "aura", "read", "win"], "lesson %d: %s" % [n, s["do"]])
+			_ok(s["do"] not in ["send", "guard", "mana"] or s["card"] in l["cards"], "lesson %d: the card of %s is lent" % [n, s["do"]])
 		_ok(l["steps"][-1]["do"] == "win", "lesson %d ends with the castle" % n)
+	for times: float in [rules.rush_mana, rules.overtime_mana]:
+		_ok(Omen.data.has(str(int(times))) and Omen.data[str(int(times))]["say"].size() > 1, "there are words for mana that flows %d times faster" % int(times))
 
 
 ## Ten cards, one of them good, and a people's pack holds that people and two cards of none

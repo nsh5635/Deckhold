@@ -8,6 +8,7 @@ const HIGH := 10.0
 var _mana: float = -1
 var _whole := -1
 var _need: int
+var _flow: float = 1 ## how many times faster it fills now
 var _pop: float
 var _flash: Array[float] = []
 var _more: int ## how many percent faster the lands make it
@@ -37,6 +38,7 @@ func show_mana(v: float, need: int, dt: float, flow: float = 1, more: int = 0) -
 		if flow > 1 and i < whole: # it pours in: light runs along the strokes
 			_flash[i] = maxf(_flash[i], 0.6 * maxf(0, sin(Time.get_ticks_msec() * 0.004 * flow - i * 0.7)))
 	_pop *= exp(-5 * dt)
+	_flow = flow
 	_mana = v
 	_need = need
 	queue_redraw()
@@ -47,6 +49,13 @@ func _draw() -> void:
 	var enough := _whole >= _need
 	Style.write(self, str(maxi(0, _whole)), Vector2(17, mid), 31 + roundi(_pop * 5), Style.SKY.lerp(Color.WHITE, 1 - _pop))
 	var wide := (size.x - LEFT - TAG) / 10
+	if _flow > 1: # the whole bar glows, golden when it is three times
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.007)
+		var ink := Style.SAND if _flow > 2 else Style.SKY
+		var all := Rect2(LEFT - 6, mid - HIGH / 2 - 6, wide * 10 + 9, HIGH + 12)
+		for g in 3:
+			draw_style_box(Style.box(Color(ink, (0.1 + 0.1 * beat)), HIGH + g * 3), all.grow(g * 3))
+		draw_style_box(Style.box(Color.TRANSPARENT, HIGH, Color(ink, 0.55 + 0.45 * beat), 2), all)
 	for i in 10:
 		var r := Rect2(LEFT + i * wide, mid - HIGH / 2, wide - 3, HIGH)
 		var full := clampf(_mana - i, 0, 1)
