@@ -124,6 +124,8 @@
 
     table/tools/web/build.sh <저장소 밖 새 폴더>
 
+휴대폰 브라우저에서도 열리게 하려면 저장소가 아니라 복사본에서 만듭니다. 복사본에 `tools/web/light.py`를 돌리고, 다시 가져온 뒤(`--import`), 복사본의 `tools/web/build.sh`를 돌립니다. 약 160MB이고 로그인은 되지 않습니다.
+
 `site/` 안의 파일을 감독님만 열리는 아티팩트에 올립니다. 모델이 들어 있으니 누구나 보는 곳에는 올리지 않습니다.
 
 `xvfb-run -s "-screen 0 440x956x24" godot --path table --rendering-driver opengl3 --resolution 440x956 -s tests/taps.gd`는
