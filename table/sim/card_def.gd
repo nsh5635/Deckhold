@@ -59,6 +59,7 @@ var radius: float
 var damage: float
 var aura: int
 var land: String
+var once: bool ## a legend: it comes only once in a match
 
 
 static func parse(card_id: String, d: Dictionary) -> CardDef:

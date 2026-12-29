@@ -1,6 +1,6 @@
 class_name PackView
 extends Page
-## The opening of packs: a pack on the altar gathers light, is torn, bursts, and ten cards come one after another, each
+## The opening of packs: a pack on the altar gathers light, is torn, bursts, and its cards come one after another, each
 ## with the light of its grade. Everything follows from the time `_t`, which waits for the finger before the
 ## first pack is torn, and stands still when all cards lie there. A tap in between hurries on to the next card.
 
@@ -35,7 +35,7 @@ var _gift: bool ## the first pack, which has no chances to tell
 var _t := 0.0
 var _life := 0.0 ## goes on while `_t` waits
 var _wait := true ## for the finger, before the first pack is torn
-var _over: float ## when all ten lie there
+var _over: float ## when all of them lie there
 var _cards: Array[Dictionary] = [] ## card, grade, fresh, face, and when it comes (a), turns (f), goes to its place (go)
 var _beats: Array[Array] = [] ## when which trembling begins
 var _shake: float
@@ -291,18 +291,17 @@ func _night() -> float:
 	return Sparks.soft(Sparks.part(_t, c["a"], 0.5)) * (1 - Sparks.soft(Sparks.part(_t, c["go"], 0.6))) if c else 0.0
 
 
-## Where card i of so many lies in the end: rows of three, four and three, or of four if there are more; its middle, and its size
-static func seat(i: int, all: int = 10) -> Array:
-	if all > 10:
+## Where card i of so many lies in the end: two rows of three, or rows of four if there are more; its middle, and its size
+static func seat(i: int, all: int = 6) -> Array:
+	if all == 1:
+		return [MID, 1.1]
+	if all > 6:
 		var last := all - i / 4 * 4
 		var wide := mini(4, last) * 105.0
 		return [Vector2((WIDE - wide) / 2 + (i % 4 + 0.5) * 105, 146 + i / 4 * 168 + CARD.y * 0.2), 0.4]
-	var row := 0 if i < 3 else 1 if i < 7 else 2
-	var n: int = [3, 4, 3][row]
-	var s: float = [0.5, 0.4, 0.5][row]
-	var gap: float = [12.0, 8.0, 12.0][row]
-	var w := CARD.x * s
-	return [Vector2((WIDE - n * w - (n - 1) * gap) / 2 + (i - [0, 3, 7][row]) * (w + gap) + w / 2, [166.0, 374.0, 556.0][row] + CARD.y * s / 2), s]
+	var w := CARD.x * 0.52
+	var gap := 10.0
+	return [Vector2(WIDE / 2 + (i % 3 - 1) * (w + gap), 240 + i / 3 * (CARD.y * 0.52 + 34) + CARD.y * 0.26), 0.52]
 
 
 func _pack_at() -> Vector2:
@@ -440,7 +439,7 @@ func _paint_card(i: int) -> void:
 	var down := Sparks.soft(Sparks.part(_t, c["go"], 0.34)) # to its place
 	var half := (_cards.size() - 1) / 2.0
 	var wait := 2 * half - i
-	var tight := 4.5 / half
+	var tight := 4.5 / maxf(half, 0.5)
 	var pack := Vector2(220, 549)
 	var way := Vector2.from_angle(-PI / 2 + (i - half) * tight * 0.33) * Vector2(165, 205)
 	var at := pack.lerp(Vector2(220, 470) + way, fly).lerp(Vector2(220 + (wait - half) * tight * 5, 832 + absf(wait - half) * tight * 1.2), home)

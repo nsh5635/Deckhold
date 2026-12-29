@@ -19,12 +19,14 @@ var _dark := ColorRect.new() ## behind the pages, so that one does not fade in o
 var _menus: Dictionary[String, MenuView] = {}
 var _shop: ShopView
 var _pack: PackView
+var _after: Page ## where the opening of a pack leads to
 var me: Profile
 var _now: Page ## the page that covers the table, if any
 var _castle_from: Page ## the same, while the castles lie over the decks
 var _from: Page ## where the way back from the decks leads
 var _pause := Sheet.new()
 var _basics: RulesView ## the rules before the first lesson
+var _summon: SummonSheet
 var _pass := Sheet.new() ## asks whether the lessons shall be passed over
 var _end: FinaleView
 var _coach: Coach
@@ -51,15 +53,17 @@ func _ready() -> void:
 	_packs = packs
 	choice = Choice.new(rules, me, packs)
 	ScreenFit.fit(get_window(), me.bigness)
+	Trial.give(me)
+	var dust := Dust.new(packs)
 	_shop = ShopView.new(me, packs, rules)
 	_pack = PackView.new(_fight.faces, packs, me)
 	_lobby = LobbyView.new(choice, rules, _fight.faces, me)
 	_make_menus()
-	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, me)
+	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, dust, me)
 	_seek = SeekView.new(choice, rules, me)
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
 	_castles = CastleView.new(me, rules)
-	_card = CardSheet.new(rules, _fight.faces, packs, choice.growth, me)
+	_card = CardSheet.new(rules, _fight.faces, packs, choice.growth, dust, me)
 	_hand = HandView.new(_fight, me, choice.growth)
 	_marks = LandMarks.new(_fight)
 	_hand.marks = _marks
@@ -67,6 +71,7 @@ func _ready() -> void:
 	_top = TopBar.new(_fight)
 	_coach = Coach.new(_fight, _hand, _marks)
 	_basics = RulesView.new(rules, _fight.faces)
+	_summon = SummonSheet.new(_fight.faces)
 	_end = FinaleView.new(_fight, _onward, menu)
 	_watch = Style.button("로비로 돌아가기", menu)
 	_watch.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 16)
@@ -75,7 +80,7 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_basics, _pause, _pass, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _pass, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -87,6 +92,15 @@ func _ready() -> void:
 	_coach.left.connect(_ask_pass)
 	_basics.left.connect(_ask_pass)
 	_basics.done.connect(_resume)
+	_hand.summon_asked.connect(func(slot: int, at: Vector2) -> void:
+		_hand.drop()
+		get_tree().paused = true
+		_show(_summon)
+		_summon.ask(_fight.rules.cards[_fight.game.hands[0][slot].card], slot, at))
+	_summon.answered.connect(func(yes: bool) -> void:
+		_resume()
+		if yes:
+			_hand.put_now(_summon.slot, _summon.at))
 	_bye.add_theme_stylebox_override("normal", Style.glass(14))
 	_bye.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_bye.offset_top = -170
@@ -95,6 +109,11 @@ func _ready() -> void:
 	add_child(_bye)
 	_shop.bought.connect(func(key: String, list: Array) -> void:
 		_pack.bring(key, list)
+		_after = _shop
+		_open(_pack))
+	(_menus["army"] as AlbumView).drawn.connect(func(card: String) -> void:
+		_pack.bring(Packs.ANY, [[{"card": card, "grade": packs.grade(card), "fresh": me.cards[card] == 1}]], true)
+		_after = _menus["army"]
 		_open(_pack))
 	_pack.done.connect(func() -> void:
 		if me.parcel:
@@ -105,7 +124,7 @@ func _ready() -> void:
 			if me.buzz:
 				Input.vibrate_handheld(180, 1.0)
 		else:
-			_open(_shop))
+			_open(_after))
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
 	_top.auto_pressed.connect(func() -> void:
@@ -176,6 +195,8 @@ func _notification(what: int) -> void:
 func _back() -> void:
 	if SignIn.one and SignIn.one.back():
 		pass
+	elif _card.visible and _card.sheet.visible:
+		_card.sheet.hide()
 	elif _card.visible:
 		_card.visible = false
 	elif _shop.odds.visible and _now == _shop:
@@ -187,7 +208,7 @@ func _back() -> void:
 	elif _now == _lobby:
 		_leave_game()
 	elif _now == _pack: # the cards are in the collection already
-		_open(_shop)
+		_open(_after)
 	elif _now == _menus["tongue"]:
 		_go((_now as MenuView).home)
 	elif _now == _seek:
@@ -206,7 +227,7 @@ func _back() -> void:
 	elif _basics.visible:
 		if not _basics.back():
 			_ask_pass()
-	elif _pause.visible or _pass.visible:
+	elif _pause.visible or _pass.visible or _summon.visible:
 		_resume()
 	else:
 		pause()
@@ -239,7 +260,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _basics, _pause, _pass] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _basics, _summon, _pause, _pass] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -271,7 +292,7 @@ func covered() -> bool:
 
 ## No match and no opened pack: the record may be replaced by one from another phone
 func idle() -> bool:
-	return _pause.visible or _pass.visible or _basics.visible if not _now else _now != _pack and _now != _seek and _now != _opening
+	return _pause.visible or _pass.visible or _basics.visible or _summon.visible if not _now else _now != _pack and _now != _seek and _now != _opening
 
 
 # ---- before the match

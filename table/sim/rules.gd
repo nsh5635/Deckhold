@@ -128,6 +128,8 @@ func _read(d: Dictionary) -> void:
 	greet = int(n["greet"])
 	level_gain = float(n["level_gain"])
 	slide = float(n["slide"])
+	for id in cards:
+		cards[id].once = cards[id].is_unit() and int(n["once"]) > 0 and Packs.grade_of(id) >= int(n["once"])
 	all_fall = bool(n["all_fall"])
 	for row: Dictionary in d["places"]:
 		var p := Place.new()

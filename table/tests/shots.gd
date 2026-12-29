@@ -181,7 +181,7 @@ func _shot_swap() -> void:
 func _moment(which: Callable, key: String = Packs.ANY) -> void:
 	var v: PackView = _main.hud._pack
 	var list := []
-	for id: String in ["swordsman", "goblin_knifer", "land_forest", "zombie", "scout", "bones", "hook", "bat", "healer", "vampire"]:
+	for id: String in ["swordsman", "goblin_knifer", "land_forest", "hook", "healer", "vampire"]:
 		list.append({"card": id, "grade": _main.hud._shop._packs.grade(id), "fresh": id in ["hook", "vampire"]})
 	v.bring(key, [list])
 	_main.hud._open(v)
@@ -252,19 +252,19 @@ func _shot_common() -> void:
 
 
 func _shot_rare() -> void:
-	await _moment(func(c: Array) -> float: return c[6]["f"] + 0.3)
+	await _moment(func(c: Array) -> float: return c[3]["f"] + 0.3)
 
 
 func _shot_epic() -> void:
-	await _moment(func(c: Array) -> float: return c[8]["f"] + 0.25)
+	await _moment(func(c: Array) -> float: return c[4]["f"] + 0.25)
 
 
 func _shot_wait() -> void:
-	await _moment(func(c: Array) -> float: return c[9]["f"] - 0.25)
+	await _moment(func(c: Array) -> float: return c[5]["f"] - 0.25)
 
 
 func _shot_legend() -> void:
-	await _moment(func(c: Array) -> float: return c[9]["f"] + 1.3)
+	await _moment(func(c: Array) -> float: return c[5]["f"] + 1.3)
 
 
 func _shot_ten() -> void:
@@ -444,6 +444,42 @@ func _shot_book() -> void:
 func _shot_sheet(card: String) -> void:
 	_main.hud._card.open(card)
 	await create_timer(0.3).timeout
+
+
+## A card that rises, so many tenths of a second after the tap: rise:<card>.<tenths>
+func _shot_rise(what: String) -> void:
+	var hud: Hud = _main.hud
+	var q := what.split(".")
+	hud._card.open(q[0])
+	hud.me.gold = 9999
+	hud.me.cards[q[0]] = 60
+	await create_timer(0.4).timeout
+	hud._card._raise()
+	hud._card.rising.set_process(false)
+	hud._card.rising._t = float(q[1]) / 10
+	hud._card.rising.run(0)
+
+
+func _shot_grind() -> void:
+	_main.hud._card.open("pikeman")
+	await create_timer(0.3).timeout
+	_main.hud._card._ask()
+
+
+func _shot_ground() -> void:
+	await _shot_grind()
+	_main.hud._card.sheet._grind()
+	await create_timer(0.35).timeout
+
+
+## One card for dust
+func _shot_drawn() -> void:
+	_main.hud._go("army")
+	(_main.hud._now as AlbumView).dust._take()
+	_main.hud._pack._tear()
+	for i in 80:
+		_main.hud._pack.run(0.1)
+		await create_timer(0.02).timeout
 
 
 func _shot_card() -> void:
@@ -809,6 +845,26 @@ func _shot_omen(what: String) -> void:
 	g.decks[0].hp = g.decks[1].hp
 	for i in 4 + int(what.get_slice(".", 1)) * 2:
 		_go(0.05)
+
+
+## A legend is let go over the table
+func _shot_legend_asked() -> void:
+	_begin(0, "own", 14)
+	var g: MatchSim = _main.fight.game
+	g.hands[0][0].card = "dragon_human"
+	g.hands[0][0].ready = 0
+	g.mana[0] = 10
+	_main.hud._hand.deal()
+	_go(0.4)
+	_main.hud._hand._put(0, Vector2(330, 487))
+	_main.hud._summon._t = 1
+
+
+## And its card afterwards
+func _shot_legend_spent() -> void:
+	_shot_legend_asked()
+	_main.hud._summon.answered.emit(true)
+	_go(3)
 
 
 func _shot_chance() -> void:

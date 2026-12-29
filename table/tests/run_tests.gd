@@ -46,6 +46,8 @@ func _initialize() -> void:
 	rules.all_fall = false
 	rules.first_owns = false
 	rules.flyers_take = false
+	for id in rules.cards:
+		rules.cards[id].once = false
 	rules.last["mana"] = 1.7
 	rules.last["behind"] = 1.4
 	rules.cards["bat"].fly = false
@@ -312,7 +314,7 @@ func _check_lessons(rules: Rules) -> void:
 		_ok(Omen.data.has(str(int(times))) and Omen.data[str(int(times))]["say"].size() > 1, "there are words for mana that flows %d times faster" % int(times))
 
 
-## Ten cards, one of them good, and a people's pack holds that people and two cards of none
+## So many cards, one of them good, and a people's pack holds that people and one card of none
 func _check_packs(rules: Rules) -> void:
 	var packs := Packs.new(rules)
 	var counts := [0, 0, 0, 0]
@@ -338,7 +340,7 @@ func _check_packs(rules: Rules) -> void:
 		for i in 1000:
 			var cards := packs.open(key, dice)
 			var good := cards.filter(func(id: String) -> bool: return packs.grade(id) >= packs.least).size()
-			if cards.size() != 10 or good < packs.sure(key):
+			if cards.size() != packs.size or good < packs.sure(key):
 				wrong = "%s" % [cards]
 			if key != Packs.ANY:
 				var none := cards.filter(func(id: String) -> bool: return rules.cards[id].tribe == "").size()
@@ -350,8 +352,8 @@ func _check_packs(rules: Rules) -> void:
 				seen[packs.grade(id)] += 1
 		_ok(wrong == "", "%s: a wrong pack %s" % [key, wrong])
 		for g in 4:
-			var want := (packs.odds()[g] * (10 - packs.sure(key)) + packs.odds(true)[g] * packs.sure(key)) / 10
-			_ok(absf(seen[g] / 10000.0 - want) < 0.02, "%s: grade %d comes as often as the sheet says: %.3f, %.3f" % [key, g, seen[g] / 10000.0, want])
+			var want := (packs.odds()[g] * (packs.size - packs.sure(key)) + packs.odds(true)[g] * packs.sure(key)) / packs.size
+			_ok(absf(seen[g] / (packs.size * 1000.0) - want) < 0.02, "%s: grade %d comes as often as the sheet says: %.3f, %.3f" % [key, g, seen[g] / (packs.size * 1000.0), want])
 
 
 ## Who begins gets the first deck, who played before keeps the old ones, and only owned cards can be played
@@ -458,6 +460,8 @@ func _check_blows(rules: Rules) -> void:
 
 
 func _check_cards(rules: Rules) -> void:
+	for id in rules.cards:
+		_ok(HelpView.OF.has(id), id + " has signs that tell what it does")
 	for id in rules.units:
 		var c := rules.cards[id]
 		_ok(c.is_unit() == not c.attacks.is_empty(), id + ": a unit has blows")
@@ -484,6 +488,7 @@ func _check_rules(rules: Rules) -> void:
 
 func _check_draw(rules: Rules) -> void:
 	var g := MatchSim.new(rules, rules.tables[0], 5, [rules.ready["own"]["cards"], rules.tables[0]["ai"]["deck"]])
+	g.hands[0][0].card = "swordsman"
 	g.mana[0] = 10
 	g.lands[3] = Land.new(3, "forest", 0)
 	_ok(g.play(0, 0, 220, 325) == "", "a unit on the middle that is ours")
@@ -495,6 +500,19 @@ func _check_draw(rules: Rules) -> void:
 	_ok(g.mana[0] == had - rules.cards[h.card].cost + 1 and h.gift == 0, "a drawn card is one mana cheaper, once")
 	g.step()
 	_ok(h.ready > g.tick, "the next draw takes its time")
+	h = g.hands[0][1] # a legend comes once, whatever land is ours
+	h.card = "dragon_human"
+	h.ready = 0
+	g.mana[0] = 10
+	_ok(rules.cards["dragon_human"].once and not rules.cards["healer"].once and not rules.cards["land_dragon"].once, "legends among the units come once")
+	_ok(g.play(0, 1, 220, 325) == "" and h.spent, "a legend comes")
+	for i in range(2, g.hands[0].size()): # nothing else rests
+		g.hands[0][i].ready = 0
+	g.hands[0][0].ready = 0
+	g.draw_at = 0
+	g.step()
+	g.mana[0] = 10
+	_ok(not h.gift and g.play(0, 1, 220, 325) == "spent", "and not again, not even from the middle land")
 	g.close()
 
 
@@ -861,6 +879,29 @@ func _check_levels(rules: Rules) -> void:
 	me.cards["vampire"] = 99
 	me.gold = 99999
 	_ok(not growth.can(me, "vampire"), "the last level is the end")
+	var dust := Dust.new(packs)
+	me.cards["zombie"] = 3
+	_ok(dust.grind(me, "zombie", 3) == 0 and me.count("zombie") == 3 and me.dust == 0, "the last copy is never ground")
+	_ok(dust.grind(me, "zombie", 2) == 2 * dust.gives("zombie") and me.count("zombie") == 1 and Profile.new(file).dust == me.dust, "spare copies become dust, and it is kept")
+	var back := 0.0
+	for grade in packs.grades.size():
+		var some: String = packs.pool(Packs.ANY, grade)[0]
+		back += packs.odds()[grade] * dust.gives(some)
+		_ok(grade == 0 or dust.gives(some) > dust.gives(packs.pool(Packs.ANY, grade - 1)[0]), "a better grade brings more dust: %d" % grade)
+	_ok(back < dust.price * 0.2, "drawing and grinding again leaves next to nothing")
+	var lot := RandomNumberGenerator.new()
+	lot.seed = 4
+	me.dust = dust.price - 1
+	_ok(dust.draw(me, lot) == "" and me.dust == dust.price - 1, "no card without dust enough")
+	me.dust = dust.price * 4000
+	var seen := [0, 0, 0, 0]
+	for i in 4000:
+		seen[packs.grade(packs.one(lot))] += 1
+	for grade in 4:
+		_ok(absf(seen[grade] / 4000.0 - packs.odds()[grade]) < 0.025, "drawn as often as in a pack: grade %d" % grade)
+	var had := me.cards.duplicate()
+	var got := dust.draw(me, lot)
+	_ok(me.cards[got] == had.get(got, 0) + 1 and me.dust == dust.price * 3999, "one card for dust")
 	Keeper.drop(file)
 	var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie", "firestorm"], ["zombie"]])
 	g.levels[0] = {"zombie": 3, "firestorm": 5}

@@ -22,3 +22,8 @@ __pycache__/
 
 # The face of the god of victory is a draft until the owner has seen it; without the file the game shows no face
 /table/art/scene/god.webp*
+
+# Halved cards, made by table/tools/cards/small.py
+*_mid.webp
+*_mid.webp.import
+/table/units/*/mid.webp*

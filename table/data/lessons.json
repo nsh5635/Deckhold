@@ -18,7 +18,7 @@
 				{"do": "read", "joy": true, "say": "불벼락 한 번에 모두 쓰러졌어요! 스킬은 적이 모였을 때 쓰면 좋습니다"},
 				{"do": "take", "say": "이제 빼앗을 차례예요! 유닛이 상대 땅에 3초 서 있으면 우리 땅이 됩니다"},
 				{"do": "mana", "card": "dragon_human", "say": "땅이 많을수록 마나가 빨리 찹니다. 마나를 모아 보세요"},
-				{"do": "send", "card": "dragon_human", "say": "마나가 찼어요! 강철 용을 불러내세요"},
+				{"do": "send", "card": "dragon_human", "say": "마나가 찼어요! 한 판에 한 번뿐인 전설, 강철 용을 불러내세요"},
 				{"do": "win", "foe": true, "before": "dragon_human", "spawn": ["goblin_warrior", "goblin_knifer", "goblin_warrior", "goblin_knifer", "goblin_knifer"], "say": "이제 상대 성을 무너뜨리세요!"}
 			]
 		},

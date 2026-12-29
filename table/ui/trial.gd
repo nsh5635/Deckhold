@@ -5,4 +5,16 @@ extends RefCounted
 
 const FILE := "res://data/trial.json"
 
-static var on: bool = (JSON.parse_string(FileAccess.get_file_as_string(FILE)) as Dictionary)["on"]
+static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+static var on: bool = data["on"]
+
+
+## Dust and copies of a few cards, once, so that raising and grinding can be tried at once
+static func give(me: Profile) -> void:
+	if not on or me.tried:
+		return
+	me.tried = true
+	me.dust += int(data["dust"])
+	for id: String in data["copies"]:
+		me.cards[id] = me.count(id) + int(data["copies"][id])
+	me.keep()

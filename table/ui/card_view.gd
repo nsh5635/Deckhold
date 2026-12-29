@@ -3,6 +3,7 @@ extends Control
 ## One card of the fan: its face, and over it how long it still rests or that the mana is short.
 
 const SIZE := Vector2(110, 154)
+const SPENT := -1 ## instead of seconds: it does not come back in this match
 const CORNER := 12.0
 var _face: Texture2D
 var lit: bool: ## the one in the middle
@@ -55,7 +56,10 @@ func _draw() -> void:
 	if _gift:
 		draw_style_box(Style.box(Style.SAND, 11), Rect2(30, -7, 34, 23))
 		Style.write(self, "-%d" % _gift, Vector2(47, 4.5), 17, Style.DEEP)
-	if _left > 0:
+	if _left == SPENT:
+		draw_style_box(Style.box(Color(Style.COAL, 0.72), CORNER), all)
+		Style.write(self, "소환함", Vector2(SIZE.x / 2, 66), Style.fit("소환함", 20, SIZE.x - 16), Style.SAND, 0.5, 1)
+	elif _left > 0:
 		draw_style_box(Style.box(Color(Style.COAL, 0.5), CORNER), all)
 		Style.low(self, all, CORNER, _part, Color(Style.COAL, 0.45))
 		Style.write(self, str(_left), Vector2(SIZE.x / 2, 62), 34, Style.INK, 0.5, 1)

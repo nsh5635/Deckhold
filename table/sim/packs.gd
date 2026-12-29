@@ -99,6 +99,12 @@ func open(key: String, dice: RandomNumberGenerator) -> Array[String]:
 	return sorted
 
 
+## One card of any people, as likely as in a pack
+func one(dice: RandomNumberGenerator) -> String:
+	var from := pool(ANY, _roll(odds(), dice))
+	return from[dice.randi_range(0, from.size() - 1)]
+
+
 static func _roll(odds_: Array[float], dice: RandomNumberGenerator) -> int:
 	var x := dice.randf()
 	for i in odds_.size():

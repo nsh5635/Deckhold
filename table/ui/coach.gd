@@ -228,7 +228,7 @@ func _ready_now() -> bool:
 		"lay":
 			return g.lays[0] > _lays or not _free_place()
 		"send":
-			return g.units.any(func(u: Body) -> bool: return u.team == 0 and u.card == s["card"]) and not _fight.revealing()
+			return (g.units.any(func(u: Body) -> bool: return u.team == 0 and u.card == s["card"]) or g.hands[0].any(func(h: HandCard) -> bool: return h.spent and h.card == s["card"])) and not _fight.revealing()
 		"mana":
 			return g.mana[0] >= _fight.rules.cards[s["card"]].cost and _t > READ
 		"bond":

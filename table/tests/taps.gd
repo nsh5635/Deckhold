@@ -162,6 +162,17 @@ func _match(hud: Hud) -> void:
 	hud._hand._up(0, hud._marks._spot(2), false)
 	hud._process(0.05)
 	_is("tells what it does", hud._top._sign.visible and g.hands[0].all(func(h: HandCard) -> bool: return h.ready <= g.tick or h.ready > g.tick - 1))
+	var slot: int = g.hands[0].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())
+	g.hands[0][slot].card = "vampire"
+	g.hands[0][slot].ready = 0
+	g.mana[0] = 10
+	hud._hand._put(slot, Vector2(330, 487))
+	_is("a legend asks first", hud._summon.visible and paused and not g.hands[0][slot].spent)
+	await _tap(hud._summon.no)
+	_is("not yet", not hud._summon.visible and not paused and not g.hands[0][slot].spent)
+	hud._hand._put(slot, Vector2(330, 487))
+	await _tap(hud._summon.yes)
+	_is("and then it comes, once", not paused and g.hands[0][slot].spent and hud._hand.live)
 	hud._enter({"type": "summon", "card": "vampire", "team": 0})
 	_is("a legend is shown large", hud._entrance.visible and hud._entrance._grade == Packs.LEGEND)
 	_main.fight.game.decks[1].hp = 0
@@ -226,7 +237,30 @@ func _walk(hud: Hud) -> void:
 	hud._card.open("zombie")
 	await _tap(hud._card.raise)
 	_is("a card is raised", Profile.new().level_of("zombie") == 2 and hud.me.count("zombie") == 2 and hud._card.visible)
+	var rising := hud._card.rising
+	_is("and it is a great moment", rising.visible)
+	await _tap_at(get_root().get_visible_rect().get_center())
+	await create_timer(1.6).timeout
+	await _tap_at(get_root().get_visible_rect().get_center())
+	await create_timer(0.2).timeout
+	await _tap_at(get_root().get_visible_rect().get_center())
+	_is("which three taps end", not rising.visible and hud._card.visible)
+	await _tap(hud._card.grind)
+	_is("a spare one can be ground, after a question", hud._card.sheet.visible and hud.me.count("zombie") == 2)
+	await _tap(hud._card.sheet.no)
+	_is("no keeps it", not hud._card.sheet.visible and hud.me.count("zombie") == 2)
+	await _tap(hud._card.grind)
+	await _tap(hud._card.sheet.yes)
+	_is("yes makes dust of it", hud.me.count("zombie") == 1 and hud.me.dust > 0 and not hud._card.grind.visible)
 	hud._back()
+	_is("no card without dust enough", album.dust.take.disabled)
+	hud.me.dust = 250
+	hud.me.keep()
+	var all: int = hud.me.cards.values().reduce(func(a: int, b: int) -> int: return a + b)
+	await _tap(album.dust.take)
+	_is("dust brings a card", hud._now == hud._pack and hud.me.dust == 0 and hud.me.cards.values().reduce(func(a: int, b: int) -> int: return a + b) == all + 1)
+	hud._back()
+	_is("and leads back to the collection", hud._now == album)
 	hud._go("book")
 	await _tap(hud._book._back)
 	_is("the way to win, and back", hud._now == album)
@@ -335,7 +369,7 @@ func _shop(hud: Hud) -> void:
 	var has := 0
 	for n: int in Profile.new().cards.values():
 		has += n
-	_is("ten cards are kept before it is opened", has == had + 10)
+	_is("its cards are kept before it is opened", has == had + hud._packs.size)
 	await create_timer(0.5).timeout
 	_is("the pack waits", hud._pack._t == 0)
 	await _tap(hud._pack.tear)
@@ -345,11 +379,11 @@ func _shop(hud: Hud) -> void:
 			break
 		await _tap_at(Vector2(220, 400))
 		await create_timer(0.2).timeout
-	_is("all ten lie there", hud._pack._t > hud._pack._over)
+	_is("all of them lie there", hud._pack._t > hud._pack._over)
 	var felt := hud._pack._buzz.felt
-	_is("it trembled for every card", felt.slice(0, 4) == ["tap", "gather", "tear", "burst"] and felt.size() >= 14)
+	_is("it trembled for every card", felt.slice(0, 4) == ["tap", "gather", "tear", "burst"] and felt.size() >= 4 + hud._packs.size)
 	var heard := Sound._one.heard
-	_is("and every card was heard", heard.has("coin") and heard.has("pack_gather") and heard.has("pack_burst") and heard.filter(func(s: String) -> bool: return s in ["pack_common", "pack_rare", "pack_epic", "pack_legend"]).size() >= 8)
+	_is("and every card was heard", heard.has("coin") and heard.has("pack_gather") and heard.has("pack_burst") and heard.filter(func(s: String) -> bool: return s in ["pack_common", "pack_rare", "pack_epic", "pack_legend"]).size() >= hud._packs.size - 1)
 	await _tap(hud._pack.take)
 	_is("back in the shop", hud._now == shop)
 	await _tap(shop.buys["any 10"])

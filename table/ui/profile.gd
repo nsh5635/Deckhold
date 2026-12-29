@@ -15,6 +15,7 @@ var level: int
 var experience: int ## since the last level
 var gold: int
 var gems: int
+var dust: int ## of ground cards, see Dust
 var trophies: int
 var best: int ## the most trophies ever
 var wins: int
@@ -42,6 +43,7 @@ var hints: int ## how often a card has said why it glows
 var advice := true ## a card that would do much now glows
 var tempo: int ## how fast a match goes, one of rules.tempos
 var zooms := true ## the eye goes near when a great skill is used
+var tried: bool ## the presents of the trial version have been given
 var trial_cards := true ## in the trial version: every card is there
 var met: int ## how many matches against opponents who were looked for
 var own_cards := [] ## the person's own deck: units and spells, then the enchantments
@@ -96,7 +98,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried"]
 
 
 ## Experience for the next level

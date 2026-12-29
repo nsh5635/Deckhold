@@ -4,6 +4,7 @@ extends Control
 ## enchantments lie in a row above it. A drag on the table moves the camera, a tap puts the chosen card there.
 ## A tap on an enchantment puts it on the unit that needs it most; a chosen spell is aimed with the finger.
 
+signal summon_asked(slot: int, at: Vector2) ## a legend was let go over the table: it comes only once
 signal land_asked(n: int) ## the small mark over a land was tapped
 
 const STEP := 80.0
@@ -29,7 +30,7 @@ class Press:
 	var over: bool ## the card is above the table
 	var eye: bool ## a chosen spell is being aimed on the table
 
-const WHY := {"over": "끝난 판이에요", "resting": "아직 쉬는 카드예요", "needs_unit": "우리 유닛 위에 놓아 주세요", "mana": "마나가 모자라요",
+const WHY := {"over": "끝난 판이에요", "resting": "아직 쉬는 카드예요", "spent": "전설은 한 판에 한 번만 부를 수 있어요", "needs_unit": "우리 유닛 위에 놓아 주세요", "mana": "마나가 모자라요",
 	"off_land": "땅 카드 위에 놓아 주세요", "not_ours_to_lay": "우리 쪽이나 가운데 빈 자리에 깔아 주세요",
 	"middle_locked": "가운데는 우리 땅이 2장일 때부터 깔 수 있어요", "same_land": "이미 같은 땅이에요", "not_ours": "차지한 땅에만 놓을 수 있어요"}
 
@@ -190,7 +191,7 @@ func run(dt: float) -> void:
 		v.lit = a < 0.5
 		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)
-		v.show_state(rest / float(h.rest), ceili(rest / float(Rules.TPS)), mana < _def(_fan[i]).cost - h.gift, h.gift)
+		v.show_state(1.0 if h.spent else rest / float(h.rest), CardView.SPENT if h.spent else ceili(rest / float(Rules.TPS)), mana < _def(_fan[i]).cost - h.gift, h.gift)
 	for n in _slots.size():
 		var i := _row[n]
 		var r := _slot_box(n)
@@ -454,6 +455,13 @@ func _point(at: Vector2, i: int) -> Vector2:
 func _put(i: int, at: Vector2) -> void:
 	if at == Vector2.INF:
 		return
+	if _def(i).once and not _fight.game.problem(0, i, at.x, at.y):
+		summon_asked.emit(i, at)
+		return
+	put_now(i, at)
+
+
+func put_now(i: int, at: Vector2) -> void:
 	var no := _fight.game.play(0, i, at.x, at.y)
 	if no:
 		_say(_why(no, i))
@@ -467,7 +475,7 @@ func _put(i: int, at: Vector2) -> void:
 func drawn(slot: int) -> void:
 	if not _press:
 		_dial_to += _turn(_fan.find(slot))
-	_say(Words.of("가운데 땅에서 %s 뽑았어요. 마나 1이 덜 들어요") % _object(_def(slot).name), true)
+	_say(Words.of("가운데 땅에서 %s 뽑았어요. 마나 1이 덜 들어요") % object(_def(slot).name), true)
 
 
 func _say(text: String, good: bool = false) -> void:
@@ -487,16 +495,16 @@ func _bless(i: int) -> void:
 		return
 	var u := _helper.best_for(i)
 	if not u:
-		_say(Words.of("%s 받을 우리 유닛이 아직 없어요") % _object(_def(i).name))
+		_say(Words.of("%s 받을 우리 유닛이 아직 없어요") % object(_def(i).name))
 		return
 	var no := _fight.game.problem(0, i, u.x, u.y)
 	_put(i, Vector2(u.x, u.y))
 	if not no:
-		_say(Words.of("%s에게 %s 걸었어요") % [Words.of(u.c.name), _object(_def(i).name)], true)
+		_say(Words.of("%s에게 %s 걸었어요") % [Words.of(u.c.name), object(_def(i).name)], true)
 
 
 ## 을 or 를, after how the word ends
-static func _object(word: String) -> String:
+static func object(word: String) -> String:
 	if Words.now != Words.HOME:
 		return Words.of(word)
 	return word + ("를" if (word.unicode_at(word.length() - 1) - 0xAC00) % 28 == 0 else "을")

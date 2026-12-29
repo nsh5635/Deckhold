@@ -155,7 +155,7 @@ func tell(e: Dictionary) -> void:
 			if e["team"] == 0:
 				show_land(e["n"], Words.of("%s 차지!") % name_, Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])
 			else:
-				show_land(e["n"], Words.of("%s 빼앗겼습니다") % HandView._object(name_), "유닛을 보내 3초 머물면 되찾습니다")
+				show_land(e["n"], Words.of("%s 빼앗겼습니다") % HandView.object(name_), "유닛을 보내 3초 머물면 되찾습니다")
 		"lay":
 			if e["team"] == 0 and e["n"] != 3:
 				show_land(e["n"], _fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"], Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])

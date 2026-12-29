@@ -33,6 +33,42 @@ const OF := {
 	"zombie": [["shield", "질김", GREEN], ["slow", "느림", BLUE]],
 	"vampire": [["sword", "가까이", RED], ["drop", "피해 60% 회복", GREEN]],
 	"werewolf": [["fast", "빠름", BLUE], ["heart", "절반 아래 1.5배", RED]],
+	"dragon_human": [["magic", "빛의 숨결", RED], ["shield", "곁을 지킴", GREEN]],
+	"dragon_elf": [["snare", "덩굴 숨결", BLUE], ["plus", "곁을 회복", GREEN]],
+	"dragon_goblin": [["fire", "불의 숨결", RED], ["burst", "불탄 땅이 남음", RED]],
+	"dragon_dark": [["magic", "밤의 숨결", RED], ["skull", "쓰러진 적이 우리 편", VIOLET]],
+	"paladin": [["sword", "가까이", RED], ["burst", "세 번째 빛 폭발", GOLD]],
+	"cannoneer": [["bow", "멀리", RED], ["burst", "둘레까지", RED]],
+	"duelist": [["shield", "첫 공격 피함", GREEN], ["sword", "되받아 찌르기", RED]],
+	"moon_priestess": [["magic", "멀리", VIOLET], ["plus", "다친 아군 +4", GREEN]],
+	"moss_bear": [["shield", "대신 맞기", GREEN], ["heart", "질김", GREEN]],
+	"thorn_lancer": [["through", "뒤까지", RED], ["shield", "때린 적도 다침", RED]],
+	"boar_rider": [["fast", "첫 공격 2배", RED], ["push", "밀기", BLUE]],
+	"tinkerer": [["shield", "단단함", GREEN], ["two", "고블린이 내려서 싸움", GOLD]],
+	"drummer": [["flag", "같은 땅 모두", GOLD], ["sword", "30% 빨리", RED]],
+	"headless": [["sword", "가까이", RED], ["skull", "한 번 일어남", VIOLET]],
+	"necromancer": [["magic", "멀리", VIOLET], ["skull", "해골 부르기", VIOLET]],
+	"gravekeeper": [["heart", "적이 쓰러지면 +8", GREEN], ["up", "점점 세짐", RED]],
+	"falcon": [["fast", "빠름", BLUE], ["eye", "멀리 있는 적부터", GOLD]],
+	"balloon": [["slow", "느림", BLUE], ["burst", "돌 떨어뜨리기", RED]],
+	"owl": [["fast", "빠름", BLUE], ["sword", "첫 공격 2배", RED]],
+	"sprite": [["two", "두 명", GOLD], ["magic", "멀리", VIOLET]],
+	"glider": [["sword", "첫 공격 2배", RED], ["two", "떨어지면 걸어서 싸움", GOLD]],
+	"vulture": [["fast", "빠름", BLUE], ["eye", "가장 약한 적부터", GOLD]],
+	"raven": [["two", "세 마리", GOLD], ["fast", "빠름", BLUE]],
+	"wisp": [["magic", "멀리", VIOLET], ["slow", "적이 느려짐", BLUE]],
+	"pegasus": [["fast", "빠름", BLUE], ["sword", "첫 공격 2배", RED]],
+	"ornithopter": [["burst", "폭탄 한 줄", RED]],
+	"guardian_angel": [["shield", "곁에 방패 8", GREEN]],
+	"moth_rider": [["magic", "멀리", VIOLET], ["slow", "적 공격 느리게", BLUE]],
+	"winged_stag": [["flag", "같은 땅 모두", GOLD], ["fast", "걸음 +40%", BLUE]],
+	"wind_elemental": [["burst", "둘레 치기", RED], ["push", "적 모으기", BLUE]],
+	"wasp_rider": [["fast", "빠름", BLUE], ["skull", "4초 계속 아픔", RED]],
+	"harpy": [["skull", "쓰러뜨리면", RED], ["mana", "+1", GOLD]],
+	"rocket_goblin": [["fast", "빠름", BLUE], ["burst", "부딪쳐 펑 40", RED]],
+	"gargoyle": [["sword", "가까이", RED], ["shield", "돌이 되면 -45%", GREEN]],
+	"reaper": [["sword", "가까이", RED], ["skull", "30% 아래면 끝", VIOLET]],
+	"night_witch": [["magic", "멀리", VIOLET], ["sword", "적 공격 -35%", BLUE]],
 	"firestorm": [["fire", "범위 피해 10", RED], ["hand", "눌러서 겨누기", BLUE]],
 	"ward": [["bow", "활 막기", GREEN]], "nullify": [["fire", "주문 막기", GREEN], ["shield", "피해 -35%", GREEN]],
 	"steady": [["shield", "피해 -40%", GREEN], ["push", "안 밀림", BLUE]], "banner": [["flag", "같은 땅 모두", GOLD], ["sword", "+50%", RED]],
@@ -61,6 +97,8 @@ var _pills: Array
 ## What a card does; an enchantment also says for how long
 static func of(c: CardDef) -> Array:
 	var all: Array = (OF.get(c.id, [["magic", c.text, GOLD]]) as Array).duplicate()
+	if c.once:
+		all.append(["one", "한 판에 한 번", GOLD])
 	if c.aura:
 		all.append(["clock", Words.of("%d초") % (c.aura / Rules.TPS), VIOLET])
 	return all

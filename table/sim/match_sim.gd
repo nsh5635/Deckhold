@@ -22,6 +22,7 @@ var units: Array[Body] = []
 var decks: Array[Body] = []
 var lands: Array[Land] = [null] ## 1 to 5
 var fires: Array[Dictionary] = [] ## ground that a breath has set alight: x, y, r, team, dmg (a second), until
+const NEVER := 1 << 30
 var hands: Array[Array] = [[], []] ## team -> Array of HandCard
 var mana: Array[float] = [0.0, 0.0]
 var levels: Array[Dictionary] = [{}, {}] ## of the cards of each side, by card; none is 1
@@ -258,6 +259,8 @@ func problem(team: int, slot: int, x: float, y: float) -> String:
 	var c := rules.cards[h.card]
 	if winner >= 0:
 		return "over"
+	if h.spent:
+		return "spent"
 	if h.ready > tick:
 		return "resting"
 	var on := aura_at(team, x, y) if c.aura else null
@@ -377,6 +380,9 @@ func play(team: int, slot: int, x: float, y: float) -> String:
 	h.gift = 0
 	h.rest = need * rules.rest_per_mana
 	h.ready = tick + h.rest
+	if c.once:
+		h.spent = true
+		h.ready = NEVER
 	if c.aura:
 		_enchant(on, h.card, c, team)
 	elif c.spell:
@@ -1229,7 +1235,7 @@ func _draw_card() -> void:
 	var best := -1
 	for i in hands[team].size():
 		var h: HandCard = hands[team][i]
-		if rules.cards[h.card].is_unit() and not h.gift and h.ready > tick + 20 and (best < 0 or h.ready > (hands[team][best] as HandCard).ready):
+		if rules.cards[h.card].is_unit() and not h.gift and not h.spent and h.ready > tick + 20 and (best < 0 or h.ready > (hands[team][best] as HandCard).ready):
 			best = i
 	if best < 0:
 		return # everything is at hand: the right to draw is kept

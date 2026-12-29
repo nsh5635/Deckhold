@@ -1,5 +1,5 @@
 {
-	"_": "카드팩과 상점. 등급 표, 확률, 값은 모두 초안입니다. grades의 odds는 천 분의 몇인지, least는 마지막 카드의 가장 낮은 등급(0 일반, 1 희귀), neutral은 종족 팩에 섞이는 종족 없는 카드 수이고 그중 한 장도 least 이상. won은 나중에 진짜 돈으로 팔 때의 예시 값이고 지금은 팔지 않습니다.",
+	"_": "카드팩과 상점. 등급 표, 확률, 값은 모두 초안입니다. grades의 odds는 천 분의 몇인지, least는 마지막 카드의 가장 낮은 등급(0 일반, 1 희귀), neutral은 종족 팩에 섞이는 종족 없는 카드 수이고 그중 한 장도 least 이상(한 장이면 그 카드). won은 나중에 진짜 돈으로 팔 때의 예시 값이고 지금은 팔지 않습니다.",
 	"grades": [
 		{"name": "일반", "color": "e4dfcf", "odds": 700},
 		{"name": "희귀", "color": "7db8ff", "odds": 220},
@@ -10,15 +10,15 @@
 		"land_wind", "land_fort", "land_thorn"],
 	"epic": ["healer", "breath", "elf_tree", "cloak", "spiker", "double", "werewolf", "undying", "land_graveyard", "land_lava", "land_storm"],
 	"legend": ["mace_knight", "rider", "bone_ogre", "vampire", "dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark", "land_worldtree", "land_dragon"],
-	"size": 10,
+	"size": 6,
 	"least": 1,
-	"neutral": 2,
+	"neutral": 1,
 	"packs": [
 		{"key": "any", "name": "랜덤팩", "tell": "네 종족 카드가 섞여 나옵니다", "pay": "gold", "price": 300, "inside": "4a525a", "outside": "12181c"},
-		{"key": "human", "name": "인간 팩", "tell": "강철 왕국", "pay": "gems", "price": 30, "inside": "30507e", "outside": "0d1828"},
-		{"key": "elf", "name": "엘프 팩", "tell": "은빛 숲", "pay": "gems", "price": 30, "inside": "25633a", "outside": "0b1f14"},
-		{"key": "goblin", "name": "고블린 팩", "tell": "붉은 송곳니", "pay": "gems", "price": 30, "inside": "7d2a1c", "outside": "230b07"},
-		{"key": "dark", "name": "어둠 팩", "tell": "밤의 궁정", "pay": "gems", "price": 30, "inside": "50308a", "outside": "160c2a"}],
+		{"key": "human", "name": "인간 팩", "tell": "강철 왕국", "pay": "gems", "price": 150, "inside": "30507e", "outside": "0d1828"},
+		{"key": "elf", "name": "엘프 팩", "tell": "은빛 숲", "pay": "gems", "price": 150, "inside": "25633a", "outside": "0b1f14"},
+		{"key": "goblin", "name": "고블린 팩", "tell": "붉은 송곳니", "pay": "gems", "price": 150, "inside": "7d2a1c", "outside": "230b07"},
+		{"key": "dark", "name": "어둠 팩", "tell": "밤의 궁정", "pay": "gems", "price": 150, "inside": "50308a", "outside": "160c2a"}],
 	"gems": [{"picture": "gem1", "count": 60, "won": 1500}, {"picture": "gem2", "count": 300, "won": 7500}, {"picture": "gem3", "count": 1000, "won": 22000}],
 	"gold": [{"picture": "coin1", "count": 500, "gems": 20}, {"picture": "nav_shop", "count": 3000, "gems": 100}, {"picture": "coin3", "count": 10000, "gems": 300}],
 	"starter": {
