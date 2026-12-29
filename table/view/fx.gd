@@ -121,8 +121,8 @@ func blow(p: Vector3, color: Color, heavy: bool) -> void:
 	burst(p, 4, 0.7, PUFF, [Color("efe2c4")], 0.16, 0.4, 0.5, 3, 0, 0.5)
 
 
-## A ring or a crack lying on the ground; up = it faces the eye instead
-func mark(p: Vector3, art: Texture2D, size: float, grow: float, life: float, color: Color = Color.WHITE, up: bool = false) -> void:
+## A ring or a crack lying on the ground; up = it faces the eye instead; turn: which way it lies, INF: by chance
+func mark(p: Vector3, art: Texture2D, size: float, grow: float, life: float, color: Color = Color.WHITE, up: bool = false, turn: float = INF) -> void:
 	var m: Mark = null
 	for q in _marks:
 		if q.life <= 0:
@@ -144,7 +144,7 @@ func mark(p: Vector3, art: Texture2D, size: float, grow: float, life: float, col
 	m.up = up
 	m.node.visible = true
 	m.node.position = (p if up else p + Vector3(0, 0.03, 0)) * S
-	m.node.rotation = Vector3(-PI / 2, 0 if up else randf() * TAU, 0)
+	m.node.rotation = Vector3(-PI / 2, 0.0 if up else randf() * TAU if turn == INF else turn, 0)
 
 
 func ring(p: Vector3, size: float, grow: float, life: float, color: Color = Color.WHITE, up: bool = false) -> void:
@@ -153,6 +153,11 @@ func ring(p: Vector3, size: float, grow: float, life: float, color: Color = Colo
 
 func crack(p: Vector3, size: float, grow: float, life: float) -> void:
 	mark(p, CRACK_ART, size, grow, life)
+
+
+## Coloured dust that has settled; way: it was thrown there
+func powder(p: Vector3, color: Color, size: float, way: Vector3 = Vector3.ZERO) -> void:
+	mark(p, preload("res://art/powder_far.png") if way else preload("res://art/powder.png"), size, 0.05, 5.0, color, false, atan2(-way.z, way.x) if way else INF)
 
 
 func jolt(k: float) -> void:

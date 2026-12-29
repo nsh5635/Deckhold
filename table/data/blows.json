@@ -24,7 +24,7 @@
   "paladin": "club", "cannoneer": "magic", "duelist": "spear", "moon_priestess": "magic", "moss_bear": "claw", "thorn_lancer": "spear", "boar_rider": "spear", "tinkerer": "fist", "drummer": "club", "necromancer": "magic", "gravekeeper": "claw", "falcon": "claw", "balloon": "arrow", "owl": "claw", "sprite": "magic", "vulture": "claw", "raven": "claw", "wisp": "magic", "pegasus": "spear", "ornithopter": "breath", "guardian_angel": "spear", "moth_rider": "magic", "winged_stag": "fist", "wind_elemental": "fist", "wasp_rider": "spear", "harpy": "claw", "rocket_goblin": "fist", "gargoyle": "claw", "night_witch": "magic"
  },
  "feel": {
-  "small": 0.03, "heavy": 0.16,
+  "small": 0.03, "heavy": 0.16, "mighty": 0.4,
   "push": [0.09, 0.2, 0.38], "lean": [0.1, 0.24, 0.46], "stop": [0.0, 0.06, 0.11],
   "white": [0.25, 0.75, 0.95], "red": [0.45, 0.75, 0.9],
   "recoil": 0.09, "rest": 0.3, "most": 0.5
