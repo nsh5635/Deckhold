@@ -700,3 +700,28 @@ func _shot_with(what: String) -> void:
 	for x: float in [-30, 0, 30]:
 		g._add(1, "goblin_warrior", 2, mid.x + x, mid.y - 30).spawn = 0
 	_go(what.get_slice(":", 2).to_float() if what.count(":") > 1 else 1.0)
+
+
+## Pictures for a film, 25 a second, of a dragon and its foes: film:<tribe>:<first picture>:<last>
+func _shot_film(what: String) -> void:
+	var tribe := what.get_slice(":", 1)
+	var f: FightView = _main.fight
+	_begin(1, tribe, 0)
+	f._cast([["dragon_" + tribe, "mace_knight", "elf_blade", "bones", "goblin_warrior"]])
+	_main.hud._change_eye()
+	_go(3)
+	var g: MatchSim = f.game
+	var mid: Rules.Place = g.rules.places[2]
+	g._add(0, "dragon_" + tribe, 2, mid.x - 10, mid.y + 85).spawn = 0
+	for x: float in [-45, -15, 15, 45]:
+		g._add(1, "goblin_warrior" if tribe != "goblin" else "bones", 2, mid.x + x, mid.y - 35 - absf(x) * 0.3).spawn = 0
+	for i in int(what.get_slice(":", 3)):
+		f.run(0.04)
+		_main.hud._process(0.04)
+		if i < int(what.get_slice(":", 2)):
+			continue
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/film_%s_%03d.jpg" % [_to, tribe, i], 0.92)
+		RenderingServer.render_loop_enabled = false

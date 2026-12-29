@@ -7,7 +7,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def shape(name, views, up=768, remesh=512, faces=120000, tex=1024): # up=1024, tex=2048 made ComfyUI crash with 16 GB of memory
+def shape(name, views, up=0, remesh=512, faces=120000, tex=1024): # up=1024 (the least it takes) makes ComfyUI crash on a big body with 16 GB of memory
     n = {}
     def a(i, t, **k): n[str(i)] = {"class_type": t, "inputs": k}
     r = lambda i, s=0: [str(i), s]
@@ -31,11 +31,13 @@ def shape(name, views, up=768, remesh=512, faces=120000, tex=1024): # up=1024, t
     a(119, "VaeDecodeStructureTrellis2", samples=r(3), vae=r(117), resolution="32")
     a(91, "Trellis2ShapeStage", positive=r(324), negative=r(324, 1), voxel=r(119))
     k(18, 126, 91, r(91, 2), 42, 20, 7.5)
-    a(94, "Trellis2UpsampleStage", positive=r(91), negative=r(91, 1), shape_latent=r(18), vae=r(117), target_resolution=up)
-    k(23, 126, 94, r(94, 2), 42, 12, 7.5, "simple")
-    a(98, "Trellis2TextureStage", positive=r(94), negative=r(94, 1), shape_latent=r(23))
+    fine, base = (23, 94) if up else (18, 91)
+    if up:
+        a(94, "Trellis2UpsampleStage", positive=r(91), negative=r(91, 1), shape_latent=r(18), vae=r(117), target_resolution=up)
+        k(23, 126, 94, r(94, 2), 42, 12, 7.5, "simple")
+    a(98, "Trellis2TextureStage", positive=r(base), negative=r(base, 1), shape_latent=r(fine))
     k(12, 319, 98, r(98, 2), 43, 12, 1)
-    a(92, "VaeDecodeShapeTrellis", samples=r(23), vae=r(117))
+    a(92, "VaeDecodeShapeTrellis", samples=r(fine), vae=r(117))
     a(93, "VaeDecodeTextureTrellis", samples=r(12), vae=r(118), shape_subdivides=r(92, 1))
     n["241"] = {"class_type": "RemeshMesh", "inputs": {"mesh": r(92), "resolution": remesh, "sign_mode": "solid", "sign_mode.fill": 20, "sign_mode.qef": False, "band": 1, "project_back": 0, "fix_poles": False, "smooth_iters": 3, "drop_small_components": .01, "precluster_max_verts": 20000000}}
     a(186, "DecimateMesh", mesh=r(241), target_face_count=faces, placement_mode="midpoint")
