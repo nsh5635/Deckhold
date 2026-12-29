@@ -921,7 +921,7 @@ func _check_rares(rules: Rules) -> void:
 	a = stand.call(0, "zombie", 40)
 	g._step_gift(u)
 	g._hurt(a, 100)
-	_ok(is_equal_approx(a.max_hp - a.hp, 30), "the angel's shield takes a part")
+	_ok(is_equal_approx(a.max_hp - a.hp, 100 - g.rules.cards["guardian_angel"].shields), "the angel's shield takes a part")
 
 	g = fresh.call()
 	u = stand.call(0, "wind_elemental", 0)
