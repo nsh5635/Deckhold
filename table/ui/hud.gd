@@ -129,6 +129,7 @@ func _process(dt: float) -> void:
 		_marks.visible = false
 		_entrance.hush()
 	if _hand.visible:
+		_hand.hushed = _entrance.visible
 		_hand.run(dt)
 	if _marks.visible:
 		_marks.run(dt)
