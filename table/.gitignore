@@ -9,3 +9,5 @@ units/*/*.webp
 units/*/*.jpg
 units/*/*.import
 __pycache__/
+# where the records of the players are kept: README.md, 로그인
+data/cloud.json

@@ -3,6 +3,7 @@ extends Node3D
 
 var fight: FightView
 var hud: Hud
+var net: SignIn
 var _sharp := 1.0
 var _slow: float
 var _count: int
@@ -40,18 +41,34 @@ func _add_hud() -> void:
 	hud = Hud.new(fight)
 	hud.spoken.connect(speak, CONNECT_DEFERRED)
 	add_child(hud)
+	if not net:
+		net = SignIn.new()
+		net.calm = func() -> bool: return hud.idle()
+		net.renewed.connect(renew, CONNECT_DEFERRED)
+		add_child(net)
+	net.follow(hud.me)
 
 
 ## The whole game in another language: every page is made anew, and the list of languages is opened again
 func speak(tongue: String) -> void:
 	Words.use(tongue)
 	var home: String = hud.language_home()
+	_make_anew()
+	hud._go("tongue")
+	hud.language_home(home)
+
+
+## The record came from another phone: every page reads it anew
+func renew() -> void:
+	_make_anew()
+	hud.menu()
+
+
+func _make_anew() -> void:
 	fight.faces.forget()
 	remove_child(hud)
 	hud.queue_free()
 	_add_hud()
-	hud._go("tongue")
-	hud.language_home(home)
 
 
 ## How far the opening has come, for the log of a virtual phone (--verbose)
