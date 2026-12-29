@@ -202,7 +202,7 @@ func run(dt: float) -> void:
 			chip.queue_redraw()
 	_banner.position.y = 108
 	wait = maxf(0, wait - dt)
-	_sign.run(dt, size.x)
+	_sign.run(dt, size.x, wait > 0)
 	_sign.position.y = 100
 	var worst := 0
 	for n in range(1, 6):

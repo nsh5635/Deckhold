@@ -49,7 +49,11 @@ func hush() -> void:
 	_picture = null
 
 
-func run(dt: float, wide: float) -> void:
+## held: a rare card stands large over the table; the sign steps back and goes on after it
+func run(dt: float, wide: float, held: bool = false) -> void:
+	if held and _age >= 0 and _age < STAY:
+		visible = false
+		return
 	_age += dt
 	if _age >= STAY and _next:
 		var q := _next

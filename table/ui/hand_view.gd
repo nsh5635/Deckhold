@@ -44,6 +44,7 @@ var _fan: Array[int] = [] ## which hand slot each card of the wheel is
 var _row: Array[int] = [] ## the same for the row
 var _lands: int ## how many of them are lands; they come first
 var _advisor: Advisor
+var hushed: bool ## a rare card is shown large: nothing glows beside it
 var _idea := -1 ## the card that glows, a hand slot
 var _idea_worth: float
 var _idea_word: String
@@ -191,12 +192,12 @@ func run(dt: float) -> void:
 		var moved := taken and not _press.eye
 		_slots[n].size = r.size
 		_slots[n].position = _press.at - Vector2(r.size.x / 2, 70) if moved else r.position
-		var up := _slots[n].call_(dt, i == _idea and not taken, _idea_word)
+		var up := _slots[n].call_(dt, i == _idea and not taken and not hushed, _idea_word)
 		_slots[n].scale = Vector2.ONE * (1.3 if moved else 1.0 + 0.2 * up)
 		if not moved:
 			_slots[n].position.y -= 9 * up
 		_slots[n].pivot_offset = r.size / 2
-		_slots[n].z_index = 70 if moved else 50 if i == _idea else 0
+		_slots[n].z_index = 70 if moved else 50 if i == _idea and not hushed else 0
 		_slots[n].visible = not (moved and _press.over)
 		_slots[n].show_state(maxi(0, h.ready - _fight.game.tick) / float(h.rest), mana < _def(i).cost, _chosen == i or taken)
 	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
@@ -214,7 +215,7 @@ func run(dt: float) -> void:
 func _advise(dt: float) -> void:
 	_think -= dt
 	_idea_held -= dt
-	if _think > 0:
+	if _think > 0 or hushed:
 		return
 	_think = THINK
 	if not _me.advice or not live or _fight.auto or _fight.foe_stands:

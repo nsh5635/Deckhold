@@ -13,3 +13,9 @@ Thumbs.db
 *.tmp
 .vscode/
 __pycache__/
+
+# The castles of the four peoples in 3D are kept beside the unit models, not here: the repository is public
+/table/art/castle/human_*
+/table/art/castle/elf_*
+/table/art/castle/goblin_*
+/table/art/castle/dark_*
