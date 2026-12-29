@@ -686,3 +686,17 @@ func _shot_blow() -> void:
 		_main.fight.run(0.05)
 		_main.fight.run(0.05)
 		await _save("blow%d" % i)
+
+
+## A new unit in a fight: with:<card>[:<seconds>]
+func _shot_with(what: String) -> void:
+	var card := what.get_slice(":", 1)
+	_begin(1, "human", 0)
+	_main.fight._cast([[card, "goblin_warrior", "elf_blade", "bones", "goblin_knifer"]])
+	var g: MatchSim = _main.fight.game
+	var mid: Rules.Place = g.rules.places[2]
+	_go(2)
+	g._add(0, card, 2, mid.x, mid.y + 60).spawn = 0
+	for x: float in [-30, 0, 30]:
+		g._add(1, "goblin_warrior", 2, mid.x + x, mid.y - 30).spawn = 0
+	_go(what.get_slice(":", 2).to_float() if what.count(":") > 1 else 1.0)

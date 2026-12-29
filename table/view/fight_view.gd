@@ -426,6 +426,17 @@ func _show_breath(e: Dictionary) -> void:
 		return
 	var tribe := rules.cards[f.card].tribe
 	var long: float = e["long"]
+	if e["bombs"]: # one after the other, along the way
+		for i in 4:
+			var at := field.on(e["x"] + e["nx"] * long * (i + 0.7) / 4, e["y"] + e["ny"] * long * (i + 0.7) / 4)
+			fx.shoot(f.mouth(), at, 0.16 + 0.07 * i, [Color("2b2622"), Color("6a5a48")], 0.05)
+			after(0.16 + 0.07 * i, func() -> void:
+				fx.flair.flash(at + Vector3(0, 0.25, 0), Color("ff9a3c"), 1.8, 0.22)
+				fx.ring(at, 0.2, 1.6, 0.3, Color("ffcf8a"))
+				fx.burst(at, 12, 2.4, Fx.PUFF, [Color("ffb43c"), Color("ff7a2a"), Color("ffe08a")], 0.14, 0.55, 0, 1, 5)
+				fx.dust(at, 6, 1.1)
+				sound("slam"))
+		return
 	var wide: float = tan(deg_to_rad(e["wide"])) if e["fan"] else e["wide"] * 1.6 / long
 	var to := field.on(e["x"] + e["nx"] * long * 0.85, e["y"] + e["ny"] * long * 0.85)
 	sound("fire")
