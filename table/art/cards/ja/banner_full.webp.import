@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/banner_full.webp-f93c9ae407ea4ef8744b4f4342c0
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

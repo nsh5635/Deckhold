@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/flame_face.webp-6e0a4e39292ce6188d4c1ba9de552
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

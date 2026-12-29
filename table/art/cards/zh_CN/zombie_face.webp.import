@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/zombie_face.webp-d96e631b61c60fdc811026db4475
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

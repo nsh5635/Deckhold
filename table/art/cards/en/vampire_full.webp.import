@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/vampire_full.webp-436da88c771c5e2a17be355a6a1
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

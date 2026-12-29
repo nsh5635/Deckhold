@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/swordsman_full.webp-97272bdf0fe345ef60b985c1d
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

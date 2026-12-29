@@ -54,7 +54,7 @@
 
 - **화면의 말을 새로 쓰거나 고치면** `words.json`에 같은 한국어를 열쇠로 네 언어의 말을 적습니다: `"한국어": [영어, 일본어, 간체, 번체]`. 숫자가 들어가는 말은 코드에서 `Words.of("카드 %d장") % n`처럼 씁니다. 빠뜨리면 검사가 알려 줍니다.
 - 그다음 `tools/fonts.py <Noto 글꼴 폴더>`를 다시 돌립니다. 게임에 쓰인 글자만 담은 글꼴 `fonts/{ja,cn,tw}_*.otf`을 만듭니다.
-- 카드 그림의 말은 `tools/cards/words.<언어>.json`에 있고 `tools/cards/make_cards.py <글꼴 폴더> tongue=en`처럼 언어마다 뽑습니다. 그림 전체가 아니라 글자가 있는 띠만 `art/cards/<언어>/`에 저장해 한국어 카드 위에 겹칩니다(언어마다 약 2.4MB).
+- 카드 그림의 말은 `tools/cards/words.<언어>.json`에 있고 `tools/cards/make_cards.py <글꼴 폴더> tongue=en`처럼 언어마다 뽑습니다. 그림 전체가 아니라 글자가 있는 띠만 `art/cards/<언어>/`에 저장해 한국어 카드 위에 겹칩니다(언어마다 약 2.4MB). 새 띠의 `.import`에서는 `lossy_quality`를 0.75로 둡니다.
 - 화면 확인: `tests/shots.gd -- <폴더> tongue=ja lobby shop …`
 
 번역은 Claude가 한 것이고 원어민이 보지 않았습니다.

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/breath_full.webp-432f19e10a939f4a8c735b2beea7
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

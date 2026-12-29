@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/werewolf_face.webp-c35021f6b93cc09c8d1e69aaa0
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

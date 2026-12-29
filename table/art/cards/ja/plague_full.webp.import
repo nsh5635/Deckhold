@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/plague_full.webp-47144a099cc65f9f36c070062c49
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.75
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
