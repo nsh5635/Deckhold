@@ -28,7 +28,9 @@ var tunes := 7
 var bigness := 1 ## how large words and buttons are: 0 small, 1 as made, 2 large
 var tongue := "" ## a language of Words, "" for that of the phone
 var cards := {} ## every card that is owned, and how many of it
-var own_cards := [] ## the person's own deck: eight for the hand, then the enchantments
+var levels := {} ## of the cards that have grown; the others are at 1
+var met: int ## how many matches against opponents who were looked for
+var own_cards := [] ## the person's own deck: units and spells, then the enchantments
 var own_lands := []
 var is_new := false ## this account has only just begun
 var _rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RULES))
@@ -43,7 +45,7 @@ func _init(file: String = FILE) -> void:
 	gold = start["gold"]
 	gems = start["gems"]
 	trophies = start["trophies"]
-	var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
+	var old: Variant = Keeper.read(file)
 	if old is Dictionary:
 		for key in _kept():
 			var v: Variant = (old as Dictionary).get(key)
@@ -59,6 +61,11 @@ func _init(file: String = FILE) -> void:
 				cards[id] = int(cards[id])
 			else:
 				cards.erase(id)
+		for id: Variant in levels.keys():
+			if levels[id] is float and levels[id] > 1:
+				levels[id] = int(levels[id])
+			else:
+				levels.erase(id)
 	is_new = not name
 	if is_new:
 		name = Words.of("용사%d") % randi_range(1000, 9999)
@@ -66,7 +73,7 @@ func _init(file: String = FILE) -> void:
 
 
 static func _kept() -> Array[String]:
-	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "own_cards", "own_lands"]
+	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands"]
 
 
 ## Experience for the next level
@@ -75,7 +82,7 @@ func goal() -> int:
 	return int(l["first"]) + int(l["more"]) * (level - 1)
 
 
-## The match is over: winner 0 is the player, 2 is nobody; stage: which opponent, from 0.
+## The match is over: winner 0 is the player, 2 is nobody; stage: how strong the opponent was, from 0.
 ## Gives back what it brought: gold, exp, gems, trophies, levels
 func settle(winner: int, stage: int) -> Dictionary[String, int]:
 	var got: Dictionary[String, int] = {}
@@ -113,6 +120,10 @@ func count(card: String) -> int:
 	return cards.get(card, 0)
 
 
+func level_of(card: String) -> int:
+	return levels.get(card, 1)
+
+
 func gain(list: Array) -> void:
 	for id: String in list:
 		cards[id] = count(id) + 1
@@ -134,9 +145,7 @@ func keep() -> void:
 	var out := {}
 	for key in _kept():
 		out[key] = get(key)
-	var f := FileAccess.open(_file, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(out))
+	Keeper.write(_file, out)
 	changed.emit()
 
 

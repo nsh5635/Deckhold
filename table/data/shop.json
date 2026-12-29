@@ -20,6 +20,6 @@
 	"gems": [{"picture": "gem1", "count": 60, "won": 1500}, {"picture": "gem2", "count": 300, "won": 7500}, {"picture": "gem3", "count": 1000, "won": 22000}],
 	"gold": [{"picture": "coin1", "count": 500, "gems": 20}, {"picture": "nav_shop", "count": 3000, "gems": 100}, {"picture": "coin3", "count": 10000, "gems": 300}],
 	"starter": {
-		"cards": ["swordsman", "wall_archer", "elf_archer", "goblin_warrior", "scout", "zombie", "hook", "firestorm", "ward", "vines", "flame"],
-		"lands": ["land_forest", "land_wheat", "land_swamp", "land_desert", "land_ice"]}
+		"cards": ["swordsman", "wall_archer", "elf_archer", "goblin_warrior", "scout", "zombie", "hook", "pikeman", "goblin_knifer", "firestorm", "ward", "vines", "flame", "thorns"],
+		"lands": ["land_forest", "land_wheat"]}
 }

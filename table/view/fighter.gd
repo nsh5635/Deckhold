@@ -31,6 +31,8 @@ var shine: float ## white for a moment after a hit
 var stain: Color ## then the colour of the blow, linear; its alpha says how much is left
 var _calm: float ## seconds until the next full flash
 var gone: bool
+var told: Dictionary[String, float] = {} ## what works on him, see Boons, and when it was last said
+var leap: float ## he jumps for joy
 var _sparkle: float
 var _most: float
 var _bubble: MeshInstance3D
@@ -54,6 +56,8 @@ func begin(body: Body, where: Vector3) -> void:
 	dead = 0
 	hold = 0
 	met = false
+	leap = 0
+	told.clear()
 	shine = 0
 	gone = false
 	shown_hp = body.hp / body.max_hp
@@ -90,8 +94,22 @@ func mouth() -> Vector3:
 	return mid(0.8) + Vector3(sin(want), 0, cos(want)) * size * 0.3
 
 
+## Stands before his first foe and shows who he is; the rules say how long
 func greet(_foe: Fighter) -> void:
 	met = true
+
+
+## A land is taken: he leaps and shouts, wherever he goes
+func shout() -> void:
+	leap = 1
+	var c := Shapes.TEAM[team].lightened(0.35)
+	stage.fx.ring(mid(1.0), 0.15, 2.6, 0.45, c, true)
+	stage.fx.burst(mid(1.05), 6, 1.4, Fx.STAR, [c, Color("fff3c4")], 0.1, 0.7, 0, 1.6, 2)
+
+
+## How high he is above the ground
+func up_in_air() -> float:
+	return absf(sin((1 - leap) * TAU)) * 0.2 * size if leap > 0 else 0.0
 
 
 func cheer() -> void:
@@ -180,21 +198,15 @@ func follow(dt: float, f: float) -> Vector3:
 	return step / maxf(dt, 0.001)
 
 
-## Two who meet for the first time do not strike at once: each shows who he is
+## The rules let him stand before his first foe
 func meet() -> void:
-	var goal := u.target
-	if met or not goal or goal.is_deck or u.spawn > 0 or u.atk:
-		return
-	var foe := stage.fighter_of(goal)
-	if not foe or MatchSim.dist(u, goal) >= (150 if u.c.ranged else 100):
-		return
-	greet(foe)
-	if not foe.met and not foe.u.atk and foe.u.spawn <= 0:
-		foe.greet(self)
+	if u.greeted and not met:
+		greet(stage.fighter_of(u.whom))
 
 
 func settle(dt: float) -> void:
 	_calm -= dt
+	leap = maxf(0, leap - dt * 1.1)
 	shine *= exp(-22 * dt)
 	if hold > 0: # he stands still, all white, before he is thrown
 		dt *= 0.12

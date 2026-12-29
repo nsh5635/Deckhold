@@ -73,6 +73,15 @@ EFFECTS = {
     "epic": [("sfx/skill", 0.05, 1.3, 1, 0.7, 0), ("sfx/pet", 0.09, 1.5, 0.9, 0.7, 0.05)],
     "legend": [("sfx/forge_hammer", 0, 0.5, 0.21, 1.0, 0), ("sfx/forge_hammer", 0, 0.5, 0.42, 0.4, 0), ("sfx/boom", 0, 1.6, 0.7, 0.55, 0), ("sfx/pet", 0.09, 1.8, 0.75, 0.6, 0.25)],
 }
+# the shout of a people that takes a land, made here out of nothing: how many throats, their pitch in Hz, the formants of the first and
+# the last sound, seconds, how rough, how breathy, how often they shout
+AH, EH, OH, OO = (760, 1250, 2600), (560, 1850, 2550), (480, 880, 2450), (330, 760, 2300)
+CRIES = {
+    "cry_human": (11, (125, 185), OH, AH, 1.15, 0.12, 0.10, 1),
+    "cry_elf": (9, (270, 390), EH, AH, 1.25, 0.03, 0.22, 1),
+    "cry_goblin": (10, (190, 320), EH, AH, 0.30, 0.55, 0.25, 3),
+    "cry_dark": (8, (62, 98), OO, OH, 1.5, 0.40, 0.45, 1),
+}
 RISES = {"gather": 1.6}  # seconds until it is full
 # name: file, what it measures afterwards (LUFS)
 MUSIC = {"hall": ("music/battle_3", -20), "battle1": ("music/battle_1", -20), "battle2": ("music/battle_2", -20), "battle3": ("music/battle_4", -20),
@@ -100,6 +109,10 @@ def effect(raw: pathlib.Path, name: str, layers: list) -> None:
         tail = min(len(p) // 2, round(0.5 * RATE))
         p[-tail:] *= np.linspace(1, 0, tail) ** 1.5
         x[at:at + len(p)] += p
+    finish(name, x)
+
+
+def finish(name: str, x: np.ndarray) -> None:
     rise = round(RISES.get(name, 0.003) * RATE)
     x[:rise] *= np.linspace(0, 1, rise) ** 1.5
     n = min(len(x), RATE // 10)
@@ -108,6 +121,49 @@ def effect(raw: pathlib.Path, name: str, layers: list) -> None:
     over = np.abs(x) > PEAK * 0.6  # the sharpest peaks are rounded, not cut
     x[over] = np.sign(x[over]) * PEAK * (0.6 + 0.4 * np.tanh((np.abs(x[over]) / PEAK - 0.6) / 0.4))
     write(name, ["-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-q:a", "2"], x.astype(np.float32).tobytes())
+
+
+def cry(name: str, throats: int, pitch: tuple, first: tuple, last: tuple, seconds: float, rough: float, breath: float, times: int) -> None:
+    """A crowd: each throat is a row of pulses with a pitch that jumps up and sinks, through three moving formants"""
+    dice = np.random.default_rng(sum(map(ord, name)))
+    whole = np.zeros(round((seconds * times * 0.95 + 1.3) * RATE))
+    n = round(seconds * RATE)
+    k = np.linspace(0, 1, n)
+    for time in range(times):
+        for _ in range(throats):
+            size = dice.uniform(0.92, 1.1)  # of the head: moves the formants
+            f0 = dice.uniform(*pitch) * (0.8 + 0.45 * np.minimum(1, k / 0.18) - 0.38 * np.maximum(0, k - 0.35)) * (1 + 0.012 * np.sin(2 * np.pi * dice.uniform(4.5, 6.5) * k * seconds + dice.uniform(0, 6)))
+            f0 *= 1 + rough * 0.12 * np.interp(k, np.linspace(0, 1, 60), dice.normal(size=60))
+            phase = np.cumsum(f0) / RATE + dice.random()
+            pulse = np.exp(-(phase % 1) * 9) - 0.11
+            if rough > 0.3:  # a growl: every second pulse is weaker
+                pulse *= 1 - rough * (np.floor(phase) % 2)
+            x = pulse + breath * dice.normal(size=n)
+            out = np.zeros(n)
+            blocks = 24
+            window = 2 * n // blocks
+            fade = np.hanning(window)
+            freq = np.fft.rfftfreq(window, 1 / RATE)
+            for b in range(2 * blocks // 2 - 1):
+                at = b * window // 2
+                part = x[at:at + window]
+                if len(part) < window:
+                    break
+                shift = min(1, (at / n) / 0.35)
+                gain = 0.02 / (1 + (freq / 3000) ** 2)
+                for (a, z), strong, wide in zip(zip(first, last), (1, 0.55, 0.28), (110, 150, 240)):
+                    mid = (a + (z - a) * shift) * size
+                    gain = gain + strong / (1 + ((freq - mid) / wide) ** 2)
+                out[at:at + window] += np.fft.irfft(np.fft.rfft(part * fade) * gain, window)
+            out *= np.minimum(1, k / 0.05) * (1 - k) ** 0.7 * dice.uniform(0.6, 1)
+            start = round((time * seconds * 0.95 + dice.uniform(0, 0.09)) * RATE)
+            whole[start:start + n] += out
+    room = dice.normal(size=round(0.7 * RATE)) * np.exp(-np.linspace(0, 7, round(0.7 * RATE)))
+    room[0] = 0
+    echo = np.convolve(whole, room / np.sqrt((room ** 2).sum()))[:len(whole)]
+    tone = np.fft.rfft(whole + 0.35 * echo)
+    tone[:round(70 * len(whole) / RATE)] = 0  # nothing that a phone could not play
+    finish(name, np.fft.irfft(tone, len(whole)))
 
 
 def tune(raw: pathlib.Path, name: str, file: str, loud: float) -> None:
@@ -123,6 +179,9 @@ if __name__ == "__main__":
     for key, value in EFFECTS.items():
         if len(sys.argv) < 3 or key in sys.argv[2:]:
             effect(source, key, value)
+    for key, value in CRIES.items():
+        if len(sys.argv) < 3 or key in sys.argv[2:]:
+            cry(key, *value)
     for key, value in MUSIC.items():
         if len(sys.argv) < 3 or key in sys.argv[2:]:
             tune(source, key, *value)

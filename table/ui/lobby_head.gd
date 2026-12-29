@@ -1,6 +1,6 @@
 class_name LobbyHead
 extends Control
-## Over the lobby: level, gold and gems; below them the account with its picture and trophies, and three signs.
+## Over the lobby: level, gold and gems; below them the account with its picture and trophies, and three signs, the first for the language.
 
 signal go(where: String)
 
@@ -19,7 +19,7 @@ func _init(me: Profile) -> void:
 	_purse.go.connect(go.emit)
 	add_child(_purse)
 	buttons.merge(_purse.buttons)
-	for row: Array in [["plate", "account", _paint_plate], ["account", "account", _paint_sign.bind("account")], ["news", "news", _paint_sign.bind("news")], ["settings", "settings", _paint_sign.bind("gear")]]:
+	for row: Array in [["plate", "account", _paint_plate], ["globe", "tongue", _paint_sign.bind("globe")], ["news", "news", _paint_sign.bind("news")], ["settings", "settings", _paint_sign.bind("gear")]]:
 		var b := Style.bare(func() -> void: go.emit(row[1]))
 		b.draw.connect((row[2] as Callable).bind(b))
 		buttons[row[0]] = b
@@ -41,7 +41,7 @@ func _place() -> void:
 	Page.lay(_purse, Rect2(at.x, 0, at.y, Purse.HIGH))
 	Page.lay(buttons["plate"], Rect2(at.x - 4, 39, 258, 62))
 	for i in 3:
-		Page.lay(buttons[["account", "news", "settings"][i]], Rect2(at.x + at.y - 152 + i * 53, 46, 48, 48))
+		Page.lay(buttons[["globe", "news", "settings"][i]], Rect2(at.x + at.y - 152 + i * 53, 46, 48, 48))
 
 
 func _paint_plate(b: Button) -> void:

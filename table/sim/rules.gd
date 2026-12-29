@@ -4,7 +4,6 @@ extends RefCounted
 ## folder in units/ may bring its own blows, so that they fit its movements.
 
 const TPS := 20
-const LANDS_OF_DECK := 5
 const FILE := "res://data/rules.json"
 const OWN_DECK := 0 ## node of team 0's deck; lands are 1 to 5
 const FOE_DECK := 6 ## node of team 1's deck
@@ -47,7 +46,9 @@ var overtime_mana: float
 var middle_needs: int
 var middle_draw: int ## every so many ticks the owner of the middle draws a card; 0 = never. Only in this table, not in the web rules
 var aura_cost: Array[int] = []
-var hand: int
+var hand: int ## units and spells of a deck
+var charms: int ## its enchantments
+var grounds: int ## its lands
 var mana: Dictionary = {}
 var deck: Dictionary = {}
 var last: Dictionary = {}
@@ -55,6 +56,11 @@ var sight: float
 var taunt: float
 var pierce: float
 var outer_speed: float
+var area_more: float ## a blow all round reaches so much farther than the web rules say, as the arms of this table do
+var spin_walks: bool ## who spins goes on towards his foe
+var greet: int ## who meets his first foe stands still for so many ticks, everybody as long; 0 = never
+var level_gain: float ## a card is so much stronger with every level
+var all_fall: bool ## who is killed by the end of another has his own end too
 
 
 ## `blows`: card id -> attacks of the unit's own folder
@@ -93,6 +99,8 @@ func _read(d: Dictionary) -> void:
 	middle_draw = int(n["middle_draw"])
 	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
 	hand = int(n["hand"])
+	charms = int(n["charms"])
+	grounds = int(n["lands"])
 	mana = n["mana"]
 	first_owns = bool(n["first_owns"])
 	land_mana = float(mana["land"])
@@ -102,6 +110,11 @@ func _read(d: Dictionary) -> void:
 	taunt = float(n["taunt"])
 	pierce = float(n["pierce"])
 	outer_speed = float(n["outer_speed"])
+	area_more = float(n["area_more"])
+	spin_walks = bool(n["spin_walks"])
+	greet = int(n["greet"])
+	level_gain = float(n["level_gain"])
+	all_fall = bool(n["all_fall"])
 	for row: Dictionary in d["places"]:
 		var p := Place.new()
 		p.x = row["x"]
@@ -145,8 +158,8 @@ func inside(n: int, x: float, y: float, margin: float = 0.0) -> bool:
 	return absf(x - p.x) <= p.w / 2 - margin and absf(y - p.y) <= p.h / 2 - margin
 
 
-## A deck of chance for one match, from these cards or from all: seven units and the firestorm, three enchantments, if
-## possible of peoples that are in it, five lands, and as the last card one of the strong ones as a bonus
+## A deck of chance for one match, from these cards or from all: units and the firestorm, enchantments, if
+## possible of peoples that are in it, lands, and as the last card one of the strong ones as a bonus
 func random_deck(from: Array = cards.keys()) -> Array[String]:
 	var all := units.filter(func(id: String) -> bool: return cards[id].is_unit() and id in from)
 	var strong := all.filter(func(id: String) -> bool: return cards[id].cost >= 5)
@@ -156,13 +169,13 @@ func random_deck(from: Array = cards.keys()) -> Array[String]:
 	while picked.is_empty() or picked.filter(func(id: String) -> bool: return cards[id].cost <= 3).size() < 4: # something to begin with
 		all.shuffle()
 		picked = all.slice(0, hand - 1)
-	var charms := from.filter(func(id: String) -> bool: return cards[id].aura > 0)
-	charms.shuffle()
+	var some := from.filter(func(id: String) -> bool: return cards[id].aura > 0)
+	some.shuffle()
 	var kin := func(id: String) -> bool: return picked.any(func(u: String) -> bool: return cards[u].tribe == cards[id].tribe)
-	charms = charms.filter(kin) + charms.filter(func(id: String) -> bool: return not kin.call(id))
-	var grounds := from.filter(func(id: String) -> bool: return cards[id].land != "")
-	grounds.shuffle()
-	return with_lands(picked + ["firestorm"] + charms.slice(0, 3) + [bonus], grounds.slice(0, LANDS_OF_DECK))
+	some = some.filter(kin) + some.filter(func(id: String) -> bool: return not kin.call(id))
+	var earth := from.filter(func(id: String) -> bool: return cards[id].land != "")
+	earth.shuffle()
+	return with_lands(picked + ["firestorm"] + some.slice(0, charms) + [bonus], earth.slice(0, grounds))
 
 
 ## Whether these cards are enough for a deck of chance
@@ -170,10 +183,10 @@ func can_chance(from: Array) -> bool:
 	var many := func(which: Callable) -> int: return from.filter(func(id: String) -> bool: return which.call(cards[id])).size()
 	return "firestorm" in from and many.call(func(c: CardDef) -> bool: return c.is_unit()) >= hand + 2 \
 		and many.call(func(c: CardDef) -> bool: return c.is_unit() and c.cost >= 5) >= 1 and many.call(func(c: CardDef) -> bool: return c.is_unit() and c.cost <= 3) >= 4 \
-		and many.call(func(c: CardDef) -> bool: return c.aura > 0) >= 3 and many.call(func(c: CardDef) -> bool: return c.land != "") >= LANDS_OF_DECK
+		and many.call(func(c: CardDef) -> bool: return c.aura > 0) >= charms and many.call(func(c: CardDef) -> bool: return c.land != "") >= grounds
 
 
-## All eleven cards and the five lands of a ready deck, in the order of the hand
+## All cards and the lands of a ready deck, in the order of the hand
 func with_lands(list: Array, own_lands: Array) -> Array[String]:
 	var out: Array[String] = []
 	out.assign(list.slice(0, hand) + own_lands + list.slice(hand))

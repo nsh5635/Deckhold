@@ -42,7 +42,7 @@ func ask(card: String) -> void:
 	var list := _choice.others(card)
 	_none = list.is_empty()
 	for id: String in list:
-		_grid.add_child(CardCell.new(_rules.cards[id], _faces, _take, _me))
+		_grid.add_child(CardCell.new(_rules.cards[id], _faces, _take, _me, null, _choice.growth))
 	_scroll.scroll_vertical = 0
 	show()
 	_place()

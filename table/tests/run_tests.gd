@@ -25,7 +25,17 @@ func _initialize() -> void:
 	_check_lands(rules)
 	_check_dragons(rules)
 	_check_wealth(rules)
+	_check_deaths(rules)
+	_check_spin(rules)
+	_check_greeting(rules)
+	_check_levels(rules)
+	_check_foes(rules)
+	_check_keeper()
 	rules.land_mana = 0
+	rules.area_more = 0
+	rules.greet = 0
+	rules.spin_walks = false
+	rules.all_fall = false
 	rules.first_owns = false
 	rules.last["mana"] = 1.7
 	rules.last["behind"] = 1.4
@@ -162,7 +172,7 @@ func _check_profile() -> void:
 	_ok(me.settle(1, 1)["levels"] == 1 and me.level == 2 and me.experience == 7 and me.goal() == 120 and me.trophies == 15, "the next level")
 	var again := Profile.new(file)
 	_ok(again.level == 2 and again.gold == me.gold and again.name == me.name and again.best == 20, "kept")
-	DirAccess.remove_absolute(file)
+	Keeper.drop(file)
 
 
 ## Ten cards, one of them good, and a people's pack holds that people and two cards of none
@@ -211,7 +221,7 @@ func _check_own_cards(rules: Rules) -> void:
 	var packs := Packs.new(rules)
 	var starter: Dictionary = packs.data["starter"]
 	var me := Profile.new(file)
-	var choice := Choice.new(rules, me, starter, chosen)
+	var choice := Choice.new(rules, me, packs, chosen)
 	_ok(me.cards.size() == 16 and me.own_cards == starter["cards"] and choice.deck == Choice.OWN, "the first deck")
 	_ok(me.cards.keys().all(func(id: String) -> bool: return packs.grade(id) <= 1), "is made of plain and rare cards")
 	_ok(choice.dealt().size() == 16 and choice.dealt().all(func(id: String) -> bool: return me.count(id) > 0), "and can be played")
@@ -219,29 +229,29 @@ func _check_own_cards(rules: Rules) -> void:
 		_ok(not choice.can(tribe) and choice.missing(tribe).size() > 0, tribe + ": locked at first")
 	_ok(choice.others("scout").is_empty(), "nothing to change yet")
 	me.gain(["vampire", "land_lava", "cloak"])
-	_ok(choice.others("scout") == ["vampire"] and choice.others("land_ice") == ["land_lava"] and choice.others(me.own_cards[8]) == ["cloak"], "a card changes only for one of its kind")
+	_ok(choice.others("scout") == ["vampire"] and choice.others("land_ice") == ["land_lava"] and choice.others(me.own_cards[10]) == ["cloak"], "a card changes only for one of its kind")
 	choice.swap("scout", "vampire")
 	_ok("vampire" in me.own_cards and "scout" not in me.own_cards and me.count("scout") == 1, "changed, and the old one is still owned")
 	var again := Profile.new(file)
-	_ok(again.cards == me.cards and Choice.new(rules, again, starter, chosen).hand() == choice.hand(), "kept")
+	_ok(again.cards == me.cards and Choice.new(rules, again, packs, chosen).hand() == choice.hand(), "kept")
 	again.own_cards[0] = "mace_knight"
-	Choice.new(rules, again, starter, chosen)
-	_ok(again.own_cards == starter["cards"], "a deck with a card that is not owned is put right")
+	Choice.new(rules, again, packs, chosen)
+	_ok("mace_knight" not in again.own_cards and again.own_cards.size() == rules.hand + rules.charms and again.own_cards.all(func(id: String) -> bool: return again.count(id) > 0), "a deck with a card that is not owned is put right")
 	_ok(not me.pay("gold", 601) and me.gold == 600 and me.pay("gold", 600) and me.gold == 0 and not me.pay("gems", -5), "nobody pays what is not there")
 	me.gain(rules.cards.keys())
 	_ok(choice.decks().all(choice.can) and me.count("vampire") == 2, "with every card every deck is open")
-	DirAccess.remove_absolute(file)
-	DirAccess.remove_absolute(chosen)
+	Keeper.drop(file)
+	Keeper.drop(chosen)
 	# an account of the version before, in which every card was free
 	FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify({"name": "가나", "gold": 1234, "level": 3}))
 	FileAccess.open(chosen, FileAccess.WRITE).store_string(JSON.stringify({"deck": "goblin", "table": 2}))
 	me = Profile.new(file)
-	choice = Choice.new(rules, me, starter, chosen)
-	_ok(me.gold == 1234 and me.level == 3 and choice.table == 2, "an old account keeps what it had")
+	choice = Choice.new(rules, me, packs, chosen)
+	_ok(me.gold == 1234 and me.level == 3 and me.met == 0, "an old account keeps what it had")
 	_ok(choice.deck == "goblin" and choice.can("goblin") and me.own_cards == rules.ready["own"]["cards"], "and its decks")
 	_ok(me.cards.values().all(func(n: int) -> bool: return n == 1), "each card once")
-	DirAccess.remove_absolute(file)
-	DirAccess.remove_absolute(chosen)
+	Keeper.drop(file)
+	Keeper.drop(chosen)
 	# decks of chance out of few cards
 	_ok(not rules.can_chance(starter["cards"] + starter["lands"]), "the first cards are too few for a deck of chance")
 
@@ -302,20 +312,20 @@ func _check_cards(rules: Rules) -> void:
 			_ok(a.hits.all(func(h: AttackDef.Hit) -> bool: return h.tick < a.length), id + ": blows land before the move ends")
 	for key: String in rules.ready:
 		var list: Array = rules.ready[key]["cards"]
-		_ok(list.size() == 11 and list.all(func(c: String) -> bool: return rules.cards.has(c)), key + ": a full deck")
+		_ok(list.size() == rules.hand + rules.charms and list.all(func(c: String) -> bool: return rules.cards.has(c)), key + ": a full deck")
 
 
 func _check_rules(rules: Rules) -> void:
-	var deck := rules.with_lands(rules.ready["own"]["cards"], ["land_forest", "land_wheat", "land_swamp"])
+	var deck := rules.with_lands(rules.ready["own"]["cards"], ["land_forest", "land_wheat"])
 	var g := MatchSim.new(rules, rules.tables[0], 5, [deck, rules.tables[0]["ai"]["deck"]])
-	_ok(g.problem(0, 8, 330, 487) == "resting", "lands rest at first")
+	_ok(g.problem(0, 10, 330, 487) == "resting", "lands rest at first")
 	for i in 100:
 		g.step()
-	_ok(g.play(0, 8, 220, 325) == "middle_locked", "the middle needs two lands")
-	_ok(g.play(0, 8, 330, 163) == "not_ours_to_lay", "no land on the other side")
-	_ok(g.play(0, 8, 330, 487) == "", "a land on the own side")
+	_ok(g.play(0, 10, 220, 325) == "middle_locked", "the middle needs two lands")
+	_ok(g.play(0, 10, 330, 163) == "not_ours_to_lay", "no land on the other side")
+	_ok(g.play(0, 10, 330, 487) == "", "a land on the own side")
 	_ok(g.play(0, 0, 330, 163) == "not_ours", "no unit on a foreign land")
-	_ok(g.play(0, 11, 330, 487) == "needs_unit", "an enchantment needs a unit")
+	_ok(g.play(0, 12, 330, 487) == "needs_unit", "an enchantment needs a unit")
 	g.close()
 
 
@@ -339,7 +349,7 @@ func _check_chance(rules: Rules) -> void:
 	for i in 40:
 		var deck := rules.random_deck()
 		var twice := deck.any(func(id: String) -> bool: return deck.count(id) > 1)
-		if deck.size() != 17 or twice or deck.filter(func(id: String) -> bool: return rules.cards[id].is_unit()).size() != 8 or rules.cards[deck[-1]].cost < 5:
+		if deck.size() != rules.hand + rules.charms + rules.grounds + 1 or twice or deck.filter(func(id: String) -> bool: return rules.cards[id].is_unit()).size() != rules.hand or rules.cards[deck[-1]].cost < 5:
 			_ok(false, "a deck of chance: %s" % [deck])
 			return
 	_ok(true, "")
@@ -349,7 +359,7 @@ func _check_chance(rules: Rules) -> void:
 func _check_lands(rules: Rules) -> void:
 	for key: String in rules.ready:
 		var five: Array = rules.ready[key]["lands"]
-		_ok(five.size() == 5 and five.all(func(c: String) -> bool: return rules.cards.has(c) and rules.lands.has(rules.cards[c].land)), key + ": five lands")
+		_ok(five.size() == rules.grounds and five.all(func(c: String) -> bool: return rules.cards.has(c) and rules.lands.has(rules.cards[c].land)), key + ": its lands")
 	var on := func(kind: String, owner: int) -> MatchSim:
 		var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
 		g.lands[2] = Land.new(2, kind, owner)
@@ -526,6 +536,160 @@ func _check_clock(rules: Rules) -> void:
 	_until(g, 99999)
 	_ok(g.tick == rules.match_length and g.winner == 0 and g.why == "lands", "more lands win after two minutes, whatever the castles")
 	g.close()
+
+
+## Whoever dies in the fire of another still does what his death does, whether he stands before or behind him in the list
+func _check_deaths(rules: Rules) -> void:
+	for first: bool in [true, false]:
+		var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
+		var add := func(team: int, card: String, x: float) -> Body:
+			var u := g._add(team, card, 2, x, rules.places[2].y)
+			u.spawn = 0
+			return u
+		var saint: Body
+		var warden: Body
+		if first:
+			saint = add.call(1, "swordsman", 320)
+			warden = add.call(1, "warden", 340)
+		var bomber: Body = add.call(0, "bomber", 330)
+		if not first:
+			saint = add.call(1, "swordsman", 320)
+			warden = add.call(1, "warden", 340)
+		saint.auras["undying"] = 9999
+		saint.hp = 1
+		warden.hp = 1
+		bomber.hp = 0
+		g.step()
+		_ok(saint in g.units and saint.hp > 0, "undying works in an explosion, first %s" % first)
+		_ok(warden not in g.units and g.units.any(func(u: Body) -> bool: return u.card == "zombie" and u.team == 1), "the warden leaves his zombie in an explosion, first %s" % first)
+		g.close()
+
+
+## The turning blow of the goblin warrior reaches who stands before him, and one beside
+func _check_spin(rules: Rules) -> void:
+	for card: String in ["goblin_warrior", "mace_knight"]:
+		var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
+		var p := rules.places[2]
+		var a := g._add(0, card, 2, p.x, p.y)
+		var foes: Array[Body] = [g._add(1, "zombie", 2, p.x + 30, p.y), g._add(1, "zombie", 2, p.x + 30, p.y + 14)]
+		var hits := 0
+		var most := 0
+		for i in 400:
+			a.hp = a.max_hp
+			for f in foes:
+				f.hp = f.max_hp
+			g.step()
+			if g.events.any(func(e: Dictionary) -> bool: return e["type"] == "area"):
+				hits += 1
+				most += foes.filter(func(f: Body) -> bool: return f.hp < f.max_hp).size()
+			g.events.clear()
+		_ok(hits > 0 and most >= hits, "%s: the blow round him meets somebody each time: %d of %d" % [card, most, hits])
+		g.close()
+
+
+## Everybody stands as long before his first foe, and a blow ends it
+func _check_greeting(rules: Rules) -> void:
+	var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
+	var p := rules.places[2]
+	var a := g._add(0, "swordsman", 2, p.x - 20, p.y)
+	var b := g._add(1, "bone_ogre", 2, p.x + 20, p.y)
+	while not a.greeted and g.tick < 100:
+		g.step()
+	_ok(a.greeted and b.greeted and a.greets == b.greets and a.greets - g.tick <= rules.greet and a.whom == b, "both greet and stand as long")
+	var end := a.greets
+	_until(g, end - 1)
+	_ok(a.hp == a.max_hp and b.hp == b.max_hp, "nobody strikes while they greet")
+	g.close()
+	g = MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])
+	a = g._add(0, "swordsman", 2, p.x - 20, p.y)
+	b = g._add(1, "bone_ogre", 2, p.x + 20, p.y)
+	while not a.greeted and g.tick < 100:
+		g.step()
+	g._hurt(a, 10, "arrow")
+	_ok(a.greets == 0 and a.stun == 0 and b.greets > g.tick, "a blow ends it for the one who is struck")
+	g.close()
+
+
+## A card grows with doubles and gold, and is stronger in the match
+func _check_levels(rules: Rules) -> void:
+	var packs := Packs.new(rules)
+	var growth := Growth.new(packs)
+	for grade in packs.grades.size():
+		_ok(growth._data["copies"][grade].size() == growth.most - 1, "doubles for every level of grade %d" % grade)
+	_ok(growth._data["gold"].size() == growth.most - 1 and growth.stars(1) == 0 and growth.stars(2) == 1 and growth.stars(3) == 1 and growth.stars(growth.most) == 5, "a star every second level, five at most")
+	var file := "user://level_test%d.json" % OS.get_process_id()
+	var me := Profile.new(file)
+	me.gain(["vampire"])
+	_ok(not growth.can(me, "vampire") and not growth.raise(me, "vampire"), "the last copy is never used up")
+	me.gain(["vampire"])
+	me.gold = 49
+	_ok(growth.enough(me, "vampire") and not growth.raise(me, "vampire") and me.count("vampire") == 2, "not without gold")
+	me.gold = 60
+	_ok(growth.raise(me, "vampire") and me.gold == 10 and me.count("vampire") == 1 and me.level_of("vampire") == 2, "raised")
+	var again := Profile.new(file)
+	_ok(again.level_of("vampire") == 2 and again.level_of("zombie") == 1 and again.count("vampire") == 1, "and kept")
+	me.levels["vampire"] = growth.most
+	me.cards["vampire"] = 99
+	me.gold = 99999
+	_ok(not growth.can(me, "vampire"), "the last level is the end")
+	Keeper.drop(file)
+	var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie", "firestorm"], ["zombie"]])
+	g.levels[0] = {"zombie": 3, "firestorm": 5}
+	var a := g._add(0, "zombie", 2, 330, 487)
+	var b := g._add(1, "zombie", 2, 330, 487)
+	_ok(is_equal_approx(a.max_hp, roundf(b.max_hp * (1 + 2 * rules.level_gain))) and is_equal_approx(a.might, 1 + 2 * rules.level_gain) and b.might == 1, "two levels more are ten hundredths more")
+	g.tick = 999
+	g.mana[0] = 10
+	g.play(0, 1, 330, 487)
+	_ok(is_equal_approx(b.max_hp - b.hp, rules.cards["firestorm"].damage * (1 + 4 * rules.level_gain)), "the spell too")
+	g.close()
+
+
+## Weak and strong opponents by turns, all of them with a whole deck
+func _check_foes(rules: Rules) -> void:
+	var packs := Packs.new(rules)
+	var foes := Foes.new(rules, packs)
+	_ok(range(6).map(foes.kind) == ["gift", "hard", "easy", "hard", "hard", "easy"], "win, lose, win, lose, lose, and again")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	var decks: Array = [packs.data["starter"]] + rules.ready.values()
+	var weight := func(deck: Array) -> int:
+		var sum := 0
+		for id: String in deck:
+			sum += packs.grade(id)
+		return sum
+	var tongues := {}
+	for d: Dictionary in decks:
+		var mine := rules.with_lands(d["cards"], d["lands"])
+		var sums := {"gift": 0, "easy": 0, "hard": 0}
+		for i in 30:
+			var f := foes.find(mine, {"swordsman": 4}, i, 5, 100, dice)
+			tongues[f.tongue] = true
+			sums[foes.kind(i)] += weight.call(f.deck)
+			var whole := f.deck.size() == mine.size() and f.deck.all(func(id: String) -> bool: return rules.cards.has(id) and f.deck.count(id) == 1)
+			whole = whole and f.deck.filter(func(id: String) -> bool: return rules.cards[id].land != "").size() == rules.grounds and f.deck.filter(func(id: String) -> bool: return rules.cards[id].aura > 0).size() == rules.charms
+			if not whole or not f.name or f.level < 1 or f.trophies < 0 or f.levels.values().any(func(n: int) -> bool: return n < 1 or n > 10):
+				_ok(false, "an opponent: %s %s" % [f.name, f.deck])
+				return
+		_ok(sums["hard"] / 18.0 > sums["easy"] / 11.0, "strong opponents have the better cards: %s" % sums)
+	_ok(tongues.size() == 4, "names of four languages")
+
+
+## Nothing is lost when the phone goes out in the middle of keeping
+func _check_keeper() -> void:
+	var file := "user://keeper_test%d.json" % OS.get_process_id()
+	Keeper.drop(file)
+	_ok(Keeper.read(file) == null, "nothing is there")
+	_ok(Keeper.write(file, {"a": 1}) and Keeper.write(file, {"a": 2}) and Keeper.read(file)["a"] == 2, "kept")
+	FileAccess.open(file, FileAccess.WRITE).store_string("{\"a\": ")
+	_ok(Keeper.read(file)["a"] == 1, "a torn file: the one before is read")
+	_ok(Keeper.write(file, {"a": 3}) and Keeper.read(file)["a"] == 3, "and the next one is whole again")
+	FileAccess.open(file + ".new", FileAccess.WRITE).store_string("{")
+	_ok(Keeper.read(file)["a"] == 3, "a torn new one does no harm")
+	DirAccess.remove_absolute(file)
+	_ok(Keeper.read(file) is Dictionary, "gone between two names: one of the others is read")
+	Keeper.drop(file)
+	_ok(Keeper.read(file) == null, "dropped")
 
 
 func _check_match(rules: Rules, want: Dictionary) -> void:

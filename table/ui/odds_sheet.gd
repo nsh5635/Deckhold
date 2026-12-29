@@ -49,8 +49,8 @@ func _draw() -> void:
 	var y := frame.position.y + 84
 	var first := _packs.odds()
 	var last := _packs.odds(true)
-	Style.write(self, Words.of("1~%d번째 카드") % (_packs.size - 1), Vector2(x + w * 0.52, y), 14, Color("d9cba6"))
-	Style.write(self, "마지막 카드", Vector2(x + w * 0.8, y), 14, Color("d9cba6"))
+	Style.write(self, Words.of("카드 %d장") % (_packs.size - 1), Vector2(x + w * 0.52, y), 14, Color("d9cba6"))
+	Style.write(self, "보장 카드 1장", Vector2(x + w * 0.8, y), 14, Color("d9cba6"))
 	for i in range(_packs.grades.size() - 1, -1, -1):
 		y += 34
 		var color := Color(_packs.grades[i]["color"])

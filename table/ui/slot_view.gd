@@ -7,11 +7,13 @@ var _small: String
 var _part: float
 var _poor: bool
 var _on: bool
+var _stars: int ## of its level
 var _picture: Texture2D
 var _lines: PackedStringArray
 
 
-func _init(c: CardDef, small: String) -> void:
+func _init(c: CardDef, small: String, stars: int = 0) -> void:
+	_stars = stars
 	card = c
 	_small = small
 	_picture = CardFaces.picture(c.id)
@@ -44,6 +46,7 @@ func _draw() -> void:
 		Style.picture(self, _picture, r, 11, Color.WHITE if ready else Color(0.5, 0.5, 0.56))
 	if _part > 0: # what is left of its rest runs down
 		Style.low(self, r, 11, _part, Color(Style.COAL, 0.62))
+	Goth.stars(self, Vector2(size.x / 2, r.end.y - 4), _stars, 3.6)
 	if _small:
 		Style.write(self, _small, Vector2(6, 11), 16, Style.INK if ready else Style.SOFT, 0, 1.4)
 	for i in _lines.size():

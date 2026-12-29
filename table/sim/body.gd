@@ -37,6 +37,11 @@ var hit_kind: String
 var hit_tick: int = -1
 var hooked: bool
 var burst: bool
+var might: float = 1 ## how much harder he strikes at his level
+var greeted: bool ## has met his first foe
+var greets: int ## stands and shows who he is until this tick
+var whom: Body ## in front of whom
+var fallen: bool ## what his death does has happened
 var target: Body
 var pick: float
 var spot_x: float
@@ -45,7 +50,7 @@ var spot_y: float
 
 func twin() -> Body:
 	var b := Body.new()
-	for p: String in ["team", "card", "c", "r", "x", "y", "max_hp", "at", "to", "via", "rooted", "sick", "marked",
+	for p: String in ["team", "card", "c", "r", "x", "y", "max_hp", "at", "to", "via", "might", "greeted", "rooted", "sick", "marked",
 			"run", "spawn", "down", "stun", "flash", "hooked", "burst", "target", "pick"]:
 		b.set(p, get(p))
 	return b

@@ -10,7 +10,7 @@ uniform float run = 0.0; // 0 = nobody's land
 uniform vec4 taker : source_color = vec4(0.0); // who is taking it
 uniform float taken = 0.0; // how much of the way round
 global uniform float wind;
-const float WIDE = 0.062;
+const float WIDE = 0.082;
 varying vec2 p;
 void vertex() { p = (UV - 0.5) * size; }
 void fragment() {
