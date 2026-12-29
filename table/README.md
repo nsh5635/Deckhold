@@ -24,7 +24,8 @@
 
 | 도구 | 만드는 것 |
 |---|---|
-| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 열 가지 (Blender의 bpy) |
+| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 아직 옛 모습인 땅 (Blender의 bpy) |
+| `../prototype/gpt_land/` | 땅의 3D. GPT가 쓴 코드를 `bake_land.py`가 `art/land/`의 모양과 그림으로 굽습니다. 땅 뒤에서 싸움이 나면 높은 것들이 낮아집니다(`view/lands_view.gd`, `shaders/land.gdshader`의 bow) |
 | `tools/painted_lands.py <콘셉트 그림>` | 시작 화면 그림과 땅 카드 그림. 감독님이 고르신 "마법 카드 탁자" 그림에서 오림 |
 | `tools/cards/make_cards.py <글꼴 폴더>` | 카드의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
 | `tools/goth_art.py` | 고딕 틀, 아래 메뉴 아이콘과 그 빛, 카드팩, 종족 문양 `art/goth`, 제단 배경, 카드 뒷면. 문양의 원본은 `tools/cards/frame/signs.svg` |

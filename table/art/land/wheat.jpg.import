@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjlhob7hrv7pb"
-path.s3tc="res://.godot/imported/land_swamp.jpg-da71221804115847a00545b4d93b39b3.s3tc.ctex"
-path.etc2="res://.godot/imported/land_swamp.jpg-da71221804115847a00545b4d93b39b3.etc2.ctex"
+uid="uid://c0nj65byd75w"
+path.s3tc="res://.godot/imported/wheat.jpg-cbd5c966563523c950c4df468153a9cb.s3tc.ctex"
+path.etc2="res://.godot/imported/wheat.jpg-cbd5c966563523c950c4df468153a9cb.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://art/table/land_swamp.jpg"
-dest_files=["res://.godot/imported/land_swamp.jpg-da71221804115847a00545b4d93b39b3.s3tc.ctex", "res://.godot/imported/land_swamp.jpg-da71221804115847a00545b4d93b39b3.etc2.ctex"]
+source_file="res://art/land/wheat.jpg"
+dest_files=["res://.godot/imported/wheat.jpg-cbd5c966563523c950c4df468153a9cb.s3tc.ctex", "res://.godot/imported/wheat.jpg-cbd5c966563523c950c4df468153a9cb.etc2.ctex"]
 
 [params]
 
