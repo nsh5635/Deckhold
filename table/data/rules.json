@@ -155,17 +155,17 @@
 	},
 	"bonds": {
 		"need": [2,3],
-		"human": {"gain":[0.07,0.14],"name":"방진","text":"받는 피해"},
-		"elf": {"gain":[0.1,0.2],"name":"바람결","text":"공격 속도"},
-		"goblin": {"gain":[0.1,0.2],"name":"떼거리","text":"공격력"},
-		"dark": {"gain":[0.08,0.16],"name":"피의 갈증","text":"피해만큼 회복"}
+		"human": {"gain":[0.04,0.09],"name":"방진","text":"받는 피해"},
+		"elf": {"gain":[0.22,0.44],"name":"바람결","text":"공격 속도"},
+		"goblin": {"gain":[0.25,0.5],"name":"떼거리","text":"공격력"},
+		"dark": {"gain":[0.03,0.06],"name":"피의 갈증","text":"피해만큼 회복"}
 	},
 	"ready": {
 		"own": {"name":"섞은 덱","text":"네 세력이 고루 든 덱","cards":["mace_knight","elf_archer","bone_ogre","vampire","pikeman","scout","zombie","swordsman","shaman","firestorm","ward","longshot","leech","rage"],"lands":["land_forest","land_wheat"]},
-		"human": {"name":"강철 왕국","cards":["swordsman","wall_archer","mace_knight","pikeman","healer","hook","goblin_knifer","elf_blade","zombie","firestorm","ward","banner","steady","breath"],"lands":["land_crystal","land_desert"]},
-		"elf": {"name":"은빛 숲","cards":["elf_archer","elf_blade","elf_tree","druid","scout","rider","pikeman","swordsman","wall_archer","firestorm","longshot","vines","renew","boots"],"lands":["land_forest","land_ice"]},
-		"goblin": {"name":"붉은 송곳니","cards":["goblin_warrior","goblin_knifer","bone_ogre","spiker","shaman","bomber","wall_archer","swordsman","zombie","firestorm","rage","flame","double","loot"],"lands":["land_canyon","land_lava"]},
-		"dark": {"name":"밤의 궁정","cards":["zombie","vampire","werewolf","bones","warden","bat","swordsman","shaman","goblin_warrior","firestorm","leech","undying","moon","thorns"],"lands":["land_swamp","land_graveyard"]}
+		"human": {"name":"강철 왕국","cards":["swordsman","wall_archer","mace_knight","pikeman","healer","hook","falcon","pegasus","cannoneer","firestorm","ward","banner","steady","breath"],"lands":["land_crystal","land_desert"]},
+		"elf": {"name":"은빛 숲","cards":["elf_archer","elf_blade","elf_tree","druid","scout","rider","owl","thorn_lancer","sprite","firestorm","longshot","vines","renew","boots"],"lands":["land_forest","land_ice"]},
+		"goblin": {"name":"붉은 송곳니","cards":["goblin_warrior","goblin_knifer","bone_ogre","spiker","shaman","bomber","vulture","boar_rider","glider","firestorm","rage","flame","double","loot"],"lands":["land_canyon","land_lava"]},
+		"dark": {"name":"밤의 궁정","cards":["zombie","vampire","werewolf","bones","warden","bat","raven","wisp","gravekeeper","firestorm","leech","undying","moon","thorns"],"lands":["land_swamp","land_graveyard"]}
 	},
 	"tables": [{"name":"밀밭 들판","start":"wheat","ai":{"pause":130,"guard":false,"front":false,"foe":"goblin","deck":["goblin_warrior","goblin_knifer","spiker","shaman","swordsman","land_canyon","land_lava","land_desert","land_storm","land_wheat"]}},{"name":"숲과 늪","start":"forest","ai":{"pause":132,"guard":true,"front":false,"foe":"elf","deck":["elf_archer","elf_blade","elf_tree","druid","scout","rider","pikeman","firestorm","longshot","vines","renew","land_forest","land_ice","land_crystal","land_desert","land_wheat"]}},{"name":"얼음 협곡","start":"ice","ai":{"pause":78,"guard":true,"front":false,"rush":true,"foe":"dark","deck":["zombie","vampire","werewolf","bones","warden","bat","swordsman","firestorm","leech","undying","moon","land_swamp","land_graveyard","land_lava","land_ice","land_wheat"]}}]
 }

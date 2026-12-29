@@ -42,6 +42,8 @@ func _initialize() -> void:
 	rules.last["behind"] = 1.4
 	rules.cards["bat"].fly = false
 	rules.middle_gift = rules.mana["gift"]
+	for row: Array in [["human", [0.07, 0.14]], ["elf", [0.1, 0.2]], ["goblin", [0.1, 0.2]], ["dark", [0.08, 0.16]]]:
+		rules.bonds[row[0]]["gain"] = row[1]
 	rules.middle_draw = 0 # the web prototype does not have these rules
 	rules.match_length = 3600
 	rules.rush_time = 1200
