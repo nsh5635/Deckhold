@@ -7,7 +7,7 @@ signal spoken(tongue: String) ## another language was chosen
 var _fight: FightView
 var _hand: HandView
 var _top: TopBar
-var _title := TitleView.new()
+var _opening := OpeningView.new()
 var _lobby: LobbyView
 var _seek: SeekView
 var _decks: DeckView
@@ -31,6 +31,8 @@ var _gift := "" ## a card that is shown when the lobby opens
 var _leave: Button ## the way out of a match
 var _watch: Button
 var choice: Choice
+var _bye := Label.new() ## the back button in the lobby was pressed once
+var _old: Button ## for who learns the game here but has played on another phone
 var _speed: Button
 
 
@@ -50,7 +52,6 @@ func _ready() -> void:
 	_lobby = LobbyView.new(choice, rules, _fight.faces, me)
 	_make_menus()
 	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, me)
-	_title.is_new = me.lessons < Coach.many()
 	_seek = SeekView.new(choice, rules, me)
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
 	_castles = CastleView.new(me, rules)
@@ -69,12 +70,18 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _title, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_pause, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
 			(c as Page).asked.connect(_card.open)
 	_fill_pause()
+	_bye.add_theme_stylebox_override("normal", Style.glass(14))
+	_bye.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_bye.offset_top = -170
+	_bye.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bye.visible = false
+	add_child(_bye)
 	_shop.bought.connect(func(key: String, list: Array) -> void:
 		_pack.bring(key, list)
 		_open(_pack))
@@ -93,7 +100,22 @@ func _ready() -> void:
 			_hand.drawn(e["slot"]))
 	_fight.finished.connect(_finish)
 	get_viewport().size_changed.connect(refit)
-	_open(_title)
+
+
+## The game was started: the film, and then on by itself
+func begin_day() -> void:
+	if OpeningView.has_film():
+		_open(_opening)
+	else:
+		enter()
+
+
+## The lobby, but who is new learns the game first
+func enter() -> void:
+	if me.lessons < Coach.many():
+		teach(me.lessons)
+	else:
+		_open(_lobby)
 
 
 func _process(dt: float) -> void:
@@ -138,10 +160,10 @@ func _back() -> void:
 		_shop.odds.hide()
 	elif _decks.swap.visible and _now == _decks:
 		_decks.swap.hide()
-	elif _now == _title:
-		get_tree().quit()
+	elif _now == _opening:
+		_go("lobby")
 	elif _now == _lobby:
-		_open(_title)
+		_leave_game()
 	elif _now == _pack: # the cards are in the collection already
 		_open(_shop)
 	elif _now == _menus["tongue"]:
@@ -165,6 +187,20 @@ func _back() -> void:
 		pause()
 
 
+## Only the second press in a row ends the game
+func _leave_game() -> void:
+	if _bye.visible:
+		get_tree().quit()
+		return
+	_bye.text = Words.of("한 번 더 누르면 게임을 끝냅니다")
+	_bye.visible = true
+	_bye.modulate.a = 1
+	var fade := _bye.create_tween()
+	fade.tween_interval(1.8)
+	fade.tween_property(_bye, "modulate:a", 0.0, 0.3)
+	fade.tween_callback(_bye.hide)
+
+
 ## Tells the camera which part of the screen is free for the table
 func refit() -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -178,13 +214,15 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_title, _lobby, _seek, _decks, _castles, _book, _pack, _pause] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
 	_now = sheet as Page
 	_fight.heard = not _now
-	if _now:
+	if _now == _opening: # the film has its own music
+		Sound.tune("")
+	elif _now:
 		Sound.tune("hall")
 	elif _fight.playing:
 		Sound.tune("battle")
@@ -208,7 +246,7 @@ func covered() -> bool:
 
 ## No match and no opened pack: the record may be replaced by one from another phone
 func idle() -> bool:
-	return _now != null and _now != _pack and _now != _seek
+	return _pause.visible if not _now else _now != _pack and _now != _seek and _now != _opening
 
 
 # ---- before the match
@@ -217,8 +255,8 @@ func idle() -> bool:
 func _go(where: String) -> void:
 	match where:
 		"lobby":
-			if _now == _title and me.lessons < Coach.many(): # who is new learns the game first
-				teach(me.lessons)
+			if _now == _opening:
+				enter()
 			else:
 				_open(_lobby)
 		"lesson":
@@ -424,6 +462,7 @@ func pause() -> void:
 		return
 	_hand.drop()
 	get_tree().paused = true
+	_old.visible = me.lessons < Coach.many() and SignIn.state("google") == "out"
 	_show(_pause)
 
 
@@ -446,6 +485,8 @@ func _fill_pause() -> void:
 		_fight.pace = 3 - _fight.pace
 		_speed.text = "속도: 보통" if _fight.pace == 1 else "속도: 2배")
 	_pause.put(_speed)
+	_old = Style.button("하던 기록 이어서 하기", func() -> void: SignIn.ask("google"))
+	_pause.put(_old)
 	_leave = Style.button("그만두고 로비로", menu)
 	_pause.put(_leave)
 

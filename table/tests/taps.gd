@@ -28,13 +28,12 @@ func _run() -> void:
 	var hud: Hud = _main.hud
 	hud.choice.take_deck("own")
 	var part := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args() else ""
-	_is("starts with the title", hud._now == hud._title)
+	_is("who is new begins with the first lesson at once", _main.fight.playing and hud._now == null and hud._coach.at == 0)
 	if part == "lessons":
 		await _learn(hud)
 	hud.me.lessons = 99
-	hud._open(hud._title)
-	await _tap(hud._title._on)
-	_is("title leads to the lobby", hud._now == hud._lobby)
+	hud.begin_day()
+	_is("everyone else begins with the lobby", hud._now == hud._lobby)
 	if part in ["", "pages"]:
 		await _walk(hud)
 	if part in ["", "cards"]:
@@ -59,7 +58,6 @@ func _run() -> void:
 
 ## Who is new cannot pass the two lessons; they end with a gift
 func _learn(hud: Hud) -> void:
-	await _tap(hud._title._on)
 	for n in Coach.many():
 		_is("lesson %d begins" % n, _main.fight.playing and hud._now == null and hud._coach.at == n)
 		_is("it cannot be left", not hud._leave.visible)
@@ -110,12 +108,14 @@ func _match(hud: Hud) -> void:
 	hud.pause()
 	hud.menu()
 	_is("given up", hud._now == hud._lobby and not _main.fight.playing)
-	for row: Array in [["army", hud._lobby], ["shop", hud._lobby], ["seek", hud._lobby], ["tongue", hud._lobby], ["lobby", hud._title]]:
+	for row: Array in [["army", hud._lobby], ["shop", hud._lobby], ["seek", hud._lobby], ["tongue", hud._lobby]]:
 		hud._go(row[0])
 		hud._back()
 		_is("the phone's back button from " + row[0], hud._now == row[1])
-	hud.choice.take_deck(Choice.CHANCE)
 	hud._go("lobby")
+	hud._back()
+	_is("the back button of the lobby asks before it ends the game", hud._now == hud._lobby and hud._bye.visible)
+	hud.choice.take_deck(Choice.CHANCE)
 	await _tap(hud._lobby._on)
 	await _found(hud)
 	_is("a deck of chance", hud._hand.bonus != "")

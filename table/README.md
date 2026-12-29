@@ -11,7 +11,7 @@
 | `sim/` | 규칙. 화면을 모름. 1초에 20번 |
 | `data/` | 카드, 땅, 숫자. `tools/export_rules.cjs`가 웹 규칙에서 뽑음 |
 | `view/` | 탁자, 땅, 유닛, 효과, 카메라 |
-| `ui/` | 손패, 단추, 창. 전투 전 화면은 `title_view`(첫 화면), `lobby_view`(로비), `seek_view`(상대 찾기), `deck_view`(덱), `album_view`(컬렉션: 덱과 종족 도감), `book_view`(이기는 법), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록과 가진 카드는 `profile`이 기억함. 상점은 `shop_view`, 팩 여는 장면은 `pack_view`(빛 가루 `sparks`, 장미창 `rose_window`), 확률표는 `odds_sheet`, 내 덱의 카드 바꾸기는 `swap_sheet`. 고딕 틀과 금빛 단추는 모두 `goth`가 그림 |
+| `ui/` | 손패, 단추, 창. 전투 전 화면은 `opening_view`(시작 영상 art/scene/opening.ogv, 없으면 건너뜀), `lobby_view`(로비), `seek_view`(상대 찾기), `deck_view`(덱), `album_view`(컬렉션: 덱과 종족 도감), `book_view`(이기는 법), `menu_view`(아래 메뉴). 로비는 `hall_scene`(움직이는 배경), `fan_view`(돌아가는 덱), `lobby_head`(레벨, 금화, 보석), `nav_bar`(아래 메뉴)로 나뉨. 고른 덱과 상대는 `choice`, 레벨과 금화와 기록과 가진 카드는 `profile`이 기억함. 상점은 `shop_view`, 팩 여는 장면은 `pack_view`(빛 가루 `sparks`, 장미창 `rose_window`), 확률표는 `odds_sheet`, 내 덱의 카드 바꾸기는 `swap_sheet`. 고딕 틀과 금빛 단추는 모두 `goth`가 그림 |
 | `units/` | 캐릭터. **폴더만 넣으면 들어감** ([units/README.md](units/README.md)) |
 | `shaders/`, `art/`, `fonts/` | 빛과 재질, 그림, 글꼴(Pretendard, 제목의 Almendra, 머리말의 Song Myung, 셋 다 OFL) |
 

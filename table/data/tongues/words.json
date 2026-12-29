@@ -205,7 +205,6 @@
 "%s 대신": ["Replace %s", "%sの代わり", "替换%s", "替換%s", "Remplacer %s", "Cambiar %s", "%s ersetzen"],
 "바꿔 넣을 카드를 고르세요": ["Choose the card to put in", "入れるカードを選んでください", "选择要换入的卡牌", "選擇要換入的卡牌", "Choisis la carte à mettre", "Elige la carta que entra", "Wähle die neue Karte"],
 "바꿔 넣을 카드가 아직 없습니다. 상점에서 카드팩을 열어 보세요": ["You have no card to put in yet. Open packs in the shop", "入れ替えられるカードがまだありません。ショップでパックを開けましょう", "还没有可换入的卡牌，去商店打开卡包吧", "還沒有可換入的卡牌，去商店打開卡包吧", "Tu n'as pas encore de carte à mettre. Ouvre des packs à la boutique", "Aún no tienes otra carta. Abre sobres en la tienda", "Du hast noch keine passende Karte. Öffne Packs im Laden"],
-"시작하기": ["Start", "スタート", "开始", "開始", "Commencer", "Empezar", "Start"],
 "우리": ["You", "自分", "我方", "我方", "Nous", "Tú", "Du"],
 "상대": ["Enemy", "相手", "对手", "對手", "Ennemi", "Rival", "Gegner"],
 "%s마나 %d배": ["%sMana x%d", "%sマナ%d倍", "%s法力 %d 倍", "%s法力 %d 倍", "%sMana x%d", "%sManá x%d", "%sMana x%d"],
@@ -644,5 +643,6 @@
 "전투가 더 편해졌습니다": ["Battles are easier to play", "戦闘がより快適になりました", "战斗更顺手了", "戰鬥更順手了", "Les combats sont plus faciles à jouer", "Las batallas son más cómodas", "Kämpfe spielen sich leichter"],
 "땅 옆에 놓아도 카드가 나가고, 지금 쓰면 좋은 카드가 빛납니다. 같은 종족이 모이면 크게 알려 줍니다.": ["A card dropped beside a land still goes out, and a card that is good now glows. A great sign shows when a tribe gathers.", "土地の横に置いてもカードが出て、今使うとよいカードが光ります。同じ種族が集まると大きく知らせます。", "卡牌放在土地旁也能打出，适合现在使用的卡牌会发光。同族集结时会有醒目提示。", "卡牌放在土地旁也能打出，適合現在使用的卡牌會發光。同族集結時會有醒目提示。", "Une carte posée à côté d'un terrain part quand même, et la bonne carte brille. Un grand signe annonce un peuple réuni.", "Una carta soltada junto a una tierra también sale, y brilla la que conviene ahora. Una gran señal avisa cuando un pueblo se reúne.", "Auch neben einem Land abgelegte Karten werden gespielt, und passende Karten leuchten. Ein großes Zeichen zeigt, wenn ein Volk sich sammelt."],
 "이제 가진 카드로 싸웁니다. 나의 군단에서 내 덱의 카드를 누르면 다른 카드로 바꿀 수 있습니다.": ["You now fight with the cards you own. Under My legion, tap a card of your deck to swap it.", "これからは持っているカードで戦います。「我が軍団」でマイデッキのカードをタップすると入れ替えられます。", "现在用你拥有的卡牌战斗。在“我的军团”中点击我的卡组里的卡牌即可更换。", "現在用你擁有的卡牌戰鬥。在「我的軍團」中點擊我的牌組裡的卡牌即可更換。", "Tu combats maintenant avec tes cartes. Dans Ma légion, touche une carte de ton deck pour l'échanger.", "Ahora luchas con las cartas que tienes. En Mi legión, toca una carta de tu mazo para cambiarla.", "Du kämpfst jetzt mit deinen eigenen Karten. Tippe unter Meine Legion auf eine Karte, um sie zu tauschen."],
-"12월 30일": ["December 30", "12月30日", "12月30日", "12月30日", "30 décembre", "30 de diciembre", "30. Dezember"]
+"12월 30일": ["December 30", "12月30日", "12月30日", "12月30日", "30 décembre", "30 de diciembre", "30. Dezember"],
+"한 번 더 누르면 게임을 끝냅니다": ["Press again to leave the game", "もう一度押すとゲームを終了します", "再按一次退出游戏", "再按一次退出遊戲", "Appuie encore pour quitter le jeu", "Pulsa otra vez para salir del juego", "Noch einmal drücken, um das Spiel zu beenden"]
 }

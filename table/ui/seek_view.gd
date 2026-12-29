@@ -6,13 +6,18 @@ const FACES: Array[String] = ["goblin_warrior", "elf_archer", "vampire", "mace_k
 	"spiker", "rider", "warden", "swordsman", "bomber", "scout", "zombie", "hook", "goblin_knifer", "elf_tree", "bat", "wall_archer"]
 const OF := {"goblin": "goblin_warrior", "elf": "elf_blade", "dark": "vampire", "human": "mace_knight"} ## who stands for a people
 const TIPS: Array[String] = ["실력이 비슷한 상대를 찾고 있습니다", "상대가 갑옷 끈을 묶고 있습니다", "성문을 두드리는 중입니다"]
-const TEAL := Color("04302f")
+const OURS := { ## the picture of our half and its people, where their faces begin in it (0 above, 1 below), and the dark it ends in
+	"human": [0.365, Color("0b1826")],
+	"elf": [0.29, Color("0c1f10")],
+	"goblin": [0.25, Color("2a0d07")],
+	"dark": [0.33, Color("150a24")],
+	"all": [0.0, Color("171410")], ## the four dragons, for a deck of several peoples
+}
 const SPIN := 4.6 ## seconds until the reel stands
 const REST := 0.55 ## it rests on him before he comes
 const STAY := 2.75 ## then so long until the match
 const LAST := 58 ## his row
 const ROW := 104.0
-const LOW := 52.0 ## the knight stands so much below the line
 
 class Row:
 	var name: String
@@ -23,6 +28,7 @@ class Row:
 
 var back: RoundButton
 var foe: Foe
+var ours := "all" ## a key of OURS
 var _choice: Choice
 var _rules: Rules
 var _me: Profile
@@ -56,6 +62,7 @@ func _init(choice: Choice, rules: Rules, me: Profile) -> void:
 func open() -> void:
 	super()
 	foe = _choice.seek()
+	ours = _choice.people()
 	_t = 0
 	_at_row = -1
 	_heard.clear()
@@ -196,20 +203,23 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## Our half: the people of the deck below the slanted line
 func _draw_ours(a: Vector2, b: Vector2) -> void:
-	var knight := art("knight")
-	var top := a.y + LOW
-	var foot := top + size.x * knight.get_height() / knight.get_width()
-	draw_rect(Rect2(-20, foot - 60, size.x + 40, maxf(0, size.y - foot + 80)), TEAL)
+	var t := art("scene/people_" + ours)
+	var night: Color = OURS[ours][1]
+	var high := size.x * t.get_height() / t.get_width()
+	var top := minf(a.y, b.y - high * float(OURS[ours][0]))
+	var foot := top + high
+	draw_rect(Rect2(-20, foot - 60, size.x + 40, maxf(0, size.y - foot + 80)), night)
 	var points := PackedVector2Array([a, b, Vector2(size.x, foot), Vector2(0, foot)])
 	var uvs := PackedVector2Array()
 	for p in points:
-		uvs.append(Vector2(p.x / size.x, (p.y - top) / (foot - top)))
-	draw_polygon(points, PackedColorArray([Color.WHITE]), uvs, knight)
-	draw_rect(Rect2(-20, a.y, 20.5, size.y), TEAL)
-	draw_rect(Rect2(size.x - 0.5, b.y, 20, size.y), TEAL)
-	Style.fade(self, Rect2(-20, size.y - 400, size.x + 40, 220), Color(TEAL, 0), Color(TEAL, 0.92))
-	Style.fade(self, Rect2(-20, size.y - 180, size.x + 40, 200), Color(TEAL, 0.92), Color("021a1b"))
+		uvs.append(Vector2(p.x / size.x, (p.y - top) / high))
+	draw_polygon(points, PackedColorArray([Color.WHITE]), uvs, t)
+	draw_rect(Rect2(-20, a.y, 20.5, size.y), night)
+	draw_rect(Rect2(size.x - 0.5, b.y, 20, size.y), night)
+	Style.fade(self, Rect2(-20, size.y - 330, size.x + 40, 150), Color(night, 0), Color(night, 0.92))
+	Style.fade(self, Rect2(-20, size.y - 180, size.x + 40, 200), Color(night, 0.92), night.darkened(0.4))
 
 
 func _draw_words(mid: Vector2, v: float) -> void:

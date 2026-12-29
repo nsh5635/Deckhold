@@ -162,6 +162,15 @@ func _list(key: String, what: String) -> Array:
 	return _rules.ready[key][what]
 
 
+## The tribe that three of four units of the deck belong to, or "all"
+func people() -> String:
+	var tribes := hand().map(func(id: String) -> String: return _rules.cards[id].tribe if _rules.cards[id].is_unit() else "").filter(func(t: String) -> bool: return t != "")
+	for t: String in _rules.tribes:
+		if tribes and tribes.count(t) * 4 >= tribes.size() * 3:
+			return t
+	return "all"
+
+
 ## The units and spells of the hand; none for a deck of chance, nobody knows them yet
 func hand() -> Array:
 	return [] if deck == CHANCE else _list(deck, "cards").slice(0, _rules.hand)

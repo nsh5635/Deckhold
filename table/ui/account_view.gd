@@ -166,7 +166,7 @@ func _paint_medal(b: Button, key: String) -> void:
 	if ready_:
 		Goth.light(b, b.size / 2, w * 0.9, 0.55)
 	Goth.panel(b, Rect2(Vector2.ZERO, b.size), 28, Color("6a4a1a") if ready_ else Color("2a3536"), Color("1f1407") if ready_ else Color("0f1617"), 0.1)
-	Deeds.paint(b, Vector2(w / 2, 42), 62, int(d["medal"]), won or ready_)
+	Deeds.paint(b, Vector2(w / 2, 42), 70, int(d["medal"]), d["sign"], won or ready_)
 	Style.write(b, d["name"], Vector2(w / 2, 86), Style.fit(d["name"], 15, w - 18), Style.CREAM if won or ready_ else Color("c8c0ac"))
 	Style.write(b, d["text"], Vector2(w / 2, 106), Style.fit(d["text"], 12, w - 16, Style.TEXT), Style.SOFT, 0.5, 0, Style.TEXT)
 	if ready_:

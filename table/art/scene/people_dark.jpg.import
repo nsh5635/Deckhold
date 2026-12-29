@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpj5bg33ymda5"
-path="res://.godot/imported/title_5.jpg-123cf6907aa1194840abdc3929f2bda1.ctex"
+uid="uid://dpa86kcnfspid"
+path="res://.godot/imported/people_dark.jpg-f88fcb4c2e0eee31eaeb998d0fed436a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/scene/title_5.jpg"
-dest_files=["res://.godot/imported/title_5.jpg-123cf6907aa1194840abdc3929f2bda1.ctex"]
+source_file="res://art/scene/people_dark.jpg"
+dest_files=["res://.godot/imported/people_dark.jpg-f88fcb4c2e0eee31eaeb998d0fed436a.ctex"]
 
 [params]
 

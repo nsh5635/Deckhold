@@ -33,6 +33,7 @@ func _ready() -> void:
 	add_child(fight)
 	rig.make_current()
 	_add_hud()
+	hud.begin_day()
 	_note("pages")
 	$Wait.queue_free()
 
@@ -64,6 +65,7 @@ func speak(tongue: String) -> void:
 func renew() -> void:
 	_make_anew()
 	hud.menu()
+	hud.enter()
 
 
 func _make_anew() -> void:

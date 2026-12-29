@@ -1,17 +1,17 @@
 {
-	"_": "업적과 메달. count는 세는 것(Deeds.value), need는 모자라지 않은 수, medal은 1 동, 2 은, 3 금, gems는 메달을 받을 때 주는 보석. 모두 초안입니다.",
+	"_": "업적과 메달. count는 세는 것(Deeds.value), need는 모자라지 않은 수, sign은 메달 가운데 그림(art/icons), medal은 1 동, 2 은, 3 금, gems는 메달을 받을 때 주는 보석. 모두 초안입니다.",
 	"list": {
-		"first_win": {"name": "첫 승리", "text": "전투에서 1번 이기기", "count": "wins", "need": 1, "medal": 1, "gems": 5},
-		"dragon": {"name": "용의 친구", "text": "용 카드 1장 얻기", "count": "dragons", "need": 1, "medal": 1, "gems": 5},
-		"packs": {"name": "봉인을 뜯는 손", "text": "카드팩 10개 열기", "count": "opened", "need": 10, "medal": 1, "gems": 10},
-		"grown": {"name": "대장장이", "text": "카드 5장 레벨 올리기", "count": "grown", "need": 5, "medal": 1, "gems": 10},
-		"wins_10": {"name": "이름난 용사", "text": "전투에서 10번 이기기", "count": "wins", "need": 10, "medal": 2, "gems": 15},
-		"streak": {"name": "멈추지 않는 칼", "text": "3번 연달아 이기기", "count": "streak_best", "need": 3, "medal": 2, "gems": 15},
-		"kinds_50": {"name": "수집가", "text": "서로 다른 카드 50장 모으기", "count": "kinds", "need": 50, "medal": 2, "gems": 20},
-		"castles": {"name": "네 성의 주인", "text": "캐슬 4개 모으기", "count": "castles", "need": 4, "medal": 2, "gems": 20},
-		"wins_100": {"name": "전장의 전설", "text": "전투에서 100번 이기기", "count": "wins", "need": 100, "medal": 3, "gems": 50},
-		"trophies": {"name": "황금 잔", "text": "트로피 1,000개 넘기", "count": "best", "need": 1000, "medal": 3, "gems": 50},
-		"dragons": {"name": "용의 군주", "text": "용 카드 4장 모두 얻기", "count": "dragons", "need": 4, "medal": 3, "gems": 50},
-		"level": {"name": "왕좌에 오른 자", "text": "플레이어 레벨 20", "count": "level", "need": 20, "medal": 3, "gems": 50}
+		"first_win": {"name": "첫 승리", "text": "전투에서 1번 이기기", "count": "wins", "sign": "swords", "need": 1, "medal": 1, "gems": 5},
+		"dragon": {"name": "용의 친구", "text": "용 카드 1장 얻기", "count": "dragons", "sign": "fire", "need": 1, "medal": 1, "gems": 5},
+		"packs": {"name": "봉인을 뜯는 손", "text": "카드팩 10개 열기", "count": "opened", "sign": "cards", "need": 10, "medal": 1, "gems": 10},
+		"grown": {"name": "대장장이", "text": "카드 5장 레벨 올리기", "count": "grown", "sign": "up", "need": 5, "medal": 1, "gems": 10},
+		"wins_10": {"name": "이름난 용사", "text": "전투에서 10번 이기기", "count": "wins", "sign": "swords", "need": 10, "medal": 2, "gems": 15},
+		"streak": {"name": "멈추지 않는 칼", "text": "3번 연달아 이기기", "count": "streak_best", "sign": "bolt", "need": 3, "medal": 2, "gems": 15},
+		"kinds_50": {"name": "수집가", "text": "서로 다른 카드 50장 모으기", "count": "kinds", "sign": "star", "need": 50, "medal": 2, "gems": 20},
+		"castles": {"name": "네 성의 주인", "text": "캐슬 4개 모으기", "count": "castles", "sign": "castle", "need": 4, "medal": 2, "gems": 20},
+		"wins_100": {"name": "전장의 전설", "text": "전투에서 100번 이기기", "count": "wins", "sign": "swords", "need": 100, "medal": 3, "gems": 50},
+		"trophies": {"name": "황금 잔", "text": "트로피 1,000개 넘기", "count": "best", "sign": "star", "need": 1000, "medal": 3, "gems": 50},
+		"dragons": {"name": "용의 군주", "text": "용 카드 4장 모두 얻기", "count": "dragons", "sign": "fire", "need": 4, "medal": 3, "gems": 50},
+		"level": {"name": "왕좌에 오른 자", "text": "플레이어 레벨 20", "count": "level", "sign": "star", "need": 20, "medal": 3, "gems": 50}
 	}
 }

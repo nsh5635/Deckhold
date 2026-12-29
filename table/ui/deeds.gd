@@ -48,11 +48,18 @@ static func take(me: Profile, key: String) -> bool:
 	return true
 
 
-## grade: 1 bronze, 2 silver, 3 gold
-static func paint(on: CanvasItem, c: Vector2, high: float, grade: int, won: bool) -> void:
+static func metal_light(grade: int, won: bool) -> Color:
+	return METAL[grade - 1].lightened(0.55) if won else Color("5d636b")
+
+
+## grade: 1 bronze, 2 silver, 3 gold; sign: the picture in its middle
+static func paint(on: CanvasItem, c: Vector2, high: float, grade: int, sign: String, won: bool) -> void:
 	var t := Goth.maybe("medal_%d" % grade)
 	if t:
-		on.draw_texture_rect(t, Rect2(c - Vector2.ONE * high / 2, Vector2.ONE * high), false, Color.WHITE if won else Color(0.16, 0.17, 0.2))
+		on.draw_texture_rect(t, Rect2(c - Vector2.ONE * high / 2, Vector2.ONE * high), false, Color.WHITE if won else Color(0.36, 0.38, 0.42))
+		var mid := c + Vector2(0, high * 0.18) # where the disc is bare
+		for q: Array in [[Vector2.ONE * high * 0.012, metal_light(grade, won)], [Vector2.ZERO, METAL[grade - 1].darkened(0.72) if won else Color("0b0d10")]]:
+			Style.icon(on, sign, mid + q[0], high * 0.33, q[1])
 		return
 	var metal := METAL[grade - 1] if won else Color("3a3f45")
 	var r := high * 0.34

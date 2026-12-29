@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -84,10 +84,6 @@ func _page(where: String, deck: String = "own") -> void:
 	_main.hud.choice.changed.emit()
 	_main.hud._go(where)
 	await create_timer(2.5 if where == "lobby" else 0.6).timeout # it comes up softly, and cards are dealt
-
-
-func _shot_title() -> void:
-	await create_timer(0.5).timeout
 
 
 func _shot_lobby() -> void:
@@ -286,6 +282,13 @@ func _shot_seek3() -> void:
 func _shot_seek4() -> void:
 	seed(9)
 	await _seek(SeekView.SPIN + SeekView.REST + 2.3)
+
+
+## Our half with the people of a deck: seek5:<human|elf|goblin|dark|chance>
+func _shot_seek5(deck: String) -> void:
+	_main.hud.choice.deck = deck
+	seed(deck.hash())
+	await _seek(SeekView.SPIN + SeekView.REST + 1.6)
 
 
 func _shot_deck() -> void:
