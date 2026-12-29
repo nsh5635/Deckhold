@@ -201,6 +201,7 @@ func _build(key: String) -> void:
 		_say("금화가 모자랍니다. 전투에서 이기면 모입니다")
 		return
 	Castles.gain(_me, key)
+	Tally.note("castle_gain", {"castle": key})
 	_me.keep()
 	Sound.play("castle")
 	_say(Words.of("%s: 이제 %d개") % [Words.of(Castles.name_of(key)), _me.castles[key]])
@@ -220,6 +221,7 @@ func _buy(p: Dictionary, n: int) -> void:
 	_me.opened += n
 	_me.keep()
 	Sound.play("coin")
+	Tally.note("pack_open", {"pack": p["key"], "count": n, "paid": p["pay"], "price": int(p["price"]) * n})
 	bought.emit(p["key"], packs)
 
 

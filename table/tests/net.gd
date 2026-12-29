@@ -158,6 +158,7 @@ func _run() -> void:
 	await _enter(c, "anna")
 	_ok((await c.cloud.fetch())["save"]["save"] == Cloud.pack(c._record()), "nothing was left in the net")
 
+	_check_tally()
 	await _check_door()
 	for f in _files + [SignIn.BEFORE]:
 		Keeper.drop(f)
@@ -173,6 +174,22 @@ func _check_rules() -> void:
 	_ok(c.weigh('{"a":1}', true, new_one) == Cloud.OLD, "a record of a newer game is not touched")
 	_ok(SignIn.new("user://x.json", "user://y.json", {}).cloud.ready_to_use() == false, "no place in the net")
 	c.free()
+
+
+## What Google Analytics would be told
+func _check_tally() -> void:
+	var told: Array[Array] = []
+	Tally.heard = func(e: String, f: Dictionary) -> void: told.append([e, f])
+	var rules := Rules.open()
+	var g := MatchSim.new(rules, rules.tables[0], 5, [rules.ready["own"]["cards"], rules.tables[0]["ai"]["deck"]])
+	g.winner = 1
+	g.why = "time"
+	g.tick = 90 * Rules.TPS
+	Tally.match_end(g, 2, Choice.OWN, 5)
+	Tally.heard = Callable()
+	var f: Dictionary = told[0][1] if told else {}
+	_ok(f.get("result") == "loss" and f.get("seconds") == 90 and f.get("stage") == 2 and f.get("trial", 0) == int(Trial.on), "a match is told: %s" % [told])
+	_ok(f.values().all(func(v: Variant) -> bool: return v is int or v is String), "numbers and words only")
 
 
 ## The way through the browser of a computer

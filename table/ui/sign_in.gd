@@ -94,6 +94,8 @@ func enter() -> void:
 	if got[0]:
 		_open(["기록을 살펴보는 중입니다"], [])
 		wrong = await cloud.enter("google", got[0])
+		if not wrong:
+			Tally.note("login", {"method": "google"})
 	_busy = false
 	_close()
 	changed.emit()
