@@ -1,0 +1,19 @@
+{
+	"size": 1.05,
+	"color": "#ffb52e",
+	"weapon": "",
+	"tip": 0,
+	"way": [0, -1, 0],
+	"pace": 1.05,
+	"thud": 0.62,
+	"blows": {"one": ["atk1"], "many": ["atk1"]},
+	"lift": ".95",
+	"moves": {
+		"idle": {"len": 2.667, "hit": [], "loop": true},
+		"walk": {"len": 2.667, "hit": [], "loop": true},
+		"hit": {"len": 0.6, "hit": [], "loop": false},
+		"fall": {"len": 1.6, "hit": [], "loop": false},
+		"ready": {"len": 1.5, "hit": [0.45], "loop": false},
+		"atk1": {"len": 1.2, "hit": [0.5], "loop": false}
+	}
+}

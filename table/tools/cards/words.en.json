@@ -85,7 +85,7 @@
 "wisp": {"name": "Wandering Wisp", "short": "Slows the enemy", "story": "There are lights you should not follow.", "text": "Enemies it hits walk at half speed.", "key": "Flying"},
 "pegasus": {"name": "Pegasus Knight", "short": "First strike doubled", "story": "Arrived before the prayer did.", "text": "Dives from the sky. The first attack is doubled.", "key": "Flying · Charge"},
 "ornithopter": {"name": "Ornithopter Bomber", "short": "A row of bombs", "story": "The king laughed. The enemy did not.", "text": "Passes over the enemy and drops a row of bombs.", "key": "Flying"},
-"guardian_angel": {"name": "Cathedral Guardian", "short": "Shields a friend", "story": "Comes down even when no bell rings.", "text": "Gives a nearby friend a shield of light that blocks 7 damage.", "key": "Flying"},
+"guardian_angel": {"name": "Cathedral Guardian", "short": "Shields a friend", "story": "Comes down even when no bell rings.", "text": "Gives a nearby friend a shield of light that blocks 8 damage.", "key": "Flying"},
 "moth_rider": {"name": "Moon Moth Rider", "short": "Slows attacks", "story": "They say two moons rose that night.", "text": "Scatters wing dust. Enemies it hits attack more slowly.", "key": "Flying"},
 "winged_stag": {"name": "Winged Stag", "short": "Friends walk faster", "story": "Flowers bloom where no hoof has touched.", "text": "Friends on the same land walk 40% faster.", "key": "Flying"},
 "wind_elemental": {"name": "Storm Elemental", "short": "Gathers and strikes", "story": "The knot that held the wind came undone.", "text": "A whirlwind strikes the enemies around and pulls them together.", "key": "Flying"},

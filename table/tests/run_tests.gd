@@ -41,6 +41,9 @@ func _initialize() -> void:
 	rules.last["mana"] = 1.7
 	rules.last["behind"] = 1.4
 	rules.cards["bat"].fly = false
+	rules.middle_gift = rules.mana["gift"]
+	for row: Array in [["human", [0.07, 0.14]], ["elf", [0.1, 0.2]], ["goblin", [0.1, 0.2]], ["dark", [0.08, 0.16]]]:
+		rules.bonds[row[0]]["gain"] = row[1]
 	rules.middle_draw = 0 # the web prototype does not have these rules
 	rules.match_length = 3600
 	rules.rush_time = 1200
@@ -182,7 +185,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [33, 42, 10, 11], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 42, 11, 10], "how many cards each grade has: %s" % [counts])
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -201,17 +204,20 @@ func _check_packs(rules: Rules) -> void:
 		var wrong := ""
 		for i in 1000:
 			var cards := packs.open(key, dice)
-			if cards.size() != 10 or packs.grade(cards[-1]) < packs.least:
+			var good := cards.filter(func(id: String) -> bool: return packs.grade(id) >= packs.least).size()
+			if cards.size() != 10 or good < packs.sure(key):
 				wrong = "%s" % [cards]
 			if key != Packs.ANY:
 				var none := cards.filter(func(id: String) -> bool: return rules.cards[id].tribe == "").size()
+				if not cards.any(func(id: String) -> bool: return rules.cards[id].tribe == "" and packs.grade(id) >= packs.least):
+					wrong = "%s" % [cards]
 				if none != packs.neutral or not cards.all(func(id: String) -> bool: return rules.cards[id].tribe in ["", key]):
 					wrong = "%s" % [cards]
 			for id in cards:
 				seen[packs.grade(id)] += 1
 		_ok(wrong == "", "%s: a wrong pack %s" % [key, wrong])
 		for g in 4:
-			var want := (packs.odds()[g] * 9 + packs.odds(true)[g]) / 10
+			var want := (packs.odds()[g] * (10 - packs.sure(key)) + packs.odds(true)[g] * packs.sure(key)) / 10
 			_ok(absf(seen[g] / 10000.0 - want) < 0.02, "%s: grade %d comes as often as the sheet says: %.3f, %.3f" % [key, g, seen[g] / 10000.0, want])
 
 
@@ -556,7 +562,9 @@ func _check_wealth(rules: Rules) -> void:
 	g.tick = 200
 	_ok(g.play(0, 1, 220, 325) == "middle_locked", "the middle needs two lands")
 	g.lands[2] = Land.new(2, "forest", 0)
+	g.mana[0] = 4
 	_ok(g.play(0, 1, 220, 325) == "" and g.lands[3].owner == 0, "who lays the middle first owns it")
+	_ok(is_equal_approx(g.mana[0], 4 + rules.middle_gift) and rules.middle_gift < rules.mana["gift"], "the middle gives less mana at once than the other lands")
 	_ok(is_equal_approx(g.wealth(0), 1.45), "three lands: 45% more mana")
 	g.lands[3] = Land.new(3, "ice", -1)
 	g.mana[1] = 10
@@ -921,7 +929,7 @@ func _check_rares(rules: Rules) -> void:
 	a = stand.call(0, "zombie", 40)
 	g._step_gift(u)
 	g._hurt(a, 100)
-	_ok(is_equal_approx(a.max_hp - a.hp, 30), "the angel's shield takes a part")
+	_ok(is_equal_approx(a.max_hp - a.hp, 100 - g.rules.cards["guardian_angel"].shields), "the angel's shield takes a part")
 
 	g = fresh.call()
 	u = stand.call(0, "wind_elemental", 0)

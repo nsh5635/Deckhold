@@ -14,6 +14,7 @@ const LOW := 1.15
 const SIDE := 0.26
 const MEASURE := 0.82 ## the angle at which the whole table is measured
 const FIRST := {"polar": 1.0754, "turn": 0.051, "zoom": 1.1546, "dx": 0.0, "dz": 0.0} ## where the owner left it on 12-24
+const BACK := 1.1 ## so much farther away for each step that they rise
 const FILE := "user://camera.json"
 const RIM: Array[Vector3] = [Vector3(-2.16, 0, 2.36), Vector3(2.16, 0, 2.36), Vector3(-2.12, 0, -2.36), Vector3(2.12, 0, -2.36),
 	Vector3(-1.8, 0, 3.42), Vector3(1.7, 0, -3.2), Vector3(1.25, 0.95, -2.95)]
@@ -30,6 +31,7 @@ var room := Vector2(90, 680) ## the part of the screen between the clock and the
 var fight := false ## follows the fight instead of the hand
 var staged := false ## shows a scene; the hand cannot move it
 var focus := Vector3(0, 0.3, 0)
+var above: float ## how far those who fight there rise over a person: the eye goes up and back for a dragon
 var now := Pose.new()
 var shake: float
 var _own: Dictionary = FIRST.duplicate()
@@ -38,6 +40,7 @@ var _to: Pose
 var _glide: float = 1
 var _time := 1.1 ## seconds one glide takes
 var _whole: Pose
+var _rise: float
 
 
 func _ready() -> void:
@@ -235,6 +238,7 @@ func let_go() -> void:
 # ---- every picture
 
 func run(dt: float) -> void:
+	_rise = lerpf(_rise, above if fight else 0.0, 1 - exp(-2.2 * dt))
 	if _glide < 1:
 		if fight:
 			_to.at = focus
@@ -251,14 +255,14 @@ func run(dt: float) -> void:
 		var free := clampf((1 - now.far / _whole.far) / 0.4, 0, 1)
 		now.at.x = clampf(now.at.x, -1.6 * free, 1.6 * free)
 		now.at.z = clampf(now.at.z, _whole.at.z - 2.4 * free, _whole.at.z + 2.4 * free)
-	RenderingServer.global_shader_parameter_set("near_fight", now.far - 0.55 if fight and _glide == 1 else now.far - 0.22 if staged and now.polar > 1.2 else 0.0)
+	RenderingServer.global_shader_parameter_set("near_fight", now.far + _rise * (BACK - 0.6) - 0.55 if fight and _glide == 1 else now.far - 0.22 if staged and now.polar > 1.2 else 0.0)
 	shake *= exp(-9 * dt)
 	_apply()
 
 
 func _apply() -> void:
 	basis = _basis_of(now.polar, now.turn)
-	position = now.at + basis * Vector3(0, 0, now.far)
+	position = now.at + Vector3(0, _rise * 0.45, 0) + basis * Vector3(0, 0, now.far + _rise * BACK)
 	if shake > 0.001:
 		position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake
 	var high := 2 * near * tan(deg_to_rad(FOV / 2))

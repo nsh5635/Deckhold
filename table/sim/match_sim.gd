@@ -371,7 +371,7 @@ func _enchant(u: Body, card: String, c: CardDef, team: int) -> void:
 func _lay(team: int, n: int, kind: String, more: float = 1) -> void:
 	var covered := lands[n].kind != ""
 	if not covered: # a new land, not a cover
-		mana[team] = minf(rules.mana["max"], mana[team] + rules.mana["gift"] * more)
+		mana[team] = minf(rules.mana["max"], mana[team] + (rules.middle_gift if n == 3 else float(rules.mana["gift"])) * more)
 	lands[n] = Land.new(n, kind, team if covered or n != 3 or rules.first_owns else -1)
 	if n == 3 and not covered:
 		draw_at = tick + rules.middle_draw

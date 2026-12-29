@@ -127,8 +127,8 @@ func wound(share: float, by: Fighter, how: String, from: Vector3 = Vector3.INF) 
 	var heavy := weight == Blows.HEAVY
 	_light_up(weight, Color(kind["tint"]) if kind.has("tint") else RED)
 	var hurt := roundi(share * _most / 10)
-	if hurt > 0 and share > 0.012:
-		stage.fx.flair.number(mid(1.05), str(hurt), Color("ffe27a") if heavy else Color("fff6e4"), (1.35 if heavy else 0.9) * (0.75 if stage.camera.fight else 1.0))
+	if hurt > 0 and share > (0.012 if stage.fx.flair.calm > 0.9 else 0.03):
+		stage.fx.flair.hurt(id + 1, mid(1.05), hurt, Color("ffe27a") if heavy else Color("fff6e4"), (1.35 if heavy else 0.9) * (0.75 if stage.camera.fight else 1.0))
 	if kind["sound"]:
 		stage.sound("heavy" if heavy and how == "blade" else kind["sound"])
 	if how == "wear": # sickness and hot ground only colour him
