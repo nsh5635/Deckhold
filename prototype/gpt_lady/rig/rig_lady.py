@@ -32,12 +32,12 @@ for b in extra:
     while kids.get(q[-1]): q.append(kids[q[-1]][0])
     end = told['joints'].get(q[-1] + '_end'); e = V(end) if end else h[q[-1]] + ((h[q[-1]] - h[q[-2]]) if len(q) > 1 else Vector((0, 0, -.08))); chains.append((q, [h[a] for a in q] + [e]))
 SOFTNESS = dict(hair=(38, 5.5, .35), skirt=(70, 7.5, .25), sleeve=(80, 8, .5), cape=(40, 6, .35)) # stiffness, damping, share of gravity
-def follow(poses): # per frame (D, pos) of the trunk -> where every chain hangs; poses begin with a run-up
+def follow(poses, limp=lambda f: 0.): # limp: how far the cloth has given up its shape (the fall); per frame (D, pos) of the trunk -> where every chain hangs; poses begin with a run-up
     dt = 1 / FPS; state = {}; out = []
-    for D, pos in poses:
-        now = {}
+    for f_, (D, pos) in enumerate(poses):
+        now = {}; give = limp(f_)
         for ci, (q, P) in enumerate(chains):
-            kind = q[0].split('_')[0].rstrip('LR').lower(); k, damp, g = SOFTNESS.get(kind, SOFTNESS['hair']); u = par[q[0]]; Q = D[u]; root = pos[u] + Q @ (P[0] - h[u]); want = [root + Q @ (p - P[0]) for p in P]
+            kind = q[0].split('_')[0].rstrip('LR').lower(); k, damp, g = SOFTNESS.get(kind, SOFTNESS['hair']); k *= 1 - .93 * give; g += 3.2 * give; u = par[q[0]]; Q = D[u]; root = pos[u] + Q @ (P[0] - h[u]); want = [root + Q @ (p - P[0]) for p in P]
             if kind == 'skirt': # the thighs push the cloth before them
                 a = Vector((P[0].x - h['pelvis'].x, P[0].y - h['pelvis'].y, 0)).normalized(); top, knee = h['legL'].z, h['shinL'].z
                 for c, m in (('L', 1), ('R', -1)):
@@ -46,10 +46,16 @@ def follow(poses): # per frame (D, pos) of the trunk -> where every chain hangs;
             X, Ve = state.setdefault(ci, ([w.copy() for w in want], [Vector() for _ in want])); X[0] = root
             for i in range(1, len(X)):
                 soft = k / (1 + .55 * (i - 1)); acc = (want[i] - X[i]) * soft - Ve[i] * damp + Vector((0, 0, -g)) * (0 if i == 0 else 1); Ve[i] += acc * dt * 1.0; new = X[i] + Ve[i] * dt * 3; L = (P[i] - P[i - 1]).length; d = new - X[i - 1]; new = X[i - 1] + d.normalized() * L
-                if kind == 'skirt': # and never lets them through
+                if kind == 'skirt' and give < .25: # and never lets them through
                     a_ = Q @ a; lack = (want[i] - new).dot(a_) - .012
                     if lack > 0: new += a_ * lack
-                if new.z < .004: new.z = .004
+                if give > .1 and kind == 'skirt': # it lies down on the legs
+                    for c in 'LR':
+                        for a_, b_, wide in (('leg', 'shin', .06), ('shin', 'foot', .042)):
+                            A, B = pos[a_ + c], pos[b_ + c]; v = B - A; near_ = A + v * max(0, min(1, (new - A).dot(v) / v.length_squared)); d_ = new - near_
+                            if d_.length < wide: new = near_ + (d_.normalized() + Vector((0, 0, .6))).normalized() * wide
+                if give > 0 and kind == 'hair': new.z = min(new.z, X[0].z + .012) # no locks standing up in the fall
+                if new.z < .006: new.z = .006
                 Ve[i] = (new - X[i]) / dt / 3; X[i] = new
             now[ci] = [x.copy() for x in X]
         out.append(now)
@@ -85,7 +91,7 @@ me.parent = arm; m = me.modifiers.new('rig', 'ARMATURE'); m.object = arm; arm.an
 for name, (fn, long, loop) in plays(WHO, lib).items():
     n = round(long * FPS); fr = []
     for f in range(n + 1): st, p = fn(0 if loop and f == n else f / FPS); D, pos = body.wear(st, p); full(name, f / FPS, long, D, pos); fr.append((D, pos))
-    lead = 2 * n if loop else 60; run = [fr[(f - lead) % n] if loop else fr[0] for f in range(lead)] + fr; X = follow(run)
+    lead = 2 * n if loop else 60; run = [fr[(f - lead) % n] if loop else fr[0] for f in range(lead)] + fr; X = follow(run, (lambda f: smooth((f - lead - .2 * FPS) / (.6 * FPS))) if name == 'fall' else lambda f: 0.)
     if loop: # the end flows into the beginning
         A = X[lead - n:lead]; B = X[lead:]; X = [{c: [x.lerp(y, smooth(1 - f / 12)) for x, y in zip(B[f][c], X[lead + n][c])] for c in B[f]} if f < 12 else B[f] for f in range(n + 1)]
     else: X = X[lead:]

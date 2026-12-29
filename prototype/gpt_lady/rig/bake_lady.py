@@ -9,10 +9,11 @@ for o in list(S.objects):
 for o in me:
     view.objects.active = o
     for m in list(o.modifiers): bpy.ops.object.modifier_apply({'object': o}, modifier=m.name) if False else bpy.ops.object.modifier_apply(modifier=m.name)
-    for u in o.data.uv_layers: u.name = 'own' if u.active_render else u.name
+    for u in o.data.uv_layers:
+        if u.active_render: was = u.name; u.name = 'own'; [setattr(n, 'uv_map', 'own') for q in o.material_slots for n in q.material.node_tree.nodes if n.type in ('UVMAP', 'NORMAL_MAP', 'TANGENT') and n.uv_map == was] # the pictures must follow the new name
     if not o.data.uv_layers: o.data.uv_layers.new(name='own')
-    o.data.transform(o.matrix_world); o.matrix_world.identity(); a = o.data.attributes.new('face_area', 'FLOAT', 'FACE'); g = o.name.lower(); near = ('body' in g or 'head' in g or 'face' in g or 'skin' in g or 'eye' in g or 'lash' in g or 'brow' in g)
-    c = np.array([p.center for p in o.data.polygons]); a.data.foreach_set('value', np.where(near & (c[:, 2] > HEAD) & (c[:, 1] < .0), 2.6, 1.).astype('f4'))
+    o.data.transform(o.matrix_world); o.matrix_world.identity(); a = o.data.attributes.new('face_area', 'FLOAT', 'FACE'); g = o.name.lower(); pics = ' '.join(n.image.name.lower() for q in o.material_slots for n in q.material.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image); near = ('face' in pics or 'iris' in pics or 'body' in g or 'head' in g or 'face' in g or 'skin' in g or 'eye' in g or 'lash' in g or 'brow' in g)
+    c = np.array([p.center for p in o.data.polygons]); a.data.foreach_set('value', np.where(near & (c[:, 2] > HEAD) & (c[:, 1] < (-.02 if 'face' in pics else 0)), 3.6 if 'face' in pics else 2., 1.).astype('f4'))
 bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in me]; view.objects.active = me[0]
 if len(me) > 1: bpy.ops.object.join()
 o = view.objects.active; o.name = NAME; o.data.name = NAME; new = o.data.uv_layers.new(name='atlas'); o.data.uv_layers.active = new
@@ -38,6 +39,6 @@ bake('EMIT', 'metal'); from PIL import Image
 to = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')); E = P['emit']; to(np.maximum(P['color'], E)).save(f'{OUT}/{NAME}_color.png'); to(P['normal']).save(f'{OUT}/{NAME}_normal.png'); to(np.stack([np.ones((SIZE, SIZE)), P['rough'][..., 0], P['metal'][..., 0]], 2)).save(f'{OUT}/{NAME}_orm.png')
 o.data.materials.clear(); m = bpy.data.materials.new(NAME); m.use_nodes = True; o.data.materials.append(m); t = m.node_tree; b = t.nodes['Principled BSDF']; q = {k: t.nodes.new('ShaderNodeTexImage') for k in ('color', 'orm', 'normal')}
 for k, n in q.items(): n.image = bpy.data.images.load(f'{OUT}/{NAME}_{k}.png'); n.image.name = f'{NAME}_{k}'; n.image.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'
-s_ = t.nodes.new('ShaderNodeSeparateColor'); nm = t.nodes.new('ShaderNodeNormalMap'); L = t.links.new; L(q['color'].outputs[0], b.inputs['Base Color']); L(q['orm'].outputs[0], s_.inputs[0]); L(s_.outputs[1], b.inputs['Roughness']); L(s_.outputs[2], b.inputs['Metallic']); L(q['normal'].outputs[0], nm.inputs[1]); L(nm.outputs[0], b.inputs['Normal'])
+s_ = t.nodes.new('ShaderNodeSeparateColor'); nm = t.nodes.new('ShaderNodeNormalMap'); L = t.links.new; L(q['color'].outputs[0], b.inputs['Base Color']); L(q['orm'].outputs[0], s_.inputs[0]); L(s_.outputs[1], b.inputs['Roughness']); b.inputs['Specular IOR Level'].default_value = .25; L(s_.outputs[2], b.inputs['Metallic']); L(q['normal'].outputs[0], nm.inputs[1]); L(nm.outputs[0], b.inputs['Normal'])
 for u in [u.name for u in o.data.uv_layers if u.name != 'atlas']: o.data.uv_layers.remove(o.data.uv_layers[u])
 o.data.materials[0].use_backface_culling = True; bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/{NAME}.blend'); print('baked', len(o.data.polygons), 'triangles', len(o.vertex_groups), 'groups')
