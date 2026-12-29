@@ -24,7 +24,7 @@ func _run() -> void:
 	_main.hud.set_process(false)
 	seed(4)
 	await _weigh("title", from)
-	for page: String in ["lobby", "army", "versus", "units", "book"]:
+	for page: String in ["lobby", "army", "seek", "book"]:
 		_main.hud._go(page)
 		_main.get_viewport().disable_3d = true
 		await create_timer(0.3).timeout
@@ -33,7 +33,8 @@ func _run() -> void:
 	for table in 3:
 		_main.hud.choice.deck = ["own", "human", "elf"][table]
 		var at := Time.get_ticks_msec()
-		_main.hud.begin(table)
+		_main.hud.choice.foe = Foe.of_table(_main.fight.rules.tables[table])
+		_main.hud.begin()
 		print("begin %d ms" % (Time.get_ticks_msec() - at))
 		var g: MatchSim = _main.fight.game
 		var worst := 0
@@ -43,9 +44,9 @@ func _run() -> void:
 				_main.fight.run(0.05)
 			worst = maxi(worst, Time.get_ticks_usec() - at)
 			g.mana[0] = 10
-			g.play(0, 8, 330, 487)
+			g.play(0, 10, 330, 487)
 			for k in g.hands[0].size():
-				if k < 8 or k > 10:
+				if k < 10 or k > 11:
 					g.play(0, k, 110 if (k + i) % 2 else 330, 470)
 		await _weigh("match %d" % table, from, worst / 20000.0)
 	quit()

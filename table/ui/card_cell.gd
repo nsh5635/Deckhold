@@ -7,9 +7,12 @@ var _faces: CardFaces
 var _card: CardDef
 var _face: Texture2D
 var _me: Profile
+var _packs: Packs ## then a card that is not owned stands there as a black shape in the light of its grade
+var _growth: Growth
+var _shape: Texture2D
 
 
-func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null) -> void:
+func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null, packs: Packs = null, growth: Growth = null) -> void:
 	Style.strip(self)
 	mouse_filter = MOUSE_FILTER_PASS # so that a finger can also move the page there
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -18,6 +21,8 @@ func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null) ->
 	_faces = faces
 	_card = card
 	_me = me # then it also shows how many are owned
+	_packs = packs
+	_growth = growth
 
 
 static func picture_of(card: CardDef) -> Texture2D:
@@ -27,9 +32,15 @@ static func picture_of(card: CardDef) -> Texture2D:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_READY:
 		_face = null
-		set_process(is_visible_in_tree())
+		_shape = null
+		var hidden := _packs and not _me.count(_card.id)
+		set_process(is_visible_in_tree() and not hidden)
 		if is_visible_in_tree():
-			_faces.ask(_card.id, "face")
+			if hidden:
+				_shape = shape_of(_card)
+				queue_redraw()
+			else:
+				_faces.ask(_card.id, "face")
 
 
 func _process(_dt: float) -> void:
@@ -39,13 +50,54 @@ func _process(_dt: float) -> void:
 		queue_redraw()
 
 
+## A unit without its background, else the painting of the card
+static func shape_of(card: CardDef) -> Texture2D:
+	var file := "%s/%s/hero.webp" % [UnitLibrary.FOLDER, card.id]
+	return load(file) if card.is_unit() and ResourceLoader.exists(file) else picture_of(card)
+
+
+func _draw_shape(r: Rect2) -> void:
+	var grade: Dictionary = _packs.grades[_packs.grade(_card.id)]
+	var light := Color(grade["color"])
+	draw_style_box(Style.box(Color("10161a"), 7, Color(light, 0.55), 1), r)
+	var c := Vector2(r.size.x / 2, r.size.y * 0.42)
+	draw_style_box(Style.box(Color(light, 0.16), 6), r.grow(-3))
+	for far: float in [0.8, 0.5]:
+		Goth.light(self, c, r.size.x * far, 1.0 if is_pressed() else 0.85, light)
+	if _shape and _card.is_unit():
+		var room := Rect2(6, 8, r.size.x - 12, r.size.y - 48)
+		var s := _shape.get_size()
+		var k := minf(room.size.x / s.x, room.size.y / s.y)
+		draw_texture_rect(_shape, Rect2(room.position + Vector2((room.size.x - s.x * k) / 2, room.size.y - s.y * k), s * k), false, Color(0.01, 0.012, 0.02))
+	elif _shape:
+		Style.picture(self, _shape, Rect2(c - Vector2.ONE * r.size.x * 0.3, Vector2.ONE * r.size.x * 0.6), r.size.x * 0.299, Color(0.2, 0.2, 0.23))
+		Style.write(self, "?", c, 34, Color(light, 0.8))
+	Style.write(self, _card.name, Vector2(c.x, r.size.y - 30), Style.fit(_card.name, 13, r.size.x - 10), Style.CREAM)
+	Style.write(self, grade["name"], Vector2(c.x, r.size.y - 13), Style.fit(grade["name"], 11, r.size.x - 10), light)
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	if _packs and not _me.count(_card.id):
+		_draw_shape(r)
+		return
 	if _face:
 		var none := _me and not _me.count(_card.id)
 		draw_texture_rect(_face, r, false, Color(0.3, 0.32, 0.36) if none else Color(0.8, 0.8, 0.8) if is_pressed() else Color.WHITE)
 	else:
 		draw_style_box(Style.box(Color(1, 1, 1, 0.08), 7), r)
+	if _me and _me.count(_card.id):
+		var n := _me.level_of(_card.id)
+		if n > 1:
+			var level := Rect2(size.x - 34, -5, 38, 21)
+			Goth.plate(self, level, Purse.NIGHT, Purse.DUSK)
+			Style.write(self, "Lv %d" % n, level.get_center(), 11, Goth.PALE)
+		if _growth:
+			Goth.stars(self, Vector2(size.x / 2, size.y * 0.55), _growth.stars(n), 5)
+			if _growth.can(_me, _card.id): # it can grow now
+				draw_circle(Vector2(8, 6), 11, Color("0b1a1c"), true, -1, true)
+				draw_circle(Vector2(8, 6), 9.5, Color("1f9a5c"), true, -1, true)
+				Style.icon(self, "up", Vector2(8, 6), 13)
 	if _me and _me.count(_card.id) > 1:
 		var tag := Rect2(size.x / 2 - 21, size.y - 13, 42, 22)
 		Goth.plate(self, tag, Purse.NIGHT, Purse.DUSK)

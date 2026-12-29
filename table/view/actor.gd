@@ -176,9 +176,19 @@ func greet(foe: Fighter) -> void:
 	_set_bats(false)
 	_cue = 0
 	_roar = 0
-	play("ready", 0.12, model.greet_speed)
-	u.stun = ceili(_done * Rules.TPS)
-	want = atan2(foe.spot.x - spot.x, foe.spot.z - spot.z)
+	var time := maxf(0.3, (u.greets - stage.game.tick) / float(Rules.TPS))
+	play("ready", 0.12, maxf(model.greet_speed, model.moves["ready"].length / time))
+	if foe:
+		want = atan2(foe.spot.x - spot.x, foe.spot.z - spot.z)
+
+
+func shout() -> void:
+	super()
+	if not u or u.atk or bats or busy():
+		return
+	_cue = 0
+	_roar = 0
+	play("ready", 0.1, maxf(1, model.moves["ready"].length / 1.1))
 
 
 func cheer() -> void:
@@ -219,8 +229,6 @@ func _swing() -> void:
 func wound(share: float, by: Fighter, how: String, from: Vector3 = Vector3.INF) -> void:
 	_set_bats(false)
 	super(share, by, how, from)
-	if _clip == "ready" and busy() and u:
-		u.stun = 0 # a hit ends the greeting
 	if how == "wear" or dead or striking() or _due_clip and _due_in < 0.3:
 		return
 	if share <= 0.16 and model.moves.has("block") and randf() < 0.3:
@@ -397,7 +405,7 @@ func _place(dt: float) -> void:
 		var rise := clampf((age - 0.55) / 0.45, 0, 1)
 		grow = maxf(0.001, 1 + sin(rise * PI) * 0.16 - (1 - ease_(rise)))
 	var sink := maxf(0, dead - 1.4) * 0.25
-	position = Vector3(x, spot.y - sink, z)
+	position = Vector3(x, spot.y - sink + up_in_air(), z)
 	var stand := Basis(Vector3.UP, _face)
 	if lean.length_squared() > 0.00001 and not dead:
 		stand = Basis(Vector3(lean.y, 0, -lean.x).normalized(), lean.length()) * stand

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue versus versus2 versus3 deck deck2 units book card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: title lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 deck deck2 album album2 book grown unowned card menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands guide guide2 middle ring mark entry entry2 entry3 words shop2 odds locked swap own altar gather2 burst2 common rare epic wait legend ten. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -54,21 +54,26 @@ func _go(seconds: float) -> void:
 
 func _begin(table: int, deck: String, seconds: int) -> void:
 	_main.hud.choice.deck = deck
-	_main.hud.begin(table)
+	_meet(table)
 	var g: MatchSim = _main.fight.game
 	for i in seconds:
 		_go(1)
 		g.mana[0] = 10
-		g.play(0, 8, 330, 487)
+		g.play(0, 10, 330, 487)
 		for k in g.hands[0].size():
-			if k < 8 or k > 10:
+			if k < 10 or k > 11:
 				g.play(0, k, 110 if (k + i) % 2 else 330, 470)
 	g.mana[0] = 6.4
 	_go(1)
 
 
-func _page(where: String, table: int = 0, deck: String = "own") -> void:
-	_main.hud.choice.table = table
+## A match against one of the plain opponents, always the same
+func _meet(table: int) -> void:
+	_main.hud.choice.foe = Foe.of_table(_main.fight.rules.tables[table])
+	_main.hud.begin()
+
+
+func _page(where: String, deck: String = "own") -> void:
 	_main.hud.choice.deck = deck
 	_main.hud.choice.changed.emit()
 	_main.hud._go(where)
@@ -84,11 +89,11 @@ func _shot_lobby() -> void:
 
 
 func _shot_lobby2() -> void:
-	await _page("lobby", 1, "elf")
+	await _page("lobby", "elf")
 
 
 func _shot_lobby3() -> void:
-	await _page("lobby", 2, Choice.CHANCE)
+	await _page("lobby", Choice.CHANCE)
 
 
 func _shot_spells() -> void:
@@ -143,17 +148,17 @@ func _shot_odds2() -> void:
 func _shot_locked() -> void:
 	for id: String in ["rider", "elf_tree", "druid"]:
 		_main.hud.me.cards.erase(id)
-	await _page("deck", 0, Choice.OWN)
+	await _page("deck", Choice.OWN)
 	_main.hud._decks._pick("elf")
 	await create_timer(0.4).timeout
 
 
 func _shot_own() -> void:
-	await _page("deck", 0, Choice.OWN)
+	await _page("deck", Choice.OWN)
 
 
 func _shot_swap() -> void:
-	await _page("deck", 0, Choice.OWN)
+	await _page("deck", Choice.OWN)
 	_main.hud._decks.swap.ask(_main.hud.choice.hand()[0])
 	await create_timer(0.4).timeout
 
@@ -237,28 +242,139 @@ func _shot_tongue() -> void:
 	await _page("tongue")
 
 
-func _shot_versus() -> void:
-	await _page("versus", 0)
+## The search for an opponent at one moment of it
+func _seek(t: float) -> void:
+	_main.hud._go("seek")
+	var v: SeekView = _main.hud._seek
+	v.set_process(false)
+	v.modulate.a = 1
+	await create_timer(0.4).timeout
+	while v._t < t:
+		v.run(0.05)
 
 
-func _shot_versus2() -> void:
-	await _page("versus", 1, "human")
+func _shot_seek() -> void:
+	await _seek(1.6)
 
 
-func _shot_versus3() -> void:
-	await _page("versus", 2, Choice.CHANCE)
+func _shot_seek2() -> void:
+	await _seek(SeekView.SPIN + 0.3)
+
+
+func _shot_seek3() -> void:
+	await _seek(SeekView.SPIN + SeekView.REST + 1.6)
+
+
+func _shot_seek4() -> void:
+	seed(9)
+	await _seek(SeekView.SPIN + SeekView.REST + 2.3)
 
 
 func _shot_deck() -> void:
-	await _page("deck", 0, "goblin")
+	await _page("deck", "goblin")
 
 
 func _shot_deck2() -> void:
-	await _page("deck", 0, Choice.CHANCE)
+	await _page("deck", Choice.CHANCE)
 
 
-func _shot_units() -> void:
-	await _page("units")
+## Some cards are missing
+func _shot_album() -> void:
+	for id: String in ["rider", "elf_tree", "druid", "longshot", "cloak"]:
+		_main.hud.me.cards.erase(id)
+	_main.hud.me.levels = {"elf_archer": 5, "scout": 2, "elf_blade": 10}
+	_main.hud.me.gain(["scout", "scout", "elf_archer", "boots", "boots", "boots"])
+	_main.hud._menus["army"]._open = "elf"
+	await _page("army")
+	await create_timer(1.0).timeout
+
+
+func _shot_album2() -> void:
+	_main.hud.me.cards.erase("land_storm")
+	_main.hud._menus["army"]._open = ""
+	await _page("army")
+	await create_timer(1.0).timeout
+
+
+func _shot_grown() -> void:
+	_main.hud.me.levels = {"vampire": 5}
+	_main.hud.me.cards["vampire"] = 3
+	_main.hud._card.open("vampire")
+	await create_timer(0.6).timeout
+
+
+func _shot_unowned() -> void:
+	_main.hud.me.cards.erase("elf_tree")
+	_main.hud._card.open("elf_tree")
+	await create_timer(0.6).timeout
+
+
+## A land that is being taken, and the sign when it is
+func _shot_ring() -> void:
+	_begin(0, "own", 8)
+	var g: MatchSim = _main.fight.game
+	for u in g.units:
+		u.hp = 0
+	_go(0.2)
+	g.lands[3] = Land.new(3, "swamp", 1)
+	_main.fight._lands.arrange(g.lands, true)
+	g._add(0, "swordsman", 3, 200, 320)
+	g._add(0, "elf_archer", 3, 240, 320)
+	g._add(1, "bone_ogre", 2, 330, 480)
+	g.mana = [0.0, 0.0]
+	_go(2.4)
+	_main.hud._entrance.hush()
+
+
+func _shot_mark() -> void:
+	_begin(0, "own", 8)
+	var g: MatchSim = _main.fight.game
+	for u in g.units:
+		u.hp = 0
+	_go(0.2)
+	g.lands[3] = Land.new(3, "swamp", 1)
+	_main.fight._lands.arrange(g.lands, true)
+	for i in 3:
+		g._add(0, ["swordsman", "elf_archer", "goblin_warrior"][i], 3, 190 + i * 30, 320)
+	for i in 100:
+		_go(0.05)
+		if g.lands[3].owner == 0:
+			break
+	for i in 9:
+		_go(0.05)
+
+
+func _entry(card: String, k: float) -> void:
+	_begin(0, "own", 14)
+	var h: Hud = _main.hud
+	h._top._sign.hush()
+	h._entrance.hush()
+	h._enter({"type": "summon", "card": card, "team": 0})
+	h._entrance.run(Entrance.LONG[h._entrance._grade] * k)
+
+
+func _shot_entry() -> void:
+	_entry("hook", 0.4)
+
+
+func _shot_entry2() -> void:
+	_entry("healer", 0.4)
+
+
+func _shot_entry3() -> void:
+	_entry("vampire", 0.4)
+
+
+func _shot_words() -> void:
+	_begin(0, "own", 14)
+	var g: MatchSim = _main.fight.game
+	for f in g.units.filter(func(u: Body) -> bool: return u.team == 0):
+		f.auras[["ward", "rage", "longshot", "leech"].pick_random()] = g.tick + 200
+	for f in _main.fight.fighters:
+		f.told.clear()
+	_main.hud._entrance.hush()
+	_go(0.5)
+	_main.hud._entrance.hush()
 
 
 func _shot_book() -> void:
@@ -284,7 +400,7 @@ func _shot_play() -> void:
 func _shot_spell() -> void:
 	_begin(0, "human", 40)
 	var h: HandView = _main.hud._hand
-	h._chosen = h._row[3]
+	h._chosen = h._row[2]
 	_main.fight.game.hands[0][h._chosen].ready = 0
 	h._down(0, Vector2(300, 620))
 	h._move(0, Vector2(310, 470))
@@ -295,9 +411,9 @@ func _shot_spell() -> void:
 func _shot_aura() -> void:
 	_begin(0, "human", 12)
 	var h: HandView = _main.hud._hand
-	_main.fight.game.hands[0][h._row[4]].ready = 0
-	h._down(0, h._slot_box(4).get_center())
-	h._up(0, h._slot_box(4).get_center(), false)
+	_main.fight.game.hands[0][h._row[3]].ready = 0
+	h._down(0, h._slot_box(3).get_center())
+	h._up(0, h._slot_box(3).get_center(), false)
 	print(h._note)
 	_go(0.25)
 
@@ -400,14 +516,14 @@ func _shot_lands() -> void:
 func _shot_middle() -> void:
 	_main.hud._hand.drop()
 	_main.hud.choice.deck = "own"
-	_main.hud.begin(0)
+	_meet(0)
 	var g: MatchSim = _main.fight.game
 	_go(6)
-	g.play(0, 8, 330, 487)
+	g.play(0, 10, 330, 487)
 	_go(1)
 	g.lands[3] = Land.new(3, "", -1)
-	g.hands[0][9].ready = 0
-	g.play(0, 9, 220, 325)
+	g.hands[0][11].ready = 0
+	g.play(0, 11, 220, 325)
 	_go(1.5)
 	_main.hud._top._banner.run(1.0, 440)
 	_main.hud._top._banner.queue_redraw()
@@ -417,7 +533,7 @@ func _shot_middle() -> void:
 func _shot_guide() -> void:
 	_main.hud._guide._done = false
 	_main.hud.choice.deck = "own"
-	_main.hud.begin(0)
+	_meet(0)
 	_go(6)
 	for i in 28:
 		_main.hud._process(0.05)
@@ -434,7 +550,7 @@ func _shot_guide2() -> void:
 func _until_laid(g: MatchSim) -> void:
 	while not g.lays[0]:
 		_go(0.5)
-		g.play(0, 8, 330, 487)
+		g.play(0, 10, 330, 487)
 
 
 func _shot_leap() -> void:
@@ -466,7 +582,7 @@ func _shot_extra() -> void:
 
 func _shot_chance() -> void:
 	_main.hud.choice.deck = Choice.CHANCE
-	_main.hud.begin(0)
+	_meet(0)
 	_go(1.2)
 
 
@@ -479,10 +595,10 @@ func _over(deck: String, team: int, seconds: float) -> void:
 
 func _shot_same() -> void: ## the moment that is also pictured from the web page
 	_main.hud.choice.deck = "own"
-	_main.hud.begin(0)
+	_meet(0)
 	_go(6)
 	var g: MatchSim = _main.fight.game
-	g.play(0, 8, 330, 487)
+	g.play(0, 10, 330, 487)
 	_go(1.5)
 	for q: Array in [[0, 110], [1, 150], [3, 330], [2, 360]]:
 		g.mana[0] = 10

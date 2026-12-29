@@ -1,8 +1,4 @@
 {
-	"army": {"tab": "army", "title": "컬렉션", "rows": [
-		{"name": "덱", "tell": "덱을 고르고 내 덱을 짭니다", "sign": "cards", "go": "deck"},
-		{"name": "캐릭터", "tell": "네 세력의 캐릭터 24명", "sign": "one", "go": "units"},
-		{"name": "도감", "tell": "땅과 마법, 이기는 법", "sign": "book", "go": "book"}]},
 	"season": {"tab": "season", "title": "시즌", "sign": "star", "rows": [
 		{"name": "별빛 패스", "tell": "단계마다 받는 보상"},
 		{"name": "시즌 보상", "tell": "순위에 따라 받는 보석과 금화"},

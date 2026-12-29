@@ -4,6 +4,8 @@ extends Control
 ## enchantments lie in a row above it. A drag on the table moves the camera, a tap puts the chosen card there.
 ## A tap on an enchantment puts it on the unit that needs it most; a chosen spell is aimed with the finger.
 
+signal land_asked(n: int) ## the small mark over a land was tapped
+
 const STEP := 80.0
 const HIGH := 346.0
 const SLOT := 78.0 ## how high a card of the row is
@@ -29,8 +31,11 @@ const WHY := {"over": "끝난 판이에요", "resting": "아직 쉬는 카드예
 	"middle_locked": "가운데는 우리 땅이 2장일 때부터 깔 수 있어요", "same_land": "이미 같은 땅이에요", "not_ours": "차지한 땅에만 놓을 수 있어요"}
 
 var bonus: String ## a card given for this match only
+var marks: LandMarks ## the signs over the lands, which can be tapped
 var live := false ## the match runs and listens to the hand
 var _fight: FightView
+var _me: Profile
+var _growth: Growth
 var _cards: Array[CardView] = []
 var _slots: Array[SlotView] = []
 var _fan: Array[int] = [] ## which hand slot each card of the wheel is
@@ -49,8 +54,10 @@ var _note_for: float
 var _note_good: bool
 
 
-func _init(fight: FightView) -> void:
+func _init(fight: FightView, me: Profile, growth: Growth) -> void:
 	_fight = fight
+	_growth = growth
+	_me = me
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_mana)
@@ -87,7 +94,7 @@ func deal() -> void:
 		var c := _def(i)
 		if c.is_unit():
 			_fan.append(i)
-			var v := CardView.new(_fight.faces.face(c.id), c.id == bonus)
+			var v := CardView.new(_fight.faces.face(c.id), c.id == bonus, _stars(c.id))
 			if c.id == bonus:
 				_dial_to = _cards.size()
 				_dial = _dial_to + 3
@@ -99,9 +106,13 @@ func deal() -> void:
 	queue_redraw()
 	for i: int in kinds[0] + kinds[1] + kinds[2]:
 		_row.append(i)
-		var s := SlotView.new(_def(i), "" if _def(i).land else str(_def(i).cost))
+		var s := SlotView.new(_def(i), "" if _def(i).land else str(_def(i).cost), _stars(_def(i).id))
 		_slots.append(s)
 		add_child(s)
+
+
+func _stars(card: String) -> int:
+	return _growth.stars(_me.level_of(card)) if card != bonus else 0
 
 
 func _draw() -> void:
@@ -374,7 +385,8 @@ func _put(i: int, at: Vector2) -> void:
 		_say(_why(no, i))
 	else:
 		_chosen = -1
-		Input.vibrate_handheld(10)
+		if _me.buzz:
+			Input.vibrate_handheld(10)
 
 
 ## The middle land has given this card: turn the wheel to it
@@ -437,6 +449,8 @@ func _up(finger: int, at: Vector2, lost: bool) -> void:
 				_bless(p.card)
 			elif p.slot:
 				_chosen = -1 if _chosen == p.card else p.card
+			elif p.table and marks and marks.at(at):
+				land_asked.emit(marks.at(at))
 			elif p.table:
 				_put(_chosen if _chosen >= 0 else _middle(), _fight.point(at))
 			elif p.card >= 0:

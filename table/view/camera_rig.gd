@@ -43,16 +43,14 @@ var _whole: Pose
 func _ready() -> void:
 	near = 0.1
 	far = 60
-	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
+	var kept: Variant = Keeper.read(FILE)
 	if kept is Dictionary and FIRST.keys().all(func(k: String) -> bool: return kept.get(k) is float and is_finite(kept[k])):
 		_own = kept
 	refit()
 
 
 func _keep() -> void:
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(_own))
+	Keeper.write(FILE, _own)
 
 
 func home() -> void:

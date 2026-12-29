@@ -65,6 +65,8 @@ var _aim: MeshInstance3D
 var _home: MeshInstance3D
 var _spot: MeshInstance3D ## the inner ring of a spell, closing in
 var _air: float
+var _word_at: float ## when the effects on the units are looked at again
+var _words: Array[Array] = [] ## the last words over units: when, where and which
 var _hot: Fighter
 
 
@@ -103,15 +105,17 @@ func sound(what: String) -> void:
 
 # ---- a match
 
-## deck: the player's fourteen cards; tribe: whose deck it is, "" for a mixed one
-func start(table: Dictionary, deck: Array, tribe: String = "", seed_: int = randi()) -> void:
+## deck, levels: the player's cards; tribe: whose deck it is, "" for a mixed one
+func start(foe: Foe, deck: Array, tribe: String = "", levels: Dictionary = {}, seed_: int = randi()) -> void:
 	_clear()
 	playing = true
-	_cast([deck, table["ai"]["deck"]])
-	game = MatchSim.new(rules, table, seed_, [deck, table["ai"]["deck"]])
-	_brains = [Bot.new(game, 1, table["ai"])]
+	_cast([deck, foe.deck])
+	game = MatchSim.new(rules, foe.table, seed_, [deck, foe.deck])
+	game.levels = [levels, foe.levels]
+	game.gush[1] = float(foe.skill.get("mana", 1))
+	_brains = [Bot.new(game, 1, foe.skill)]
 	auto = auto # goes on from match to match
-	_lands.build([tribe, table["ai"].get("foe", "")])
+	_lands.build([tribe, foe.tribe])
 	_lands.arrange(game.lands, true)
 
 
@@ -152,6 +156,7 @@ func _clear() -> void:
 	_by_id.clear()
 	_brains.clear()
 	_later.clear()
+	_words.clear()
 	fx.clear()
 	for s in _slips:
 		s.t = 9
@@ -482,8 +487,61 @@ func _burn_down(p: Vector3, r: float) -> void:
 		fx.spark(p + Vector3(i * 0.05, i * 0.3, -i * 0.03), Fx.PUFF, fire[1 + i % 2], 0.34 - i * 0.012, 0.3)
 
 
+## Those who took a land leap and shout, each people in its own voice; the rules know nothing of it
+func _cheer(n: int, team: int) -> void:
+	var tribes := {}
+	for f in fighters:
+		if f.u and f.team == team and f.u.at == n:
+			after(randf_range(0.0, 0.22), func() -> void:
+				if f.u:
+					f.shout())
+			tribes[rules.cards[f.card].tribe] = tribes.get(rules.cards[f.card].tribe, 0) + 1
+	if team or not tribes:
+		return
+	var most: String = tribes.keys()[0]
+	for tribe: String in tribes:
+		if tribes[tribe] > tribes[most]:
+			most = tribe
+	after(0.1, sound.bind("cry_" + most))
+
+
+## A word and a light over a unit when something begins to work on it: ours in every case, theirs when it harms them
+func _run_words(dt: float) -> void:
+	_word_at -= dt
+	if _word_at > 0 or not playing or game.winner >= 0:
+		return
+	_word_at = 0.2
+	_words = _words.filter(func(q: Array) -> bool: return now - q[0] < 6)
+	for f in fighters:
+		if not f.u or f.age < 1:
+			continue
+		var all := Boons.of(game, f.u)
+		for key: String in f.told.keys():
+			if not all.has(key) and now - f.told[key] > 6:
+				f.told.erase(key)
+		if now < f.told.get("", 0.0):
+			continue
+		for key: String in all:
+			var good: bool = all[key][1]
+			if f.told.has(key) or f.team and good:
+				continue
+			var known := key.begins_with("bond") and _words.any(func(q: Array) -> bool: return q[2] == key) # one of a people speaks for all
+			if not known and _words.any(func(q: Array) -> bool: return now - q[0] < 0.75 and f.spot.distance_to(q[1]) < 1.3):
+				break # so that each can be read
+			f.told[key] = now
+			f.told[""] = now + 0.7
+			var color := Color("ffe27a") if key.begins_with("aura") else Color("9dffd6") if good else Color("ff9a80") if f.team == 0 else Color("9fd4ff")
+			if not known:
+				_words.append([now, f.spot, key])
+				fx.flair.number(f.mid(1.35), all[key][0], color, 1.0)
+			fx.ring(f.spot, 0.3, 1.8, 0.5, color)
+			fx.burst(f.mid(0.3), 6, 0.9, Fx.STAR, [color, Color.WHITE], 0.09, 0.7, 0, 1.5, -1.5)
+			break
+
+
 func _show_captured(n: int, team: int) -> void:
 	_lands.captured(n)
+	_cheer(n, team)
 	sound("lost" if playing and team == 1 else "taken")
 	var p := rules.places[n]
 	var c := Shapes.TEAM[team]
@@ -822,6 +880,7 @@ func run(dt: float) -> void:
 			fighters.remove_at(i)
 			_rest(f)
 	_run_air(dt)
+	_run_words(dt)
 	_run_slips(dt)
 	if camera.fight:
 		_find_fight(dt)

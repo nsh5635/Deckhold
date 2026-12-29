@@ -156,3 +156,28 @@ static func ware(on: CanvasItem, t: Texture2D, r: Rect2) -> void:
 	var s := t.get_size()
 	var k := minf(r.size.x / s.x, r.size.y / s.y)
 	on.draw_texture_rect(t, Rect2(r.get_center() - s * k / 2, s * k), false)
+
+
+## The stars of a card that has grown: gold ones for what it has, dark places for the rest when all are asked for
+static func stars(on: CanvasItem, mid: Vector2, n: int, r: float, all: int = 0) -> void:
+	var many := maxi(n, all)
+	for i in many:
+		var c := mid + Vector2((i - (many - 1) / 2.0) * r * 2.1, 0)
+		_star(on, c, r + maxf(1.2, r * 0.22), Color("2a1704"))
+		_star(on, c, r, Color("ffcf4a") if i < n else Color("4a4238"))
+		if i < n:
+			_star(on, c - Vector2(0, r * 0.12), r * 0.55, Color("fff0b0"))
+
+
+static func _star(on: CanvasItem, c: Vector2, r: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(c + Vector2.from_angle(-PI / 2 + i * PI / 5) * (r if i % 2 == 0 else r * 0.5))
+	on.draw_colored_polygon(points, color)
+
+
+## The violet stone of a person's level, as in the purse; it also stands for experience
+static func gem_of_level(on: CanvasItem, c: Vector2, r: float, strong: float = 1) -> void:
+	for q: Array in [[1.0, INK], [0.92, GILT], [0.76, Purse.VIOLET]]:
+		var s: float = r * q[0]
+		on.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)]), Color(q[1], strong))

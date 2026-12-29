@@ -1,0 +1,24 @@
+class_name Foe
+extends RefCounted
+## Whom the player meets in a match: a computer player with a people, a deck and a skill. Foes finds them.
+
+var name: String ## invented, like the names of a book
+var tongue: String ## of the name: ko, en, ja or zh
+var level: int
+var trophies: int
+var tribe: String
+var deck: Array[String] = []
+var levels := {} ## of its cards
+var table: Dictionary ## where they meet
+var skill: Dictionary ## what Bot wants to know, and how fast the mana comes
+var stage: int ## how much a victory brings, from 0
+
+
+## One of the plain opponents of data/rules.json, for the tests
+static func of_table(t: Dictionary) -> Foe:
+	var f := Foe.new()
+	f.table = t
+	f.tribe = t["ai"]["foe"]
+	f.deck.assign(t["ai"]["deck"])
+	f.skill = t["ai"]
+	return f

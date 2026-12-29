@@ -16,7 +16,7 @@ var _t: float ## seconds since the winners came
 var _title: String
 var _how: String
 var _small: String
-var _got: Array[Array] = [] ## what the match brought: a sign and a number
+var _got: Array[Array] = [] ## what the match brought: a sign, a number and its name
 var _up: String
 
 
@@ -38,9 +38,9 @@ func _init(fight: FightView, again: Callable, menu: Callable) -> void:
 		_fill.draw_string(Style.BOLD, Vector2(0, PX * 0.86), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX))
 	add_child(_fill)
 	_buttons.add_theme_constant_override("separation", 10)
-	_again = Style.button("다시 하기", again, true, 58)
+	_again = Style.button("한 판 더", again, true, 58)
 	_buttons.add_child(_again)
-	_buttons.add_child(Style.button("상대 바꾸기", menu))
+	_buttons.add_child(Style.button("로비로 돌아가기", menu))
 	add_child(_buttons)
 
 
@@ -48,7 +48,6 @@ func _init(fight: FightView, again: Callable, menu: Callable) -> void:
 func open() -> void:
 	var g := _fight.game
 	_title = Words.of(TITLES[g.winner])
-	_again.text = "다시 도전" if g.winner == 1 else "한 판 더"
 	var lands := Words.of("땅 %d 대 %d") % [g.count(0), g.count(1)]
 	match g.why:
 		"deck":
@@ -69,9 +68,9 @@ func open() -> void:
 ## What the match brought, from Profile.settle
 func bring(got: Dictionary[String, int], level: int) -> void:
 	_got.clear()
-	for q: Array in [["coin", "gold"], ["star", "exp"], ["gem", "gems"], ["cup", "trophies"]]:
+	for q: Array in [["exp", "exp", "경험치"], ["coin", "gold", "금화"], ["gem", "gems", "보석"], ["cup", "trophies", "트로피"]]:
 		if got[q[1]]:
-			_got.append([q[0], got[q[1]]])
+			_got.append([q[0], got[q[1]], q[2]])
 	_up = Words.of("레벨 %d이 되었습니다") % level if got["levels"] else ""
 
 
@@ -127,27 +126,37 @@ func _draw_words() -> void:
 	if open_ > 0:
 		_line(_how, 21, TOP + 34, Color(1, 1, 1, open_))
 		_line(_small, 14, TOP + 64, Color(1, 1, 1, 0.75 * open_))
-		_draw_got(TOP + 100, open_)
+		_draw_got(TOP + 118, open_)
 	var cover := smoothstep(-0.28, -0.04, _t) * smoothstep(0.45, 0.02, _t) # the picture changes behind it
 	if cover > 0:
 		_words.draw_rect(Rect2(Vector2.ZERO, size), Color(Color("fff4d4") if won else Color("0a0610"), cover))
 
 
 func _draw_got(y: float, k: float) -> void:
-	const PX_ := 18
+	const PX_ := 19
 	var texts := _got.map(func(q: Array) -> String: return ("+" if q[1] > 0 else "") + Profile.number(q[1]))
-	var all := -18.0
-	for t: String in texts:
-		all += 28 + Style.wide(t, PX_) + 18
-	var x := (size.x - all) / 2
-	_words.draw_style_box(Style.box(Color(Style.COAL, 0.6 * k), 19), Rect2(x - 16, y - 19, all + 32, 38))
+	var wide: Array[float] = []
+	var all := 0.0
 	for i in _got.size():
-		var plain: bool = _got[i][0] in ["star", "cup"] # those are drawn in white
-		Style.icon(_words, _got[i][0], Vector2(x + 11, y), 24, Color(Color("b9a2ff") if _got[i][0] == "star" else Style.SAND if plain else Color.WHITE, k))
-		Style.write(_words, texts[i], Vector2(x + 28, y), PX_, Color(Style.CREAM if _got[i][1] > 0 else Style.CORAL, k), 0)
-		x += 28 + Style.wide(texts[i], PX_) + 18
+		wide.append(maxf(30 + Style.wide(texts[i], PX_), Style.wide(_got[i][2], 13)) + 22)
+		all += wide[i]
+	var fit := minf(1, (size.x - 24) / (all + 12)) # four long words on a narrow phone
+	_words.draw_set_transform(Vector2(size.x / 2, y), 0, Vector2.ONE * fit)
+	_words.draw_style_box(Style.box(Color(Style.COAL, 0.66 * k), 18, Color(Goth.GILT, 0.5 * k), 1), Rect2(-all / 2 - 6, -29, all + 12, 58))
+	var x := -all / 2
+	for i in _got.size():
+		var mid := x + wide[i] / 2
+		var left := mid - (30 + Style.wide(texts[i], PX_)) / 2
+		if _got[i][0] == "exp":
+			Goth.gem_of_level(_words, Vector2(left + 12, -9), 12, k)
+		else:
+			Style.icon(_words, _got[i][0], Vector2(left + 12, -9), 24, Color(Style.SAND if _got[i][0] == "cup" else Color.WHITE, k))
+		Style.write(_words, texts[i], Vector2(left + 30, -9), PX_, Color(Style.CREAM if _got[i][1] > 0 else Style.CORAL, k), 0)
+		Style.write(_words, _got[i][2], Vector2(mid, 16), 13, Color(Style.SAND, 0.9 * k))
+		x += wide[i]
+	_words.draw_set_transform(Vector2.ZERO)
 	if _up:
-		_line(_up, 17, y + 36, Color(Style.SAND, k))
+		_line(_up, 17, y + 48, Color(Style.SAND, k))
 
 
 ## The words stand on a darker sky

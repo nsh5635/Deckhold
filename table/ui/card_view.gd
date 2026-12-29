@@ -15,9 +15,11 @@ var _left: int
 var _poor: bool
 var _gift: int
 var _bonus: bool
+var _stars: int ## of its level
 
 
-func _init(face: Texture2D, bonus: bool) -> void:
+func _init(face: Texture2D, bonus: bool, stars: int = 0) -> void:
+	_stars = stars
 	_face = face
 	_bonus = bonus
 	size = SIZE
@@ -46,6 +48,7 @@ func _draw() -> void:
 	elif lit:
 		draw_style_box(Style.box(Style.SKY, CORNER + 1.6), all.grow(1.6))
 	draw_texture_rect(_face, all, false)
+	Goth.stars(self, Vector2(SIZE.x / 2, SIZE.y - 5), _stars, 6.5)
 	if _bonus:
 		draw_style_box(Style.box(Style.SAND, 8), Rect2(56, 7, 47, 17))
 		Style.write(self, "보너스", Vector2(79.5, 15.5), Style.fit("보너스", 12, 42), Style.DEEP)

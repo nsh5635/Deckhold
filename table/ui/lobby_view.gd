@@ -44,13 +44,13 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 		if _me.buzz:
 			Input.vibrate_handheld(60, 1.0)) # as strong as the phone can
 	add_child(fan)
-	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["watch", "관전", "eye"], ["road", "트로피 길", "cup"]]:
+	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["watch", "관전", "eye"], ["road", "트로피 길", "cup"], ["deck", "덱 바꾸기", "cards"]]:
 		sides[row[0]] = RoundButton.new(row[2], row[1], func() -> void: go.emit(row[0]))
 	sides["season"] = Style.bare(func() -> void: go.emit("season"))
 	sides["season"].draw.connect(_paint_pass.bind(sides["season"]))
 	for b: Button in sides.values():
 		add_child(b)
-	_on = GoldButton.new("전투", "", func() -> void: go.emit("versus"))
+	_on = GoldButton.new("전투", "", func() -> void: go.emit("seek"))
 	add_child(_on)
 	head = LobbyHead.new(me)
 	for c: Control in [head, nav]:
@@ -86,6 +86,7 @@ func _place() -> void:
 	var up := (ScreenFit.top - 58) * 0.7 + low * 0.35
 	(sides["day"] as RoundButton).put(Vector2(w / 2 - side + 41, 250 + up))
 	(sides["event"] as RoundButton).put(Vector2(w / 2 - side + 41, 340 + up))
+	(sides["deck"] as RoundButton).put(Vector2(w / 2 + side - 45, 374 + up))
 	lay(sides["season"], Rect2(w / 2 + side - 86, 206 + up, 82, 132))
 	var x := (w - 412) / 2
 	for i in chips.size():
@@ -97,7 +98,7 @@ func _place() -> void:
 func _cards(kind: int) -> Array:
 	if _choice.deck == Choice.CHANCE:
 		var none := []
-		none.resize([_rules.hand - 1, 1, 3, 5][kind])
+		none.resize([_rules.hand - 1, 1, _rules.charms, _rules.grounds][kind])
 		none.fill("")
 		return none
 	return (_choice.hand() + _choice.charms() + _choice.lands()).filter(func(id: String) -> bool:
@@ -115,7 +116,7 @@ func _choose(kind: int) -> void:
 
 
 func _tell() -> void:
-	_on.note = Words.of("%s · 상대 %s") % [Words.of(_rules.tables[_choice.table]["name"]), Words.of(_rules.tribes[_choice.foe()])]
+	_on.note = _choice.deck_name()
 	_on.queue_redraw()
 	for b in chips:
 		b.queue_redraw()

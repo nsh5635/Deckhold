@@ -45,11 +45,13 @@ func _add_hud() -> void:
 ## The whole game in another language: every page is made anew, and the list of languages is opened again
 func speak(tongue: String) -> void:
 	Words.use(tongue)
+	var home: String = hud.language_home()
 	fight.faces.forget()
 	remove_child(hud)
 	hud.queue_free()
 	_add_hud()
 	hud._go("tongue")
+	hud.language_home(home)
 
 
 ## How far the opening has come, for the log of a virtual phone (--verbose)

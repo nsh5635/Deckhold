@@ -1,6 +1,6 @@
 class_name Choice
 extends RefCounted
-## What is chosen before a match, the deck and the opponent, and kept for the next time. Only cards that are owned can
+## What is chosen before a match: the deck, kept for the next time, and the opponent that was found for it. Only cards that are owned can
 ## be played: a ready deck opens when all of its cards are there, the person's own deck is made card by card.
 
 signal changed
@@ -10,28 +10,32 @@ const OWN := "own" ## the deck the person puts together
 const CHANCE := "chance" ## a new deck of chance for every match
 
 var deck := OWN ## OWN, a key of rules.ready, or CHANCE
-var table: int
+var foe: Foe ## who was found last
+var foes: Foes
+var growth: Growth
+var _dice := RandomNumberGenerator.new()
 var _rules: Rules
 var _me: Profile
 var _file: String
 
 
-## starter: the cards and lands everyone begins with
-func _init(rules: Rules, me: Profile, starter: Dictionary, file: String = FILE) -> void:
+func _init(rules: Rules, me: Profile, packs: Packs, file: String = FILE) -> void:
+	var starter: Dictionary = packs.data["starter"] # the cards and lands everyone begins with
+	foes = Foes.new(rules, packs)
+	growth = Growth.new(packs)
+	_dice.randomize()
 	_file = file
 	_rules = rules
 	_me = me
-	var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
+	var old: Variant = Keeper.read(file)
 	if old is Dictionary:
 		var key := str((old as Dictionary).get("deck", deck))
 		if key in decks():
 			deck = key
-		table = clampi(int((old as Dictionary).get("table", 0)), 0, rules.tables.size() - 1)
 	if not me.cards:
 		_welcome(starter)
 	if not _whole(me.own_cards, me.own_lands):
-		me.own_cards = starter["cards"].duplicate()
-		me.own_lands = starter["lands"].duplicate()
+		_mend(starter)
 	if not can(deck):
 		deck = OWN
 
@@ -50,10 +54,32 @@ func _welcome(starter: Dictionary) -> void:
 	_me.keep()
 
 
+## Puts an own deck right, one of an older version with other numbers of cards too: what can stay stays, then come
+## cards that are owned, and at last the first cards, which are given if they are not there
+func _mend(starter: Dictionary) -> void:
+	var sort := func(id: Variant) -> int:
+		if not id is String or not _rules.cards.has(id):
+			return -1
+		var c := _rules.cards[id]
+		return 2 if c.land else 1 if c.aura else 0
+	var out: Array[Array] = [[], [], []]
+	var most := [_rules.hand, _rules.charms, _rules.grounds]
+	var given: Array = starter["cards"] + starter["lands"]
+	for list: Array in [_me.own_cards + _me.own_lands, given.filter(func(id: String) -> bool: return _me.count(id) > 0), _me.cards.keys(), given]:
+		for id: Variant in list:
+			var i: int = sort.call(id)
+			if i >= 0 and out[i].size() < most[i] and id not in out[i] and (_me.count(id) or list == given):
+				out[i].append(id)
+	_me.gain((out[0] + out[1] + out[2]).filter(func(id: String) -> bool: return not _me.count(id)))
+	_me.own_cards = out[0] + out[1]
+	_me.own_lands = out[2]
+	_me.keep()
+
+
 ## A deck that can be played: every card known, owned, only once and in its place
 func _whole(cards: Array, grounds: Array) -> bool:
 	var all := cards + grounds
-	return cards.size() == _rules.hand + 3 and grounds.size() == Rules.LANDS_OF_DECK \
+	return cards.size() == _rules.hand + _rules.charms and grounds.size() == _rules.grounds \
 		and all.all(func(id: Variant) -> bool: return id is String and _rules.cards.has(id) and _me.count(id) > 0 and all.count(id) == 1) \
 		and range(all.size()).all(func(i: int) -> bool:
 			var c := _rules.cards[all[i]]
@@ -62,6 +88,10 @@ func _whole(cards: Array, grounds: Array) -> bool:
 
 func decks() -> Array:
 	return _rules.ready.keys() + [CHANCE]
+
+
+func size_of_deck() -> int:
+	return _rules.hand + _rules.charms + _rules.grounds
 
 
 ## The cards a deck still needs
@@ -78,9 +108,10 @@ func take_deck(key: String) -> void:
 	_keep()
 
 
-func take_table(n: int) -> void:
-	table = posmod(n, _rules.tables.size())
-	_keep()
+## Looks for an opponent who fits the deck
+func seek() -> Foe:
+	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice)
+	return foe
 
 
 ## Puts another card into the own deck
@@ -112,7 +143,7 @@ func _list(key: String, what: String) -> Array:
 	return _rules.ready[key][what]
 
 
-## The eight cards of the hand; none for a deck of chance, nobody knows them yet
+## The units and spells of the hand; none for a deck of chance, nobody knows them yet
 func hand() -> Array:
 	return [] if deck == CHANCE else _list(deck, "cards").slice(0, _rules.hand)
 
@@ -131,13 +162,6 @@ func dealt() -> Array[String]:
 	return _rules.random_deck(_me.cards.keys()) if deck == CHANCE else _rules.with_lands(_list(deck, "cards"), _list(deck, "lands"))
 
 
-## The people that sits at the other side
-func foe() -> String:
-	return _rules.tables[table]["ai"]["foe"]
-
-
 func _keep() -> void:
-	var f := FileAccess.open(_file, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify({"deck": deck, "table": table}))
+	Keeper.write(_file, {"deck": deck})
 	changed.emit()

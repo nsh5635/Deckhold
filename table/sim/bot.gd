@@ -209,7 +209,7 @@ func _lay_land(mine: Array[Land]) -> bool:
 			continue
 		var on: Land = null
 		for l in mine:
-			if l.by >= 0 and l.hold > _g.rules.capture / 2.0 and l.kind != kind:
+			if l.by >= 0 and l.hold > _g.capture_time(l) / 2.0 and l.kind != kind:
 				on = l
 				break
 		if not on:

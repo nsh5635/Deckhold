@@ -1,0 +1,11 @@
+{
+	"_": "상대 찾기. plan은 다섯 판마다 되풀이되는 차례이고, 맨 첫 판만 first를 씁니다. 결과를 정하는 것이 아니라 상대의 세기를 정합니다. pause는 카드를 내는 사이(1초에 20), mana는 마나가 차는 빠르기, shift는 상대 카드의 등급을 내 카드보다 몇 단계 올리거나 내리는지, share는 그런 카드의 비율, levels는 카드 레벨을 몇 올리거나 내리는지, stage는 보상 단계(rewards.json).",
+	"most_level": 10,
+	"first": "gift",
+	"plan": ["easy", "hard", "easy", "hard", "hard"],
+	"kinds": {
+		"gift": {"pause": 220, "guard": false, "front": false, "rush": false, "mana": 0.6, "shift": -3, "levels": -2, "share": 1, "stage": 0},
+		"easy": {"pause": 190, "guard": false, "front": false, "rush": false, "mana": 0.6, "shift": -1, "levels": -1, "share": 1, "stage": 0},
+		"hard": {"pause": 35, "guard": true, "front": true, "rush": true, "mana": 1.2, "shift": 1, "levels": 1, "share": 0.5, "stage": 2}
+	}
+}

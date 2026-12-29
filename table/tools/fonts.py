@@ -35,6 +35,9 @@ def main():
         letters = "".join(sorted(set("".join(w[i] for w in words.values()))))
         for face, (family, weight) in FACES.items():
             cut(f"{fonts}/{family}{script}.ttf", weight, "".join(c for c in letters if ord(c) > 127), f"{tongue}_{face}")
+    names = json.load(open(f"{TABLE}/data/tongues/names.json"))  # of the opponents
+    for tongue, script in (("ja", "jp"), ("zh", "sc")):
+        cut(f"{fonts}/notosans{script}.ttf", 700, "".join(sorted(set("".join(names[tongue])))), f"names_{tongue}")
     cut(f"{fonts}/notosanssc.ttf", 700, "日本語简体中文繁體·", "tongues")
 
 

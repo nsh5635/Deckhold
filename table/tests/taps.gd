@@ -25,7 +25,6 @@ func _run() -> void:
 	_main.set_process(false)
 	RenderingServer.render_loop_enabled = false # nothing is looked at; needs --fixed-fps, and goes if the game gets GPU particles
 	var hud: Hud = _main.hud
-	hud.choice.take_table(0)
 	hud.choice.take_deck("own")
 	_is("starts with the title", hud._now == hud._title)
 	await _tap(hud._title._on)
@@ -71,32 +70,41 @@ func _match(hud: Hud) -> void:
 	_is("back from the decks", hud._now == hud._lobby)
 	_is("the fan has the new deck", hud._lobby.fan._cards == hud.choice.hand().filter(func(id: String) -> bool: return _main.fight.rules.cards[id].is_unit()))
 	await _tap(hud._lobby._on)
-	_is("the lobby leads to the opponents", hud._now == hud._versus)
-	await _tap(hud._versus._right)
-	await _tap(hud._versus._right)
-	_is("two to the right", hud.choice.table == 2)
-	await _tap(hud._versus._right)
-	await _tap(hud._versus._left)
-	_is("round and back", hud.choice.table == 2)
-	_is("kept", _again(hud).table == 2 and _again(hud).deck == "goblin")
-	await _tap(hud._versus._deck)
+	_is("the lobby leads to the search", hud._now == hud._seek and hud.choice.foe != null)
+	await _tap(hud._seek.back)
+	_is("which can be left", hud._now == hud._lobby)
+	_is("the deck is kept", _again(hud).deck == "goblin")
+	await _tap(hud._lobby.sides["deck"])
 	await _tap(hud._decks._done)
-	_is("the decks lead back to the opponents", hud._now == hud._versus)
-	await _tap(hud._versus._on)
-	_is("the match runs with the chosen deck", _main.fight.playing and hud._now == null and "goblin_warrior" in _main.fight.game.hands[0].map(func(h: HandCard) -> String: return h.card))
+	_is("the lobby leads to the decks and back", hud._now == hud._lobby)
+	await _tap(hud._lobby._on)
+	_is("the first opponent is a gift", hud.choice.foe.stage == 0 and hud.choice.foe.skill["pause"] > 200)
+	await _found(hud)
+	_is("he is found, and the match runs with the chosen deck", _main.fight.playing and hud._now == null and "goblin_warrior" in _main.fight.game.hands[0].map(func(h: HandCard) -> String: return h.card))
 	hud.pause()
 	hud.menu()
 	_is("given up", hud._now == hud._lobby and not _main.fight.playing)
-	for row: Array in [["units", hud._lobby], ["shop", hud._lobby], ["versus", hud._lobby], ["lobby", hud._title]]:
+	for row: Array in [["army", hud._lobby], ["shop", hud._lobby], ["seek", hud._lobby], ["tongue", hud._lobby], ["lobby", hud._title]]:
 		hud._go(row[0])
 		hud._back()
 		_is("the phone's back button from " + row[0], hud._now == row[1])
 	hud.choice.take_deck(Choice.CHANCE)
 	hud._go("lobby")
 	await _tap(hud._lobby._on)
-	await _tap(hud._versus._on)
+	await _found(hud)
 	_is("a deck of chance", hud._hand.bonus != "")
 	_gold = hud.me.gold
+	var g: MatchSim = _main.fight.game
+	g.lands[2] = Land.new(2, "wheat", 0)
+	_main.fight._lands.arrange(g.lands, true)
+	hud._process(0.05)
+	_is("a tap on the sign of a land", hud._marks.at(hud._marks._spot(2)) == 2)
+	hud._hand._down(0, hud._marks._spot(2))
+	hud._hand._up(0, hud._marks._spot(2), false)
+	hud._process(0.05)
+	_is("tells what it does", hud._top._sign.visible and g.hands[0].all(func(h: HandCard) -> bool: return h.ready <= g.tick or h.ready > g.tick - 1))
+	hud._enter({"type": "summon", "card": "vampire", "team": 0})
+	_is("a legend is shown large", hud._entrance.visible and hud._entrance._grade == Packs.LEGEND)
 	_main.fight.game.decks[1].hp = 0
 	for i in 400:
 		_main.fight.run(0.05)
@@ -104,9 +112,18 @@ func _match(hud: Hud) -> void:
 		if hud._end._t > 3:
 			break
 	_is("the match ends", hud._end._buttons.visible)
-	_is("and brings gold", hud.me.gold == _gold + 150 + 36 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
-	await _tap(hud._end._buttons.get_child(1))
-	_is("another opponent after the match", hud._now == hud._versus)
+	_is("and brings gold", hud.me.met == 1 and hud.me.gold == _gold + 150 + 12 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
+	await _tap(hud._end._buttons.get_child(0))
+	_is("another opponent after the match, a strong one", hud._now == hud._seek and hud.choice.foe.stage == 2)
+
+
+## Lets the reel run until the match begins
+func _found(hud: Hud) -> void:
+	for i in 200:
+		hud._seek.run(0.05)
+		if hud._now != hud._seek:
+			break
+	await process_frame
 
 
 ## Every sign of the lobby and every place of the bar below, there and back
@@ -123,7 +140,7 @@ func _walk(hud: Hud) -> void:
 	_is("and back", hud._now == lobby)
 	for key: String in lobby.head.buttons:
 		await _tap(lobby.head.buttons[key])
-		var want: String = {"level": "account", "plate": "account", "gold": "shop", "gems": "shop"}.get(key, key)
+		var want: String = {"level": "account", "plate": "account", "gold": "shop", "gems": "shop", "globe": "tongue"}.get(key, key)
 		_is("above: " + key, hud._now == hud._menus[want])
 		await _tap((hud._now as MenuView).nav.tabs[2])
 		_is("the bar leads to the lobby", hud._now == lobby)
@@ -133,11 +150,27 @@ func _walk(hud: Hud) -> void:
 		await _tap((hud._now as MenuView).nav.tabs[i])
 		_is("the bar: %d" % i, hud._now == hud._menus[NavBar.PLACES[i][0]])
 	await _tap((hud._now as MenuView).nav.tabs[1])
-	for i in 3:
-		await _tap(hud._menus["army"].rows[i])
-		_is("collection %d" % i, hud._now == [hud._decks, hud._people, hud._book][i])
-		await _tap((hud._now as PlainPage)._back)
-		_is("and back", hud._now == hud._menus["army"])
+	var album: AlbumView = hud._menus["army"]
+	await _tap(album.decks["elf"])
+	_is("the collection leads to a deck, which stays as it was", hud._now == hud._decks and hud._decks._shown == "elf" and hud.choice.deck == "own")
+	await _tap(hud._decks._back)
+	_is("and back", hud._now == album)
+	for key: String in album.books:
+		await _tap(album.books[key])
+		var cells := album._cards.find_children("*", "CardCell", true, false)
+		_is("the book of " + key, cells.size() == _main.fight.rules.cards.values().filter(func(c: CardDef) -> bool: return c.tribe == key).size())
+	await _tap(album.books["dark"])
+	await _tap(album._cards.find_children("*", "CardCell", true, false)[0])
+	_is("a card that is not owned can be read", hud._card.visible and not hud._card.raise.visible)
+	hud._back()
+	hud.me.gain(["zombie", "zombie"])
+	hud._card.open("zombie")
+	await _tap(hud._card.raise)
+	_is("a card is raised", Profile.new().level_of("zombie") == 2 and hud.me.count("zombie") == 2 and hud._card.visible)
+	hud._back()
+	hud._go("book")
+	await _tap(hud._book._back)
+	_is("the way to win, and back", hud._now == album)
 	hud._go("account")
 	await _tap((hud._now as AccountView).picks["vampire"])
 	_is("another face", Profile.new().face == "vampire")
@@ -176,7 +209,7 @@ func _speak() -> void:
 	Words.use(Words.HOME)
 	Words.begin()
 	_is("and still does when it is opened again", Words.now == "zh_TW")
-	_main.hud.begin(0)
+	_main.hud.begin()
 	for i in 60:
 		_main.fight.run(0.05)
 		_main.hud._process(0.05)
@@ -184,7 +217,7 @@ func _speak() -> void:
 
 
 func _again(hud: Hud) -> Choice:
-	return Choice.new(_main.fight.rules, hud.me, Packs.new(_main.fight.rules).data["starter"])
+	return Choice.new(_main.fight.rules, hud.me, Packs.new(_main.fight.rules))
 
 
 ## The odds, a pack for gold from the shelf to the collection, and no pack without gold
@@ -270,11 +303,11 @@ func _turn_cards(hud: Hud) -> void:
 	for i: int in [1, 2, 3]:
 		await _tap(hud._lobby.chips[i])
 		await create_timer(2.2).timeout
-		_is("kind %d" % i, fan._cards.size() == [7, 1, 3, 5][i] and fan._phase == FanView.Phase.REST)
+		_is("kind %d" % i, fan._cards.size() == [9, 1, 4, 2][i] and fan._phase == FanView.Phase.REST)
 	await _tap(hud._lobby.chips[1])
 	await _tap(hud._lobby.chips[0])
 	await create_timer(2.5).timeout
-	_is("two kinds in a hurry", fan._cards.size() == 7)
+	_is("two kinds in a hurry", fan._cards.size() == 9)
 
 
 func _press(at: Vector2, down: bool) -> void:
