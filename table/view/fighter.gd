@@ -3,6 +3,10 @@ extends Node3D
 ## Somebody of the rules as he is seen on the table. Actor has a body of his own, Token is a small card.
 ## The node lies below the world, which is measured in body heights.
 
+const RED := Color("ff2a1c")
+const THROW := 30.5 ## speed that carries one body height away before he comes back, see settle
+const BEND := 26.0
+
 var stage: FightView ## what a fighter may ask about: heights, the others, effects
 var u: Body ## null once he has fallen
 var id: int
@@ -12,14 +16,19 @@ var tint: Color ## of his blows
 var size := 1.0
 var spot: Vector3
 var off: Vector3 ## pushed aside for a moment
-var push: Vector3
+var push: Vector3 ## how fast
+var lean: Vector2 ## which way he bends, in radians; he swings back
+var _sway: Vector2 ## how fast
 var want: float ## the way he should look
 var age: float
 var dead: float
 var hold: float ## the short stop at a hit
 var met: bool ## has greeted his first foe
 var shown_hp: float
+var seen_hp: float ## after the last step of the rules
 var shine: float ## white for a moment after a hit
+var stain: Color ## then the colour of the blow, linear; its alpha says how much is left
+var _calm: float ## seconds until the next full flash
 var gone: bool
 var _sparkle: float
 var _most: float
@@ -35,6 +44,10 @@ func begin(body: Body, where: Vector3) -> void:
 	spot = where
 	off = Vector3.ZERO
 	push = Vector3.ZERO
+	lean = Vector2.ZERO
+	_sway = Vector2.ZERO
+	stain = Color(0, 0, 0, 0)
+	_calm = 0
 	want = 0.0 if team == 1 else PI
 	age = 0
 	dead = 0
@@ -43,6 +56,7 @@ func begin(body: Body, where: Vector3) -> void:
 	shine = 0
 	gone = false
 	shown_hp = body.hp / body.max_hp
+	seen_hp = body.hp
 	_most = body.max_hp
 	_warded(null)
 	visible = true
@@ -78,27 +92,58 @@ func cheer() -> void:
 	pass
 
 
-func wound(share: float, by: Fighter, arrow: bool) -> void:
-	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+## A blow lands. how: a kind of data/blows.json; from: where it came from, INF: nowhere
+func wound(share: float, by: Fighter, how: String, from: Vector3 = Vector3.INF) -> void:
+	var kind := Blows.kind(how)
+	var weight := Blows.weight(share)
+	var near := by != null and how not in ["arrow", "magic"]
 	if by:
-		dir = ((spot - by.spot) * Vector3(1, 0, 1)).normalized()
-	var heavy := share > 0.16
-	shine = 0.17
+		from = by.spot
+	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() if from == Vector3.INF else ((spot - from) * Vector3(1, 0, 1)).normalized()
+	var heavy := weight == Blows.HEAVY
+	_light_up(weight, Color(kind["tint"]) if kind.has("tint") else RED)
 	var hurt := roundi(share * _most / 10)
-	if hurt > 0:
+	if hurt > 0 and share > 0.012:
 		stage.fx.flair.number(mid(1.05), str(hurt), Color("ffe27a") if heavy else Color("fff6e4"), (1.35 if heavy else 0.9) * (0.75 if stage.camera.fight else 1.0))
-	_mark_tribe(dir, heavy)
-	stage.fx.blow(mid(randf_range(0.55, 0.8)) - dir * 0.22, by.tint if by else Color("ffd873"), heavy and not arrow)
-	push += dir * (0.5 if arrow else 1.9 if heavy else 1.1) * (0.5 if size > 1.4 else 1.0)
-	hold = 0.06 if by and not arrow else 0.0
-	if by and not arrow:
-		by.hold = 0.09 if heavy else 0.05
+	if kind["sound"]:
+		stage.sound("heavy" if heavy and how == "blade" else kind["sound"])
+	if how == "wear": # sickness and hot ground only colour him
+		return
+	if heavy and how != "blade":
+		stage.sound("weight")
+	if weight != Blows.SMALL:
+		_mark_tribe(dir, heavy)
+		stage.fx.dust(spot, 6 if heavy else 3)
+	stage.fx.blow(mid(randf_range(0.55, 0.8)) - dir * 0.22, by.tint if by else Color(kind.get("tint", "ffd873")), heavy and near)
+	throw(dir, Blows.by_weight("push", weight) * float(kind["push"]), Blows.by_weight("lean", weight))
+	hold = Blows.by_weight("stop", weight)
+	if near:
+		by.hold = maxf(by.hold, hold * 0.8)
+		by.recoil(dir, weight)
 	if heavy:
-		stage.fx.jolt(0.02)
-	stage.sound("arrow" if arrow else "heavy" if heavy else "blade")
-	stage.fx.dust(spot, 3)
+		stage.fx.jolt(0.03)
 	if by:
 		by.enjoy(self)
+
+
+## White at once, then the colour of the blow. Blows that follow fast do not flicker
+func _light_up(weight: int, color: Color) -> void:
+	shine = maxf(shine, Blows.by_weight("white", weight) * (1.0 if _calm <= 0 else 0.3))
+	if _calm <= 0:
+		_calm = Blows.feel("rest")
+	stain = Color(color.srgb_to_linear(), maxf(stain.a, Blows.by_weight("red", weight)))
+
+
+## Thrown back for a moment: far in body heights, lean in radians. The place that the rules give stays
+func throw(dir: Vector3, far: float, bend: float) -> void:
+	var k := 0.55 if size > 1.4 else 1.0
+	push = (push + dir * far * k * THROW).limit_length(Blows.feel("most") * THROW)
+	_sway += Vector2(dir.x, dir.z) * bend * k * BEND
+
+
+## His own weapon throws him back a little when it lands
+func recoil(dir: Vector3, weight: int) -> void:
+	throw(-dir, Blows.feel("recoil") * (0.4 + 0.6 * weight), 0.05 * weight)
 
 
 ## He has just hurt somebody
@@ -111,7 +156,7 @@ func fall(dir: Vector3) -> void:
 	u = null
 	hold = 0.1
 	stage.sound("fall")
-	push += dir * 1.3
+	push = dir * 9
 	_warded(null)
 	_let_go()
 
@@ -143,9 +188,20 @@ func meet() -> void:
 
 
 func settle(dt: float) -> void:
-	push *= exp(-7 * dt)
-	off = (off + push * dt) * exp(-3.5 * dt)
-	shine *= exp(-14 * dt)
+	_calm -= dt
+	shine *= exp(-22 * dt)
+	if hold > 0: # he stands still, all white, before he is thrown
+		dt *= 0.12
+	stain.a *= exp(-5 * dt)
+	while dt > 0: # the same on slow phones
+		var step := minf(dt, 1 / 60.0)
+		dt -= step
+		push *= exp(-16 * step)
+		off += push * step
+		if not dead:
+			off *= exp(-7 * step)
+		_sway += (lean * -260 - _sway * 12) * step
+		lean = (lean + _sway * step).limit_length(0.7)
 
 
 ## What flies out of somebody who is hit, after his own people

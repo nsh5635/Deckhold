@@ -205,6 +205,8 @@ func _set_bats(on: bool, quiet: bool = false) -> void:
 
 ## A blow of the rules begins: choose a move and start it so that it lands on the same tick
 func _swing() -> void:
+	if not u.c.ranged:
+		stage.sound("swing")
 	var due := maxf(0.05, (u.atk.hits[0].tick - u.t) / float(Rules.TPS)) + model.late
 	var clip := model.blow_for(u.atk.hits.size(), _swings)
 	_swings += 1
@@ -214,12 +216,12 @@ func _swing() -> void:
 	_due_clip = clip
 
 
-func wound(share: float, by: Fighter, arrow: bool) -> void:
+func wound(share: float, by: Fighter, how: String, from: Vector3 = Vector3.INF) -> void:
 	_set_bats(false)
-	super(share, by, arrow)
+	super(share, by, how, from)
 	if _clip == "ready" and busy() and u:
 		u.stun = 0 # a hit ends the greeting
-	if dead or striking() or _due_clip and _due_in < 0.3:
+	if how == "wear" or dead or striking() or _due_clip and _due_in < 0.3:
 		return
 	if share <= 0.16 and model.moves.has("block") and randf() < 0.3:
 		play("block", 0.05, 1.1)
@@ -326,6 +328,7 @@ func _cues(before: float) -> void:
 		_greeting(before)
 	elif _clip == "fall" and before < model.thud and _t >= model.thud:
 		stage.fx.dust(spot, 12, 1.3)
+		stage.sound("thud")
 		if model.heavy:
 			stage.fx.jolt(0.03)
 	elif model.on_ground.has(_clip):
@@ -355,6 +358,7 @@ func _greeting(before: float) -> void:
 					var p := bone(_shield)
 					fx.spark(p, Fx.STAR, Color("fff3c4"), 0.5, 0.14, Vector3.ZERO, 1)
 					fx.spark(p, Fx.RING, Color("ffe3a0"), 0.12, 0.3, Vector3.ZERO, 3)
+					stage.sound("block")
 					fx.burst(p, 8, 2, Fx.STAR, [Color("fff3c4"), Color("ffb84d")], 0.07, 0.4, 0, 1, 5)
 		"roar":
 			_roar -= _t - before
@@ -394,8 +398,10 @@ func _place(dt: float) -> void:
 		grow = maxf(0.001, 1 + sin(rise * PI) * 0.16 - (1 - ease_(rise)))
 	var sink := maxf(0, dead - 1.4) * 0.25
 	position = Vector3(x, spot.y - sink, z)
-	rotation.y = _face
-	scale = size * Vector3(0.35 + 0.65 * grow, grow, 0.35 + 0.65 * grow)
+	var stand := Basis(Vector3.UP, _face)
+	if lean.length_squared() > 0.00001 and not dead:
+		stand = Basis(Vector3(lean.y, 0, -lean.x).normalized(), lean.length()) * stand
+	basis = stand.scaled_local(size * Vector3(0.35 + 0.65 * grow, grow, 0.35 + 0.65 * grow))
 	if not bats:
 		_root.visible = grow > 0.01
 	var wide := 0.78 * size * minf(1, grow) * clampf(1 - dead, 0, 1)
@@ -407,3 +413,4 @@ func _place(dt: float) -> void:
 		_flock.rotation.y = want
 	for m in _meshes:
 		m.set_instance_shader_parameter("flash", shine)
+		m.set_instance_shader_parameter("hurt", stain)

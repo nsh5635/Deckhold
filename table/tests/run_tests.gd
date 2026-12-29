@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_check_own_cards(rules)
 	_check_buzz()
 	_check_sounds()
+	_check_blows(rules)
 	_check_rules(rules)
 	_check_draw(rules)
 	_check_clock(rules)
@@ -197,6 +198,31 @@ func _check_sounds() -> void:
 			if file.get_extension() == "gd":
 				for m in called.search_all(FileAccess.get_file_as_string("res://%s/%s" % [folder, file])):
 					_ok(all["effects"].has(m.get_string(1)) or m.get_string(1).ends_with("_"), "%s plays the sound %s" % [file, m.get_string(1)])
+
+
+## Every blow is heard and thrown, and the rules tell whose it was
+func _check_blows(rules: Rules) -> void:
+	var effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Sound.FILE))["effects"]
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Blows.FILE))
+	for how: String in all["kinds"]:
+		var kind := Blows.kind(how)
+		_ok(kind["push"] >= 0 and (effects.has(kind["sound"]) or how == "bolt"), "the blow %s can be heard" % how) # thunder has its own
+	for card: String in all["of"]:
+		_ok(rules.units.has(card), card + " of blows.json is a unit")
+	for id in rules.units:
+		_ok(all["kinds"].has(Blows.weapon(id)), id + " has a weapon that sounds")
+		_ok(rules.cards[id].ranged == (Blows.weapon(id) in ["arrow", "magic"]), id + ": his weapon fits how far he strikes")
+	for what: String in ["push", "lean", "stop", "white", "red"]:
+		_ok(all["feel"][what].size() == 3 and Blows.by_weight(what, 0) <= Blows.by_weight(what, 2), what + " grows with the blow")
+	var g := MatchSim.new(rules, rules.tables[0], 5, [rules.ready["own"]["cards"], rules.tables[0]["ai"]["deck"]])
+	g._add(0, "swordsman", 3, 220, 350)
+	g._add(1, "goblin_warrior", 3, 220, 340)
+	var a: Body = g.units[0]
+	var b: Body = g.units[1]
+	g._hurt(b, 5, "", a)
+	_ok(b.hit_by == a.id and b.hit_kind == "" and b.hit_tick == g.tick, "he knows who struck him")
+	g._hurt(b, 5, "wear")
+	_ok(b.hit_by == a.id, "sickness does not hide the blow of the same moment")
 
 
 func _check_cards(rules: Rules) -> void:

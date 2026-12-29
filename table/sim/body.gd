@@ -32,6 +32,9 @@ var t: int
 var down: int
 var stun: int
 var flash: int
+var hit_by: int ## who hurt him last, 0: nobody of the units; with how and when only told to the view
+var hit_kind: String
+var hit_tick: int = -1
 var hooked: bool
 var burst: bool
 var target: Body
