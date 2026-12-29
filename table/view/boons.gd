@@ -48,6 +48,10 @@ static func _of_land(g: MatchSim, u: Body, out: Dictionary) -> void:
 			"crystal":
 				if u.hp < u.max_hp:
 					out[key] = [Words.of("1초 +2"), true]
+			"wind":
+				out[key] = [Words.of("걸음 +40%"), true]
+			"worldtree":
+				out[key] = [Words.of("되살아남"), true]
 	else:
 		match l.kind:
 			"swamp":
@@ -59,3 +63,7 @@ static func _of_land(g: MatchSim, u: Body, out: Dictionary) -> void:
 					out[key] = [Words.of("사거리 -35%"), false]
 			"canyon":
 				out[key] = [Words.of("하나씩만"), false]
+			"thorn":
+				out[key] = [Words.of("때리면 아픔"), false]
+			"dragon":
+				out[key] = [Words.of("불길 조심"), false]

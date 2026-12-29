@@ -4,7 +4,7 @@ extends Node3D
 
 const PIECES := preload("res://art/table.glb")
 const SWAY := {"wheat": Vector4(0.055, -0.6, -0.38, 0.34), "forest": Vector4(0.03, 0.72, -0.4, 0.3), "swamp": Vector4(0.018, 9, 9, 0.1)}
-const GLOOM := {"graveyard": Vector3(0.62, 0.68, 0.76), "storm": Vector3(0.72, 0.78, 0.94), "crystal": Vector3(0.85, 0.8, 0.95)} ## lands without sun
+const GLOOM := {"graveyard": Vector3(0.62, 0.68, 0.76), "storm": Vector3(0.72, 0.78, 0.94), "crystal": Vector3(0.85, 0.8, 0.95), "thorn": Vector3(0.8, 0.84, 0.82), "dragon": Vector3(0.86, 0.76, 0.76)} ## lands without sun
 const SAILS := Vector3(-0.565, 0.47, -0.25) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
 const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]

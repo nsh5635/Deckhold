@@ -1,4 +1,4 @@
-"""Models for the table, built and baked in Blender: three castles on decks of cards, and the things that lie on the table.  python castle.py OUT stone|crag|spell|props|bridge|path|lane|gangway|desert|graveyard|lava|crystal|storm [jade|rust] [--size 2048]
+"""Models for the table, built and baked in Blender: three castles on decks of cards, and the things that lie on the table.  python castle.py OUT stone|crag|spell|props|bridge|path|lane|gangway|desert|graveyard|lava|crystal|storm|wind|fort|thorn|worldtree|dragon [jade|rust] [--size 2048]
 Writes OUT/<name>.glb and <name>.jpg, <name>.png (a close look). 1 unit = 100 points of the table."""
 import math, random, sys, os
 import bpy, numpy as np
@@ -366,7 +366,7 @@ def path(L=.92, wide=1): # the long way round: cobbles on a strip of meadow
     for i in range(round(50 * L)): v, s = rnd.uniform(-L + .06, L - .06), rnd.choice((1, -1)); tuft(side(v, s, rnd.uniform(.195, .255)), v, .03, rnd.uniform(.03, .055))
     for i in range(round(22 * L)): v, s = rnd.uniform(-L + .06, L - .06), rnd.choice((1, -1)); flower(side(v, s, rnd.uniform(.195, .25)), v, .03, rnd.choice(('#f4f0e6', '#f2c14e', '#e0687a', '#8fa8f0')))
 
-LANDS = ('desert', 'graveyard', 'lava', 'crystal', 'storm'); ALONE = KIND in ('props', 'bridge', 'path', 'lane', 'gangway', *LANDS)
+LANDS = ('desert', 'graveyard', 'lava', 'crystal', 'storm', 'wind', 'fort', 'thorn', 'worldtree', 'dragon'); ALONE = KIND in ('props', 'bridge', 'path', 'lane', 'gangway', *LANDS)
 if not ALONE: deck()
 if KIND == 'props': import prop_models; prop_models.props()
 elif KIND in LANDS: import land_models; getattr(land_models, KIND)()

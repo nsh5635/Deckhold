@@ -18,15 +18,15 @@
 - 빛은 `shaders/light.gdshaderinc`에서 직접 셈합니다. 이 렌더러는 화면 색으로 빛을 더해서, 그대로 두면 하얗게 뜹니다.
 - 카메라 범위(위아래 10°~66°, 좌우 15°, 거리 0.6~1.2배)는 `view/camera_rig.gd` 맨 위에 있습니다.
 
-- 지금 규칙: 2분, 마지막 40초 마나 2배, 땅이 많으면 승리, 같으면 1분 연장(마나 3배). 땅은 열 가지, 덱은 16장(유닛과 주문 10, 부여마법 4, 땅 2). 땅 한 장마다 마나가 15% 빨리 차고, 가운데 땅은 먼저 놓는 쪽이 가짐. 웹 규칙에 없는 것은 `tools/export_rules.cjs`에 따로 적혀 있고, 30판 검사에는 쓰이지 않습니다.
+- 지금 규칙: 2분, 마지막 40초 마나 2배, 땅이 많으면 승리, 같으면 1분 연장(마나 3배). 땅은 열다섯 가지, 덱은 16장(유닛과 주문 10, 부여마법 4, 땅 2). 땅 한 장마다 마나가 15% 빨리 차고, 가운데 땅은 먼저 놓는 쪽이 가짐. 웹 규칙에 없는 것은 `tools/export_rules.cjs`에 따로 적혀 있고, 30판 검사에는 쓰이지 않습니다.
 
 ## 그림과 모델 만들기
 
 | 도구 | 만드는 것 |
 |---|---|
-| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 다섯 가지 (Blender의 bpy) |
+| `tools/models.py` (`prop_models.py`, `land_models.py`) | 성, 다리, 탁자 물건, 새 땅 열 가지 (Blender의 bpy) |
 | `tools/painted_lands.py <콘셉트 그림>` | 시작 화면 그림과 땅 카드 그림. 감독님이 고르신 "마법 카드 탁자" 그림에서 오림 |
-| `tools/cards/make_cards.py <글꼴 폴더>` | 카드 55장의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
+| `tools/cards/make_cards.py <글꼴 폴더>` | 카드의 완성 그림. 큰 것(`full`)은 로비와 카드 보기, 작은 것(`face`)은 손패와 목록에 씀. 이름과 숫자는 `data/rules.json`, 짧은 말과 이야기는 `tools/cards/words.json`. **카드 숫자나 설명을 바꾸면 다시 뽑아야 하고**, 잊으면 검사가 알려 줌 |
 | `tools/goth_art.py` | 고딕 틀, 아래 메뉴 아이콘과 그 빛, 카드팩, 종족 문양 `art/goth`, 제단 배경, 카드 뒷면. 문양의 원본은 `tools/cards/frame/signs.svg` |
 | `tools/icons.py` | 화면의 선 아이콘 `art/icons` |
 | `tools/card_paintings.py` | 마법과 부여마법 카드 그림의 바탕 |
