@@ -47,6 +47,7 @@ const OF := {
 	"tinkerer": [["shield", "단단함", GREEN], ["two", "고블린이 내려서 싸움", GOLD]],
 	"drummer": [["flag", "같은 땅 모두", GOLD], ["sword", "30% 빨리", RED]],
 	"headless": [["sword", "가까이", RED], ["skull", "한 번 일어남", VIOLET]],
+	"storm_mage": [["bow", "멀리", RED], ["magic", "세 번째 번개", GOLD]],
 	"necromancer": [["magic", "멀리", VIOLET], ["skull", "해골 부르기", VIOLET]],
 	"gravekeeper": [["heart", "적이 쓰러지면 +8", GREEN], ["up", "점점 세짐", RED]],
 	"falcon": [["fast", "빠름", BLUE], ["eye", "멀리 있는 적부터", GOLD]],

@@ -94,5 +94,8 @@
 "rocket_goblin": {"name": "Rocket Goblin", "short": "Flies and explodes", "story": "Fuel for the way back was not in the plan.", "text": "Flies straight in and explodes, hurting all enemies around.", "key": "Flying · Blast"},
 "gargoyle": {"name": "Cathedral Gargoyle", "short": "Turns to stone", "story": "It opened its eyes where the rain leaked in.", "text": "After each blow, turns to stone for a while and takes 45% less damage.", "key": "Flying"},
 "reaper": {"name": "Scythe Reaper", "short": "Ends the weak", "story": "The hour in the ledger is never changed.", "text": "Ends at one stroke any enemy left with less than 30% health.", "key": "Flying"},
-"night_witch": {"name": "Night Sky Witch", "short": "Curses the strong", "story": "The full moon is the only lamp needed.", "text": "Throws a curse. Enemies it hits strike 35% weaker.", "key": "Flying"}
+"night_witch": {"name": "Night Sky Witch", "short": "Curses the strong", "story": "The full moon is the only lamp needed.", "text": "Throws a curse. Enemies it hits strike 35% weaker.", "key": "Flying"},
+"storm_mage": {"name": "Storm Mage", "short": "Leaping lightning", "story": "The sky called her name first.", "text": "Every third attack, lightning leaps to up to three enemies near the target."},
+"petal_queen": {"name": "Petal Queen", "short": "Strengthens friends", "story": "When she smiles, even winter woods bloom.", "text": "Friendly units on the same land strike 25% harder."},
+"rose_countess": {"name": "Rose Countess", "short": "Heals with blood", "story": "One rose, for one night of a life.", "text": "Half the damage she deals heals your most wounded unit."}
 }

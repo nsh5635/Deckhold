@@ -434,6 +434,8 @@ func _show(e: Dictionary) -> void:
 			fx.breath.blaze(field.on(e["x"], e["y"]), e["r"] / 100 / S, "goblin", e["time"])
 		"bolt":
 			_show_bolt(field.on(e["x"], e["y"]))
+		"leap":
+			_show_leap(field.on(e["x"], e["y"]) + Vector3(0, 0.45, 0), field.on(e["tx"], e["ty"]) + Vector3(0, 0.45, 0))
 		"raise":
 			_show_risen(field.on(e["x"], e["y"]))
 		"regrow":
@@ -570,6 +572,20 @@ func _show_bolt(p: Vector3) -> void:
 	fx.ring(p, 0.3, 3.2, 0.35, Color("dfeaff"))
 	fx.burst(to, 16, 2.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.1, 0.5, 0, 1.5, 4)
 	fx.jolt(0.03)
+
+
+## Lightning from one foe to the next
+func _show_leap(from: Vector3, to: Vector3) -> void:
+	sound("chain")
+	var last := from
+	for i in range(1, 6):
+		var q := from.lerp(to, i / 5.0) + (Vector3(randf_range(-0.14, 0.14), randf_range(-0.05, 0.2), randf_range(-0.14, 0.14)) if i < 5 else Vector3.ZERO)
+		fx.shoot(last, q, 0.06, [Color.WHITE, Color("8fc0ff")], 0)
+		for j in 3:
+			fx.spark(last.lerp(q, j / 3.0), Fx.PUFF, Color("cfe2ff") if j % 2 else Color.WHITE, 0.1, 0.24, Vector3.ZERO, -0.2)
+		last = q
+	fx.flair.flash(to, Color("b8d4ff"), 1.6, 0.2)
+	fx.burst(to, 6, 1.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.08, 0.35, 0, 1.5, 3)
 
 
 func _show_risen(p: Vector3) -> void:

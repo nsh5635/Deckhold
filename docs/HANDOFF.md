@@ -3,6 +3,8 @@
 지금까지 Claude가 지휘했고, 이제 GPT(Codex CLI)가 이어받는다. 이 파일은 Claude와의 대화를 못 보는 사람이 이것만 읽고 이어갈 수 있게 썼다. 규칙은 `AGENTS.md`, 상태와 할 일은 이 파일이 기준이다.
 
 > **카드 탁자 게임(`table/`)은 따로 진행한다.** 12-28 기준 0.3.0: 고딕 화면, 카드팩 상점과 여는 장면, 가진 카드만 쓰기와 내 덱 짜기, 모든 화면 크기. 설명은 `table/README.md`. 카드 등급, 확률, 값(`table/data/shop.json`)은 감독님이 아직 정하지 않은 초안이고 실제 결제는 없다. 카드 형태(인간형, 몬스터형)도 정하지 않아 넣지 않았다.
+>
+> **새 여자 캐릭터 (12-30).** `storm_mage`(폭풍의 마법사)는 감독님이 3D 영상을 보고 넣기로 하셔서 게임에 있다. 몸은 Hyper3D(Rodin)로 카드 그림에서 만들고 `prototype/rodin_lady/`의 순서(low, paint, band, rig_storm)로 가볍게 하고 칠하고 움직이게 했다. `petal_queen`과 `rose_countess`는 3D가 아직 없어 게임에서 빼 두었다: 규칙은 `table/data/rules.json`의 `later`에 있고, `Rules.open(…, true)`를 부르는 검사만 읽는다. 넣을 때는 그 줄을 `cards`와 `units`로, `shop.json`의 `epic`, `blows.json`의 `of`(둘 다 magic), `ui/help_view.gd`의 `OF`에 더하고, 카드 수 검사 [33, 42, 12, 10]을 고친다. `butterfly_mage`와 `sleep` 규칙은 감독님 결정으로 뺐다.
 
 ## 0. 감독님이 GPT에게 붙여 넣을 문구
 

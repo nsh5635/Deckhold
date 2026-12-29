@@ -21,7 +21,7 @@ class Step:
 
 var cards: Dictionary[String, CardDef] = {}
 var units: Array[String] = [] ## what the hand can hold
-var spurs := {"tempo": [], "hurry": []} ## the cards that drive on their friends, by power
+var spurs := {"tempo": [], "hurry": [], "cheer": []} ## the cards that drive on their friends, by power
 var lands: Dictionary = {}
 var tribes: Dictionary = {}
 var bonds: Dictionary = {}
@@ -69,10 +69,13 @@ var level_gain: float ## a card is so much stronger with every level
 var all_fall: bool ## who is killed by the end of another has his own end too
 
 
-## `blows`: card id -> attacks of the unit's own folder
-static func open(blows: Dictionary = {}) -> Rules:
+## `blows`: card id -> attacks of the unit's own folder. `later`: also the cards that wait for their 3D body; only the tests ask for them
+static func open(blows: Dictionary = {}, later := false) -> Rules:
 	var rules := Rules.new()
-	rules._read(JSON.parse_string(FileAccess.get_file_as_string(FILE)))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	if later:
+		(d["cards"] as Dictionary).merge(d["later"])
+	rules._read(d)
 	for id: String in blows:
 		if rules.cards.has(id):
 			rules.cards[id].set_attacks(blows[id])

@@ -94,5 +94,8 @@
 "rocket_goblin": {"name": "Gobelin fusée", "short": "Vole et explose", "story": "Le carburant du retour n'était pas prévu.", "text": "Vole droit devant et explose, blessant tous les ennemis autour.", "key": "Volant · Explosion"},
 "gargoyle": {"name": "Gargouille", "short": "Se change en pierre", "story": "Elle a ouvert les yeux là où la pluie s'infiltrait.", "text": "Après chaque coup, devient pierre un moment et subit 45 % de dégâts en moins.", "key": "Volant"},
 "reaper": {"name": "Faucheur", "short": "Achève les faibles", "story": "L'heure du registre ne change jamais.", "text": "Achève d'un coup tout ennemi à moins de 30 % de vie.", "key": "Volant"},
-"night_witch": {"name": "Sorcière de la nuit", "short": "Maudit les forts", "story": "La pleine lune suffit comme lampe.", "text": "Lance un maléfice. Les ennemis touchés frappent 35 % moins fort.", "key": "Volant"}
+"night_witch": {"name": "Sorcière de la nuit", "short": "Maudit les forts", "story": "La pleine lune suffit comme lampe.", "text": "Lance un maléfice. Les ennemis touchés frappent 35 % moins fort.", "key": "Volant"},
+"storm_mage": {"name": "Mage des tempêtes", "short": "Éclair en chaîne", "story": "Le ciel a prononcé son nom le premier.", "text": "Toutes les trois attaques, l'éclair bondit sur trois ennemis proches au plus."},
+"petal_queen": {"name": "Reine des pétales", "short": "Renforce les alliés", "story": "Son sourire fait fleurir les bois en hiver.", "text": "Les unités alliées sur le même terrain frappent 25 % plus fort."},
+"rose_countess": {"name": "Comtesse aux roses", "short": "Soigne par le sang", "story": "Une rose, contre une nuit de vie.", "text": "La moitié des dégâts infligés soigne votre unité la plus blessée."}
 }

@@ -94,5 +94,8 @@
 "rocket_goblin": {"short": "날아가 쾅", "story": "돌아올 연료는 계산에 없었다.", "key": "공중 · 폭발"},
 "gargoyle": {"short": "돌이 됨", "story": "비가 새던 자리에서 눈을 떴다.", "key": "공중"},
 "reaper": {"short": "약한 적 거둠", "story": "장부에 적힌 시간은 고치지 않는다.", "key": "공중"},
-"night_witch": {"short": "약하게 저주", "story": "보름달은 그의 등불이다.", "key": "공중"}
+"night_witch": {"short": "약하게 저주", "story": "보름달은 그의 등불이다.", "key": "공중"},
+"storm_mage": {"short": "번개가 튐", "story": "하늘이 먼저 그의 이름을 불렀다."},
+"petal_queen": {"short": "우리 편 강화", "story": "그가 웃으면 겨울 숲에도 꽃이 핀다."},
+"rose_countess": {"short": "우리 편 회복", "story": "장미 한 송이에 한 사람의 밤을 받는다."}
 }

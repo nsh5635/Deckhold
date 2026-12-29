@@ -11,6 +11,7 @@ const RISEN := 160 ## how long the dead of a graveyard fight
 const DRAW := 2
 const CALLS := 130
 const SHIELDS := 110
+const CHAIN := 70.0 ## how far lightning leaps from the one it hits
 const GUARD := 78.0 ## how far a guardian covers his friends
 
 ## What happened during the last step, for the view: Dictionaries with a "type"
@@ -482,6 +483,8 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	if by:
 		if by.hp > 0:
 			by.hp = minf(by.max_hp, by.hp + done * (by.c.drain + (1.0 if has(by, "leech") else 0.0) + _bond(by, "dark")))
+		if done and by.c.gives and kind != "thorn":
+			_tend(by, done * by.c.gives / by.might)
 		if has(by, "vines"):
 			e.rooted = tick + 30
 		if has(by, "plague"):
@@ -692,7 +695,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		dmg *= 1.6
 	if has(u, "vines"):
 		dmg *= 1.4
-	dmg *= u.might * (1 + _bond(u, "goblin"))
+	dmg *= u.might * (1 + _bond(u, "goblin")) * (1 + _spur(u, "cheer"))
 	if units.any(func(v: Body) -> bool: return v.team == u.team and v.at == u.at and has(v, "banner")):
 		dmg *= 1.5
 	if has(u, "cloak"):
@@ -736,6 +739,8 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		events.append({"type": "area", "card": u.card, "x": t.x, "y": t.y, "r": u.c.splash, "team": u.team})
 	if not t.is_deck and u.atk and u.atk.root:
 		t.rooted = tick + u.atk.root
+	if u.atk and u.atk.chain:
+		_leap(u, t, dmg)
 	if not t.is_deck and u.c.spark:
 		t.marked = tick + u.c.spark
 	if has(u, "flame"):
@@ -758,6 +763,16 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 				back = e
 		if back:
 			_hurt(back, left, "", u)
+
+
+## Lightning leaps from the one who is hit to the foes closest to it
+func _leap(u: Body, t: Body, dmg: float) -> void:
+	var near: Array[Body] = units.filter(func(e: Body) -> bool: return e != t and e.team != u.team and active(e) and dist(e, t) <= CHAIN + e.r)
+	near.sort_custom(func(a: Body, b: Body) -> bool: return a.id < b.id if dist(a, t) == dist(b, t) else dist(a, t) < dist(b, t))
+	for e: Body in near.slice(0, u.atk.chain):
+		events.append({"type": "leap", "x": t.x, "y": t.y, "tx": e.x, "ty": e.y, "team": u.team})
+		_hurt(e, dmg, "blast", u)
+		_touch(u, e)
 
 
 ## What his blow leaves on the one who got it

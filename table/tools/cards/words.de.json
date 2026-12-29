@@ -94,5 +94,8 @@
 "rocket_goblin": {"name": "Raketengoblin", "short": "Fliegt, explodiert", "story": "Treibstoff für den Rückweg war nicht eingeplant.", "text": "Fliegt geradewegs hinein, explodiert und trifft alle Gegner ringsum.", "key": "Fliegend · Knall"},
 "gargoyle": {"name": "Wasserspeier", "short": "Wird zu Stein", "story": "Er schlug die Augen auf, wo der Regen durchkam.", "text": "Wird nach jedem Hieb kurz zu Stein und nimmt 45 % weniger Schaden.", "key": "Fliegend"},
 "reaper": {"name": "Sensenmann", "short": "Erlöst Schwache", "story": "Die Stunde im Buch ändert sich nie.", "text": "Erledigt mit einem Streich jeden Gegner unter 30 % Leben.", "key": "Fliegend"},
-"night_witch": {"name": "Nachthexe", "short": "Verflucht Starke", "story": "Der Vollmond ist ihr Lampe genug.", "text": "Wirft einen Fluch. Getroffene Gegner schlagen 35 % schwächer zu.", "key": "Fliegend"}
+"night_witch": {"name": "Nachthexe", "short": "Verflucht Starke", "story": "Der Vollmond ist ihr Lampe genug.", "text": "Wirft einen Fluch. Getroffene Gegner schlagen 35 % schwächer zu.", "key": "Fliegend"},
+"storm_mage": {"name": "Sturmmagierin", "short": "Kettenblitz", "story": "Der Himmel rief zuerst ihren Namen.", "text": "Bei jedem dritten Angriff springt der Blitz auf bis zu drei nahe Gegner über."},
+"petal_queen": {"name": "Blütenkönigin", "short": "Stärkt Verbündete", "story": "Lächelt sie, blüht selbst der Winterwald.", "text": "Verbündete Einheiten auf demselben Land schlagen 25 % härter zu."},
+"rose_countess": {"name": "Rosengräfin", "short": "Heilt mit Blut", "story": "Eine Rose für eine Nacht des Lebens.", "text": "Die Hälfte ihres Schadens heilt deine am schwersten verletzte Einheit."}
 }

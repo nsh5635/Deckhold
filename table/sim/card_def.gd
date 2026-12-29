@@ -39,6 +39,8 @@ var parry: bool ## the first blow he gets misses, and he strikes back
 var first: float ## so many times harder is his first blow
 var thorns: float ## who strikes him gets this share of it back
 var tempo: float ## friends on his land strike so much faster, 0.3 = a third
+var cheer: float ## friends on his land strike so much harder, 0.2 = a fifth
+var gives: float ## this share of the damage he does heals the friend who is hurt most
 var hurry: float ## friends on his land walk so much faster
 var again: bool ## he gets up once
 var calls: String ## a card that comes to his side while he fights, every CALLS ticks
@@ -98,6 +100,8 @@ static func parse(card_id: String, d: Dictionary) -> CardDef:
 	c.first = float(d.get("first", 0))
 	c.thorns = float(d.get("thorns", 0))
 	c.tempo = float(d.get("tempo", 0))
+	c.cheer = float(d.get("cheer", 0))
+	c.gives = float(d.get("gives", 0))
 	c.hurry = float(d.get("hurry", 0))
 	c.again = bool(d.get("again", false))
 	c.calls = d.get("calls", "")

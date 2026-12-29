@@ -94,5 +94,8 @@
 "rocket_goblin": {"name": "Goblin cohete", "short": "Vuela y estalla", "story": "El combustible de vuelta no estaba en el plan.", "text": "Vuela recto y estalla, hiriendo a todos los enemigos de alrededor.", "key": "Volador · Estallido"},
 "gargoyle": {"name": "Gárgola", "short": "Se vuelve piedra", "story": "Abrió los ojos donde goteaba la lluvia.", "text": "Tras cada golpe, se vuelve piedra un momento y recibe un 45 % menos de daño.", "key": "Volador"},
 "reaper": {"name": "Segador", "short": "Remata al débil", "story": "La hora del registro nunca cambia.", "text": "Remata de un tajo a cualquier enemigo con menos del 30 % de vida.", "key": "Volador"},
-"night_witch": {"name": "Bruja nocturna", "short": "Maldice a los fuertes", "story": "La luna llena es la única lámpara que necesita.", "text": "Lanza una maldición. Los enemigos que golpea pegan un 35 % más débil.", "key": "Volador"}
+"night_witch": {"name": "Bruja nocturna", "short": "Maldice a los fuertes", "story": "La luna llena es la única lámpara que necesita.", "text": "Lanza una maldición. Los enemigos que golpea pegan un 35 % más débil.", "key": "Volador"},
+"storm_mage": {"name": "Maga de tormentas", "short": "Rayo en cadena", "story": "El cielo pronunció su nombre primero.", "text": "Cada tercer ataque, el rayo salta a hasta tres enemigos cercanos."},
+"petal_queen": {"name": "Reina de pétalos", "short": "Refuerza aliados", "story": "Su sonrisa hace florecer el bosque en invierno.", "text": "Las unidades aliadas en la misma tierra pegan un 25 % más fuerte."},
+"rose_countess": {"name": "Condesa de rosas", "short": "Cura con sangre", "story": "Una rosa a cambio de una noche de vida.", "text": "La mitad del daño que inflige cura a tu unidad más herida."}
 }
