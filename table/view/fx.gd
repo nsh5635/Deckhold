@@ -111,7 +111,7 @@ func dust(p: Vector3, n: int = 6, k: float = 1.0) -> void:
 func blow(p: Vector3, color: Color, heavy: bool) -> void:
 	spark(p, STAR, Color("fffbe6"), 0.62 if heavy else 0.42, 0.13, Vector3.ZERO, 1.4)
 	spark(p, STAR, color, 0.85 if heavy else 0.58, 0.17, Vector3.ZERO, 1.2, 1, 0, 0, 0.8)
-	flair.flash(p, color.lerp(Color("ffd873"), 0.4), 1.5 if heavy else 0.95, 0.16)
+	flair.flash(p, color.lerp(Color("ffd873"), 0.4), 0.85 if heavy else 0.55, 0.09) # small and short: he who is hit must be seen
 	flair.cut(p, color.lightened(0.25), 1.15 if heavy else 0.8, randf() * TAU)
 	spark(p, RING, Color("ffd873"), 0.2, 0.24, Vector3.ZERO, 4.2 if heavy else 2.8, 1, 0, 0, 0.8)
 	burst(p, 16 if heavy else 10, 2.3, STAR, [Color("fff3c4"), color, Color("ffb84d")], 0.075, 0.42, 0, 1.4, 5)

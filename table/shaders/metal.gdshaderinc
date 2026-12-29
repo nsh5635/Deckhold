@@ -8,7 +8,8 @@ uniform sampler2D normal_map : hint_normal, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float mirror = 1.35;
 uniform float cutout = 0.0;
-instance uniform float flash = 0.0;
+instance uniform float flash = 0.0; // white, at the moment of a hit
+instance uniform vec4 hurt = vec4(0.0); // the colour that stays a little longer, and how strong
 varying vec3 base; // linear, what is seen without the lamp
 varying vec3 skin;
 varying vec3 shine;
@@ -49,7 +50,8 @@ void fragment() {
 	shine = mix(vec3(0.04), color, orm.b);
 	vec3 back = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	base = skin * (soft_light(up) + room(up, 1.0) * mirror) + shine * room(back, rough * rough) * mirror * mix(1.0, 0.8, rough);
-	base = mix(base, vec3(1.0, 0.92, 0.72), flash);
+	base = mix(base, hurt.rgb * (0.35 + dot(base, vec3(0.3, 0.6, 0.1)) * 0.9), hurt.a);
+	base = mix(base, vec3(1.0, 0.95, 0.84), flash);
 	ALBEDO = vec3(0.0);
 	SPECULAR = 0.0;
 	ROUGHNESS = 1.0;

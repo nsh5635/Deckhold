@@ -1,6 +1,6 @@
 """Cuts, mixes and evens out the sounds of the game into audio/.
 
-    python3 tools/sounds.py <folder with the raw sounds>        needs ffmpeg and numpy
+    python3 tools/sounds.py <folder with the raw sounds> [name ...]        needs ffmpeg and numpy
 
 The raw folder holds `sfx/` and `music/` of the repository RealmBlitz (made with Higgsfield for the user's older game) and,
 once they are there, `new/` with sounds made with PixelLab. Never take intro_bgm, loading_bgm or battle_bgm from there:
@@ -18,19 +18,41 @@ PEAK = 10 ** (-1.5 / 20)
 LOUD = 10 ** (-15 / 20)  # the loudest tenth of a second of every effect
 
 # name: layers of (file, from, seconds, speed, gain, when it begins); speed 0.5 is an octave lower and twice as long
+BODY = ("sfx/hit", 0, 0.18, 0.6, 0.6, 0)  # the dull part of a blow, on the body
+DEEP = ("sfx/boom", 0, 0.45, 1.5, 0.5, 0)
 EFFECTS = {
     "tap": [("sfx/click", 0.125, 0.12, 1, 1, 0)],
     "coin": [("sfx/coin", 0, 0.7, 1, 1, 0)],
     "flip": [("sfx/wind", 0.3, 0.2, 1, 1, 0)],
-    "blade1": [("sfx/sword1", 0, 0.32, 1, 1, 0)],
-    "blade2": [("sfx/sword1", 0.82, 0.18, 1, 1, 0)],
-    "blade3": [("sfx/sword2", 0.37, 0.5, 1, 1, 0)],
-    "blade4": [("sfx/sword4", 0, 0.26, 1, 1, 0)],
-    "heavy1": [("sfx/crit1", 0, 0.5, 1, 1, 0)],
-    "heavy2": [("sfx/crit2", 0, 0.5, 1, 1, 0)],
+    "blade1": [("sfx/sword1", 0, 0.32, 1, 1, 0), BODY],
+    "blade2": [("sfx/sword1", 0.82, 0.18, 1, 1, 0), BODY],
+    "blade3": [("sfx/sword2", 0.37, 0.5, 1, 1, 0), BODY],
+    "blade4": [("sfx/sword4", 0, 0.26, 1, 1, 0), BODY],
+    "heavy1": [("sfx/crit1", 0, 0.5, 1, 1, 0), BODY, DEEP],
+    "heavy2": [("sfx/crit2", 0, 0.5, 1, 1, 0), BODY, DEEP],
+    "swing1": [("sfx/wind", 0.3, 0.22, 1.5, 1, 0)],
+    "swing2": [("sfx/wind", 0.6, 0.24, 1.3, 1, 0)],
+    "spear1": [("sfx/arrow", 0, 0.25, 0.75, 0.8, 0), BODY],
+    "spear2": [("sfx/sword4", 0, 0.2, 0.8, 0.6, 0), ("sfx/hit", 0.335, 0.25, 0.7, 0.8, 0)],
+    "club1": [("sfx/hit", 0, 0.18, 0.5, 1, 0), ("sfx/build", 0, 0.3, 0.9, 0.5, 0)],
+    "club2": [("sfx/hit", 0.335, 0.3, 0.55, 1, 0), ("sfx/build", 0, 0.3, 0.75, 0.5, 0)],
+    "claw1": [("sfx/sword2", 0.37, 0.16, 0.65, 0.6, 0), ("sfx/hit", 0, 0.18, 0.85, 0.8, 0.02)],
+    "claw2": [("sfx/wind", 0.3, 0.12, 1.7, 0.6, 0), ("sfx/hit", 0.335, 0.2, 0.9, 0.8, 0.02)],
+    "fist1": [("sfx/hit", 0, 0.18, 0.62, 1, 0)],
+    "fist2": [("sfx/hit", 0.335, 0.3, 0.68, 1, 0)],
+    "weight": [("sfx/boom", 0, 0.6, 1.25, 1, 0)],
+    "magic1": [("sfx/skill", 0.05, 0.45, 1.3, 1, 0)],
+    "magic2": [("sfx/hero_cast", 0.05, 0.5, 1.4, 1, 0)],
+    "spell1": [("sfx/pet", 0.09, 0.5, 1.5, 0.7, 0), BODY],
+    "spell2": [("sfx/skill", 0.05, 0.4, 1.7, 0.7, 0), BODY],
+    "chain": [("sfx/forge_hammer", 0, 0.12, 1.9, 0.5, 0), ("sfx/forge_hammer", 0, 0.12, 2.1, 0.5, 0.07), ("sfx/forge_hammer", 0, 0.3, 1.7, 0.7, 0.14)],
+    "block": [("sfx/forge_hammer", 0, 0.45, 1.25, 1, 0)],
+    "burn": [("sfx/fire", 0.24, 0.4, 1.2, 1, 0)],
+    "heal": [("sfx/pet", 0.09, 0.9, 1.35, 1, 0)],
+    "thud": [("sfx/build", 0, 0.3, 0.6, 1, 0), ("sfx/hit", 0, 0.18, 0.5, 0.7, 0)],
     "bow1": [("sfx/bow", 0, 0.34, 1, 1, 0)],
     "bow2": [("sfx/bow", 0.4, 0.36, 1, 1, 0)],
-    "arrow": [("sfx/arrow", 0, 0.4, 1, 1, 0)],
+    "arrow": [("sfx/arrow", 0, 0.4, 1, 1, 0), ("sfx/hit", 0, 0.18, 0.8, 0.5, 0.01)],
     "stone1": [("sfx/hit", 0, 0.18, 0.7, 1, 0)],
     "stone2": [("sfx/hit", 0.335, 0.3, 0.7, 1, 0)],
     "land": [("sfx/build", 0, 0.35, 0.8, 1, 0)],
@@ -99,6 +121,8 @@ if __name__ == "__main__":
     source = pathlib.Path(sys.argv[1])
     OUT.mkdir(exist_ok=True)
     for key, value in EFFECTS.items():
-        effect(source, key, value)
+        if len(sys.argv) < 3 or key in sys.argv[2:]:
+            effect(source, key, value)
     for key, value in MUSIC.items():
-        tune(source, key, *value)
+        if len(sys.argv) < 3 or key in sys.argv[2:]:
+            tune(source, key, *value)

@@ -363,7 +363,7 @@ func _lay(team: int, n: int, kind: String) -> void:
 
 # ---- fighting
 
-## kind: "arrow", "spell" or "" for a plain blow; by = the unit that did it.
+## kind: "arrow", "spell" or "" for a plain blow, "blast", "thorn" and "wear" (sickness, hot ground) only for the eye; by = the unit that did it.
 ## Returns the damage that is left over, which can go on to the next one.
 func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	if e.is_deck:
@@ -379,6 +379,10 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	var done := minf(dmg, e.hp - low)
 	e.hp -= done
 	e.flash = 4
+	if done and (by or e.hit_tick != tick): # only told, the rules never ask
+		e.hit_by = by.id if by else 0
+		e.hit_kind = kind
+		e.hit_tick = tick
 	if by:
 		if by.hp > 0:
 			by.hp = minf(by.max_hp, by.hp + done * (by.c.drain + (1.0 if has(by, "leech") else 0.0) + _bond(by, "dark")))
@@ -389,7 +393,7 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 		if e.hp <= 0 and has(by, "loot"):
 			mana[by.team] = minf(rules.mana["max"], mana[by.team] + 2)
 		if done and has(e, "thorns"):
-			_hurt(by, done * 0.7)
+			_hurt(by, done * 0.7, "thorn")
 	return 0.0 if low else dmg - done
 
 
@@ -522,6 +526,8 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 	if u.atk and u.atk.mend:
 		for v in units:
 			if v != u and v.team == u.team and v.hp > 0 and dist(u, v) <= 60 + v.r:
+				if v.hp < v.max_hp:
+					events.append({"type": "mend", "x": v.x, "y": v.y, "team": v.team})
 				v.hp = minf(v.max_hp, v.hp + u.atk.mend)
 	if has(u, "longshot"):
 		dmg *= 1.6
@@ -603,7 +609,7 @@ func _pace(u: Body) -> int:
 func _explode(u: Body, dmg: float, radius: float, against: int) -> void:
 	for e in units:
 		if e.team == against and e != u and active(e) and dist(u, e) <= radius + e.r:
-			_hurt(e, dmg)
+			_hurt(e, dmg, "blast")
 	events.append({"type": "fire", "x": u.x, "y": u.y, "r": radius})
 
 
@@ -614,12 +620,12 @@ func _wear(u: Body) -> void:
 	if u.hp > 0 and has(u, "renew"):
 		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.12 / Rules.TPS)
 	if u.sick > tick and tick % 10 == 0:
-		_hurt(u, 20)
+		_hurt(u, 20, "wear")
 	var land := under(u)
 	if u.hp > 0 and tick % 10 == 0:
 		var burn := _power(land, "burn", u.team, false)
 		if burn:
-			_hurt(u, burn / 2)
+			_hurt(u, burn / 2, "wear")
 		u.hp = minf(u.max_hp, u.hp + _power(land, "mend", u.team, true) / 2)
 	if u.leaves <= tick:
 		u.hp = 0

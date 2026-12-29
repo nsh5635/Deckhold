@@ -1,0 +1,29 @@
+{
+ "_": "맞는 느낌. kinds: 무기마다 나는 소리와 밀리는 정도, 맞은 자리의 빛(없으면 때린 사람의 색). of: 누가 무엇으로 때리나(없으면 blade). feel: 세기. push는 몸 높이로 잰 밀리는 거리(잠깐 밀렸다 돌아옴, 규칙의 자리는 그대로), lean은 기우는 각도(라디안), stop은 멈칫하는 초, white와 red는 하얗게, 붉게 물드는 정도(0~1), recoil은 때린 쪽이 되튀는 거리.",
+ "kinds": {
+  "blade": {"sound": "blade", "push": 1.0},
+  "spear": {"sound": "spear", "push": 1.1},
+  "club": {"sound": "club", "push": 1.35},
+  "claw": {"sound": "claw", "push": 0.9},
+  "fist": {"sound": "fist", "push": 1.1},
+  "arrow": {"sound": "arrow", "push": 0.6},
+  "magic": {"sound": "magic_hit", "push": 0.6},
+  "blast": {"sound": "fist", "push": 1.5, "tint": "ff9a3c"},
+  "bolt": {"sound": "", "push": 0.8, "tint": "9fc4ff"},
+  "thorn": {"sound": "claw", "push": 0.4, "tint": "b46cff"},
+  "wear": {"sound": "burn", "push": 0, "tint": "ff8a3c"}
+ },
+ "of": {
+  "wall_archer": "arrow", "elf_archer": "arrow", "bones": "arrow",
+  "healer": "magic", "shaman": "magic", "druid": "magic",
+  "pikeman": "spear", "rider": "spear", "hook": "spear",
+  "mace_knight": "club", "bone_ogre": "club", "goblin_warrior": "club", "elf_tree": "club", "bomber": "club",
+  "spiker": "fist", "warden": "fist", "zombie": "claw", "bat": "claw", "werewolf": "claw"
+ },
+ "feel": {
+  "small": 0.03, "heavy": 0.16,
+  "push": [0.09, 0.2, 0.38], "lean": [0.1, 0.24, 0.46], "stop": [0.0, 0.06, 0.11],
+  "white": [0.25, 0.75, 0.95], "red": [0.45, 0.75, 0.9],
+  "recoil": 0.09, "rest": 0.3, "most": 0.5
+ }
+}

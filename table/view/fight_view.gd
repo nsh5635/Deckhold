@@ -23,7 +23,9 @@ class Slip: ## a card on its way from the hand to the table
 class Before: ## a unit just before a step of the rules
 	var u: Body
 	var hp: float
+	var tick: int
 	var due: Body ## whom its blow is about to reach
+	var due_hp: float
 	var ranged: bool
 
 var rules: Rules
@@ -229,10 +231,13 @@ func step() -> void:
 		was_y[u.id] = u.y
 		var b := Before.new()
 		b.u = u
-		b.hp = u.hp
+		var f: Fighter = _by_id.get(u.id)
+		b.hp = f.seen_hp if f else u.hp # a spell of the person comes between two steps
+		b.tick = game.tick
 		b.ranged = u.c.ranged
 		if u.atk and u.stun <= 0 and u.atk.hits.any(func(h: AttackDef.Hit) -> bool: return h.tick == u.t or h.tick == u.t + 1):
 			b.due = u.target
+			b.due_hp = u.target.hp if u.target else 0.0
 		was.append(b)
 	for brain in _brains:
 		brain.think()
@@ -241,44 +246,78 @@ func step() -> void:
 		if not _by_id.has(u.id):
 			_enter(u)
 	for b in was:
-		_feel(b, was)
+		_feel(b)
+	for b in was: # who strikes a castle feels it too
+		if b.due and b.due.is_deck and b.due.hp < b.due_hp and not b.ranged and fighter_of(b.u):
+			fighter_of(b.u).recoil(Vector3(0, 0, -1 if b.u.team == 0 else 1), Blows.PLAIN)
 	for e in game.events:
 		_show(e)
 	game.events.clear()
 
 
 ## What a step did to one unit: a hit, or the end
-func _feel(b: Before, was: Array[Before]) -> void:
+func _feel(b: Before) -> void:
 	var f := fighter_of(b.u)
 	var lost := b.hp - b.u.hp
 	if not f:
 		return
-	var by: Before = null
-	for o in was:
-		if o.due == b.u:
-			by = o
-			break
-	var who := _by_id.get(by.u.id) as Fighter if by else null
-	var arrow := not by or by.ranged
-	if lost > b.u.max_hp * 0.012:
+	f.seen_hp = b.u.hp
+	var struck := b.u.hit_tick >= b.tick
+	var who := _by_id.get(b.u.hit_by) as Fighter if struck else null
+	var how := _how(b.u, who) if struck else ""
+	var late: float = {"arrow": 0.16, "magic": 0.16, "blast": 0.36}.get(how, 0.0)
+	var from := Vector3.INF
+	if how == "arrow" and not who: # from the castle
+		late = 0.24
+		from = _lands.deck_top(1 - b.u.team) / S
+	elif how == "blast":
+		from = _burst_near(f.spot)
+	if struck and lost > b.u.max_hp * 0.004:
 		var share := lost / b.u.max_hp
-		if arrow:
-			after(0.16 if by else 0.42, func() -> void:
+		if late:
+			after(late, func() -> void:
 				if not f.gone:
-					f.wound(share, who, true))
+					f.wound(share, who if who and not who.gone else null, how, from))
 		else:
-			f.wound(share, who, false)
+			f.wound(share, who, how, from)
 	if b.u.hp <= 0:
 		_by_id.erase(b.u.id)
-		var dir := ((f.spot - who.spot) * Vector3(1, 0, 1)).normalized() if who else Vector3.ZERO
-		if arrow:
+		if who:
+			from = who.spot
+		var dir := ((f.spot - from) * Vector3(1, 0, 1)).normalized() if from != Vector3.INF else Vector3.ZERO
+		if late:
 			f.u = null
 			f.dead = 0.001
-			after(0.17, func() -> void:
+			after(late + 0.01, func() -> void:
 				if not f.gone:
 					f.fall(dir))
 		else:
 			f.fall(dir)
+
+
+## With what somebody was hurt, as a kind of data/blows.json
+func _how(u: Body, who: Fighter) -> String:
+	match u.hit_kind:
+		"":
+			var kind := Blows.weapon(who.card) if who else "blast"
+			return "blade" if kind in ["arrow", "magic"] else kind # an archer whose blow goes on to the next one
+		"arrow":
+			return Blows.weapon(who.card) if who else "arrow"
+		"spell":
+			var bolt := game.events.any(func(e: Dictionary) -> bool: return e["type"] == "bolt" and e["x"] == u.x and e["y"] == u.y)
+			return "bolt" if bolt else "blast"
+	return u.hit_kind
+
+
+## The middle of the fire that has just broken out closest by
+func _burst_near(p: Vector3) -> Vector3:
+	var best := Vector3.INF
+	for e in game.events:
+		if e["type"] == "fire":
+			var q := field.on(e["x"], e["y"])
+			if best == Vector3.INF or q.distance_to(p) < best.distance_to(p):
+				best = q
+	return best
 
 
 # ---- what the rules tell
@@ -287,7 +326,13 @@ func _show(e: Dictionary) -> void:
 	match e["type"]:
 		"lay":
 			_show_laid(e["n"], e["team"])
+		"mend":
+			sound("heal")
+			for i in 8:
+				fx.spark(field.on(e["x"], e["y"]) + Vector3(randf_range(-0.25, 0.25), randf_range(0.1, 0.7), randf_range(-0.25, 0.25)), Fx.STAR,
+					Color("9dffb0") if i % 2 else Color("e8ffd8"), 0.1, 0.8, Vector3(0, randf_range(0.6, 1.2), 0), 0, 0.6, 0, 2)
 		"block":
+			sound("block")
 			fx.spark(field.on(e["x"], e["y"]) + Vector3(0, 0.5, 0), Fx.RING, Color("e6d6ff"), 0.3, 0.35, Vector3.ZERO, 2)
 		"summon":
 			_deal(e["card"], e["team"], e["x"], e["y"])
@@ -295,7 +340,7 @@ func _show(e: Dictionary) -> void:
 			_show_arrow(e)
 		"area":
 			var p := field.on(e["x"], e["y"])
-			fx.flair.flash(p + Vector3(0, 0.3, 0), Color("ffcf7a"), 2.6, 0.3)
+			fx.flair.flash(p + Vector3(0, 0.3, 0), Color("ffcf7a"), 1.5, 0.12)
 			fx.crack(p, 2.0, 0.2, 1.6)
 			sound("slam")
 			fx.ring(p, 0.4, 4.4, 0.4, Color("ffe3a0"))
@@ -330,7 +375,10 @@ func _show_laid(n: int, team: int) -> void:
 func _show_arrow(e: Dictionary) -> void:
 	var to := field.on(e["tx"], e["ty"]) + Vector3(0, 0.65, 0)
 	var by := int(e["by"])
-	sound("bow")
+	var shooter: Fighter = _by_id.get(by)
+	sound("chain" if by == 0 else "magic" if by < 0 or shooter and Blows.weapon(shooter.card) == "magic" else "bow")
+	if shooter:
+		shooter.recoil((to - shooter.spot).normalized() * Vector3(1, 0, 1), Blows.SMALL)
 	if by < 0:
 		var top := _lands.deck_top(e["team"]) / S + Vector3(0, 0.4, 0)
 		var bolt: Array[Color] = [Color("8dffe0"), Color("3fd9b0")]
@@ -587,6 +635,7 @@ func _hurt_deck(d: Body) -> void:
 	var at := (LandsView.DECK_AT[d.team] + Vector3(randf_range(-0.35, 0.35), randf_range(0.4, 0.9), 0.35 if d.team == 0 else -0.1)) / S
 	fx.flair.flash(at, Color("ffd08a"), 1.7, 0.2)
 	sound("stone")
+	fx.jolt(0.012)
 	fx.flair.number(at + Vector3(0, 0.5, 0), str(roundi(lost / 10)), Color("ff8a5a") if d.team == 0 else Color("ffe27a"), 1.5)
 	fx.burst(at, 9, 2.2, Fx.PUFF, [Color("a89a88"), Color("7d7068"), Color("d8ccb8")], 0.12, 0.8, 0, 0.6, 7)
 	fx.dust(at, 4, 1.1)
