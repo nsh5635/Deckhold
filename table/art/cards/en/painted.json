@@ -53,5 +53,10 @@
 "land_graveyard": "잊힌 묘지|0|0|0|여기서 쓰러진 적이 잠시 우리 좀비로 일어납니다|Lost Graveyard|Foes to zombies|Names are forgotten, but they rise when called.|Enemies who fall here rise as your zombies for a while.",
 "land_lava": "용암 지대|0|0|0|적은 서 있기만 해도 1초마다 2씩 다칩니다|Lava Waste|Foes -2 per sec|Here the ground starts the fight.|Enemies lose 2 health every second just by standing here.",
 "land_crystal": "수정 동굴|0|0|0|우리 유닛이 1초마다 2씩 회복합니다|Crystal Cave|Allies +2 per sec|Where light gathers, even wounds fall asleep.|Your units heal 2 every second.",
-"land_storm": "폭풍 언덕|0|0|0|4초마다 가장 튼튼한 적에게 벼락이 떨어집니다|Storm Hill|Lightning, 4 sec|The sky looks at the tallest first.|Every 4 seconds, lightning strikes the toughest enemy."
+"land_storm": "폭풍 언덕|0|0|0|4초마다 가장 튼튼한 적에게 벼락이 떨어집니다|Storm Hill|Lightning, 4 sec|The sky looks at the tallest first.|Every 4 seconds, lightning strikes the toughest enemy.",
+"land_wind": "바람 고개|0|0|0|우리 유닛의 걸음이 40%, 공격이 15% 빨라집니다|Windy Pass|We move faster|Whoever has the wind behind them arrives first.|Your units walk 40% faster and strike 15% faster.",
+"land_fort": "무너진 요새|0|0|0|적이 이 땅을 빼앗는 데 두 배 오래 걸립니다|Ruined Fortress|Holds twice as long|The walls fell. The gate did not.|Enemies need twice as long to capture this land.",
+"land_thorn": "가시덤불|0|0|0|우리 유닛을 때린 적이 피해의 30%를 돌려받습니다|Bramble Thicket|Attackers hurt too|The hand that picks the rose turns red first.|Enemies who hit your units take 30% of the damage themselves.",
+"land_worldtree": "세계수|0|0|0|6초마다 한 번, 쓰러진 우리 유닛이 체력 절반으로 되살아납니다|World Tree|The fallen revive|The roots let no one go.|Once every 6 seconds, a fallen unit of yours revives with half its health.",
+"land_dragon": "용의 둥지|0|0|0|5초마다 용의 불길이 이 땅의 적을 모두 태웁니다|Dragon's Nest|Fire every 5 sec|Do not wake the eggs. The mother is awake.|Every 5 seconds, dragon fire burns all enemies on this land."
 }
