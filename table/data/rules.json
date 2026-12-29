@@ -10,6 +10,7 @@
 		"overtime": {"time":1200,"mana":3},
 		"middle_needs": 2,
 		"middle_draw": 160,
+		"middle_gift": 1,
 		"aura_cost": [2,4],
 		"hand": 10,
 		"charms": 4,

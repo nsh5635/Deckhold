@@ -45,6 +45,7 @@ var first_owns: bool ## the first card on the middle makes it one's own; else so
 var overtime: int ## added when both hold as many lands. 0 = never: then health decides before lands, as in the web rules
 var overtime_mana: float
 var middle_needs: int
+var middle_gift: float ## mana for whoever lays the middle; mana["gift"] is for the other lands
 var middle_draw: int ## every so many ticks the owner of the middle draws a card; 0 = never. Only in this table, not in the web rules
 var aura_cost: Array[int] = []
 var hand: int ## units and spells of a deck
@@ -101,6 +102,7 @@ func _read(d: Dictionary) -> void:
 	overtime_mana = float(n["overtime"]["mana"])
 	middle_needs = int(n["middle_needs"])
 	middle_draw = int(n["middle_draw"])
+	middle_gift = float(n["middle_gift"])
 	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
 	hand = int(n["hand"])
 	charms = int(n["charms"])
