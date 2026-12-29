@@ -14,6 +14,9 @@ case "$(pwd)/" in "$(cd "$here/../../../.." && pwd)"/*) echo "the folder must be
 [ -e build ] && { echo "$3/build is already there" >&2; exit 2; }
 mkdir build && cd build
 unzip -q "$zip"
+# Android Studio's JDK is Java 25, which needs Gradle 9.1 or newer, and that a newer Android plugin and Kotlin
+sed -i -e "s/androidGradlePlugin: '8.6.1'/androidGradlePlugin: '8.13.2'/" -e "s/kotlinVersion      : '2.1.21'/kotlinVersion      : '2.2.21'/" config.gradle
+sed -i -e 's/gradle-8.11.1-bin/gradle-9.1.0-bin/' gradle/wrapper/gradle-wrapper.properties
 value() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$cloud"; }
 # the game code is added the way Godot itself adds plugins: sources, libraries, and a line in the manifest
 mkdir -p src/main/java res/values
