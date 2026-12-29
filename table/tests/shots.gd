@@ -725,3 +725,17 @@ func _shot_film(what: String) -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg("%s/film_%s_%03d.jpg" % [_to, tribe, i], 0.92)
 		RenderingServer.render_loop_enabled = false
+
+
+## Six new units against six others, seen from near: party:<card>,<card>...
+func _shot_party(what: String) -> void:
+	var cards := what.get_slice(":", 1).split(",")
+	_begin(1, "human", 0)
+	_main.fight._cast([Array(cards) + ["goblin_warrior", "bones"]])
+	_main.hud._change_eye()
+	_go(3)
+	var g: MatchSim = _main.fight.game
+	var mid: Rules.Place = g.rules.places[2]
+	for i in cards.size():
+		g._add(0 if i < 3 else 1, cards[i], 2, mid.x + (i % 3 - 1) * 55, mid.y + (95 if i < 3 else -40)).spawn = 0
+	_go(1.1)
