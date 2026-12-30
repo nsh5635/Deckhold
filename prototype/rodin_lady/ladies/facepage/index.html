@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>꽃잎의 여왕 얼굴 조절</title>
+<meta name="claude:search" content="게임 캐릭터 꽃잎의 여왕의 3D 얼굴을 직접 고치는 페이지. 얼굴을 손가락이나 마우스로 돌려 보면서 볼, 광대, 턱, 코, 눈, 입 막대를 움직이고 마음에 드는 얼굴을 저장한다. 짙은 숲색 바탕의 캐릭터 얼굴 만들기 화면, 3D face editor, character customizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#10231b;--pan:#183127;--ink:#f3ecd9;--dim:#b9c4b4;--gold:#e2b64c;--line:#345244}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;display:grid;grid-template-rows:minmax(260px,46%) minmax(0,1fr);overflow:hidden}
+#stage{position:relative;background:radial-gradient(ellipse at 50% 35%,#c3cdb9,#6f8a78 60%,#30503f)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}canvas:active{cursor:grabbing}
+h1{position:absolute;left:16px;top:10px;margin:0;font:700 20px/1.2 "Gowun Batang",serif;color:#10231b;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#10231b;font-weight:600}
+.row{display:flex;gap:8px}button{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#views{position:absolute;left:12px;right:12px;bottom:10px;justify-content:center}#views button{background:#10231be0;border-color:#0000;padding:0 12px}#views [aria-pressed=true]{background:var(--ink);color:#10231b}
+#side{display:flex;flex-direction:column}#list{flex:1;overflow-y:auto;padding:4px 16px 16px}
+h2{font:700 18px/1.3 "Gowun Batang",serif;margin:16px 0 2px;color:var(--gold)}
+.s{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:6px 0;align-items:center}.s label{font-weight:500}.s output{font-variant-numeric:tabular-nums;color:var(--dim);min-width:2.2em;text-align:right}
+.s .r{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}.s .r button{padding:0;font-size:20px}
+.s small{grid-column:1/-1;display:flex;justify-content:space-between;padding:0 54px;color:var(--dim);font-size:13px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold);background:none;touch-action:pan-y}
+#bar{border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}#bar .row>*{flex:1;padding:0 6px}#save{background:var(--gold);color:#231a02;border-color:#0000;flex:1.6!important}
+#msg{margin:0 0 8px;font-size:15px;color:var(--dim)}#msg.ok{color:var(--gold)}#vals{width:100%;font:14px/1.4 monospace;background:var(--pan);color:var(--ink);border:1px solid var(--line);padding:8px;border-radius:8px}
+#kept button{width:100%;text-align:left;margin-top:8px;font-weight:500}#kept p{margin:4px 0;color:var(--dim);font-size:15px}
+@media(max-width:759px){h1{clip-path:inset(50%);height:1px;overflow:hidden}}@media(min-width:760px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 380px}h1{font-size:26px;left:22px;top:18px}}
+</style></head><body>
+<main id="stage"><canvas id="c" tabindex="0" aria-label="3D 얼굴. 끌어서 돌리고, 두 손가락이나 휠로 크게 봅니다."></canvas><h1>꽃잎의 여왕 얼굴 조절</h1><div id="load" role="status">얼굴을 불러오는 중입니다</div>
+<div class="row" id="views"><button data-a="0">정면</button><button data-a="35">비스듬히</button><button data-a="90">옆모습</button><button id="was" aria-pressed="false">고치기 전</button></div></main>
+<section id="side"><div id="list"><div id="sl"></div><h2>저장한 얼굴</h2><div id="kept"><p>아직 저장한 얼굴이 없습니다.</p></div></div>
+<div id="bar"><p id="msg" role="status">0이 지금 얼굴입니다. 한 칸이 아주 살짝입니다.</p><div class="row"><button id="undo" disabled>한 번 되돌리기</button><button id="zero">모두 0으로</button><button id="save">이 얼굴 저장</button></div></div></section>
+<script type="module">
+import * as THREE from './three.module.min.js';
+const $=i=>document.getElementById(i);
+// key, name, left word, right word, group
+const S=[['cheek','볼','들어가게','나오게','볼과 광대'],['bone','광대','들어가게','나오게'],
+['jaw','턱선','넓게','갸름하게','턱'],['point','턱 끝 모양','둥글게','뾰족하게'],['chin','턱 앞뒤','뒤로','앞으로'],['len','턱 길이','짧게','길게'],
+['bridge','콧대','낮게','높게','코'],['tip','코끝','낮게','높게'],['nosew','코 너비','좁게','넓게'],
+['eye','눈 크기','작게','크게','눈과 입'],['mouth','입 크기','작게','크게'],['lip','입술 도톰함','얇게','도톰하게']];
+const Z=Object.fromEntries(S.map(s=>[s[0],0]));let V={...Z},past=[],showWas=false,dirty=true;
+const clean=o=>Object.fromEntries(S.map(([k])=>{const n=Math.round(+(o?.[k]??0));return[k,Number.isFinite(n)?Math.max(-10,Math.min(10,n)):0]}));
+$('sl').innerHTML=S.map(([k,n,a,b,g])=>(g?`<h2>${g}</h2>`:'')+`<div class="s"><label for="r-${k}">${n}</label><output id="o-${k}">0</output><div class="r"><button data-k="${k}" data-d="-1" aria-label="${n} 한 칸 ${a}">−</button><input type="range" id="r-${k}" min="-10" max="10" step="1" value="0"><button data-k="${k}" data-d="1" aria-label="${n} 한 칸 ${b}">+</button></div><small><span>${a}</span><span>${b}</span></small></div>`).join('');
+const text=()=>S.filter(([k])=>V[k]).map(([k,n])=>`${n} ${V[k]>0?'+':''}${V[k]}`).join(', ')||'모두 0';
+function say(t,ok){$('msg').textContent=t;$('msg').className=ok?'ok':''}
+function show(){for(const[k]of S){$('r-'+k).value=V[k];$('o-'+k).textContent=(V[k]>0?'+':'')+V[k]}$('undo').disabled=!past.length;dirty=true;try{localStorage.setItem('petal-face',JSON.stringify(V))}catch{}}
+function set(n,keep=true){if(keep&&JSON.stringify(n)!==JSON.stringify(V))past.push({...V});V=n;was(false);show()}
+function was(b){showWas=b;$('was').setAttribute('aria-pressed',b);dirty=true}
+let from=null;
+$('sl').addEventListener('input',e=>{if(!e.target.id.startsWith('r-'))return;from??={...V};V={...V,[e.target.id.slice(2)]:+e.target.value};was(false);show()});
+$('sl').addEventListener('change',()=>{if(from&&JSON.stringify(from)!==JSON.stringify(V))past.push(from);from=null;show()});
+$('sl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(clean({...V,[b.dataset.k]:V[b.dataset.k]+ +b.dataset.d}))});
+$('undo').onclick=()=>{if(past.length)set(past.pop(),false)};$('zero').onclick=()=>set({...Z});$('was').onclick=()=>was(!showWas);
+
+// ---- 3D
+const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputColorSpace=THREE.SRGBColorSpace;
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(14,1,.1,20);sc.add(new THREE.HemisphereLight(0xe6ecf8,0xb9a896,2.1));
+const L=(x,y,z,i)=>{const l=new THREE.DirectionalLight(0xfff4e6,i);l.position.set(x,y,z);sc.add(l)};L(-1.2,1.7,2.6,1.7);L(2.5,.8,-1.5,.8);
+let yaw=0,pitch=0,dist=.74,goal=null,geo,base,nor,weld,idx,nb;
+const dec=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+const sm=(v,a,b)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)},ip=(x,X,Y)=>{if(x<=X[0])return Y[0];for(let i=1;i<X.length;i++)if(x<=X[i])return Y[i-1]+(Y[i]-Y[i-1])*(x-X[i-1])/(X[i]-X[i-1]);return Y[Y.length-1]},ga=(x,r)=>Math.exp(-((x/r)**2));
+// same sums as shape() in calm.py: x right, y back, z up in her own space
+function shape(P,v){const Q=new Float32Array(P),K=.3/1024,cx=.015+28*K,ck=.34+v.cheek*.06,bk=.34+v.bone*.07,kc=1+v.jaw*.13,kb=.0012-v.chin*.0006,kl=.0028+v.len*.0009,kn=.0024-v.bridge*.0006,kt=-v.tip*.0006;
+for(let i=0;i<P.length;i+=3){const x=P[i],a=(x-.015)/K-28,b=512-(P[i+2]-.72)/K,dp=-(P[i+1]+.12);if(b<300||b>930||dp<-.12)continue;const A=Math.abs(a),s=Math.sign(a),fr=sm(dp,-.085,-.045);
+const G=(X,Y,rx,ry)=>ga(A-X,rx)*ga(b-Y,ry)*fr,bone=G(222,556,76,62),ap=G(168,594,78,66),low=G(205,665,62,58),jw=sm(dp,-.115,-.08)*(1-sm(A,262,300));
+let X=x,Y=P[i+1],Zz=P[i+2];Y-=bk*.0065*bone+ck*(.0095*ap+.003*low);X+=s*(bk*.005*bone+ck*.003*ap);
+X-=(x-cx)*(kc*ip(b,[590,650,700,760,830,900],[0,.016,.042,.066,.084,.092])+v.point*.022*ip(b,[740,800,860,900],[0,.25,.8,1]))*jw;
+Y+=kb*ga(a,90)*ga(b-868,52)*jw;Zz-=kl*sm(b,790,890)*ga(a,110)*jw;
+Y+=kn*ga(a,62)*ip(b,[385,440,500,560,600,625],[0,.6,1,.85,.6,0])*sm(dp,-.02,.004)+kt*ga(a,58)*ga(b-585,34)*sm(dp,-.02,.004);
+X+=(x-cx)*v.nosew*.022*ga(a,72)*ga(b-590,42)*sm(dp,-.02,.004);
+const ew=v.eye*.014*ga(A-155,92)*ga(b-425,58)*fr;X+=ew*(A-155)*s*K;Zz-=ew*(b-425)*K;
+const mw=v.mouth*.02*ga(a,150)*ga(b-728,58)*fr;X+=mw*a*K;Zz-=mw*(b-728)*K;
+Y-=v.lip*.00035*ga(a,85)*(ga(b-708,14)+1.15*ga(b-748,17))*fr;
+Q[i]=X;Q[i+1]=Y;Q[i+2]=Zz}return Q}
+function norms(P){const m=new Float32Array((nb+1)*3);for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(let j=0;j<3;j++){const w=weld[idx[i+j]]*3;m[w]+=n[0];m[w+1]+=n[1];m[w+2]+=n[2]}}
+for(let i=0;i<m.length;i+=3){const l=Math.hypot(m[i],m[i+1],m[i+2])||1;m[i]/=l;m[i+1]/=l;m[i+2]/=l}return m}
+let n0;const put=(P,at,f=1)=>{const a=at.array;for(let i=0;i<P.length;i+=3){a[i]=P[i];a[i+1]=P[i+2]-(f?.72:0);a[i+2]=-P[i+1]}at.needsUpdate=true};
+function form(){const v=showWas?Z:V,Q=shape(base,v);put(Q,geo.attributes.position);const n=norms(Q),o=new Float32Array(nor);for(let i=0;i<weld.length;i++){const w=weld[i]*3,j=i*3;for(let k=0;k<3;k++)o[j+k]+=n[w+k]-n0[w+k]}put(o,geo.attributes.normal,0);self.__Q=Q}
+function draw(){requestAnimationFrame(draw);if(!geo)return;if(goal!==null){const d=goal-yaw;yaw+=matchMedia('(prefers-reduced-motion:reduce)').matches?d:d*.18;if(Math.abs(goal-yaw)<.2){yaw=goal;goal=null}look=true}if(dirty){form();dirty=false;look=true}if(!look)return;look=false;
+const w=cv.clientWidth,h=cv.clientHeight,r=2.05*dist*Math.max(1,.72*h/w),y=yaw*Math.PI/180,p=pitch*Math.PI/180;cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.set(-Math.sin(y)*r*Math.cos(p)*-1,.0+Math.sin(p)*r,.09+Math.cos(y)*r*Math.cos(p));cam.lookAt(.02*Math.cos(y),.0,.06*Math.cos(y));R.render(sc,cam);
+document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(yaw-b.dataset.a)<1))}
+let look=true;const ro=new ResizeObserver(()=>{R.setSize(cv.clientWidth,cv.clientHeight,false);look=true});ro.observe($('stage'));
+const pt=new Map();let gap=0;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;goal=null};
+cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];pt.set(e.pointerId,n);if(pt.size===1){yaw=Math.max(-180,Math.min(180,yaw-(n[0]-o[0])*.4));pitch=Math.max(-25,Math.min(30,pitch+(n[1]-o[1])*.25))}else{const[a,b]=[...pt.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(gap/g);gap=g}look=true};
+cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);gap=0};const zoom=f=>{dist=Math.max(.45,Math.min(1.5,dist*f));look=true};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
+cv.onkeydown=e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(d){e.preventDefault();goal=(goal??yaw)+d}else if(e.key==='+'||e.key==='=')zoom(.9);else if(e.key==='-')zoom(1.1)};
+$('views').onclick=e=>{const a=e.target.dataset.a;if(a!==undefined){goal=+a;pitch=0;look=true}};
+(async()=>{try{let got=0;const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(u);const c=[],d=r.body.getReader();for(;;){const{done,value}=await d.read();if(done)break;c.push(value);got+=value.length;$('load').textContent=`얼굴을 불러오는 중입니다 (${(got/1e6).toFixed(1)}MB)`}return new Blob(c,{type:u.endsWith('webp')?'image/webp':'application/json'})};
+const tex=async(u,s)=>{const b=await get(u),i=new Image();i.src=URL.createObjectURL(b);await i.decode();const t=new THREE.Texture(i);if(s)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;return t};
+const[j,c,n,o]=await Promise.all([get('head.json').then(b=>b.text()).then(JSON.parse),tex('color.webp',1),tex('normal.webp'),tex('orm.webp')]);
+base=dec(j.p,Float32Array);nor=dec(j.n,Float32Array);weld=dec(j.w,Uint16Array);idx=dec(j.i,Uint16Array);nb=weld.reduce((a,b)=>Math.max(a,b),0);n0=norms(base);
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(base.length),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(base.length),3));g.setAttribute('uv',new THREE.BufferAttribute(dec(j.uv,Float32Array),2));g.setIndex(new THREE.BufferAttribute(idx,1));
+const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:c,normalMap:n,roughnessMap:o,metalnessMap:o,metalness:.55,roughness:1.1,side:THREE.DoubleSide}));m.frustumCulled=false;sc.add(m);geo=g;dirty=true;$('load').remove()}catch(e){console.error(e);$('load').textContent='얼굴을 불러오지 못했습니다. 페이지를 새로 열어 주세요.'}})();
+draw();
+
+// ---- keep
+let db=null;const list=d=>{const k=$('kept');k.replaceChildren();if(!d.length){const p=document.createElement('p');p.textContent='아직 저장한 얼굴이 없습니다.';k.append(p)}d.forEach(s=>{const x=s.data(),b=document.createElement('button');const w=new Date(+x.at||0);b.textContent=`${w.getMonth()+1}월 ${w.getDate()}일 ${String(w.getHours()).padStart(2,'0')}:${String(w.getMinutes()).padStart(2,'0')} · ${String(x.text??'')}`;b.style.padding='10px 14px';b.onclick=()=>{set(clean(x.v));say('저장한 얼굴을 불러왔습니다.')};k.append(b)})};
+$('save').onclick=async()=>{const b=$('save');b.disabled=true;say('저장하는 중입니다.');try{if(!db)throw Error('no db');const at=Date.now();await db.doc('faces/f'+at).set({at,v:V,text:text()});say('저장했습니다. 대화창에 "저장했어"라고 말씀해 주세요.',true)}catch(e){console.error(e);let t=$('vals');if(!t){t=document.createElement('textarea');t.id='vals';t.readOnly=true;t.rows=2;$('msg').after(t)}t.value=text();try{await navigator.clipboard.writeText(t.value);say('저장이 안 되어 값을 복사했습니다. 대화창에 붙여 넣어 주세요.')}catch{say('저장이 되지 않았습니다. 아래 값을 대화창에 적어 주세요.')}}b.disabled=false};
+(async()=>{db=await(self.claude?.use?.('db')??null);if(db)db.collection('faces').orderBy('at','desc').limit(20).onSnapshot(s=>list(s.docs),e=>console.error(e))})();
+const h=self.claude?.hot;h?.snapshot?.(()=>({V,past:past.slice(-30),yaw}));
+const start=d=>{let v=d?.V;if(!v)try{v=JSON.parse(localStorage.getItem('petal-face'))}catch{}if(v)V=clean(v);if(Array.isArray(d?.past))past=d.past.map(clean);if(d?.yaw)yaw=+d.yaw||0;show()};h?.ready?h.ready(start):start(h?.data);
+</script></body></html>
