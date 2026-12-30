@@ -22,28 +22,29 @@ h2{font:700 18px/1.3 "Gowun Batang",serif;margin:12px 0 2px;color:var(--gold)}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold);background:none;touch-action:pan-y}
 #bar{border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}#bar .row>*{flex:1;padding:0 6px}#save{background:var(--gold);color:#231a02;border-color:#0000;flex:1.6!important}
 #msg{margin:0 0 8px;font-size:15px;color:var(--dim)}#msg.ok{color:var(--gold)}#vals{width:100%;font:14px/1.4 monospace;background:var(--pan);color:var(--ink);border:1px solid var(--line);padding:8px;border-radius:8px}
-#kept button{width:100%;text-align:left;margin-top:8px;font-weight:500}#kept p{margin:4px 0;color:var(--dim);font-size:15px}
+#kept button,#ref{width:100%;text-align:left;margin-top:8px;font-weight:500}#kept p{margin:4px 0;color:var(--dim);font-size:15px}
 @media(max-width:759px){h1{clip-path:inset(50%);height:1px;overflow:hidden}}@media(min-width:760px){body{grid-template:minmax(0,1fr)/minmax(0,1fr) 380px}h1{font-size:26px;left:22px;top:18px}}
 </style></head><body>
 <main id="stage"><canvas id="c" tabindex="0" aria-label="3D 얼굴. 끌어서 돌리고, 두 손가락이나 휠로 크게 봅니다."></canvas><h1>꽃잎의 여왕 얼굴 조절</h1><div id="load" role="status">얼굴을 불러오는 중입니다</div>
 <div class="row" id="views"><button data-a="0">정면</button><button data-a="35">비스듬히</button><button data-a="90">옆모습</button><button id="was" aria-pressed="false">고치기 전</button></div></main>
-<section id="side"><nav id="tabs" class="row" aria-label="고칠 곳"></nav><div id="list"><div id="sl"></div><div id="keep" hidden><h2>저장한 얼굴</h2><div id="kept"><p>아직 저장한 얼굴이 없습니다.</p></div></div></div>
+<section id="side"><nav id="tabs" class="row" aria-label="고칠 곳"></nav><div id="list"><div id="sl"></div><div id="keep" hidden><h2>클로드가 맞춘 얼굴</h2><button id="ref">참고 사진 옆모습 느낌으로</button><h2>저장한 얼굴</h2><div id="kept"><p>아직 저장한 얼굴이 없습니다.</p></div></div></div>
 <div id="bar"><p id="msg" role="status">0이 지금 얼굴입니다. 한 칸이 아주 살짝입니다.</p><div class="row"><button id="undo" disabled>한 번 되돌리기</button><button id="zero">모두 0으로</button><button id="save">이 얼굴 저장</button></div></div></section>
 <script type="module">
 import * as THREE from './three.module.min.js';
 const $=i=>document.getElementById(i);
 // key, name, left word, right word, group
 const S=[['bone','광대','들어가게','나오게','볼'],['side','광대 옆 폭','좁게','넓게'],['mid','광대와 볼 사이','꺼지게','차오르게'],['fold','코와 볼 사이','꺼지게','차오르게'],['cheek','볼','들어가게','나오게'],['lowc','아랫볼','홀쭉하게','통통하게'],
-['jaw','턱선','넓게','갸름하게','턱'],['point','턱 끝 모양','둥글게','뾰족하게'],['chin','턱 앞뒤','뒤로','앞으로'],['len','턱 길이','짧게','길게'],
-['bridge','콧대','낮게','높게','코'],['tip','코끝','낮게','높게'],['nosew','코 너비','좁게','넓게'],
+['jaw','턱선','넓게','갸름하게','턱'],['point','턱 끝 모양','둥글게','뾰족하게'],['chin','턱 앞뒤','뒤로','앞으로'],['len','턱 길이','짧게','길게'],['under','턱 아래','처지게','올라붙게'],
+['bridge','콧대','낮게','높게','코'],['tip','코끝','낮게','높게'],['nup','코끝 들림','처지게','들리게'],['nlen','코 길이','짧게','길게'],['nosew','코 너비','좁게','넓게'],
 ['phlen','인중 길이','짧게','길게','인중'],['phdep','인중 골','얕게','깊게'],['phout','인중 앞뒤','들어가게','나오게'],
 ['upt','윗입술 두께','얇게','두껍게','입술'],['lot','아랫입술 두께','얇게','두껍게'],['upo','윗입술 앞뒤','들어가게','나오게'],['loo','아랫입술 앞뒤','들어가게','나오게'],['corner','입꼬리','내려가게','올라가게'],['mw','입 너비','좁게','넓게'],['mouth','입 크기','작게','크게'],['lip','입술 도톰함','얇게','도톰하게'],
-['eye','눈 크기','작게','크게','눈']];
+['eye','눈 크기','작게','크게','눈과 이마'],['fore','이마','평평하게','볼록하게']];
 const Z=Object.fromEntries(S.map(s=>[s[0],0]));let V={...Z},past=[],showWas=false,dirty=true;
 const clean=o=>Object.fromEntries(S.map(([k])=>{const n=Math.round(+(o?.[k]??0));return[k,Number.isFinite(n)?Math.max(-10,Math.min(10,n)):0]}));
 $('sl').innerHTML=S.map(([k,n,a,b,g],i)=>`${g?(i?'</section>':'')+`<section data-g="${g}"><h2>${g}</h2>`:''}<div class="s"><label for="r-${k}">${n}</label><output id="o-${k}">0</output><div class="r"><button data-k="${k}" data-d="-1" aria-label="${n} 한 칸 ${a}">−</button><input type="range" id="r-${k}" min="-10" max="10" step="1" value="0"><button data-k="${k}" data-d="1" aria-label="${n} 한 칸 ${b}">+</button></div><small><span>${a}</span><span>${b}</span></small></div>`).join('')+'</section>';
 const GS=[...S.filter(s=>s[4]).map(s=>s[4]),'저장'];$('tabs').innerHTML=GS.map(g=>`<button data-t="${g}">${g}</button>`).join('');
 function tab(t){if(!GS.includes(t))t=GS[0];document.querySelectorAll('#sl section').forEach(e=>e.hidden=e.dataset.g!==t);$('keep').hidden=t!=='저장';document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('list').scrollTop=0;T=t}let T;$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)tab(t)};tab(GS[0]);
+const REF={"cheek": 3, "fold": 3, "mid": 3, "lowc": 1, "bridge": -2, "tip": -3, "nup": 2, "nlen": -5, "nosew": -1, "phlen": -5, "phdep": 3, "upo": 6, "loo": 6, "upt": 3, "lot": 3, "lip": 3, "jaw": 3, "point": 5, "chin": 5, "len": -1, "under": 9, "eye": 2, "mw": -2, "fore": 4};$('ref').onclick=()=>{set(clean(REF));say('참고 사진 느낌으로 맞췄습니다. 여기서 더 고치셔도 됩니다.')};
 const text=()=>S.filter(([k])=>V[k]).map(([k,n])=>`${n} ${V[k]>0?'+':''}${V[k]}`).join(', ')||'모두 0';
 function say(t,ok){$('msg').textContent=t;$('msg').className=ok?'ok':''}
 function show(){for(const[k]of S){$('r-'+k).value=V[k];$('o-'+k).textContent=(V[k]>0?'+':'')+V[k]}$('undo').disabled=!past.length;dirty=true;try{localStorage.setItem('petal-face',JSON.stringify(V))}catch{}}
@@ -64,8 +65,8 @@ const dec=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 const sm=(v,a,b)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)},ip=(x,X,Y)=>{if(x<=X[0])return Y[0];for(let i=1;i<X.length;i++)if(x<=X[i])return Y[i-1]+(Y[i]-Y[i-1])*(x-X[i-1])/(X[i]-X[i-1]);return Y[Y.length-1]},ga=(x,r)=>Math.exp(-((x/r)**2));
 // same sums as shape() in calm.py: x right, y back, z up in her own space
 function shape(P,v){const Q=new Float32Array(P),K=.3/1024,cx=.015+28*K,ck=.34+v.cheek*.06,bk=.34+v.bone*.07,kc=1+v.jaw*.13,kb=.0012-v.chin*.0006,kl=.0028+v.len*.0009,kn=.0024-v.bridge*.0006,kt=-v.tip*.0006;
-for(let i=0;i<P.length;i+=3){const x=P[i],a=(x-.015)/K-28,b=512-(P[i+2]-.72)/K,dp=-(P[i+1]+.12);if(b<300||b>930||dp<-.12)continue;const A=Math.abs(a),s=Math.sign(a),fr=sm(dp,-.085,-.045);
-const G=(X,Y,rx,ry)=>ga(A-X,rx)*ga(b-Y,ry)*fr,bone=G(222,556,76,62),ap=G(168,594,78,66),low=G(205,665,62,58),jw=sm(dp,-.115,-.08)*(1-sm(A,262,300));
+for(let i=0;i<P.length;i+=3){const x=P[i],a=(x-.015)/K-28,b=512-(P[i+2]-.72)/K,dp=-(P[i+1]+.12);if(b<150||b>1030||dp<-.2)continue;const A=Math.abs(a),s=Math.sign(a),fr=sm(dp,-.085,-.045);
+const G=(X,Y,rx,ry)=>ga(A-X,rx)*ga(b-Y,ry)*fr,bone=G(222,556,76,62),ap=G(168,594,78,66),low=G(205,665,62,58),jw=b>930?0:sm(dp,-.115,-.08)*(1-sm(A,262,300));
 let X=x,Y=P[i+1],Zz=P[i+2];Y-=bk*.0065*bone+ck*(.0095*ap+.003*low);X+=s*(bk*.005*bone+ck*.003*ap);
 X-=(x-cx)*(kc*ip(b,[590,650,700,760,830,900],[0,.016,.042,.066,.084,.092])+v.point*.022*ip(b,[740,800,860,900],[0,.25,.8,1]))*jw;
 Y+=kb*ga(a,90)*ga(b-868,52)*jw;Zz-=kl*sm(b,790,890)*ga(a,110)*jw;
@@ -76,6 +77,8 @@ const mw=v.mouth*.02*ga(a,150)*ga(b-728,58)*fr;X+=mw*a*K;Zz-=mw*(b-728)*K;
 Y-=v.lip*.00035*ga(a,85)*(ga(b-708,14)+1.15*ga(b-748,17))*fr;
 X+=s*v.side*.00055*ga(A-232,52)*ga(b-545,62)*fr;const md=v.mid*ga(A-196,52)*ga(b-622,44)*fr;Y-=md*.0007;X+=s*md*.0003;const lc=v.lowc*ga(A-178,66)*ga(b-705,52)*sm(dp,-.1,-.05);Y-=lc*.0006;X+=s*lc*.00045;
 Y-=v.fold*.0006*ga(A-104,34)*ga(b-598,56)*fr;
+Y-=v.fore*.00045*ga(a,150)*ga(b-265,85)*fr;Zz+=v.nup*.00055*ga(a,60)*ga(b-592,42)*sm(dp,.008,.03);Zz-=v.nlen*.0006*ga(a,75)*ip(b,[470,585,615,690],[0,1,1,0])*sm(dp,-.012,.008);
+const be=ip(A,[0,60,120,180,240],[912,895,840,780,735]);Zz+=v.under*.0011*ga(a,200)*sm(-dp,.03,.07)*(1-sm(-dp,.13,.17))*sm(b,be-45,be+5)*(1-sm(b,be+45,be+110));
 const mz=ip(b,[628,690,775,850],[0,1,1,0])*ga(a,190)*fr;Zz-=v.phlen*.0005*mz;
 Y+=v.phdep*(.00028*ga(a,15)-.00012*(ga(a-26,12)+ga(a+26,12)))*ip(b,[622,642,680,696],[0,1,1,0])*fr;Y-=v.phout*.00045*ga(a,95)*ip(b,[612,645,690,715],[0,1,1,0])*fr;
 const lx=ga(a,92);Zz+=v.upt*.00045*lx*ip(b,[640,692,727],[0,1,0])*fr;Zz-=v.lot*.0005*lx*ip(b,[727,768,815],[0,1,0])*fr;Y-=(v.upo*.00045*ip(b,[672,700,722,732],[0,1,1,0])+v.loo*.00045*ip(b,[722,734,765,790],[0,1,1,0]))*ga(a,88)*fr;
