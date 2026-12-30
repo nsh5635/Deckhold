@@ -60,7 +60,7 @@
   "pack_collect": {"files": ["coin"], "db": -5, "most": 1, "gap": 0.1, "first": true}
  },
  "music": {
-  "hall": {"files": ["hall"], "db": -5},
+  "hall": {"files": ["hall1", "hall2"], "back": [7.57, 20.108], "db": -5},
   "battle": {"files": ["battle1", "battle2", "battle3"], "db": -5},
   "win": {"files": ["win"], "db": -2, "once": true},
   "lose": {"files": ["lose"], "db": -2, "once": true}

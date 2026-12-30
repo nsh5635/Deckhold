@@ -50,9 +50,6 @@ var held_at := Vector2.INF ## points of the rules
 var held_ok: bool
 var still := false ## a finger is on the table or on a card: the eye must not move by itself
 var tempo := 1.0 ## everything in a match goes so fast, the clock too
-const HUSH := 0.2 ## how fast time goes until then
-var _woke := Vector3(220, 400, 60) ## where that was last
-var _waking: Fighter ## a legend that is still dust
 var zooms := true ## great skills are looked at from nearby
 var teaches := false ## one of the first matches: our castle cannot fall
 var bait := Vector2.INF ## where the spell of a lesson falls
@@ -357,16 +354,15 @@ func _feel(b: Before) -> void:
 		_by_id.erase(b.u.id)
 		if who:
 			from = who.spot
-		var hard := struck and how != "wear" and lost > b.u.max_hp * Blows.feel("mighty")
 		var dir := ((f.spot - from) * Vector3(1, 0, 1)).normalized() if from != Vector3.INF else Vector3.ZERO
 		if late:
 			f.u = null
 			f.dead = 0.001
 			after(late + 0.01, func() -> void:
 				if not f.gone:
-					f.fall(dir, hard))
+					f.fall(dir))
 		else:
-			f.fall(dir, hard)
+			f.fall(dir)
 
 
 ## With what somebody was hurt, as a kind of data/blows.json
@@ -409,10 +405,7 @@ func _show(e: Dictionary) -> void:
 			sound("block")
 			fx.spark(field.on(e["x"], e["y"]) + Vector3(0, 0.5, 0), Fx.RING, Color("e6d6ff"), 0.3, 0.35, Vector3.ZERO, 2)
 		"summon":
-			if playing and not finale and Awakening.can(e["card"]) and _hide(e):
-				pass
-			else:
-				_deal(e["card"], e["team"], e["x"], e["y"], _reveal(e))
+			_deal(e["card"], e["team"], e["x"], e["y"], _reveal(e))
 		"arrow":
 			_show_arrow(e)
 		"area":
@@ -798,53 +791,6 @@ func _reveal(e: Dictionary) -> float:
 	return wait
 
 
-## A legend comes as light dust out of its card (ui/awakening.gd): until that is here, nobody stands there
-func _hide(e: Dictionary) -> bool:
-	awake()
-	for f in fighters:
-		if f.u and f.team == e["team"] and f.u.card == e["card"] and f.age == 0:
-			_waking = f
-			f.visible = false
-			_reveals_until = now + Awakening.LONG * HUSH + 0.4
-	return _waking != null
-
-
-## His place on the screen, and how large he is there
-func waking_at() -> Vector3:
-	if not _waking:
-		return _woke
-	var a := camera.unproject_position(_waking.mid(0.5) * S)
-	_woke = Vector3(a.x, a.y, absf(camera.unproject_position(_waking.mid(1.1) * S).y - camera.unproject_position(_waking.mid(0) * S).y) * 1.3)
-	return _woke
-
-
-func look_at_waking() -> void:
-	if _waking and _waking.team == 0 and zooms and not still and not held_card and not finale:
-		_looked = now
-		camera.dash(_waking.spot * S + Vector3(0, 0.35, 0), 1.5)
-		sound("focus")
-
-
-## He is here
-func awake() -> void:
-	var f := _waking
-	_waking = null
-	if not f or f.gone:
-		return
-	f.visible = true
-	if not f.u:
-		return
-	var own: Color = f.tint
-	sound("summon")
-	fx.flair.circle(f.spot, own, 1.7 * f.size, 1.2, 2.2)
-	fx.flair.flash(f.mid(), Color("ffe0a0"), 1.9 * f.size, 0.13)
-	fx.ring(f.spot, 0.4, 4.6, 0.5, Color("ffe08a"))
-	fx.burst(f.mid(), 34, 2.6, Fx.STAR, [Color("fff3c4"), Color("ffd873"), own], 0.11, 0.9, 0, 1.8, 2.2)
-	fx.dust(f.spot, 10, 1.4)
-	fx.jolt(0.04)
-	f.shout()
-
-
 ## Whether one is being shown who has just come
 func revealing() -> bool:
 	return now < _reveals_until or camera.dashing()
@@ -1173,8 +1119,6 @@ func run(dt: float) -> void:
 	if playing and not finale:
 		dt *= tempo
 	dt *= camera.pace()
-	if _waking and _waking.team == 0 and not finale: # the table holds its breath
-		dt *= HUSH
 	now += dt
 	RenderingServer.global_shader_parameter_set("wind", fmod(now, 1000.0))
 	_acc += dt * (pace if playing else 1.0)

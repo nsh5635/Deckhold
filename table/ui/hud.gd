@@ -132,9 +132,6 @@ func _ready() -> void:
 		_top.set_auto(_fight.auto)
 		_top.say(0, "자동 전투 켬" if _fight.auto else "자동 전투 끔", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요"))
 	_fight.told.connect(_enter)
-	_entrance.goal = _fight.waking_at
-	_entrance.leaps.connect(_fight.look_at_waking)
-	_entrance.landed.connect(_fight.awake)
 	_fight.told.connect(_top.tell)
 	_hand.land_asked.connect(_top.ask_land)
 	_fight.told.connect(func(e: Dictionary) -> void:
@@ -531,8 +528,6 @@ func _enter(e: Dictionary) -> void:
 			card = "land_" + _fight.game.lands[e["n"]].kind
 	if card and e.get("team", -1) >= 0:
 		_top.wait = maxf(_top.wait, _entrance.play(card, e["team"]) * 0.8)
-	if e["type"] == "summon" and not _entrance.visible:
-		_fight.awake()
 
 
 func _change_eye() -> void:

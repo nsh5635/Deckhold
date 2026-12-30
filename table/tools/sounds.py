@@ -2,8 +2,8 @@
 
     python3 tools/sounds.py <folder with the raw sounds> [name ...]        needs ffmpeg and numpy
 
-The raw folder holds `sfx/` and `music/` of the repository RealmBlitz (made with Higgsfield for the user's older game) and,
-once they are there, `new/` with sounds made with PixelLab. Never take intro_bgm, loading_bgm or battle_bgm from there:
+The raw folder holds `sfx/` and `music/` of the repository RealmBlitz (made with Higgsfield for the user's older game) and
+`new/` with the two songs of the lobby, made with PixelLab. Never take intro_bgm, loading_bgm or battle_bgm from there:
 songs of the YouTube Audio Library whose licence nobody has checked. How loud each sound is in the game: data/sounds.json.
 """
 import pathlib
@@ -105,7 +105,7 @@ CRIES = {
 }
 RISES = {"gather": 1.6}  # seconds until it is full
 # name: file, what it measures afterwards (LUFS)
-MUSIC = {"hall": ("music/battle_3", -20), "battle1": ("music/battle_1", -20), "battle2": ("music/battle_2", -20), "battle3": ("music/battle_4", -20),
+MUSIC = {"hall1": ("new/hall1", -20), "hall2": ("new/hall2", -20), "battle1": ("music/battle_1", -20), "battle2": ("music/battle_2", -20), "battle3": ("music/battle_4", -20),
          "win": ("sfx/win", -17), "lose": ("sfx/lose", -18)}
 
 
@@ -299,10 +299,27 @@ def cry(name: str, throats: int, pitch: tuple, first: tuple, last: tuple, second
     finish(name, np.fft.irfft(tone, len(whole)))
 
 
+# music that runs in a circle: it plays to the second time (s), then on from the first, which is `back` in data/sounds.json
+CIRCLES = {"hall1": (7.57, 82.408), "hall2": (20.108, 85.647)}
+
+
+def circle(path: pathlib.Path, back: float, end: float, change: float) -> bytes:
+    """The last two seconds go over softly into what comes before `back`, so that the jump is not heard"""
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-af", f"volume={change}dB", "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    x = np.frombuffer(pcm, np.float32).reshape(-1, 2).copy()
+    a, b, n = round(back * RATE), round(end * RATE), 2 * RATE
+    k = np.linspace(0, np.pi / 2, n)[:, None]
+    x[b - n:b] = x[b - n:b] * np.cos(k) + x[a - n:a] * np.sin(k)
+    return x[:b].astype(np.float32).tobytes()
+
+
 def tune(raw: pathlib.Path, name: str, file: str, loud: float) -> None:
     path = read(raw, file)
     told = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
     now = float(told.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0])
+    if name in CIRCLES:
+        write(name, ["-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", "-q:a", "1"], circle(path, *CIRCLES[name], loud - now))
+        return
     write(name, ["-i", path, "-vn", "-af", f"volume={loud - now}dB", "-q:a", "1"])
 
 

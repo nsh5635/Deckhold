@@ -58,7 +58,7 @@
 
 저장은 `ui/keeper.gd`가 합니다. 새 파일을 다 쓰고 읽어 본 뒤에 바꾸고, 앞의 것을 하나 남겨 둡니다.
 
-소리는 `ui/sound.gd`가 냅니다. `Sound.play("이름")`은 효과음, `Sound.tune("이름")`은 음악이고, 단추 소리는 저절로 납니다. `audio/`의 파일은 `tools/sounds.py <원본 폴더>`로 만듭니다(예전 게임 RealmBlitz의 `sfx`, `music`, Higgsfield로 만든 것). 유튜브 오디오 라이브러리 곡인 `intro_bgm`, `loading_bgm`, `battle_bgm`은 넣지 않습니다. 로비 음악 `hall`은 새 고딕 음악이 나올 때까지 쓰는 임시입니다.
+소리는 `ui/sound.gd`가 냅니다. `Sound.play("이름")`은 효과음, `Sound.tune("이름")`은 음악이고, 단추 소리는 저절로 납니다. `audio/`의 파일은 `tools/sounds.py <원본 폴더>`로 만듭니다(예전 게임 RealmBlitz의 `sfx`, `music`, Higgsfield로 만든 것). 유튜브 오디오 라이브러리 곡인 `intro_bgm`, `loading_bgm`, `battle_bgm`은 넣지 않습니다. 로비 음악 `hall1`, `hall2`는 PixelLab으로 만든 고딕 곡이고 로비에 들어올 때마다 번갈아 나옵니다. 끝(`tools/sounds.py`의 `CIRCLES`)에서 `sounds.json`의 `back`초로 돌아가 끊기지 않게 돕니다.
 
 진동은 안드로이드의 `VIBRATE` 권한을 쓰고, 설정에서 끌 수 있습니다.
 
