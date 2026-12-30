@@ -172,6 +172,8 @@ func _tune(what: String) -> void:
 	_took[what] = file
 	var s: AudioStreamOggVorbis = load("res://audio/%s.ogg" % file) # not kept: only what plays is held
 	s.loop = not row.get("once", false)
+	if row.has("back"): # an opening that is heard only once
+		s.loop_offset = row["back"][files.find(file)]
 	p.stream = s
 	_loud[_on] = row["db"]
 	p.volume_db = -80
