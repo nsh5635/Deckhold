@@ -37,6 +37,12 @@ static func of(g: MatchSim, u: Body) -> Dictionary:
 		out["sick"] = [Words.of("아픔"), false]
 	if g._spur(u, "cheer"):
 		out["cheer"] = [Words.of("공격 +%d%%") % roundi(g._spur(u, "cheer") * 100), true]
+	if g._spur(u, "jolt"):
+		out["jolt"] = [Words.of("번개 튐"), true]
+	if g._spur(u, "sip"):
+		out["sip"] = [Words.of("피해 %d%% 회복") % roundi(g._spur(u, "sip") * 100), true]
+	if u.veil:
+		out["veil"] = [Words.of("한 번 막기"), true]
 	if u.rooted > g.tick:
 		out["rooted"] = [Words.of("발 묶임"), false]
 	if u.to < 0:

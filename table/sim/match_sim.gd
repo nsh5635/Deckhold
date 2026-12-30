@@ -459,6 +459,10 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 		if can_hit(e, by) and dist(e, by) <= 120:
 			_hurt(by, e.c.show * e.might, "", e)
 		return 0
+	if e.veil and by and by != e and kind != "thorn": # the butterflies take it, then they are gone
+		e.veil = false
+		events.append({"type": "block", "x": e.x, "y": e.y, "team": e.team})
+		return 0
 	var cover := _power(under(e), "cover", e.team, true)
 	dmg = floorf(dmg * (cover if cover else 1.0) * (1.2 if has(e, "rage") else 1.0) * (1 - _bond(e, "human")) \
 		* (1 - _guarded(e)) * (0.6 if has(e, "steady") else 1.0) * (0.65 if has(e, "nullify") else 1.0) * ((1 - e.c.stone if e.c.stone else 1.5) if e.down > 0 else 1.0) + 0.5)
@@ -482,9 +486,7 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 		e.hit_tick = tick
 	if by:
 		if by.hp > 0:
-			by.hp = minf(by.max_hp, by.hp + done * (by.c.drain + (1.0 if has(by, "leech") else 0.0) + _bond(by, "dark")))
-		if done and by.c.gives and kind != "thorn":
-			_tend(by, done * by.c.gives / by.might)
+			by.hp = minf(by.max_hp, by.hp + done * (by.c.drain + (1.0 if has(by, "leech") else 0.0) + _bond(by, "dark") + _spur(by, "sip")))
 		if has(by, "vines"):
 			e.rooted = tick + 30
 		if has(by, "plague"):
@@ -704,6 +706,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 	var t := u.target
 	if u.atk and (u.atk.line or u.atk.fan):
 		_breathe(u, hit, dmg)
+		_jolt(u, t, dmg)
 		return
 	if u.c.dive:
 		if t and t.is_deck:
@@ -724,6 +727,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		if t and t.is_deck and dist(u, d) <= hit.area + rules.area_more + d.r:
 			_hurt(d, dmg)
 		events.append({"type": "area", "card": u.card, "x": u.x, "y": u.y, "r": hit.area, "team": u.team})
+		_jolt(u, t, dmg)
 		return
 	if not t or t.hp <= 0 or dist(u, t) > _reach(u, t) + 14:
 		return
@@ -740,7 +744,8 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 	if not t.is_deck and u.atk and u.atk.root:
 		t.rooted = tick + u.atk.root
 	if u.atk and u.atk.chain:
-		_leap(u, t, dmg)
+		_leap(u, t, dmg, u.atk.chain)
+	_jolt(u, t, dmg)
 	if not t.is_deck and u.c.spark:
 		t.marked = tick + u.c.spark
 	if has(u, "flame"):
@@ -765,11 +770,18 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 			_hurt(back, left, "", u)
 
 
+## Beside the storm mage a part of every blow leaps on to one foe more
+func _jolt(u: Body, t: Body, dmg: float) -> void:
+	var part := _spur(u, "jolt")
+	if part and t and not t.is_deck:
+		_leap(u, t, dmg * part, 1)
+
+
 ## Lightning leaps from the one who is hit to the foes closest to it
-func _leap(u: Body, t: Body, dmg: float) -> void:
+func _leap(u: Body, t: Body, dmg: float, many: int) -> void:
 	var near: Array[Body] = units.filter(func(e: Body) -> bool: return e != t and e.team != u.team and active(e) and dist(e, t) <= CHAIN + e.r)
 	near.sort_custom(func(a: Body, b: Body) -> bool: return a.id < b.id if dist(a, t) == dist(b, t) else dist(a, t) < dist(b, t))
-	for e: Body in near.slice(0, u.atk.chain):
+	for e: Body in near.slice(0, many):
 		events.append({"type": "leap", "x": t.x, "y": t.y, "tx": e.x, "ty": e.y, "team": u.team})
 		_hurt(e, dmg, "blast", u)
 		_touch(u, e)
@@ -803,7 +815,7 @@ func _tend(u: Body, health: float) -> void:
 
 ## Some do more than fight: they call others, or shield them
 func _step_gift(u: Body) -> void:
-	if not (u.c.calls or u.c.shields) or not active(u) or tick < u.due:
+	if not (u.c.calls or u.c.shields or u.c.veils) or not active(u) or tick < u.due:
 		return
 	if u.c.calls and u.target and u.target.hp > 0:
 		u.due = tick + CALLS
@@ -822,6 +834,17 @@ func _step_gift(u: Body) -> void:
 		if near:
 			u.due = tick + SHIELDS
 			near.shield = u.c.shields * u.might
+			events.append({"type": "aura", "x": near.x, "y": near.y, "team": u.team})
+	elif u.c.veils:
+		var near: Body = null # who fights comes first, then who is closest
+		for v in units:
+			if v == u or v.team != u.team or not active(v) or v.veil or dist(u, v) > 130 + v.r:
+				continue
+			if not near or (v.target != null) != (near.target != null) and v.target != null or (v.target != null) == (near.target != null) and dist(u, v) < dist(u, near):
+				near = v
+		if near:
+			u.due = tick + u.c.veils
+			near.veil = true
 			events.append({"type": "aura", "x": near.x, "y": near.y, "team": u.team})
 
 

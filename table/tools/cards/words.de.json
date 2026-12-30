@@ -95,7 +95,8 @@
 "gargoyle": {"name": "Wasserspeier", "short": "Wird zu Stein", "story": "Er schlug die Augen auf, wo der Regen durchkam.", "text": "Wird nach jedem Hieb kurz zu Stein und nimmt 45 % weniger Schaden.", "key": "Fliegend"},
 "reaper": {"name": "Sensenmann", "short": "Erlöst Schwache", "story": "Die Stunde im Buch ändert sich nie.", "text": "Erledigt mit einem Streich jeden Gegner unter 30 % Leben.", "key": "Fliegend"},
 "night_witch": {"name": "Nachthexe", "short": "Verflucht Starke", "story": "Der Vollmond ist ihr Lampe genug.", "text": "Wirft einen Fluch. Getroffene Gegner schlagen 35 % schwächer zu.", "key": "Fliegend"},
-"storm_mage": {"name": "Sturmmagierin", "short": "Kettenblitz", "story": "Der Himmel rief zuerst ihren Namen.", "text": "Bei jedem dritten Angriff springt der Blitz auf bis zu drei nahe Gegner über."},
+"storm_mage": {"name": "Sturmmagierin", "short": "Blitz für Freunde", "story": "Der Himmel rief zuerst ihren Namen.", "text": "Schlagen deine Einheiten auf demselben Land zu, springt ein Blitz mit 35 % Schaden auf einen zweiten Gegner."},
 "petal_queen": {"name": "Blütenkönigin", "short": "Stärkt Verbündete", "story": "Lächelt sie, blüht selbst der Winterwald.", "text": "Verbündete Einheiten auf demselben Land schlagen 25 % härter zu."},
-"rose_countess": {"name": "Rosengräfin", "short": "Heilt mit Blut", "story": "Eine Rose für eine Nacht des Lebens.", "text": "Die Hälfte ihres Schadens heilt deine am schwersten verletzte Einheit."}
+"butterfly_mage": {"name": "Schmetterlingsmagierin", "short": "Schützt Verbündete", "story": "Wer den Faltern folgt, sieht den Morgen.", "text": "Alle 3 Sekunden umhüllen Falter eine deiner Einheiten und fangen den nächsten Angriff ab."},
+"rose_countess": {"name": "Rosengräfin", "short": "Freunde saugen Leben", "story": "Eine Rose für eine Nacht des Lebens.", "text": "Deine Einheiten auf demselben Land heilen sich um 25 % ihres Schadens."}
 }

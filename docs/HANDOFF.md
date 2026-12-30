@@ -4,7 +4,7 @@
 
 > **카드 탁자 게임(`table/`)은 따로 진행한다.** 12-28 기준 0.3.0: 고딕 화면, 카드팩 상점과 여는 장면, 가진 카드만 쓰기와 내 덱 짜기, 모든 화면 크기. 설명은 `table/README.md`. 카드 등급, 확률, 값(`table/data/shop.json`)은 감독님이 아직 정하지 않은 초안이고 실제 결제는 없다. 카드 형태(인간형, 몬스터형)도 정하지 않아 넣지 않았다.
 >
-> **새 여자 캐릭터 (12-30).** `storm_mage`(폭풍의 마법사)는 감독님이 3D 영상을 보고 넣기로 하셔서 게임에 있다. 몸은 Hyper3D(Rodin)로 카드 그림에서 만들고 `prototype/rodin_lady/`의 순서(low, paint, band, rig_storm)로 가볍게 하고 칠하고 움직이게 했다. `petal_queen`과 `rose_countess`는 3D가 아직 없어 게임에서 빼 두었다: 규칙은 `table/data/rules.json`의 `later`에 있고, `Rules.open(…, true)`를 부르는 검사만 읽는다. 넣을 때는 그 줄을 `cards`와 `units`로, `shop.json`의 `epic`, `blows.json`의 `of`(둘 다 magic), `ui/help_view.gd`의 `OF`에 더하고, 카드 수 검사 [33, 42, 12, 10]을 고친다. `butterfly_mage`와 `sleep` 규칙은 감독님 결정으로 뺐다.
+> **새 여자 캐릭터 네 명 (12-30).** `storm_mage`, `petal_queen`, `butterfly_mage`, `rose_countess`가 모두 카드와 3D로 들어 있다. 감독님 결정: 네 명 모두 영웅 등급, 공격보다 우리 유닛을 돕는 효과, 튜토리얼 뒤 첫 팩에서 넷 중 하나를 무작위로(`shop.json`의 `guests`), 카드 그림은 허리까지 보이게. 효과와 수치(`jolt`, `cheer`, `veils`, `sip`)는 Claude가 정한 것이고 감독님이 아직 답하지 않으셨다. 몸은 Hyper3D(Rodin)로 카드 그림에서 만들고 `prototype/rodin_lady/`의 순서로 가볍게 하고 움직이게 했다. **여왕과 여백작의 얼굴은 Hyper3D가 만든 그대로 둔다**(새로 칠했다가 감독님이 되돌리게 하셨다). 카드 그림의 넓은 판은 `units/<카드>/wide.webp`(그림은 저장소에 없고 프로젝트 폴더 `units_가벼운/`에 있다). 3D가 아직 없는 카드는 `rules.json`의 `later`에 두면 검사만 읽는다.
 
 ## 0. 감독님이 GPT에게 붙여 넣을 문구
 

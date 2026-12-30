@@ -21,7 +21,7 @@ class Step:
 
 var cards: Dictionary[String, CardDef] = {}
 var units: Array[String] = [] ## what the hand can hold
-var spurs := {"tempo": [], "hurry": [], "cheer": []} ## the cards that drive on their friends, by power
+var spurs := {"tempo": [], "hurry": [], "cheer": [], "jolt": [], "sip": []} ## the cards that drive on their friends, by power
 var lands: Dictionary = {}
 var tribes: Dictionary = {}
 var bonds: Dictionary = {}

@@ -27,6 +27,7 @@ var slowed: int ## until this tick he walks half as fast,
 var cursed: int ## strikes weaker,
 var dulled: int ## and strikes slower
 var shield: float ## takes the next blows
+var veil: bool ## butterflies around him: the next blow does nothing
 var parried: bool
 var struck: bool
 var rose: bool ## has got up once

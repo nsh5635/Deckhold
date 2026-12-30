@@ -40,7 +40,8 @@ var first: float ## so many times harder is his first blow
 var thorns: float ## who strikes him gets this share of it back
 var tempo: float ## friends on his land strike so much faster, 0.3 = a third
 var cheer: float ## friends on his land strike so much harder, 0.2 = a fifth
-var gives: float ## this share of the damage he does heals the friend who is hurt most
+var jolt: float ## the blows of friends on his land leap on to one foe more with this share
+var sip: float ## friends on his land heal themselves with this share of the damage they do
 var hurry: float ## friends on his land walk so much faster
 var again: bool ## he gets up once
 var calls: String ## a card that comes to his side while he fights, every CALLS ticks
@@ -51,6 +52,7 @@ var venom: int ## who is hit by him is sick so long
 var curse: int ## who is hit by him strikes a third weaker so long
 var dull: int ## who is hit by him strikes slower so long
 var shields: float ## every SHIELDS ticks a friend close by gets a shield that takes so much
+var veils: int ## every so many ticks a friend close by gets a veil that takes the next blow whole
 var steals: float ## mana for whom he slays
 var dive: bool ## his only blow is his end, see blast
 var stone: float ## share of the damage that he does not feel while he rests after a blow
@@ -101,7 +103,8 @@ static func parse(card_id: String, d: Dictionary) -> CardDef:
 	c.thorns = float(d.get("thorns", 0))
 	c.tempo = float(d.get("tempo", 0))
 	c.cheer = float(d.get("cheer", 0))
-	c.gives = float(d.get("gives", 0))
+	c.jolt = float(d.get("jolt", 0))
+	c.sip = float(d.get("sip", 0))
 	c.hurry = float(d.get("hurry", 0))
 	c.again = bool(d.get("again", false))
 	c.calls = d.get("calls", "")
@@ -112,6 +115,7 @@ static func parse(card_id: String, d: Dictionary) -> CardDef:
 	c.curse = int(d.get("curse", 0))
 	c.dull = int(d.get("dull", 0))
 	c.shields = float(d.get("shields", 0))
+	c.veils = int(d.get("veils", 0))
 	c.steals = float(d.get("steals", 0))
 	c.dive = bool(d.get("dive", false))
 	c.stone = float(d.get("stone", 0))

@@ -58,7 +58,8 @@ ART = {"dragon_human": ("70% 0%/128%", "88% 30%/cover"), "dragon_elf": ("54% 10%
        "gargoyle": ("50% 30%/104%", "50% 30%/cover"),
        "reaper": ("50% 30%/104%", "50% 30%/cover"),
        "night_witch": ("50% 30%/104%", "50% 30%/cover"),
-       "storm_mage": ("50% 0%/100%", "50% 12%/125%"),
+       "storm_mage": ("50% 0%/100%", "34% 12%/125%"),
+       "butterfly_mage": ("50% 6%/100%", "50% 14%/125%"),
        "petal_queen": ("50% 2%/100%", "50% 10%/125%"),
        "rose_countess": ("50% 4%/100%", "50% 12%/125%")}
 # title and story, rules; the kinds of cards; between the kind and the people; the end of a sentence
@@ -149,6 +150,9 @@ def one(card, rules, words, tongue):
     if unit and os.path.exists(whole):
         hero = ""
         art, small_art = (f'<div class="bg" style="background:url({whole}) {at}"></div>' for at in ART[card])
+        if os.path.exists(f"{TABLE}/units/{card}/wide.webp"):  # the same painting made broad: head to waist fits the full card's low window
+            art = f'<div class="bg" style="background:url({TABLE}/units/{card}/wide.webp) 50% 0%/cover"></div>'
+            small_art = art.replace("50% 0%", ART[card][1].split("/")[0])
     cost = "" if land else f'<div class="cost"><img src="{HERE}/frame/hex.svg"><b>{d["cost"]}</b></div>'
     stats = f'<div class="atk"><img src="{HERE}/frame/atk.png"><b>{round(d["show"] / 10)}</b></div>' if d.get("show") else ""
     if unit:

@@ -320,7 +320,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [33, 42, 12, 10], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 42, 15, 10], "how many cards each grade has: %s" % [counts])
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -1053,7 +1053,8 @@ func _check_match(rules: Rules, want: Dictionary) -> void:
 
 ## What each of the units that came with the dragons can do
 func _check_rares(rules: Rules) -> void:
-	_ok(not rules.cards.has("petal_queen") and not rules.cards.has("rose_countess"), "who has no 3D body yet waits outside the game")
+	for id: String in ["storm_mage", "petal_queen", "butterfly_mage", "rose_countess"]:
+		_ok(rules.cards.has(id) and FileAccess.file_exists("res://units/%s/unit.json" % id), "%s is in the game with moves of her own" % id)
 	rules = Rules.open(UnitLibrary.read_blows(), true)
 	var now: Array[MatchSim] = []
 	var g: MatchSim
@@ -1227,17 +1228,18 @@ func _check_rares(rules: Rules) -> void:
 	_ok(a.hp <= 0, "the reaper ends what is nearly over")
 
 	g = fresh.call()
-	u = stand.call(0, "storm_mage", 0)
-	a = stand.call(1, "bone_ogre", 90)
-	b = stand.call(1, "zombie", 120)
-	c = stand.call(1, "zombie", -90)
+	u = stand.call(0, "swordsman", 0)
+	a = stand.call(1, "bone_ogre", 30)
+	b = stand.call(1, "bone_ogre", 60)
+	c = stand.call(1, "bone_ogre", -90)
 	strike.call(u, a)
-	_ok(a.hp < a.max_hp and b.hp < b.max_hp and c.hp == c.max_hp, "lightning leaps to who stands close, not farther")
-	for i in 4:
-		stand.call(1, "swordsman", 100 + i)
+	_ok(a.hp < a.max_hp and b.hp == b.max_hp, "a swordsman alone hits one")
+	stand.call(0, "storm_mage", -20)
+	a.hp = a.max_hp
 	g.events.clear()
 	strike.call(u, a)
-	_ok(g.events.filter(func(e: Dictionary) -> bool: return e["type"] == "leap").size() == 3, "and to three at most")
+	_ok(is_equal_approx(b.max_hp - b.hp, floorf((a.max_hp - a.hp) * rules.cards["storm_mage"].jolt + 0.5)) and c.hp == c.max_hp, "beside the storm mage lightning leaps on to who stands close, not farther")
+	_ok(g.events.filter(func(e: Dictionary) -> bool: return e["type"] == "leap").size() == 1, "and to one only")
 
 	g = fresh.call()
 	u = stand.call(0, "swordsman", 0)
@@ -1250,10 +1252,26 @@ func _check_rares(rules: Rules) -> void:
 	_ok(is_equal_approx((a.max_hp - a.hp) / alone, 1 + rules.cards["petal_queen"].cheer), "beside the petal queen friends strike harder")
 
 	g = fresh.call()
-	u = stand.call(0, "rose_countess", 0)
-	a = stand.call(1, "bone_ogre", 90)
-	b = stand.call(0, "zombie", -20)
-	b.hp = 300
+	u = stand.call(0, "swordsman", 0)
+	a = stand.call(1, "bone_ogre", 30)
+	u.hp = 100
 	strike.call(u, a)
-	_ok(b.hp > 300 and is_equal_approx(b.hp - 300, (a.max_hp - a.hp) * 0.5), "the countess gives half of what she takes to who is hurt most")
+	_ok(u.hp == 100, "a swordsman alone does not heal")
+	stand.call(0, "rose_countess", -20)
+	a.hp = a.max_hp
+	strike.call(u, a)
+	_ok(is_equal_approx(u.hp - 100, (a.max_hp - a.hp) * 0.25), "beside the countess friends drink a quarter of what they take")
+
+	g = fresh.call()
+	u = stand.call(0, "butterfly_mage", 0)
+	a = stand.call(0, "zombie", 40)
+	b = stand.call(1, "zombie", 60)
+	g._step_gift(u)
+	_ok(a.veil and not u.veil, "the butterflies fly to a friend")
+	g._hurt(a, 100, "", b)
+	_ok(a.hp == a.max_hp and not a.veil, "they take one blow whole")
+	g._hurt(a, 100, "", b)
+	_ok(a.hp < a.max_hp, "but not the second")
+	g._step_gift(u)
+	_ok(not a.veil and u.due == g.tick + 60, "and need three seconds to come again")
 	now[0].close()
