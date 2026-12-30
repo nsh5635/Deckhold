@@ -637,11 +637,12 @@ func _shot_ladies(what: String) -> void:
 	for u in g.units:
 		if u.team == 1 and u.card in who:
 			at += _main.fight.fighter_of(u).position / who.size()
-	_main.fight.camera.look_at_from_position(at + Vector3(0, 1.3, 4.6), at + Vector3(0, 0.3, 0))
+	_main.fight.camera.look_at_from_position(at + Vector3(1.3, 1.1, 3.6), at + Vector3(0.1, 0.3, 0))
 	_main.fight._lands._beds.map(func(b: Variant) -> void:
 		if b and b.sign_:
 			b.sign_.visible = false)
 	_main.hud.visible = false
+	_main.fight._bars.visible_instance_count = 0
 
 
 func _shot_goblin() -> void:
