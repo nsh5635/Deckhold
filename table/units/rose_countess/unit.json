@@ -8,6 +8,7 @@
 	"thud": 0.95,
 	"blows": {"one": ["atk1", "atk1", "atk2"], "many": ["atk2"]},
 	"mirror": 0.8,
+	"spirits": [{"kind": "souls", "count": 6, "colors": ["cbb8ff", "e9e2ff"]}],
 	"moves": {
 		"idle": {"len": 4.0, "hit": [], "loop": true},
 		"walk": {"len": 1.25, "hit": [], "loop": true},

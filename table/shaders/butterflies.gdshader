@@ -93,10 +93,10 @@ void vertex() {
 		v /= length(v);
 		float wide = 0.05 * COLOR.a * (1.0 - 0.5 * smoothstep(0.04, 0.22, UV2.y) - 0.4 * smoothstep(0.2, 1.0, UV2.y)), near = dot(p.xz, to), face = p.y - near * (eye.y - 0.87) / far - 0.87;
 		float over = smoothstep(0.17, 0.08, length(vec2(p.x * to.y - p.z * to.x, face))) * step(0.0, near);
-		p += (right * v.y - up * v.x) * (VERTEX.x * wide + 0.022 * UV2.y * sin(UV2.y * 7.0 - wind * 2.2 + seed));
-		p += (right * v.x + up * v.y) * max(0.0, -UV2.y) * 0.5 * COLOR.a;
+		float across_ = length(vec2(dot(goes, right), dot(goes, up))) / max(length(goes), 0.00001); // a tail seen from its end would fold: it fades
+		p += UV2.y < -0.5 ? (right * VERTEX.x + up * VERTEX.y) * COLOR.a : (right * v.y - up * v.x) * (VERTEX.x * wide + 0.022 * UV2.y * sin(UV2.y * 7.0 - wind * 2.2 + seed));
 		VERTEX = p;
-		shown = (0.72 + 0.28 * sin(wind * 0.9 + seed * 11.0)) * (1.0 - 0.9 * over) * (1.0 - away) * smoothstep(1.0, 0.05, UV2.y);
+		shown = (0.72 + 0.28 * sin(wind * 0.9 + seed * 11.0)) * (1.0 - 0.9 * over) * (1.0 - away) * (UV2.y < -0.5 ? 1.0 : smoothstep(1.0, 0.05, UV2.y) * smoothstep(0.0, 0.05, UV2.y) * smoothstep(0.35, 0.8, across_));
 	} else if (part > 2.5) { // a spirit drifts on a slow way of its own, up and down and round her
 		float t = wind + hurry, far = max(length(eye.xz), 0.001);
 		vec3 p = drift(t, c), goes = drift(t + 0.1, c) - p;
@@ -149,7 +149,8 @@ void fragment() {
 			c = mix(c * light, vec3(0.93, 0.98, 1.0), heart);
 			a = max(heart, light * 0.5);
 		} else {
-			float light = pow(max(0.0, 1.0 - length(vec2(across, min(0.0, along) * 7.0))), 1.3), heart = smoothstep(0.35, 0.95, light) * smoothstep(0.3, 0.0, along);
+			bool head = along < -0.5;
+			float ball = max(0.0, 1.0 - length(UV * 2.0 - 1.0)), light = head ? pow(ball, 1.5) : pow(max(0.0, 1.0 - across), 1.4) * 0.8, heart = head ? smoothstep(0.4, 0.95, ball) : 0.0;
 			c = mix(c * light, vec3(1.0), heart * 0.75);
 			a = light * 0.72;
 		}

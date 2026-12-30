@@ -74,10 +74,10 @@ static func _shape(kinds: Array[int]) -> ArrayMesh:
 		st.set_uv(uv)
 		st.set_uv2(Vector2(kind, along))
 		st.add_vertex(p)
-	for q: Array in [[0.1, 2], [0.039, 3]] + ([[0.017, 6]] if 3 in kinds else []): # the lights first, the wings over them; a spirit has room for its tail
+	for q: Array in [[0.1, 2], [0.039, 3]] + ([[0.017, 6]] if 3 in kinds else []) + ([[0.055, 4]] if 1 in kinds else []): # the lights first, the wings over them; a spirit has room for its tail
 		for k: Vector2 in ([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)] as Array[Vector2]):
-			put.call(Vector3(k.x * 2 - 1, k.y * (3 if q[1] == 3 else 2) - 1, 0) * q[0], k, q[1])
-	for r: Array in [[1, 4, 12, -0.1], [2, 5, 14, 0.0], [4, 7, 14, 0.0]]: # ribbons: kind, part, pieces, where they begin
+			put.call(Vector3(k.x * 2 - 1, k.y * (3 if q[1] == 3 else 2) - 1, 0) * q[0], k, q[1], -1.0 if q[1] == 4 else 0.0) # below 0: the head of a soul
+	for r: Array in [[1, 4, 14, 0.0], [2, 5, 14, 0.0], [4, 7, 14, 0.0]]: # ribbons: kind, part, pieces, where they begin
 		if r[0] in kinds:
 			for i: int in r[2]:
 				for k: Vector2 in ([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)] as Array[Vector2]):
