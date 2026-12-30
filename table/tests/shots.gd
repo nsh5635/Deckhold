@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten first rip:<hundredths of a second> breath:<tribe>[:<seconds after it began>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten first rip:<hundredths of a second> breath:<tribe>[:<seconds after it began>] ladies:<cards with - between them>[:<seconds>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -619,6 +619,29 @@ func _shot_breath(what: String) -> void:
 		if _main.fight.fx.breath._streams:
 			break
 	_go(what.get_slice(":", 1).to_float() if what.contains(":") else 0.4)
+
+
+## ladies:<cards with - between them>[:<seconds of fighting>]: they come towards us in the middle, seen from close by
+func _shot_ladies(what: String) -> void:
+	_main.hud._hand.drop()
+	_begin(1, "human", 0)
+	var g: MatchSim = _main.fight.game
+	var mid: Rules.Place = g.rules.places[2]
+	var who := what.get_slice(":", 0).split("-")
+	_main.fight._cast([who])
+	_go(3)
+	for i in who.size():
+		g._add(1, who[i], 2, mid.x + 26 * (i - (who.size() - 1) / 2.0), mid.y - 30).spawn = 0
+	_go(what.get_slice(":", 1).to_float() if what.contains(":") else 1.5)
+	var at := Vector3.ZERO
+	for u in g.units:
+		if u.team == 1 and u.card in who:
+			at += _main.fight.fighter_of(u).position / who.size()
+	_main.fight.camera.look_at_from_position(at + Vector3(0, 1.3, 4.6), at + Vector3(0, 0.3, 0))
+	_main.fight._lands._beds.map(func(b: Variant) -> void:
+		if b and b.sign_:
+			b.sign_.visible = false)
+	_main.hud.visible = false
 
 
 func _shot_goblin() -> void:

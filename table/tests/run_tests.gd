@@ -1055,6 +1055,24 @@ func _check_match(rules: Rules, want: Dictionary) -> void:
 func _check_rares(rules: Rules) -> void:
 	for id: String in ["storm_mage", "petal_queen", "butterfly_mage", "rose_countess"]:
 		_ok(rules.cards.has(id) and FileAccess.file_exists("res://units/%s/unit.json" % id), "%s is in the game with moves of her own" % id)
+	var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://units/butterfly_mage/unit.json"))
+	_ok(about.get("butterflies", 0) == 8, "butterflies live around the butterfly mage")
+	_ok(about.get("spirits", [{}])[0].get("count", 0) == 16, "and little spirits of light")
+	var swarm := Butterflies.new(8, about["spirits"])
+	_ok(swarm.multimesh.instance_count == 24 and swarm.multimesh.mesh.get_surface_count() == 1, "all of them are drawn at once")
+	swarm.begin(Vector3.ZERO)
+	_ok(not swarm.visible, "none before she stands there")
+	for i in 30:
+		swarm.follow(0.05, Vector3(1, 0, 0), 0, false, false)
+	_ok(swarm.visible and swarm.position.x > 0.9, "they come and follow her")
+	for i in 30:
+		swarm.follow(0.05, Vector3(1, 0, 0), 0, false, true)
+	_ok(not swarm.visible, "they are gone when she has fallen")
+	swarm.free()
+	for kind in Butterflies.KINDS:
+		var some := Butterflies.new(0, [{"kind": kind, "count": 3}, {"count": 2}])
+		_ok(some.multimesh.instance_count == 5 and some.kinds == ([Butterflies.KINDS.find(kind), 0] as Array[int]), "%s can live around a unit" % kind)
+		some.free()
 	rules = Rules.open(UnitLibrary.read_blows(), true)
 	var now: Array[MatchSim] = []
 	var g: MatchSim

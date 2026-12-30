@@ -8,6 +8,7 @@
 	"thud": 0.95,
 	"blows": {"one": ["atk1", "atk1", "atk2"], "many": ["atk2"]},
 	"mirror": 0.8,
+	"spirits": [{"count": 14, "colors": ["7dff9a", "78ccff", "ffd45e", "ff9ccb", "c3a2ff"], "size": 0.66, "tail": 0}, {"kind": "petals", "count": 18, "colors": ["ffa9c9", "ffd0de"], "size": 1.15}],
 	"moves": {
 		"idle": {"len": 4.0, "hit": [], "loop": true},
 		"walk": {"len": 1.25, "hit": [], "loop": true},

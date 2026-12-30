@@ -17,6 +17,7 @@ var _meshes: Array[MeshInstance3D] = []
 var _disc: MeshInstance3D
 var _disc_look := ShaderMaterial.new()
 var _flock: MultiMeshInstance3D
+var _butterflies: Butterflies
 var _sweep: Sweep
 var _clip: String
 var _t: float ## seconds since the move began
@@ -64,6 +65,11 @@ func _init(view: FightView, m: UnitModel) -> void:
 	stage.fx.add_child(_sweep)
 	if m.travel == "bats":
 		_make_flock()
+	if m.butterflies > 0 or m.spirits:
+		_butterflies = Butterflies.new(m.butterflies, m.spirits)
+		_butterflies.scale = Vector3.ONE * size
+		stage.world.add_child(_butterflies)
+		_butterflies.hold(m.spirits, _root, "weapon")
 
 
 func _make_flock() -> void:
@@ -105,6 +111,8 @@ func begin(body: Body, where: Vector3) -> void:
 	_disc_look.set_shader_parameter("tint", Color(Shapes.TEAM[team], 0.55))
 	_disc.visible = true
 	_set_bats(false, true)
+	if _butterflies:
+		_butterflies.begin(where)
 	_clip = ""
 	_atk = null
 	_due_clip = ""
@@ -122,6 +130,8 @@ func end() -> void:
 	_sweep.clear()
 	if _flock:
 		_flock.visible = false
+	if _butterflies:
+		_butterflies.visible = false
 
 
 func leave() -> void:
@@ -129,6 +139,8 @@ func leave() -> void:
 	_sweep.queue_free()
 	if _flock:
 		_flock.queue_free()
+	if _butterflies:
+		_butterflies.queue_free()
 	super()
 
 
@@ -276,6 +288,9 @@ func act(dt: float, f: float) -> void:
 	_cues(before)
 	_place(dt)
 	_player.advance(step)
+	if _butterflies and age > 0.7:
+		var sent := striking() and _hits.any(func(h: float) -> bool: return _t > h - 0.1 and _t < h + 0.3)
+		_butterflies.follow(dt, position, _face, sent, dead > 0)
 	if not bats:
 		var on := striking() and model.tip > 0 and _hits.any(func(h: float) -> bool: return _t > h - 0.13 and _t < h + 0.1)
 		_sweep.add(_tip(0.35) if on else Vector3.ZERO, _tip(1) if on else Vector3.ZERO, on, dt)

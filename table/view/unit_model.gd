@@ -28,6 +28,8 @@ var heavy: bool
 var snout: float ## from the head bone to the mouth, in heights of its own
 var lift: float ## how high it flies, in body heights of the table
 var drinks: bool
+var butterflies: int ## how many live around it
+var spirits: Array ## and groups of little lights, each with "count", "colors"
 var moves: Dictionary[String, Move] = {}
 var on_ground: Array[String] = [] ## moves that end on the ground
 var _one: Array[String] = []
@@ -60,6 +62,8 @@ static func open(id: String, d: Dictionary) -> UnitModel:
 	m.lift = d.get("lift", 0.0)
 	m.snout = d.get("snout", 0.1)
 	m.drinks = d.get("drinks", false)
+	m.butterflies = d.get("butterflies", 0)
+	m.spirits = d.get("spirits", [])
 	var blows: Dictionary = d.get("blows", {})
 	m._one.assign(blows.get("one", ["atk1"]))
 	m._many.assign(blows.get("many", m._one))
@@ -89,7 +93,8 @@ func _read_moves(all: Dictionary) -> void:
 
 func _skin(start: String, d: Dictionary, part: Dictionary) -> ShaderMaterial:
 	var s := ShaderMaterial.new()
-	s.shader = LOOK
+	var own := start.get_base_dir() + "/look.gdshader" # a unit may bring a skin of its own
+	s.shader = load(own) if ResourceLoader.exists(own) else LOOK
 	for kind: String in ["color", "orm", "normal"]:
 		if ResourceLoader.exists(start + kind + ".webp"):
 			s.set_shader_parameter(kind + "_map", load(start + kind + ".webp"))

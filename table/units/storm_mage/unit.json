@@ -8,6 +8,7 @@
 	"thud": 0.95,
 	"blows": {"one": ["atk1", "atk1", "atk2"], "many": ["atk2"]},
 	"mirror": 0.8,
+	"spirits": [{"kind": "sparks", "count": 12, "colors": ["6ab8ff", "9fd4ff", "4f8dff"], "staff": [[-0.214, 0.01, 0.098], [-0.214, 0.885, 0.098]]}, {"kind": "wind", "count": 5, "colors": ["d6ecff"]}],
 	"moves": {
 		"idle": {"len": 4.0, "hit": [], "loop": true},
 		"walk": {"len": 1.25, "hit": [], "loop": true},

@@ -8,6 +8,8 @@
 	"thud": 0.95,
 	"blows": {"one": ["atk1", "atk1", "atk2"], "many": ["atk2"]},
 	"mirror": 0.8,
+	"butterflies": 8,
+	"spirits": [{"count": 16, "colors": ["7dff9a", "78ccff", "ffd45e", "ff9ccb", "c3a2ff"]}],
 	"moves": {
 		"idle": {"len": 4.0, "hit": [], "loop": true},
 		"walk": {"len": 1.25, "hit": [], "loop": true},
