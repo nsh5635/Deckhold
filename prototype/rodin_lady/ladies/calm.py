@@ -26,12 +26,13 @@ P[:,1]=O[1]-nd
 def shape(P): # 12-30 09:56 the user: more cheek and cheekbone, a chin a little more pointed
     a=(P[:,0]-O[0])/.3*1024-28;b=512-(P[:,2]-O[2])/.3*1024;dp=-(P[:,1]-O[1]);sd=np.sign(a);A_=abs(a);Q=P.copy();fr=sm(dp,-.085,-.045)
     G=lambda x,y,rx,ry:np.exp(-((A_-x)/rx)**2-((b-y)/ry)**2)
-    bone=G(222,556,72,58)*fr;apple=G(168,598,72,62)*fr;low=G(205,665,62,58)*fr;jw=sm(dp,-.115,-.08)*(b<930)*(1-sm(A_,245,290))
-    Q[:,1]-=KF*(.0065*bone+.0095*apple+.0045*low);Q[:,0]+=sd*KF*(.0050*bone+.0030*apple+.0028*low)
-    t=np.clip((b-650)/250,0,1)**1.25*jw;Q[:,0]-=(P[:,0]-(O[0]+28/1024*.3))*.17*KC*t
-    c_=np.exp(-(a/75)**2-((b-868)/48)**2)*jw;Q[:,1]-=.0055*KC*c_;Q[:,2]-=.0048*KC*sm(b,790,890)*np.exp(-(a/110)**2)*jw
+    bone=G(222,556,76,62)*fr;apple=G(168,594,78,66)*fr;low=G(205,665,62,58)*fr;jw=sm(dp,-.115,-.08)*(b<930)*(1-sm(A_,262,300))
+    Q[:,1]-=KF*(.0065*bone+.0095*apple+.0030*low);Q[:,0]+=sd*KF*(.0050*bone+.0030*apple)
+    t=np.interp(b,[590,650,700,760,830,900],[0,.016,.042,.066,.084,.092])*jw;Q[:,0]-=(P[:,0]-(O[0]+28/1024*.3))*KC*t
+    c_=np.exp(-(a/90)**2-((b-868)/52)**2)*jw;Q[:,1]+=KB*c_;Q[:,2]-=.0028*sm(b,790,890)*np.exp(-(a/110)**2)*jw
+    n_=np.exp(-(a/62)**2)*np.interp(b,[385,440,500,560,600,625],[0,.6,1,.85,.6,0])*sm(dp,-.02,.004);Q[:,1]+=KN*n_
     return Q
-KF=float(sys.argv[2]) if len(sys.argv)>2 else .72;KC=float(sys.argv[3]) if len(sys.argv)>3 else .72;P1=P.copy();P=shape(P);print('shape',np.abs(P-P1).max(0))
+arg=lambda i,d:float(sys.argv[i]) if len(sys.argv)>i else d;KF,KC,KB,KN=arg(2,.34),arg(3,1.),arg(4,.0012),arg(5,.0024);P1=P.copy();P=shape(P);print('shape',np.abs(P-P1).max(0))
 def nrm(P):
     # by place, so that seams stay smooth
     q=np.round(z['P']*1e6).astype(np.int64);_,inv=np.unique(q,axis=0,return_inverse=True);inv=inv.ravel();f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);n=np.zeros((inv.max()+1,3))
