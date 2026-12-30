@@ -175,15 +175,12 @@ func enjoy(_victim: Fighter) -> void:
 	pass
 
 
-## hard: one mighty blow ended him
-func fall(dir: Vector3, hard: bool = false) -> void:
+func fall(dir: Vector3) -> void:
 	dead = 0.001
 	u = null
 	hold = 0.1
 	stage.sound("fall")
-	push = dir * (20 if hard and Fresh.on("powder") else 9)
-	if Fresh.on("powder"):
-		_leave_powder(dir, hard)
+	push = dir * 9
 	_warded(null)
 	_let_go()
 
@@ -239,37 +236,6 @@ func _mark_tribe(dir: Vector3, heavy: bool) -> void:
 		"dark":
 			stage.fx.burst(p, n, 1.3, Fx.PUFF, [Color("7c3fd0"), Color("c0305a"), Color("2a1638")], 0.2, 0.7, 0.3, 2.4, -0.8, 0.8)
 	stage.fx.spark(p + dir * 0.2, Fx.RING, tint.lightened(0.4), 0.1, 0.26, Vector3.ZERO, 3)
-
-
-## Dust of his own colour stays for a while where he fell. After a mighty blow it is thrown far, behind a flash
-func _leave_powder(dir: Vector3, hard: bool) -> void:
-	var c := tint.lerp(Shapes.TRIBE_LIGHT[stage.rules.cards[card].tribe], 0.25)
-	var p := spot
-	var fx := stage.fx
-	var way := dir if dir != Vector3.ZERO else Vector3(1, 0, 0).rotated(Vector3.UP, randf() * TAU)
-	if hard:
-		hold = 0.2
-		shine = 1.4
-		fx.flair.flash(mid(), Color.WHITE, 2.6 * size, 0.16)
-		fx.flair.cut(mid(), Color("fffbe6"), 2.4 * size, atan2(-way.z, way.x))
-		fx.ring(mid(0.6), 0.2, 5.0 * size, 0.35, c.lightened(0.4), true)
-		fx.jolt(0.05)
-		for i in 22:
-			var out := way.rotated(Vector3.UP, randf_range(-0.42, 0.42)) * randf_range(1.6, 5.2)
-			fx.spark(mid(randf_range(0.3, 0.9)), Fx.STAR if i % 3 else Fx.PUFF, c if i % 4 else Color("fff3c4"), randf_range(0.07, 0.15) * size, randf_range(0.7, 1.4),
-				out + Vector3(0, randf_range(0.5, 2.2), 0), 0, 2.4, 5, 4)
-	else:
-		fx.burst(mid(0.5), 9, 1.0, Fx.STAR, [c, c.lightened(0.3)], 0.08 * size, 1.3, 0, 1.4, 2.4)
-	stage.after(0.25 if hard else 0.5, func() -> void:
-		fx.powder(p + way * (0.75 * size if hard else 0.1), _glow(c), (2.7 if hard else 1.5) * size, way if hard else Vector3.ZERO)
-		for i in 7: # it glimmers and slowly rises
-			fx.spark(p + way * (randf_range(0, 1.7) if hard else randf_range(-0.3, 0.3)) * size + Vector3(randf_range(-0.3, 0.3), 0.05, randf_range(-0.3, 0.3)) * size, Fx.STAR,
-				c.lightened(0.45), randf_range(0.05, 0.09), randf_range(1.6, 3.2), Vector3(0, randf_range(0.08, 0.25), 0), 0, 0.3, 0, 2))
-
-
-## The same colour, full enough to be seen on grass and sand
-func _glow(c: Color) -> Color:
-	return Color.from_hsv(c.h, minf(c.s * 1.35, 0.8), 1)
 
 
 ## His light rises when he falls

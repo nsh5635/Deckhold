@@ -250,9 +250,9 @@ func enjoy(victim: Fighter) -> void:
 		stage.fx.spark(q, Fx.PUFF, Color("e0334d"), randf_range(0.06, 0.12), 0.5, (mid() - q) * 1.9, 0, 0)
 
 
-func fall(dir: Vector3, hard: bool = false) -> void:
+func fall(dir: Vector3) -> void:
 	_set_bats(false)
-	super(dir, hard)
+	super(dir)
 	_due_clip = ""
 	play("fall", 0.06)
 
