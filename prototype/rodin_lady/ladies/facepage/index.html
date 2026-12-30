@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>꽃잎의 여왕 얼굴 조절</title>
-<meta name="claude:search" content="게임 캐릭터 꽃잎의 여왕의 3D 얼굴을 직접 고치는 페이지. 얼굴을 손가락이나 마우스로 돌려 보면서 볼, 광대, 턱, 코, 눈, 입 막대를 움직이고 마음에 드는 얼굴을 저장한다. 짙은 숲색 바탕의 캐릭터 얼굴 만들기 화면, 3D face editor, character customizer.">
+<meta name="claude:search" content="게임 캐릭터 꽃잎의 여왕의 3D 얼굴을 직접 고치는 페이지. 얼굴을 손가락이나 마우스로 돌려 보면서 볼, 광대, 턱, 코, 인중, 입술, 눈 막대를 움직이고 마음에 드는 얼굴을 저장한다. 짙은 숲색 바탕의 캐릭터 얼굴 만들기 화면, 3D face editor, character customizer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#10231b;--pan:#183127;--ink:#f3ecd9;--dim:#b9c4b4;--gold:#e2b64c;--line:#345244}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}
+[hidden]{display:none!important}*{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;display:grid;grid-template-rows:minmax(260px,46%) minmax(0,1fr);overflow:hidden}
 #stage{position:relative;background:radial-gradient(ellipse at 50% 35%,#c3cdb9,#6f8a78 60%,#30503f)}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}canvas:active{cursor:grabbing}
@@ -14,8 +14,8 @@ h1{position:absolute;left:16px;top:10px;margin:0;font:700 20px/1.2 "Gowun Batang
 .row{display:flex;gap:8px}button{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);cursor:pointer}
 button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #views{position:absolute;left:12px;right:12px;bottom:10px;justify-content:center}#views button{background:#10231be0;border-color:#0000;padding:0 12px}#views [aria-pressed=true]{background:var(--ink);color:#10231b}
-#side{display:flex;flex-direction:column}#list{flex:1;overflow-y:auto;padding:4px 16px 16px}
-h2{font:700 18px/1.3 "Gowun Batang",serif;margin:16px 0 2px;color:var(--gold)}
+#side{display:flex;flex-direction:column}#tabs{padding:10px 12px;gap:6px;border-bottom:1px solid var(--line)}#tabs button{flex:1;padding:0 2px}#tabs [aria-pressed=true]{background:var(--gold);color:#231a02;border-color:#0000}#list{flex:1;overflow-y:auto;padding:4px 16px 16px}
+h2{font:700 18px/1.3 "Gowun Batang",serif;margin:12px 0 2px;color:var(--gold)}
 .s{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:6px 0;align-items:center}.s label{font-weight:500}.s output{font-variant-numeric:tabular-nums;color:var(--dim);min-width:2.2em;text-align:right}
 .s .r{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}.s .r button{padding:0;font-size:20px}
 .s small{grid-column:1/-1;display:flex;justify-content:space-between;padding:0 54px;color:var(--dim);font-size:13px}
@@ -27,19 +27,23 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--gold);backg
 </style></head><body>
 <main id="stage"><canvas id="c" tabindex="0" aria-label="3D 얼굴. 끌어서 돌리고, 두 손가락이나 휠로 크게 봅니다."></canvas><h1>꽃잎의 여왕 얼굴 조절</h1><div id="load" role="status">얼굴을 불러오는 중입니다</div>
 <div class="row" id="views"><button data-a="0">정면</button><button data-a="35">비스듬히</button><button data-a="90">옆모습</button><button id="was" aria-pressed="false">고치기 전</button></div></main>
-<section id="side"><div id="list"><div id="sl"></div><h2>저장한 얼굴</h2><div id="kept"><p>아직 저장한 얼굴이 없습니다.</p></div></div>
+<section id="side"><nav id="tabs" class="row" aria-label="고칠 곳"></nav><div id="list"><div id="sl"></div><div id="keep" hidden><h2>저장한 얼굴</h2><div id="kept"><p>아직 저장한 얼굴이 없습니다.</p></div></div></div>
 <div id="bar"><p id="msg" role="status">0이 지금 얼굴입니다. 한 칸이 아주 살짝입니다.</p><div class="row"><button id="undo" disabled>한 번 되돌리기</button><button id="zero">모두 0으로</button><button id="save">이 얼굴 저장</button></div></div></section>
 <script type="module">
 import * as THREE from './three.module.min.js';
 const $=i=>document.getElementById(i);
 // key, name, left word, right word, group
-const S=[['cheek','볼','들어가게','나오게','볼과 광대'],['bone','광대','들어가게','나오게'],
+const S=[['bone','광대','들어가게','나오게','볼'],['side','광대 옆 폭','좁게','넓게'],['mid','광대와 볼 사이','꺼지게','차오르게'],['fold','코와 볼 사이','꺼지게','차오르게'],['cheek','볼','들어가게','나오게'],['lowc','아랫볼','홀쭉하게','통통하게'],
 ['jaw','턱선','넓게','갸름하게','턱'],['point','턱 끝 모양','둥글게','뾰족하게'],['chin','턱 앞뒤','뒤로','앞으로'],['len','턱 길이','짧게','길게'],
 ['bridge','콧대','낮게','높게','코'],['tip','코끝','낮게','높게'],['nosew','코 너비','좁게','넓게'],
-['eye','눈 크기','작게','크게','눈과 입'],['mouth','입 크기','작게','크게'],['lip','입술 도톰함','얇게','도톰하게']];
+['phlen','인중 길이','짧게','길게','인중'],['phdep','인중 골','얕게','깊게'],['phout','인중 앞뒤','들어가게','나오게'],
+['upt','윗입술 두께','얇게','두껍게','입술'],['lot','아랫입술 두께','얇게','두껍게'],['upo','윗입술 앞뒤','들어가게','나오게'],['loo','아랫입술 앞뒤','들어가게','나오게'],['corner','입꼬리','내려가게','올라가게'],['mw','입 너비','좁게','넓게'],['mouth','입 크기','작게','크게'],['lip','입술 도톰함','얇게','도톰하게'],
+['eye','눈 크기','작게','크게','눈']];
 const Z=Object.fromEntries(S.map(s=>[s[0],0]));let V={...Z},past=[],showWas=false,dirty=true;
 const clean=o=>Object.fromEntries(S.map(([k])=>{const n=Math.round(+(o?.[k]??0));return[k,Number.isFinite(n)?Math.max(-10,Math.min(10,n)):0]}));
-$('sl').innerHTML=S.map(([k,n,a,b,g])=>(g?`<h2>${g}</h2>`:'')+`<div class="s"><label for="r-${k}">${n}</label><output id="o-${k}">0</output><div class="r"><button data-k="${k}" data-d="-1" aria-label="${n} 한 칸 ${a}">−</button><input type="range" id="r-${k}" min="-10" max="10" step="1" value="0"><button data-k="${k}" data-d="1" aria-label="${n} 한 칸 ${b}">+</button></div><small><span>${a}</span><span>${b}</span></small></div>`).join('');
+$('sl').innerHTML=S.map(([k,n,a,b,g],i)=>`${g?(i?'</section>':'')+`<section data-g="${g}"><h2>${g}</h2>`:''}<div class="s"><label for="r-${k}">${n}</label><output id="o-${k}">0</output><div class="r"><button data-k="${k}" data-d="-1" aria-label="${n} 한 칸 ${a}">−</button><input type="range" id="r-${k}" min="-10" max="10" step="1" value="0"><button data-k="${k}" data-d="1" aria-label="${n} 한 칸 ${b}">+</button></div><small><span>${a}</span><span>${b}</span></small></div>`).join('')+'</section>';
+const GS=[...S.filter(s=>s[4]).map(s=>s[4]),'저장'];$('tabs').innerHTML=GS.map(g=>`<button data-t="${g}">${g}</button>`).join('');
+function tab(t){if(!GS.includes(t))t=GS[0];document.querySelectorAll('#sl section').forEach(e=>e.hidden=e.dataset.g!==t);$('keep').hidden=t!=='저장';document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('list').scrollTop=0;T=t}let T;$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)tab(t)};tab(GS[0]);
 const text=()=>S.filter(([k])=>V[k]).map(([k,n])=>`${n} ${V[k]>0?'+':''}${V[k]}`).join(', ')||'모두 0';
 function say(t,ok){$('msg').textContent=t;$('msg').className=ok?'ok':''}
 function show(){for(const[k]of S){$('r-'+k).value=V[k];$('o-'+k).textContent=(V[k]>0?'+':'')+V[k]}$('undo').disabled=!past.length;dirty=true;try{localStorage.setItem('petal-face',JSON.stringify(V))}catch{}}
@@ -70,6 +74,12 @@ X+=(x-cx)*v.nosew*.022*ga(a,72)*ga(b-590,42)*sm(dp,-.02,.004);
 const ew=v.eye*.014*ga(A-155,92)*ga(b-425,58)*fr;X+=ew*(A-155)*s*K;Zz-=ew*(b-425)*K;
 const mw=v.mouth*.02*ga(a,150)*ga(b-728,58)*fr;X+=mw*a*K;Zz-=mw*(b-728)*K;
 Y-=v.lip*.00035*ga(a,85)*(ga(b-708,14)+1.15*ga(b-748,17))*fr;
+X+=s*v.side*.00055*ga(A-232,52)*ga(b-545,62)*fr;const md=v.mid*ga(A-196,52)*ga(b-622,44)*fr;Y-=md*.0007;X+=s*md*.0003;const lc=v.lowc*ga(A-178,66)*ga(b-705,52)*sm(dp,-.1,-.05);Y-=lc*.0006;X+=s*lc*.00045;
+Y-=v.fold*.0006*ga(A-104,34)*ga(b-598,56)*fr;
+const mz=ip(b,[628,690,775,850],[0,1,1,0])*ga(a,190)*fr;Zz-=v.phlen*.0005*mz;
+Y+=v.phdep*(.00028*ga(a,15)-.00012*(ga(a-26,12)+ga(a+26,12)))*ip(b,[622,642,680,696],[0,1,1,0])*fr;Y-=v.phout*.00045*ga(a,95)*ip(b,[612,645,690,715],[0,1,1,0])*fr;
+const lx=ga(a,92);Zz+=v.upt*.00045*lx*ip(b,[640,692,727],[0,1,0])*fr;Zz-=v.lot*.0005*lx*ip(b,[727,768,815],[0,1,0])*fr;Y-=(v.upo*.00045*ip(b,[672,700,722,732],[0,1,1,0])+v.loo*.00045*ip(b,[722,734,765,790],[0,1,1,0]))*ga(a,88)*fr;
+Zz+=v.corner*.00045*ga(A-104,36)*ga(b-727,34)*fr;X+=v.mw*.022*a*K*ga(a,150)*ga(b-728,46)*fr;
 Q[i]=X;Q[i+1]=Y;Q[i+2]=Zz}return Q}
 function norms(P){const m=new Float32Array((nb+1)*3);for(let i=0;i<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(let j=0;j<3;j++){const w=weld[idx[i+j]]*3;m[w]+=n[0];m[w+1]+=n[1];m[w+2]+=n[2]}}
 for(let i=0;i<m.length;i+=3){const l=Math.hypot(m[i],m[i+1],m[i+2])||1;m[i]/=l;m[i+1]/=l;m[i+2]/=l}return m}
@@ -97,6 +107,6 @@ draw();
 let db=null;const list=d=>{const k=$('kept');k.replaceChildren();if(!d.length){const p=document.createElement('p');p.textContent='아직 저장한 얼굴이 없습니다.';k.append(p)}d.forEach(s=>{const x=s.data(),b=document.createElement('button');const w=new Date(+x.at||0);b.textContent=`${w.getMonth()+1}월 ${w.getDate()}일 ${String(w.getHours()).padStart(2,'0')}:${String(w.getMinutes()).padStart(2,'0')} · ${String(x.text??'')}`;b.style.padding='10px 14px';b.onclick=()=>{set(clean(x.v));say('저장한 얼굴을 불러왔습니다.')};k.append(b)})};
 $('save').onclick=async()=>{const b=$('save');b.disabled=true;say('저장하는 중입니다.');try{if(!db)throw Error('no db');const at=Date.now();await db.doc('faces/f'+at).set({at,v:V,text:text()});say('저장했습니다. 대화창에 "저장했어"라고 말씀해 주세요.',true)}catch(e){console.error(e);let t=$('vals');if(!t){t=document.createElement('textarea');t.id='vals';t.readOnly=true;t.rows=2;$('msg').after(t)}t.value=text();try{await navigator.clipboard.writeText(t.value);say('저장이 안 되어 값을 복사했습니다. 대화창에 붙여 넣어 주세요.')}catch{say('저장이 되지 않았습니다. 아래 값을 대화창에 적어 주세요.')}}b.disabled=false};
 (async()=>{db=await(self.claude?.use?.('db')??null);if(db)db.collection('faces').orderBy('at','desc').limit(20).onSnapshot(s=>list(s.docs),e=>console.error(e))})();
-const h=self.claude?.hot;h?.snapshot?.(()=>({V,past:past.slice(-30),yaw}));
-const start=d=>{let v=d?.V;if(!v)try{v=JSON.parse(localStorage.getItem('petal-face'))}catch{}if(v)V=clean(v);if(Array.isArray(d?.past))past=d.past.map(clean);if(d?.yaw)yaw=+d.yaw||0;show()};h?.ready?h.ready(start):start(h?.data);
+const h=self.claude?.hot;h?.snapshot?.(()=>({V,past:past.slice(-30),yaw,T}));
+const start=d=>{let v=d?.V;if(!v)try{v=JSON.parse(localStorage.getItem('petal-face'))}catch{}if(v)V=clean(v);if(Array.isArray(d?.past))past=d.past.map(clean);if(d?.T)tab(d.T);if(d?.yaw)yaw=+d.yaw||0;show()};h?.ready?h.ready(start):start(h?.data);
 </script></body></html>

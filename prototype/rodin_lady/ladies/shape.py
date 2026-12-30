@@ -1,6 +1,6 @@
 # the same sums as shape() of the face page (facepage/index.html); v = the values the user saved there
 import numpy as np
-KEYS='cheek bone jaw point chin len bridge tip nosew eye mouth lip'.split()
+KEYS='cheek bone jaw point chin len bridge tip nosew eye mouth lip side mid lowc phlen phdep phout upt lot upo loo corner mw fold'.split()
 sm=lambda v,a,b:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
 def shape(P,**v):
     v={**dict.fromkeys(KEYS,0),**v};K=.3/1024;cx=.015+28*K;g=lambda x,r:np.exp(-(x/r)**2);x,y,z=P.T
@@ -13,4 +13,10 @@ def shape(P,**v):
     Y=Y+kn*g(a,62)*np.interp(b,[385,440,500,560,600,625],[0,.6,1,.85,.6,0])*f+kt*g(a,58)*g(b-585,34)*f;X=X+(x-cx)*v['nosew']*.022*g(a,72)*g(b-590,42)*f
     e=v['eye']*.014*g(A-155,92)*g(b-425,58)*fr;X=X+e*(A-155)*s*K;Z=Z-e*(b-425)*K
     m=v['mouth']*.02*g(a,150)*g(b-728,58)*fr;X=X+m*a*K;Z=Z-m*(b-728)*K;Y=Y-v['lip']*.00035*g(a,85)*(g(b-708,14)+1.15*g(b-748,17))*fr
+    I=lambda X_,Y_:np.interp(b,X_,Y_);X=X+s*v['side']*.00055*g(A-232,52)*g(b-545,62)*fr;d=v['mid']*g(A-196,52)*g(b-622,44)*fr;Y=Y-d*.0007;X=X+s*d*.0003;d=v['lowc']*g(A-178,66)*g(b-705,52)*sm(dp,-.1,-.05);Y=Y-d*.0006;X=X+s*d*.00045
+    Y=Y-v['fold']*.0006*g(A-104,34)*g(b-598,56)*fr
+    Z=Z-v['phlen']*.0005*I([628,690,775,850],[0,1,1,0])*g(a,190)*fr
+    Y=Y+v['phdep']*(.00028*g(a,15)-.00012*(g(a-26,12)+g(a+26,12)))*I([622,642,680,696],[0,1,1,0])*fr-v['phout']*.00045*g(a,95)*I([612,645,690,715],[0,1,1,0])*fr
+    l=g(a,92);Z=Z+v['upt']*.00045*l*I([640,692,727],[0,1,0])*fr-v['lot']*.0005*l*I([727,768,815],[0,1,0])*fr;Y=Y-(v['upo']*.00045*I([672,700,722,732],[0,1,1,0])+v['loo']*.00045*I([722,734,765,790],[0,1,1,0]))*g(a,88)*fr
+    Z=Z+v['corner']*.00045*g(A-104,36)*g(b-727,34)*fr;X=X+v['mw']*.022*a*K*g(a,150)*g(b-728,46)*fr
     k=(b<300)|(b>930)|(dp<-.12);return np.where(k[:,None],P,np.stack([X,Y,Z],1))
