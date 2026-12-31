@@ -1167,6 +1167,7 @@ func _shot_arena(which: String) -> void:
 
 ## ad:<won, lost, page, last or got>: the button for twice the gold, its page, the end of it, and after it
 func _shot_ad(which: String) -> void:
+	_main.hud._ad.visible = false # left open by another picture
 	await _over("elf" if which == "lost" else "human", 0 if which == "lost" else 1, 5.5)
 	if which in ["won", "lost"]:
 		return
