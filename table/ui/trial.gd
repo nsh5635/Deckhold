@@ -11,7 +11,7 @@ static var on: bool = data["on"]
 
 ## Dust and copies of a few cards, once, so that raising and grinding can be tried at once
 static func give(me: Profile) -> void:
-	if not on or me.tried:
+	if not me.has_all() or me.tried: # nothing for who plays like a new player
 		return
 	me.tried = true
 	me.dust += int(data["dust"])
