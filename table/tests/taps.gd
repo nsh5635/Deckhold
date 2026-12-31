@@ -172,6 +172,7 @@ func _match(hud: Hud) -> void:
 	_is("and then it comes, once", not paused and g.hands[0][slot].spent and hud._hand.live)
 	hud._enter({"type": "summon", "card": "vampire", "team": 0})
 	_is("a legend is shown large", hud._entrance.visible and hud._entrance._grade == Packs.LEGEND)
+	await _round(g)
 	_main.fight.game.decks[1].hp = 0
 	for i in 400:
 		_main.fight.run(0.05)
@@ -182,6 +183,31 @@ func _match(hud: Hud) -> void:
 	_is("and brings gold", hud.me.met == 1 and hud.me.gold == _gold + 150 + 12 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
 	await _tap(hud._end._buttons.get_child(0))
 	_is("another opponent after the match, a strong one", hud._now == hud._seek and hud.choice.foe.stage == 2)
+
+
+## A dragon of the other side flies its round, and the match waits for it
+func _round(g: MatchSim) -> void:
+	var fight: FightView = _main.fight
+	fight._models["dragon_goblin"] = UnitModel.open("dragon_goblin", fight._bodies["dragon_goblin"])
+	g._add(1, "dragon_goblin", 4, 330, 163)
+	g.events.append({"type": "summon", "x": 330.0, "y": 163.0, "team": 1, "card": "dragon_goblin"})
+	fight.run(0.06)
+	var began := g.tick
+	_is("a dragon goes up", fight.flying())
+	var who: Fighter = fight.fighters.filter(func(f: Fighter) -> bool: return f.card == "dragon_goblin")[0]
+	var box := AABB(who.position, Vector3.ZERO)
+	var some := false
+	for i in 400:
+		fight.run(0.03)
+		if not fight.flying():
+			break
+		if who.visible:
+			box = box.expand(who.position) if some else AABB(who.position, Vector3.ZERO)
+			some = true
+	_is("and round the table and the sky", some and box.size.x > 3 and box.size.z > 3 and box.size.y > 0.8)
+	_is("and the match waited", g.tick <= began + 1 and not fight.flying())
+	fight.run(0.06)
+	_is("and then it stands in its place", not who.flight and who.visible and Vector2(who.position.x - who.spot.x, who.position.z - who.spot.z).length() < 0.5)
 
 
 ## Lets the reel run until the match begins

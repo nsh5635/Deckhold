@@ -272,6 +272,10 @@ func fall(dir: Vector3) -> void:
 # ---- one picture
 
 func act(dt: float, f: float) -> void:
+	if flight:
+		if visible:
+			_fly(dt)
+		return
 	age += dt
 	var step := dt * 0.08 if hold > 0 else dt
 	hold -= dt
@@ -294,6 +298,26 @@ func act(dt: float, f: float) -> void:
 	if not bats:
 		var on := striking() and model.tip > 0 and _hits.any(func(h: float) -> bool: return _t > h - 0.13 and _t < h + 0.1)
 		_sweep.add(_tip(0.35) if on else Vector3.ZERO, _tip(1) if on else Vector3.ZERO, on, dt)
+
+
+func _fly(dt: float) -> void:
+	play("walk", 0.1, 1.15)
+	flight.run(dt)
+	position = flight.place
+	basis = flight.stand.scaled_local(Vector3.ONE * flight.size())
+	_root.visible = true
+	_player.advance(dt)
+	_disc_look.set_shader_parameter("tint", Color(0, 0, 0, 0.6)) # its shadow runs along the table
+	_disc.position = Vector3(position.x, stage.field.height(position.x, position.z) + 0.012, position.z)
+	_disc.scale = Vector3.ONE * size * lerpf(1.5, 0.78, flight.fall)
+	if flight.over():
+		_face = flight.heading
+		age = 2 # it has grown long ago
+		_disc_look.set_shader_parameter("tint", Color(Shapes.TEAM[team], 0.55))
+		_alight()
+		_cue = 0
+		_roar = 0
+		play("ready", 0.15)
 
 
 func _live(dt: float, f: float) -> void:

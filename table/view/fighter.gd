@@ -32,6 +32,7 @@ var stain: Color ## then the colour of the blow, linear; its alpha says how much
 var _calm: float ## seconds until the next full flash
 var gone: bool
 var told: Dictionary[String, float] = {} ## what works on him, see Boons, and when it was last said
+var flight: Flight ## while it is still on its way through the sky
 var leap: float ## he jumps for joy
 var _sparkle: float
 var _most: float
@@ -64,10 +65,12 @@ func begin(body: Body, where: Vector3) -> void:
 	seen_hp = body.hp
 	_most = body.max_hp
 	_warded(null)
+	_alight()
 	visible = true
 
 
 func end() -> void:
+	_alight()
 	visible = false
 	_warded(null)
 	u = null
@@ -187,6 +190,13 @@ func fall(dir: Vector3) -> void:
 
 func act(_dt: float, _f: float) -> void:
 	pass
+
+
+## The round through the sky is over, or cut short
+func _alight() -> void:
+	if flight:
+		flight.clear()
+	flight = null
 
 
 ## Follows the place the rules give; f = how far between two steps of the rules. Returns how fast he goes

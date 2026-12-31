@@ -82,6 +82,14 @@ func measure(map: Dictionary) -> void:
 	refit()
 
 
+## What the screen shows of the table, in body heights
+func rim() -> AABB:
+	var box := AABB(_rim[0], Vector3.ZERO)
+	for p in _rim:
+		box = box.expand(p)
+	return AABB(box.position / Shapes.S, box.size / Shapes.S)
+
+
 ## The screen or the room for the table has changed
 func refit() -> void:
 	_whole = _measure()

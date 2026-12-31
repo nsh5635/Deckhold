@@ -1,0 +1,11 @@
+{
+	"_": "용이 불려 나올 때의 비행. time은 초. table: 탁자를 도는 바퀴, sky: 하늘을 도는 바퀴. high는 높이(사람 키), wide와 deep은 화면에 담는 테두리의 반에 대한 크기, back은 그만큼 뒤쪽(멀리)으로 옮김. come: 밖에서 날아 들어오는 시간, land: 내려앉는 시간. fire: 하늘에서 불을 뿜기 시작하는 때와 길이. big: 나는 동안 그만큼 크게 보임. 그동안 대전은 양쪽 모두 멈춘다.",
+	"cards": ["dragon_human", "dragon_elf", "dragon_goblin", "dragon_dark"],
+	"table": {"time": 2.2, "high": 1.5, "wide": 0.8, "deep": 0.78, "back": 0.0},
+	"sky": {"time": 2.2, "high": 2.25, "wide": 0.7, "deep": 0.5, "back": 0.12},
+	"come": 0.5,
+	"land": 0.8,
+	"fire": [2.6, 1.2],
+	"bank": 0.6,
+	"big": 1.65
+}

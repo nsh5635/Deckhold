@@ -7,7 +7,7 @@ const MAX := 320
 const S := Shapes.S
 const LOOK := preload("res://shaders/breath.gdshader")
 const EVERY := 1 / 75.0
-const FIRE := {"human": Color("5aa8ff"), "elf": Color("6fdc52"), "goblin": Color("ff7a18"), "dark": Color("9a4cff")}
+const FIRE: Dictionary[String, Color] = {"human": Color("5aa8ff"), "elf": Color("6fdc52"), "goblin": Color("ff7a18"), "dark": Color("9a4cff")}
 
 class Stream:
 	var mouth: Callable ## where it comes from now
@@ -86,6 +86,11 @@ func _puff(p: Vector3, speed: Vector3, floor_y: float, rise: float, drag: float,
 	multimesh.set_instance_transform(_next, Transform3D(p * S, speed * S, Vector3(_now, floor_y * S, rise * S), Vector3(drag, randf() * TAU, randf())))
 	multimesh.set_instance_color(_next, color)
 	multimesh.set_instance_custom_data(_next, Color(life, size * S, grow * S, strong))
+
+
+## One flame in the air, for who trails or breathes them himself
+func puff(p: Vector3, speed: Vector3, color: Color, life: float, size: float, grow: float) -> void:
+	_puff(p, speed, 0.05, 0.4, 1.6, color, life, size, grow, 0.9)
 
 
 func run(dt: float) -> void:

@@ -62,6 +62,7 @@ var foe_waits := false ## and the other side waits until its lesson begins
 var _lands: LandsView
 var _props := TableProps.new()
 var _reveals_until := -99.0
+var _held_until := -99.0 ## a dragon is in the sky: the rules wait for both sides
 var _bodies: Dictionary[String, Dictionary] = {} ## what the unit folders say
 var _models: Dictionary[String, UnitModel] = {} ## of this match only, a phone cannot hold them all
 var _spare: Dictionary[String, Array] = {}
@@ -213,6 +214,7 @@ func _clear() -> void:
 	_looked = -99
 	_joined = [{}, {}]
 	_reveals_until = -99
+	_held_until = -99
 	_props.hush()
 	camera.stop_dash()
 
@@ -791,6 +793,8 @@ func _draw_card(card: String, team: int) -> void:
 ## small one falls and it stands there. Gives back how long all that waits
 func _reveal(e: Dictionary) -> float:
 	var grade := Packs.grade_of(e["card"])
+	if playing and not finale and Flight.flies(e["card"]):
+		return _send_round(e, FIRST_CARD[grade])
 	if not playing or e["team"] or finale or not teaches and (grade < 2 or not zooms or still or held_card):
 		return 0
 	var wait := FIRST_CARD[grade]
@@ -808,6 +812,49 @@ func _reveal(e: Dictionary) -> float:
 				if f.u:
 					f.visible = true)
 	return wait
+
+
+## A dragon does not simply fall: after its large card it flies round the table and through the sky, and only then it lands
+func _send_round(e: Dictionary, wait: float) -> float:
+	var who: Array[Fighter] = fighters.filter(func(f: Fighter) -> bool: return f is Actor and f.u and f.team == e["team"] and f.u.card == e["card"] and f.age == 0)
+	if not who:
+		return wait
+	var f := who[0]
+	var down := wait + Flight.long()
+	_held_until = now + down
+	_reveals_until = now + down + 0.4
+	_looked = now + down
+	f.visible = false
+	f.flight = Flight.new(self, f, f.spot + Vector3(0, f.lift, 0), camera.rim())
+	after(wait, func() -> void: f.visible = f.u != null)
+	after(down - 0.3, func() -> void:
+		if e["team"] == 0 and not finale and (teaches or zooms and not still and not held_card):
+			camera.dash(f.spot * S + Vector3(0, 0.6, 0), 1.9 if teaches else 1.3)
+			sound("focus"))
+	after(down, func() -> void: _show_landing(f.spot, rules.cards[f.card].tribe))
+	return down - 0.5 # its small card lies there when it comes down
+
+
+func _show_landing(p: Vector3, tribe: String) -> void:
+	var color := Breath.FIRE[tribe]
+	sound("boom")
+	fx.crack(p, 2.4, 0.3, 2.2)
+	fx.ring(p, 0.5, 6, 0.55, color.lightened(0.4))
+	fx.ring(p, 0.3, 3.6, 0.4, Color("fff3c4"))
+	fx.flair.flash(p + Vector3(0, 0.6, 0), color.lightened(0.2), 4, 0.4)
+	fx.flair.pillar(p, color, 0.8, 4.2, 0.9)
+	fx.burst(p + Vector3(0, 0.1, 0), 22, 3.2, Fx.STAR, [color.lightened(0.5), Color("fff3c4"), color], 0.12, 0.8, 0, 1.2, 4)
+	fx.jolt(0.05)
+
+
+## Whether a dragon is on its way; the rules stand still until it lands
+func flying() -> bool:
+	return now < _held_until
+
+
+## A gust over the table: the candles bend and the pages of the book turn
+func wind() -> void:
+	_props.blow(false)
 
 
 ## Whether one is being shown who has just come
@@ -1140,8 +1187,9 @@ func run(dt: float) -> void:
 	dt *= camera.pace()
 	now += dt
 	RenderingServer.global_shader_parameter_set("wind", fmod(now, 1000.0))
-	_acc += dt * (pace if playing else 1.0)
-	while _acc >= STEP:
+	if not flying():
+		_acc += dt * (pace if playing else 1.0)
+	while _acc >= STEP and not flying():
 		_acc -= STEP
 		if game.winner < 0:
 			step()
