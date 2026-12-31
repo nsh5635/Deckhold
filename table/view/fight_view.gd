@@ -83,6 +83,7 @@ var _spot: MeshInstance3D ## the inner ring of a spell, closing in
 var _air: float
 var _word_at: float ## when the effects on the units are looked at again
 var _words: Array[Array] = [] ## the last words over units: when, where and which
+var _traps: Dictionary[int, BearTrap] = {}
 var _levels_told: Dictionary[String, float] = {} ## when the level of a card of the opponent was last shown
 var _hot: Fighter
 var _search: float ## seconds until the hottest place is looked for again
@@ -197,6 +198,9 @@ func _clear() -> void:
 	_later.clear()
 	_words.clear()
 	_levels_told.clear()
+	for id: int in _traps:
+		_traps[id].queue_free()
+	_traps.clear()
 	fx.clear()
 	for s in _slips:
 		s.t = 9
@@ -445,6 +449,7 @@ func _show(e: Dictionary) -> void:
 		"block":
 			sound("block")
 			fx.spark(field.on(e["x"], e["y"]) + Vector3(0, 0.5, 0), Fx.RING, Color("e6d6ff"), 0.3, 0.35, Vector3.ZERO, 2)
+			_show_wall(e)
 		"summon":
 			_deal(e["card"], e["team"], e["x"], e["y"], _reveal(e))
 		"arrow":
@@ -478,6 +483,8 @@ func _show(e: Dictionary) -> void:
 			fx.ring(field.on(e["x"], e["y"]), 2.2, -2.6, 0.6, Color("bafbe8"))
 		"risen":
 			_show_returned(e)
+		"sleep", "net", "forge", "star", "gulp", "spit", "trap", "snap", "mirror", "fury":
+			_show_gift(e)
 		"raise":
 			_show_risen(field.on(e["x"], e["y"]))
 		"regrow":
@@ -523,6 +530,8 @@ func _show_arrow(e: Dictionary) -> void:
 		var f: Fighter = _by_id.get(by)
 		if f is Actor and (f as Actor).model.shot == "souls":
 			_show_souls(f, to)
+		elif f is Actor and SHOTS.has((f as Actor).model.shot):
+			_show_shot(f, to, SHOTS[(f as Actor).model.shot])
 		elif f is Actor:
 			fx.flair.flash(f.muzzle(), f.tint.lightened(0.4), 0.9, 0.16)
 			fx.shoot(f.muzzle(), to, 0.17, [f.tint.lightened(0.5), f.tint.lightened(0.2)], 0.03, (f as Actor).model.step == "leaves")
@@ -630,6 +639,137 @@ func _show_leap(from: Vector3, to: Vector3) -> void:
 		last = q
 	fx.flair.flash(to, Color("b8d4ff"), 1.6, 0.2)
 	fx.burst(to, 6, 1.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.08, 0.35, 0, 1.5, 3)
+
+
+## It was the gate golem who kept the arrow off
+func _show_wall(e: Dictionary) -> void:
+	var p := field.on(e["x"], e["y"])
+	for f in fighters:
+		if f.u and f.u.c.wall and f.team == e["team"] and f.spot.distance_to(p) < 1.8 and f.u.x != e["x"]:
+			var q := f.mid(0.6)
+			fx.flair.flash(q, Color("8fc8ff"), 1.6, 0.2)
+			fx.ring(q, 0.5, 2.6, 0.35, Color("a8d4ff"), true)
+			fx.burst(q, 8, 1.8, Fx.STAR, [Color("dff0ff"), Color("7cb4ff")], 0.1, 0.5, 0, 1, 4)
+			return
+
+
+## What flies: the colours, how high it goes, which spark, how big, and the cloud where it lands
+const SHOTS := {
+	"stars": [[Color("f4f8ff"), Color("8fb8ff")], 0.1, Fx.STAR, 1.3, 0.3],
+	"dreams": [[Color("ffe0f4"), Color("c08cff")], 0.16, Fx.STAR, 1.1, 0.35],
+	"plague": [[Color("c8e05a"), Color("6f8f1e")], 0.3, Fx.PUFF, 1.6, 0.9],
+	"shards": [[Color("ffffff"), Color("b48cff")], 0.02, Fx.STAR, 1.2, 0.2],
+	"net": [[Color("f0d8a8"), Color("a88452")], 0.2, Fx.PUFF, 1.4, 0.3]}
+
+func _show_shot(f: Fighter, to: Vector3, how: Array) -> void:
+	var from := f.muzzle()
+	var colors: Array[Color] = []
+	colors.assign(how[0])
+	fx.flair.flash(from, colors[1], 1.0, 0.18)
+	fx.shoot(from, to, 0.2, colors, how[1], false, how[3])
+	if how[2] == Fx.STAR:
+		for i in 5:
+			fx.circle(from - Vector3(0, 0.15, 0), 0.12 + 0.03 * i, Fx.STAR, colors[i % 2], 0.1, 0.5, 3, 0.7, 0.2)
+	after(0.2, func() -> void:
+		fx.flair.flash(to, colors[1], 1.4, 0.22)
+		fx.ring(to, 0.2, 1.8, 0.28, colors[0], true)
+		fx.burst(to, 10, 1.4, how[2], colors, 0.12 + how[4] * 0.14, 0.4 + how[4] * 0.6, how[4] * 0.5, 2, 0, 0.8))
+
+
+## What the heroes of 12-31 do beside their blows
+func _show_gift(e: Dictionary) -> void:
+	var p := field.on(e["x"], e["y"])
+	var by := _by_id.get(e.get("by", -1)) as Actor
+	match e["type"]:
+		"sleep":
+			sound("bless")
+			fx.flair.circle(p, Color("a78cff"), 1.2, 1.2, 1.0)
+			for i in 12:
+				fx.circle(p + Vector3(0, 0.5, 0), 0.2 + 0.02 * i, Fx.STAR if i % 2 else Fx.PUFF, Color("cbb8ff") if i % 3 else Color("ffd8f0"), 0.12, 1.2, 1.5, 0.4, 0.05)
+		"net":
+			sound("chain")
+			fx.dust(p, 8, 1.1)
+			fx.ring(p, 0.3, 2.4, 0.35, Color("f0d8a8"))
+		"forge":
+			sound("block")
+			fx.flair.flash(p + Vector3(0, 0.6, 0), Color("ffae3c"), 1.5, 0.25)
+			fx.flair.circle(p, Color("ffb040"), 1.2, 0.9, 1.6)
+			fx.burst(p + Vector3(0, 0.6, 0), 18, 2.2, Fx.STAR, [Color("fff0c0"), Color("ffb84d"), Color("ff7a2a")], 0.1, 0.7, 0, 1, 5)
+			fx.flair.number(p + Vector3(0, 1.5, 0), "+3", Color("ffc45a"), 1.0)
+		"star": # it was on its way before anybody saw it
+			_show_star(p, e["r"] / 100 / S)
+		"gulp":
+			sound("swing")
+			var to := field.on(e["tx"], e["ty"])
+			if by:
+				by.want = atan2(p.x - to.x, p.z - to.z)
+				by.lash(p + Vector3(0, 0.4, 0))
+			fx.burst(p + Vector3(0, 0.4, 0), 8, 1.4, Fx.PUFF, [Color("e0607a"), Color("a6d23c")], 0.1, 0.5, 0, 1, 4)
+		"spit":
+			sound("thud")
+			fx.burst(p + Vector3(0, 0.4, 0), 16, 2.0, Fx.PUFF, [Color("a6d23c"), Color("6f9a24"), Color("d8f07a")], 0.14, 0.7, 0, 1, 5)
+			fx.dust(p, 6, 1)
+		"trap":
+			sound("lay")
+			fx.dust(p, 5, 0.8)
+		"snap":
+			sound("block")
+			fx.flair.flash(p + Vector3(0, 0.2, 0), Color("ffe6b8"), 1.3, 0.15)
+			fx.burst(p + Vector3(0, 0.2, 0), 12, 2.2, Fx.STAR, [Color("fff6d0"), Color("ffb84d")], 0.09, 0.4, 0, 1, 5)
+			fx.dust(p, 7, 1)
+			fx.jolt(0.02)
+		"mirror":
+			sound("raise")
+			fx.flair.pillar(p, Color("a070ff"), 0.45, 2.8, 0.9)
+			fx.flair.circle(p, Color("b48cff"), 1.7, 1.3, -2)
+			fx.flair.flash(p + Vector3(0, 0.6, 0), Color("e6dcff"), 2.4, 0.35)
+			fx.burst(p + Vector3(0, 0.7, 0), 22, 2.4, Fx.STAR, [Color("ffffff"), Color("cdb8ff"), Color("8a5cff")], 0.13, 0.8, 0, 1.2, 3)
+		"fury":
+			sound("focus")
+			fx.ring(p + Vector3(0, 0.9, 0), 0.2, 3.0, 0.4, Color("ff6a3c"), true)
+			fx.flair.flash(p + Vector3(0, 0.6, 0), Color("ff4a2a"), 1.8, 0.3)
+			fx.burst(p + Vector3(0, 0.4, 0), 14, 1.6, Fx.PUFF, [Color("ff5a2a"), Color("ffb03c"), Color("c8301e")], 0.16, 0.6, 0, 1.4, -1.5)
+			fx.flair.number(p + Vector3(0, 1.6, 0), "+4", Color("ff8a5a"), 1.0)
+
+
+## A star falls on the place where most of them stand
+func _show_star(p: Vector3, wide: float) -> void:
+	sound("magic")
+	var from := p + Vector3(1.6, 5.5, -2.0)
+	fx.flair.circle(p, Color("8fb8ff"), wide * 2.2, 1.0, 2)
+	fx.flair.star(from, p, 0.16, 0.8)
+	for i in 16:
+		var q := from.lerp(p, i / 15.0)
+		fx.spark(q, Fx.STAR if i % 2 else Fx.PUFF, Color("e8f0ff") if i % 3 else Color("7ca4ff"), 0.3 - i * 0.008, 0.5 + i * 0.02, Vector3.ZERO, -0.3)
+	after(0.16, func() -> void:
+		sound("boom")
+		fx.flair.flash(p + Vector3(0, 0.3, 0), Color("cfe0ff"), 3.2, 0.35)
+		fx.flair.pillar(p, Color("9cc0ff"), 0.5, 3.4, 0.5)
+		fx.crack(p, wide * 1.6, 0.2, 2.0)
+		fx.ring(p, 0.4, wide * 6, 0.4, Color("dfeaff"))
+		fx.burst(p + Vector3(0, 0.2, 0), 26, 3.0, Fx.STAR, [Color("ffffff"), Color("9cc0ff"), Color("ffe9a8")], 0.13, 0.8, 0, 1.2, 4)
+		fx.dust(p, 12, 1.4)
+		fx.jolt(0.04))
+
+
+## The bear traps that the rules know of lie on the table
+func _run_traps(dt: float) -> void:
+	var here := {}
+	for q: Dictionary in game.traps:
+		here[q["id"]] = true
+		if not _traps.has(q["id"]):
+			var t := BearTrap.new(q["team"])
+			world.add_child(t)
+			t.position = field.on(q["x"], q["y"])
+			t.rotation.y = q["id"] * 1.3
+			_traps[q["id"]] = t
+	for id: int in _traps.keys():
+		var t := _traps[id]
+		if not here.has(id) and t.lies():
+			t.snap()
+		if not t.run(dt):
+			t.queue_free()
+			_traps.erase(id)
 
 
 ## Two souls wind round each other on their way
@@ -1031,6 +1171,8 @@ func _run_bars() -> void:
 	for f in fighters:
 		if not f.u or f.age < 1 or n >= BARS - 2 or camera.staged:
 			continue
+		if f.swallowed > 0.3:
+			continue
 		f.shown_hp += (f.u.hp / f.u.max_hp - f.shown_hp) * 0.15
 		_bar(n, (f.mid(1.2) + f.off) * S, 0.36 * f.size, f.shown_hp, f.team)
 		n += 1
@@ -1283,6 +1425,7 @@ func run(dt: float) -> void:
 		if f.gone:
 			fighters.remove_at(i)
 			_rest(f)
+	_run_traps(dt)
 	_run_air(dt)
 	_run_words(dt)
 	_run_slips(dt)

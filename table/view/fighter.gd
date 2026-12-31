@@ -34,6 +34,10 @@ var gone: bool
 var told: Dictionary[String, float] = {} ## what works on him, see Boons, and when it was last said
 var flight: Flight ## while it is still on its way through the sky
 var leap: float ## he jumps for joy
+var swallowed: float ## 0 to 1: how far he is on his way into the toad
+var pulled: float ## 0 to 1: how far a net has pulled him out of the air
+var _snare: Snare
+var _sigh: float
 var _sparkle: float
 var _most: float
 var _bubble: MeshInstance3D
@@ -58,6 +62,9 @@ func begin(body: Body, where: Vector3) -> void:
 	hold = 0
 	met = false
 	leap = 0
+	swallowed = 0
+	pulled = 0
+	_sigh = 0
 	told.clear()
 	shine = 0
 	gone = false
@@ -73,6 +80,8 @@ func end() -> void:
 	_alight()
 	visible = false
 	_warded(null)
+	if _snare:
+		_snare.visible = false
 	u = null
 	gone = true
 
@@ -80,6 +89,8 @@ func end() -> void:
 ## Taken off the table for good, with all that lies beside him
 func leave() -> void:
 	_drop_wards()
+	if _snare:
+		_snare.queue_free()
 	queue_free()
 
 
@@ -185,6 +196,8 @@ func fall(dir: Vector3) -> void:
 	stage.sound("fall")
 	push = dir * 9
 	_warded(null)
+	if _snare:
+		_snare.visible = false
 	_let_go()
 
 
@@ -311,9 +324,46 @@ func _warded(b: Body) -> void:
 const AURA := {"human": [Color("ffe39a"), Color("fff6d8")], "elf": [Color("a9dd6b"), Color("e3f7b5")],
 	"goblin": [Color("ff8a3c"), Color("ffd07a")], "dark": [Color("c0426a"), Color("8c4fc0")]}
 
+## What the heroes did to him: a net, a web, sleep, a sickness, a sharper blade
+func _plight(dt: float) -> void:
+	var tick := stage.game.tick
+	var net := u.netted > tick
+	var web := not net and u.webbed > tick and u.rooted > tick
+	pulled = move_toward(pulled, 1.0 if net else 0.0, dt * (5 if net else 1.6))
+	if (net or web) and not _snare:
+		_snare = Snare.new()
+		stage.world.add_child(_snare)
+	if _snare:
+		_snare.run(dt, (net or web) and swallowed <= 0, web, spot + off + Vector3(0, lift, 0), size)
+	_sigh -= dt
+	if _sigh > 0:
+		return
+	_sigh = 0.16
+	if u.asleep > tick:
+		_sigh = 0.5
+		stage.fx.flair.number(mid(1.15), "Z" if randf() < 0.5 else "z", Color("c9b8ff"), 0.8)
+		stage.fx.circle(mid(0.9), 0.25 * size, Fx.STAR, Color("b9a6ff"), 0.1, 1.2, 0.8, 0.15, 0)
+	if u.blighted > tick:
+		stage.fx.spark(mid(randf_range(0.2, 0.9)) + Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2)) * size, Fx.PUFF,
+			([Color("8fae2e"), Color("5b6f22"), Color("b7d24a")] as Array[Color]).pick_random(), randf_range(0.12, 0.22), 0.7, Vector3(0, 0.45, 0), 0.25, 1, 0, 2, 0.6)
+	if u.edge > 0 and randf() < 0.35 + u.edge * 0.003:
+		stage.fx.spark(muzzle() + Vector3(randf_range(-0.12, 0.12), randf_range(-0.12, 0.2), randf_range(-0.12, 0.12)) * size, Fx.STAR,
+			Color("ff5a3c") if u.c.fury else Color("ffb84d"), 0.1, 0.4, Vector3(0, 0.6, 0), 0, 1, 0, 4)
+	if u.copy:
+		stain = Color(Color("9a5cff").srgb_to_linear(), maxf(stain.a, 0.3))
+		if randf() < 0.5:
+			stage.fx.spark(mid(randf_range(0.1, 1.0)) + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)) * size, Fx.STAR, Color("d9c8ff"), 0.08, 0.6, Vector3(0, 0.3, 0), 0, 1, 0, 3)
+
+
+## On his way into the mouth of the toad, or out of it
+func _go_in(dt: float) -> void:
+	swallowed = move_toward(swallowed, 1.0 if u and u.inside else 0.0, dt * (4.5 if u and u.inside else 6.0))
+
+
 ## An enchantment shows as sparks of its tribe
 func shimmer(dt: float) -> void:
 	_warded(u)
+	_plight(dt)
 	_sparkle -= dt
 	if _sparkle > 0:
 		return

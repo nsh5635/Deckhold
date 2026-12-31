@@ -1,6 +1,7 @@
 {
 	"size": 0.98,
-	"color": "#8fdc3c",
+	"flare": "moon",
+	"color": "#bcd0ff",
 	"weapon": "weapon",
 	"tip": 0.303,
 	"way": [-0.001, -0.998, -0.065],

@@ -37,6 +37,7 @@ var _roar: float
 var _far: float
 var _dust: float
 var _side: float
+var _tongue: Tongue
 var _casket: Casket ## in which his soul waits, if he is one who comes back
 
 
@@ -110,6 +111,7 @@ static func _bat_shape() -> ArrayMesh:
 
 
 func begin(body: Body, where: Vector3) -> void:
+	size = model.size * (0.5 if body.young else 1.0)
 	super(body, where)
 	lift = model.lift
 	_face = want
@@ -141,6 +143,8 @@ func end() -> void:
 		_butterflies.visible = false
 	if _casket:
 		_casket.visible = false
+	if _tongue:
+		_tongue.visible = false
 
 
 func leave() -> void:
@@ -154,6 +158,8 @@ func leave() -> void:
 		_butterflies.queue_free()
 	if _casket:
 		_casket.queue_free()
+	if _tongue:
+		_tongue.queue_free()
 	super()
 
 
@@ -340,6 +346,16 @@ func dart() -> void:
 	_player.seek(_t * 1.5, true)
 
 
+## The toad catches somebody who stands there
+func lash(at: Vector3) -> void:
+	if not _tongue:
+		_tongue = Tongue.new()
+		stage.world.add_child(_tongue)
+	_tongue.lash(at)
+	if not busy() or not striking():
+		play("atk1", 0.05, 1.6)
+
+
 func _flare() -> void:
 	var fx := stage.fx
 	var p := mid(0.62) + Vector3(sin(_face), 0, cos(_face)) * size * 0.55
@@ -352,6 +368,19 @@ func _flare() -> void:
 				var a := _face + deg_to_rad(lerpf(-85, 85, i / 8.0))
 				var way := Vector3(sin(a), randf_range(0.0, 0.5), cos(a))
 				fx.spark(mid(0.55) + way * 0.75 * size, Fx.STAR, Color("fff6d8") if i % 2 else tint, 0.1, 0.45, way * 1.5, 0, 1.6, 1.5, 5)
+		"moon": # two thin moons, one after the other
+			fx.flair.cut(p, Color("dfeaff"), 1.5 * size, randf() * TAU, 0.22)
+			fx.flair.cut(p, tint, 1.1 * size, randf() * TAU, 0.3)
+			for i in 6:
+				fx.spark(p, Fx.STAR, Color("e8f0ff") if i % 2 else tint, 0.09, 0.4, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)) * 1.4, 0, 1.6, 1, 5)
+		"embers": # the glowing hammer
+			fx.flair.flash(p, Color("ffb040"), 1.1, 0.18)
+			fx.burst(p, 14, 2.3, Fx.STAR, [Color("ffd98a"), Color("ff8a2a"), Color("ffb84d")], 0.09, 0.6, 0, 1.2, 5)
+		"horn": # light runs along the horn
+			var q := mouth() + Vector3(sin(_face), 0.25, cos(_face)) * 0.3 * size
+			fx.flair.flash(q, Color("fff3d0"), 1.5, 0.25)
+			fx.flair.cut(q, Color("ffffff"), 1.2 * size, _face, 0.2)
+			fx.burst(q, 10, 1.7, Fx.STAR, [Color("ffffff"), Color("d8ffd0"), Color("ffe9a8")], 0.1, 0.6, 0, 1.4, 1)
 		"soul": # the lantern flares up
 			var q := bone(_weapon) if _weapon >= 0 else p
 			fx.flair.flash(q, tint.lightened(0.3), 1.7, 0.3)
@@ -370,6 +399,8 @@ func act(dt: float, f: float) -> void:
 	age += dt
 	var step := dt * 0.08 if hold > 0 else dt
 	hold -= dt
+	if u and u.asleep > stage.game.tick:
+		step *= 0.15
 	if u:
 		_live(dt, f)
 	else:
@@ -378,6 +409,9 @@ func act(dt: float, f: float) -> void:
 			vanish(10, 0.4)
 			return
 	settle(dt)
+	_go_in(dt)
+	if _tongue:
+		_tongue.run(dt, mouth())
 	var before := _t
 	_t += step
 	_cues(before)
@@ -416,6 +450,12 @@ func _fly(dt: float) -> void:
 func _live(dt: float, f: float) -> void:
 	if u.egg > stage.game.tick:
 		_wait(dt)
+		return
+	if u.inside: # there he only goes along
+		follow(dt, f)
+		_due_clip = ""
+		if _snare:
+			_snare.visible = false
 		return
 	var speed := follow(dt, f)
 	_speed = lerpf(_speed, speed.length(), 1 - exp(-10 * dt))
@@ -548,9 +588,11 @@ func _place(dt: float) -> void:
 	if u and age < 1.05:
 		var rise := clampf((age - 0.55) / 0.45, 0, 1)
 		grow = maxf(0.001, 1 + sin(rise * PI) * 0.16 - (1 - ease_(rise)))
+	grow = maxf(0.001, grow * (1 - ease_(swallowed)))
 	var sink := maxf(0, dead - 1.4) * 0.25
 	if lift: # he falls out of the sky, and hangs on the wind while he lives
 		lift = model.lift * (1 - minf(1, dead / maxf(0.1, model.thud)) ** 2) + (0.0 if dead else sin(stage.now * 1.3 + _side) * 0.06)
+		lift *= 1 - 0.92 * pulled
 	position = Vector3(x, spot.y + lift - sink + up_in_air(), z)
 	var stand := Basis(Vector3.UP, _face)
 	if lean.length_squared() > 0.00001 and not dead:

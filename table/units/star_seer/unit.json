@@ -1,6 +1,8 @@
 {
 	"size": 1.08,
-	"color": "#8fdc3c",
+	"shot": "stars",
+	"color": "#8fb8ff",
+	"spirits": [{"count": 7, "colors": ["dfeaff", "8fb8ff", "ffe9a8"], "size": 0.8}],
 	"weapon": "weapon",
 	"tip": 0,
 	"way": [0, -1, 0],

@@ -985,7 +985,7 @@ func _give(u: Body) -> void:
 		"trap":
 			if traps.any(func(q: Dictionary) -> bool: return q["by"] == u.id):
 				return
-			u.due = tick + 160
+			u.due = tick + 110
 			traps.append({"x": u.x, "y": u.y, "team": u.team, "by": u.id, "dmg": 120 * u.might, "hold": 40, "id": _id})
 			_id += 1
 			events.append({"type": "trap", "x": u.x, "y": u.y, "team": u.team})

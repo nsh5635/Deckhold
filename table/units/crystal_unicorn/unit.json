@@ -1,0 +1,21 @@
+{
+	"size": 1.2,
+	"flare": "horn",
+	"color": "#d8f0c0",
+	"spirits": [{"count": 8, "colors": ["ffffff", "d8ffd0", "ffe9a8"], "size": 0.8}],
+	"weapon": "",
+	"tip": 0,
+	"way": [0, -1, 0],
+	"pace": 0.882,
+	"thud": 0.85,
+	"blows": {"one": ["atk1", "atk2"], "many": ["atk1", "atk2"]},
+	"moves": {
+		"idle": {"len": 5.0, "hit": [], "loop": true},
+		"walk": {"len": 0.683, "hit": [], "loop": true},
+		"hit": {"len": 0.6, "hit": [], "loop": false},
+		"fall": {"len": 1.6, "hit": [], "loop": false},
+		"ready": {"len": 1.6, "hit": [0.5], "loop": false},
+		"atk1": {"len": 1.15, "hit": [0.42], "loop": false},
+		"atk2": {"len": 1.2, "hit": [0.5], "loop": false}
+	}
+}

@@ -110,8 +110,10 @@ func act(dt: float, f: float) -> void:
 			vanish(8, 0.2)
 			return
 	settle(dt)
+	_go_in(dt)
 	if _high: # he hangs on the wind while he lives
 		lift = _high * (1 - minf(1, dead / 0.4) ** 2) + (0.0 if dead else sin(age * 1.7 + _step) * 0.05)
+		lift *= 1 - 0.9 * pulled
 		if _wings:
 			_face.set_shader_parameter("beat", 0.5 + 0.5 * sin(age * 9) if not dead else 0.3)
 	_body.position.y = lift
@@ -120,7 +122,7 @@ func act(dt: float, f: float) -> void:
 	spot.y = lerpf(spot.y, stage.field.height(p.x, p.z), 1 - exp(-12 * dt))
 	var rise := clampf((age - 0.5) / 0.35, 0, 1)
 	position = Vector3(p.x, spot.y + up, p.z)
-	scale = Vector3.ONE * (0.001 if age < 0.5 and u else 0.4 + 0.6 * ease_(rise) + sin(rise * PI) * 0.12)
+	scale = Vector3.ONE * (0.001 if age < 0.5 and u else 0.4 + 0.6 * ease_(rise) + sin(rise * PI) * 0.12) * maxf(0.001, 1 - swallowed)
 	var eye := stage.eye() / Shapes.S
 	rotation.y = atan2(eye.x - p.x, eye.z - p.z)
 	var bend := lean.rotated(rotation.y) # as he sees it

@@ -1,6 +1,7 @@
 {
 	"size": 0.98,
 	"color": "#ffb52e",
+	"shot": "net",
 	"weapon": "weapon",
 	"tip": 0,
 	"way": [0, -1, 0],

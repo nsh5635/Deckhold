@@ -392,7 +392,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [33, 42, 17, 10], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 46, 27, 10], "how many cards each grade has: %s" % [counts])
 	rules = Rules.open({}, true)
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")

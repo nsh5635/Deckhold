@@ -1029,12 +1029,15 @@ func _shot_film(what: String) -> void:
 		RenderingServer.render_loop_enabled = false
 
 
-## Pictures for a film of one hero against weak foes, 25 a second; at the picture "slain" he is struck down: hero:<card>:<first>:<last>:<slain>
+## Pictures for a film of one hero against weak foes, 25 a second; at the picture "slain" he is struck down: hero:<card>:<first>:<last>:<slain>[:<every>[:<friends>[:<foes>]]]
 func _shot_hero(what: String) -> void:
 	var card := what.get_slice(":", 0)
 	var f: FightView = _main.fight
 	_begin(1, "human", 0)
-	f._cast([[card, "goblin_warrior", "bones", "mace_knight"]])
+	var friends := what.get_slice(":", 5).split(",", false) if what.get_slice_count(":") > 5 else PackedStringArray()
+	var foes := what.get_slice(":", 6).split(",", false) if what.get_slice_count(":") > 6 else PackedStringArray(["goblin_warrior", "goblin_warrior", "goblin_warrior", "goblin_warrior"])
+	var every := maxi(1, int(what.get_slice(":", 4))) if what.get_slice_count(":") > 4 else 1
+	f._cast([[card] + Array(friends) + Array(foes)])
 	_main.hud._change_eye()
 	_main.hud.hide()
 	_go(3)
@@ -1046,10 +1049,17 @@ func _shot_hero(what: String) -> void:
 	var far: float = 40 if g.rules.cards[card].ranged else 70
 	var me := g._add(0, card, 2, mid.x, mid.y + far)
 	me.spawn = 0
-	for x: float in [-60, -20, 20, 60]:
-		var foe := g._add(1, "goblin_warrior", 2, mid.x + x, mid.y - 55 - absf(x) * 0.4)
+	for k in friends.size():
+		var one := g._add(0, friends[k], 2, mid.x + (k + 1) * (38 if k % 2 else -38), mid.y + far + 12)
+		one.spawn = 0
+		if card == "goblin_boss": # they fall soon
+			one.hp *= 0.35
+	for k in foes.size():
+		var x := (k - (foes.size() - 1) / 2.0) * 40
+		var foe := g._add(1, foes[k], 2, mid.x + x, mid.y - 55 - absf(x) * 0.4)
 		foe.spawn = 0
-		foe.hp *= 0.42
+		if not friends and card != "swamp_toad":
+			foe.hp *= 0.42
 	var slain := int(what.get_slice(":", 3))
 	for i in int(what.get_slice(":", 2)):
 		if i == slain:
@@ -1059,7 +1069,7 @@ func _shot_hero(what: String) -> void:
 			me.hp = 0.0
 		f.run(0.04)
 		_main.hud._process(0.04)
-		if i < int(what.get_slice(":", 1)):
+		if i < int(what.get_slice(":", 1)) or i % every:
 			continue
 		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
