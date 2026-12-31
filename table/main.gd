@@ -127,12 +127,12 @@ func _process(dt: float) -> void:
 		_warm -= dt
 	var hidden := _warm <= 0 and hud and hud.covered()
 	if hidden: # a page lies over everything: the phone may rest
-		get_viewport().disable_3d = true
+		fight.camera.resting = true
 		OS.low_processor_usage_mode = true # draws only what changes
 		_hidden = true
 		return
 	if _hidden: # only once: the last scene has its own say later
-		get_viewport().disable_3d = false
+		fight.camera.resting = false
 		OS.low_processor_usage_mode = false
 		_hidden = false
 	fight.run(minf(dt, LONGEST))

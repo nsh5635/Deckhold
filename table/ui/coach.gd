@@ -370,7 +370,7 @@ func _goal() -> int:
 # ---- what is seen
 
 func _on_screen(p: Vector3) -> Vector2:
-	return _fight.camera.unproject_position(p)
+	return _fight.camera.on_screen(p)
 
 
 func _place(n: int) -> Vector2:

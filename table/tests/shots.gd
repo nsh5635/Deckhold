@@ -30,6 +30,7 @@ func _run() -> void:
 		tongue = args[1].get_slice("=", 1)
 		args.remove_at(1)
 	_main.speak(tongue)
+	_main.hud.me.wide = OS.has_environment("WIDE")
 	_main.hud.set_process(false)
 	_main.hud._go("lobby")
 	await create_timer(0.3).timeout

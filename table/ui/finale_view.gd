@@ -5,6 +5,7 @@ extends Control
 const TITLES: Array[String] = ["승리", "패배", "무승부"]
 const PX := 104
 const TOP := 176.0 ## the foot of the letters
+const WIDE_TOP := 108.0
 var _fight: FightView
 var _scene := LastScene.new()
 var _words := Control.new()
@@ -84,9 +85,22 @@ func bring(got: Dictionary[String, int], level: int) -> void:
 	_up = Words.of("레벨 %d이 되었습니다") % level + " · " + Words.of("보상이 기다립니다") if got["levels"] else ""
 
 
+## The middle of the words and how wide they may be: a wide match has those who are seen beside them
+func _mid() -> float:
+	return size.x * 0.25 if ScreenFit.wide else size.x / 2
+
+
+func _room() -> float:
+	return size.x * 0.47 if ScreenFit.wide else size.x
+
+
+func _foot() -> float:
+	return WIDE_TOP if ScreenFit.wide else TOP
+
+
 func close() -> void:
 	visible = false
-	get_viewport().disable_3d = false
+	_fight.camera.resting = false
 
 
 func run() -> void:
@@ -99,23 +113,23 @@ func run() -> void:
 			_scene.open(_fight.game)
 			Sound.tune(["win", "lose", ""][_fight.game.winner])
 			_scene.visible = true
-			get_viewport().disable_3d = true
+			_fight.camera.resting = true
 		_scene.run(_t)
 	var late := _t - (LastScene.BREAK if _fight.game.winner == 1 else 0.4) # the words wait for the pictures
 	_buttons.visible = late > 1.1
-	_buttons.size = Vector2(minf(340, size.x - 60), 0)
+	_buttons.size = Vector2(minf(340, _room() - 60), 0)
 	var rise := 1 - pow(1 - clampf((late - 1.1) / 0.45, 0, 1), 3)
-	_buttons.position = Vector2((size.x - _buttons.size.x) / 2, size.y - 170 + (1 - rise) * 190)
+	_buttons.position = Vector2(_mid() - _buttons.size.x / 2, size.y - (148 if ScreenFit.wide else 170) + (1 - rise) * 190)
 	var w := Style.BOLD.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
 	var k := clampf((late - 0.15) / 0.34, 0, 1)
-	var room := minf(1, (size.x - 50) / w) # a long word is drawn smaller
+	var room := minf(1, (_room() - 50) / w) # a long word is drawn smaller
 	var big := room * lerpf(2.6, 1.0, 1 - pow(1 - k, 3)) if won else room # strikes like a stamp; a lost one sinks down
 	var drop := 0.0 if won else -170 * pow(1 - k, 2)
 	var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7 * maxf(0, 1 - absf(late - 0.52) / 0.16)
 	_fill.visible = k > 0
 	_fill.modulate.a = k
 	_fill.scale = Vector2.ONE * big
-	_fill.position = Vector2(size.x / 2 - w * big / 2, TOP - PX * 0.86 * (0.6 + 0.4 * big) + drop) + shake
+	_fill.position = Vector2(_mid() - w * big / 2, _foot() - PX * 0.86 * (0.6 + 0.4 * big) + drop) + shake
 	_metal.set_shader_parameter("gleam", fmod(maxf(0, late - 0.7) * 260, 900.0) - 60 if late > 0.7 else -200.0)
 	_fill.queue_redraw()
 	_words.queue_redraw()
@@ -134,9 +148,9 @@ func _draw_words() -> void:
 		_words.draw_set_transform(Vector2.ZERO)
 	var open_ := 1 - pow(1 - clampf((late - 0.6) / 0.35, 0, 1), 3)
 	if open_ > 0:
-		_line(_how, 21, TOP + 34, Color(1, 1, 1, open_))
-		_line(_small, 14, TOP + 64, Color(1, 1, 1, 0.75 * open_))
-		_draw_got(TOP + 118, open_)
+		_line(_how, 21, _foot() + 34, Color(1, 1, 1, open_))
+		_line(_small, 14, _foot() + 64, Color(1, 1, 1, 0.75 * open_))
+		_draw_got(_foot() + 118, open_)
 	var cover := smoothstep(-0.28, -0.04, _t) * smoothstep(0.45, 0.02, _t) # the picture changes behind it
 	if cover > 0:
 		_words.draw_rect(Rect2(Vector2.ZERO, size), Color(Color("fff4d4") if won else Color("0a0610"), cover))
@@ -150,8 +164,8 @@ func _draw_got(y: float, k: float) -> void:
 	for i in _got.size():
 		wide.append(maxf(30 + Style.wide(texts[i], PX_), Style.wide(_got[i][2], 13)) + 22)
 		all += wide[i]
-	var fit := minf(1, (size.x - 24) / (all + 12)) # four long words on a narrow phone
-	_words.draw_set_transform(Vector2(size.x / 2, y), 0, Vector2.ONE * fit)
+	var fit := minf(1, (_room() - 24) / (all + 12)) # four long words on a narrow phone
+	_words.draw_set_transform(Vector2(_mid(), y), 0, Vector2.ONE * fit)
 	_words.draw_style_box(Style.box(Color(Style.COAL, 0.66 * k), 18, Color(Goth.GILT, 0.5 * k), 1), Rect2(-all / 2 - 6, -29, all + 12, 58))
 	var x := -all / 2
 	for i in _got.size():
@@ -181,7 +195,7 @@ func _draw_dark(k: float) -> void:
 func _line(text: String, px: int, y: float, color: Color) -> void:
 	text = Words.of(text)
 	var w := Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	while w > size.x - 100 and px > 10:
+	while w > _room() - (30 if ScreenFit.wide else 100) and px > 10:
 		px -= 1
 		w = Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	Style.write(_words, text, Vector2(size.x / 2, y), px, color, 0.5, 0.8)
+	Style.write(_words, text, Vector2(_mid(), y), px, color, 0.5, 0.8)

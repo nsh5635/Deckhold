@@ -9,6 +9,9 @@ signal land_asked(n: int) ## the small mark over a land was tapped
 
 const STEP := 80.0
 const HIGH := 346.0
+const LOW := 138.0 ## the same in a wide match: the row on the left, the wheel on the right
+const SMALL := 0.8 ## how much smaller the cards of the wheel are there
+const PART := 0.49 ## of the width that the row has there
 const SLOT := 78.0 ## how high a card of the row is
 const LIFT := 42.0 ## the card lands this far above the finger, so that the place can be seen
 const FLICK := 80.0 ## a card of the wheel that is pulled up so far is on its way to the table
@@ -76,7 +79,25 @@ func _init(fight: FightView, me: Profile, growth: Growth) -> void:
 
 
 func top() -> float:
-	return size.y - HIGH
+	return size.y - high()
+
+
+static func high() -> float:
+	return LOW if ScreenFit.wide else HIGH
+
+
+## The middle of the wheel
+func _hub() -> float:
+	return size.x * (1 + PART) / 2 if ScreenFit.wide else size.x / 2
+
+
+func _step() -> float:
+	return minf(STEP * SMALL, size.x * (1 - PART) / 7.6) if ScreenFit.wide else STEP
+
+
+## From where to where the row and the mana lie
+func _span() -> Vector2:
+	return Vector2(ScreenFit.side + 14, size.x * PART - 8) if ScreenFit.wide else Vector2(14, size.x - 14)
 
 
 func _hand() -> Array:
@@ -140,9 +161,9 @@ func _stars(card: String) -> int:
 func _draw() -> void:
 	var y := top()
 	Style.fade(self, Rect2(0, y - 44, size.x, 74), Color(Style.COAL, 0), Color(Style.COAL, 0.86))
-	Style.fade(self, Rect2(0, y + 30, size.x, HIGH - 30), Color(Style.COAL, 0.86), Color(Style.COAL, 0.97))
+	Style.fade(self, Rect2(0, y + 30, size.x, high() - 30), Color(Style.COAL, 0.86), Color(Style.COAL, 0.97))
 	var x := _slot_box(_lands).position.x - 7 if _lands < _slots.size() else 0.0
-	if x > 0: # between the lands and the magic
+	if x > 0 and not ScreenFit.wide: # between the lands and the magic
 		draw_rect(Rect2(x, y + 12, 1, 40), Color(1, 1, 1, 0.2))
 
 
@@ -160,8 +181,9 @@ func _middle() -> int:
 
 func _slot_box(i: int) -> Rect2:
 	var gap := 8.0 # before the first spell
-	var wide := (size.x - 24 - gap) / maxi(1, _slots.size())
-	return Rect2(14 + i * wide + (gap if i >= _lands else 0.0), top() + 8, wide - 5, SLOT)
+	var span := _span()
+	var wide := (span.y - span.x + 4 - gap) / maxi(1, _slots.size())
+	return Rect2(span.x + i * wide + (gap if i >= _lands else 0.0), top() + (54 if ScreenFit.wide else 8), wide - 5, SLOT)
 
 
 func run(dt: float) -> void:
@@ -172,7 +194,8 @@ func run(dt: float) -> void:
 	_note_for -= dt
 	_advise(dt)
 	var mana := _fight.game.mana[0]
-	var fan := top() + 160
+	var fan := top() + (-30 if ScreenFit.wide else 160)
+	var small := SMALL if ScreenFit.wide else 1.0
 	for i in _cards.size():
 		var v := _cards[i]
 		var d := _turn(i)
@@ -185,9 +208,9 @@ func run(dt: float) -> void:
 			v.rotation = 0
 			v.scale = Vector2.ONE
 		else:
-			v.position = Vector2(size.x / 2 - CardView.SIZE.x / 2 + d * STEP, fan + 16 + a * a * 5.5 - maxf(0, 1 - a) * 8)
+			v.position = Vector2(_hub() - CardView.SIZE.x / 2 + d * _step(), fan + 16 + a * a * 5.5 - maxf(0, 1 - a) * 8)
 			v.rotation = d * 0.11
-			v.scale = Vector2.ONE * (1 + maxf(0, 1 - a) * 0.22)
+			v.scale = Vector2.ONE * (1 + maxf(0, 1 - a) * 0.22) * small
 		v.lit = a < 0.5
 		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)
@@ -209,11 +232,12 @@ func run(dt: float) -> void:
 		_slots[n].visible = not (moved and _press.over)
 		_slots[n].show_state(maxi(0, h.ready - _fight.game.tick) / float(h.rest), mana < _def(i).cost, _chosen == i or taken)
 	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
-	_mana.position = Vector2(14, top() + 92)
-	_mana.size = Vector2(size.x - 28, 34)
+	var span := _span()
+	_mana.position = Vector2(span.x, top() + (10 if ScreenFit.wide else 92))
+	_mana.size = Vector2(span.y - span.x, 34)
 	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt, _fight.game.flow(), roundi((_fight.game.wealth(0) - 1) * 100))
-	_info.position = Vector2(14, top() + 127)
-	_info.size = Vector2(size.x - 28, 30)
+	_info.position = Vector2(span.x, top() + (-26 if ScreenFit.wide else 127))
+	_info.size = Vector2(span.y - span.x, 30)
 	_help()
 	if _press and _press.way == Way.CARD and _press.over:
 		_aim()
@@ -280,7 +304,7 @@ func spot_of(card: String) -> Vector2:
 	for i in _hand().size():
 		if _hand()[i].card == card:
 			if _fan.has(i):
-				return Vector2(size.x / 2 + clampf(_turn(_fan.find(i)), -2, 2) * STEP, top() + 250)
+				return Vector2(_hub() + clampf(_turn(_fan.find(i)), -2, 2) * _step(), top() + (70 if ScreenFit.wide else 250))
 			var b := _slot_box(_row.find(i))
 			return b.position + Vector2.ONE * b.size.x / 2
 	return Vector2.INF
@@ -333,6 +357,7 @@ func _caught(c: CardDef) -> int:
 func _unhandled_input(e: InputEvent) -> void:
 	if not live:
 		return
+	e = make_input_local(e) # the match may lie on its side
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			_down(e.index, e.position)
@@ -369,10 +394,10 @@ func _down(finger: int, at: Vector2) -> void:
 			if _slot_box(n).has_point(at):
 				p.card = _row[n]
 				p.slot = true
-		if not p.slot and at.y > top() + 125:
+		if not p.slot and (at.x > size.x * PART if ScreenFit.wide else at.y > top() + 125):
 			var best := 58.0
 			for i in _cards.size():
-				var d := absf(at.x - size.x / 2 - _turn(i) * STEP)
+				var d := absf(at.x - _hub() - _turn(i) * _step())
 				if d < best:
 					best = d
 					p.card = _fan[i]
@@ -410,7 +435,7 @@ func _move(finger: int, at: Vector2) -> void:
 	if p.way == Way.TURN and -d.y > 60 and p.card >= 0:
 		p.way = Way.CARD
 	if p.way == Way.TURN:
-		_dial_to = p.dial - d.x / STEP
+		_dial_to = p.dial - d.x / _step()
 		_dial = _dial_to
 	elif p.way == Way.CARD:
 		if not p.eye:

@@ -167,6 +167,7 @@ func _match(hud: Hud) -> void:
 	hud._hand._up(0, hud._marks._spot(2), false)
 	hud._process(0.05)
 	_is("tells what it does", hud._top._sign.visible and g.hands[0].all(func(h: HandCard) -> bool: return h.ready <= g.tick or h.ready > g.tick - 1))
+	await _lying(g)
 	var slot: int = g.hands[0].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())
 	g.hands[0][slot].card = "vampire"
 	g.hands[0][slot].ready = 0
@@ -569,6 +570,48 @@ func _is(what: String, right: bool) -> void:
 		_failed += 1
 
 
+## The match on its side, while the screen stands upright: everything is where the finger finds it
+func _lying(g: MatchSim) -> void:
+	var hud: Hud = _main.hud
+	await _tap(hud._top._lie)
+	_is("the match lies down", hud.me.wide and Profile.new().wide and hud._board.turned and hud._board.size.x > hud._board.size.y and get_root().disable_3d)
+	await _tap(hud._top._auto)
+	_is("its buttons hear the finger", _main.fight.auto)
+	await _tap(hud._top._auto)
+	_is("twice", not _main.fight.auto)
+	await _tap(hud._top._pause)
+	_is("the pause too", hud._pause.visible and paused)
+	await _tap(hud._pause.find_children("*", "Button", true, false)[0])
+	_is("and on it goes", not hud._pause.visible and not paused)
+	var i: int = g.hands[0].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())
+	g.hands[0][i].card = "pikeman"
+	g.hands[0][i].ready = 0
+	g.mana[0] = 10
+	hud._hand.turn_to("pikeman")
+	for k in 20:
+		hud._hand.run(0.05)
+	var board := hud._board.get_global_transform_with_canvas()
+	var from := hud._hand.spot_of("pikeman")
+	await _flick(board * from, board * Vector2(from.x - 60, hud._board.size.y * 0.4))
+	_is("a card is drawn up along the phone", g.hands[0][i].ready > g.tick)
+	await _tap(hud._top._lie)
+	_is("and it stands up again", not hud.me.wide and not hud._board.turned and hud._board.size.y > hud._board.size.x and not get_root().disable_3d)
+
+
+## The same as a phone says it: the hand hears touches only
+func _flick(from: Vector2, to: Vector2) -> void:
+	for k in 8:
+		var e: InputEvent
+		if k == 0 or k == 7:
+			e = InputEventScreenTouch.new()
+			e.pressed = k == 0
+		else:
+			e = InputEventScreenDrag.new()
+		e.position = root.get_final_transform() * from.lerp(to, minf(k / 6.0, 1))
+		root.push_input(e)
+		await process_frame
+
+
 func _tap(c: Control) -> void:
 	var above: Node = c.get_parent()
 	while above and not above is ScrollContainer:
@@ -577,7 +620,7 @@ func _tap(c: Control) -> void:
 		(above as ScrollContainer).ensure_control_visible(c)
 		await create_timer(0.1).timeout
 	await create_timer(0.3).timeout # laid out by now
-	await _tap_at(c.get_global_rect().get_center())
+	await _tap_at(c.get_global_transform_with_canvas() * (c.size / 2)) # also where it is turned
 
 
 ## With the finger from here to there

@@ -1242,7 +1242,7 @@ func run(dt: float) -> void:
 	_lands.signs_on = not camera.fight and not camera.staged
 	_lands.warns = playing and game.winner < 0
 	_lands.aimed = game.node_at(held_at.x, held_at.y) if held_card and held_ok else -1
-	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn)
+	_lands.run(dt, now, game, lit, camera.now.polar, camera.now.turn, camera.base)
 	_props.flicker(now, dt)
 	_run_aim()
 	_run_bars()

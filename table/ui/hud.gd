@@ -28,6 +28,7 @@ var _basics: RulesView ## the rules before the first lesson
 var _summon: SummonSheet
 var _end: FinaleView
 var _coach: Coach
+var _board: Board ## everything of the match itself, upright or wide
 var _craft: CraftView
 var _castles: CastleView
 var _packs: Packs
@@ -81,7 +82,11 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _end, _card]:
+	_board = Board.new(_fight.camera.lens)
+	add_child(_board)
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _summon, _pause, _end]:
+		_board.add_child(c)
+	for c: Control in [_watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _pack] + _menus.values() + [_basics, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -128,6 +133,12 @@ func _ready() -> void:
 		_fight.auto = not _fight.auto
 		_top.set_auto(_fight.auto)
 		_top.switched.say("자동 켜짐" if _fight.auto else "수동", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요", _fight.auto))
+	_top.turn_pressed.connect(func() -> void:
+		me.wide = not me.wide
+		me.keep()
+		_hand.drop()
+		refit()
+		_top.switched.say("가로 화면" if me.wide else "세로 화면", "휴대폰을 옆으로 눕혀 잡으세요" if me.wide else "휴대폰을 똑바로 세워 잡으세요", true))
 	_fight.told.connect(_enter)
 	_fight.told.connect(_top.tell)
 	_hand.land_asked.connect(_top.ask_land)
@@ -237,12 +248,21 @@ func _leave_game() -> void:
 
 ## Tells the camera which part of the screen is free for the table
 func refit() -> void:
-	var size := get_viewport().get_visible_rect().size
+	if not is_inside_tree(): # made anew in another language
+		return
+	var window := get_window()
+	ScreenFit.wide = me.wide and _fight.playing and _coach.at < 0
+	ScreenFit.fit(window, me.bigness)
+	var screen := window.get_visible_rect().size
+	_board.stand(screen, ScreenFit.turned(window))
+	var size := _board.size
 	var rig := _fight.camera
+	rig.lie(ScreenFit.wide, _board.turned)
 	rig.screen = size
-	rig.room = Vector2((176 if _coach.at >= 0 else 58) + ScreenFit.cut, size.y - HandView.HIGH - 6) if _fight.playing else Vector2(66, size.y - 20)
+	rig.room = Vector2((176 if _coach.at >= 0 else 64 if ScreenFit.wide else 58) + ScreenFit.cut, size.y - HandView.high() - 6) if _fight.playing else Vector2(66, size.y - 20)
 	rig.refit()
 	_top.position.y = ScreenFit.cut
+	_top.may_turn(_coach.at < 0)
 	_watch.offset_top = ScreenFit.top - 30
 	_hand.queue_redraw()
 

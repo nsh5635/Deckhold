@@ -133,19 +133,26 @@ func run(t: float) -> void:
 	_front.queue_redraw()
 
 
+## From where to where those who are seen stand: beside the words in a wide match
+func _stage() -> Vector2:
+	return Vector2(size.x * 0.44, size.x) if ScreenFit.wide else Vector2(0, size.x)
+
+
 func _put(h: Hero, bolt: float) -> void:
+	var part := _stage()
+	var room := part.y - part.x
 	var k := (_t - h.start) / (0.55 if _side != 1 else 1.4)
 	var go := _over(k) if _side != 1 else smoothstep(0, 1, k)
 	var drift := 1 + 0.035 * (1 - exp(-maxf(0, _t - h.start) * 0.22)) * (1.6 if h.tall > 0.55 else 1.0) # the camera creeps nearer
 	var pic := h.rect.texture.get_size()
-	var tall := size.y * h.tall * drift
+	var tall := size.y * h.tall * drift * (1.35 if ScreenFit.wide else 1.0)
 	var wide := tall * pic.x / pic.y
-	var most := size.x * (1.16 if _heroes.size() == 1 or h.tall > 0.55 else 0.86)
+	var most := room * (1.16 if _heroes.size() == 1 or h.tall > 0.55 else 0.86)
 	if wide > most:
 		tall *= most / wide
 		wide = most
 	h.rect.size = Vector2(wide, tall)
-	h.rect.position = Vector2(h.at.x * size.x + h.from.x * size.x * (1 - go) - wide / 2, h.at.y * size.y + h.from.y * size.x * (1 - go) - tall)
+	h.rect.position = Vector2(part.x + h.at.x * room + h.from.x * room * (1 - go) - wide / 2, h.at.y * size.y * (1.12 if ScreenFit.wide else 1.0) + h.from.y * size.x * (1 - go) - tall)
 	h.rect.modulate.a = clampf(k * 3, 0, 1)
 	var land := maxf(0, 1 - absf(_t - h.start - 0.42) / 0.14)
 	h.look.set_shader_parameter("now", _t)
@@ -195,7 +202,7 @@ func _draw_front() -> void:
 		_:
 			var k := clampf((_t - 0.5) / 0.35, 0, 1)
 			if k > 0 and k < 1: # they meet
-				_star(Vector2(size.x / 2, size.y * 0.55), 60 + 260 * k, Color(1, 0.95, 0.8, 1 - k))
+				_star(Vector2((_stage().x + _stage().y) / 2, size.y * 0.55), 60 + 260 * k, Color(1, 0.95, 0.8, 1 - k))
 
 
 func _draw_party() -> void:
@@ -301,8 +308,8 @@ func _draw_loss() -> void:
 		return
 	var come := 1 - pow(1 - clampf(_t / 0.35, 0, 1), 3)
 	var quake := smoothstep(0.45, BREAK, _t) * (1 if _t < BREAK else 0)
-	var mid := Vector2(size.x / 2, size.y * 0.50) + Vector2(0, (1 - come) * -160) + Vector2(sin(_t * 83), cos(_t * 71)) * 4 * quake
-	var big := minf(1.2, size.x / 440 * 1.12) * (1.25 - 0.25 * come)
+	var mid := Vector2((_stage().x + _stage().y) / 2, size.y * 0.50) + Vector2(0, (1 - come) * -160) + Vector2(sin(_t * 83), cos(_t * 71)) * 4 * quake
+	var big := minf(minf(1.2, size.x / 440 * 1.12), size.y * 0.86 / CARD.y) * (1.25 - 0.25 * come)
 	if _t < BREAK:
 		_front.draw_set_transform(mid, -0.05 - 0.03 * quake, Vector2.ONE * big)
 		var plate := StyleBoxFlat.new()

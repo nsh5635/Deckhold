@@ -31,12 +31,17 @@ func at(p: Vector2) -> int:
 
 ## Opposite to the flag, where neither name nor cards lie
 func _spot(n: int) -> Vector2:
-	return _on_screen(n, Vector3(-0.8 if n == 3 else -0.8 * LandsView.flag_side(_fight.rules, n), 0.1, -0.52))
+	return _on_screen(n, _corner(-0.8 if n == 3 else -0.8 * LandsView.flag_side(_fight.rules, n)))
+
+
+## A land that is seen from the side is less wide and deeper
+func _corner(x: float) -> Vector3:
+	return Vector3(-0.75, 0.1, -x * 0.68) if _fight.camera.base else Vector3(x, 0.1, -0.52)
 
 
 func _on_screen(n: int, off: Vector3) -> Vector2:
 	var p := _fight.rules.places[n]
-	return _fight.camera.unproject_position(_fight.field.at(p.x, p.y) * Shapes.S * Vector3(1, 0, 1) + off)
+	return _fight.camera.on_screen(_fight.field.at(p.x, p.y) * Shapes.S * Vector3(1, 0, 1) + off)
 
 
 static func sign_of(kind: String) -> String:

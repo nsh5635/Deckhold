@@ -17,6 +17,8 @@ const LIT := Color("d8ffef")
 
 class Bed: ## one of the five places
 	var kind := "?"
+	var middle: Vector3
+	var flag_off: Vector3
 	var land: Node3D
 	var sails: Node3D
 	var life: LandLife
@@ -38,6 +40,17 @@ class Bed: ## one of the five places
 	var glow: float
 	var written: String
 
+	## base: 0 seen from our side, or a quarter from the side; a land is less deep than wide
+	func face(base: float) -> void:
+		var round_ := Basis(Vector3.UP, base)
+		lot_words.rotation.y = base
+		lot_words.scale = Vector3.ONE * (0.72 if base else 1.0)
+		sign_.rotation.y = base
+		sign_.scale = Vector3.ONE * (0.72 if base else 1.0)
+		sign_.position = middle + (Vector3(0.9, 0.1, 0) if base else Vector3(0, 0.1, SIGN))
+		flag.rotation.y = base
+		flag.position = middle + (round_ * Vector3(flag_off.x * 0.7, flag_off.y, flag_off.z * 1.4) if base else flag_off)
+
 var field: Field
 var rules: Rules
 var signs_on := true
@@ -48,6 +61,7 @@ var _curtain := _wall(HEM.x / 2 - 0.03, HEM.y / 2 - 0.03)
 var _beds: Array[Bed] = []
 var _ground: Node3D ## holds what belongs to this map
 var _map := {}
+var _faced := 0.0 ## the side it is seen from, see CameraRig.base
 var _decks: Array[MeshInstance3D] = [null, null]
 var _castles: Array[String] = ["", ""]
 var _of: Array[String] = ["", ""] ## whose castle stands there
@@ -76,6 +90,7 @@ func spread() -> void:
 	_ground = Node3D.new()
 	add_child(_ground)
 	_roads.clear()
+	_faced = 0
 	_beds = [null]
 	for n in range(1, 6):
 		_beds.append(_make_bed(n) if rules.lies(n) else null)
@@ -101,6 +116,7 @@ func _piece(id: String, parent: Node3D) -> MeshInstance3D:
 func _make_bed(n: int) -> Bed:
 	var b := Bed.new()
 	var at := Vector3((field.near[n][0] - 220) / 100.0, 0, (field.near[n][1] - 325) / 100.0)
+	b.middle = at
 	b.lot = Shapes.sheet(Vector2(1.92, 1.36), 0.1, 0.018, _ground)
 	b.lot.position = at + Vector3(0, 0.012, 0)
 	var look: ShaderMaterial = b.lot.material_override
@@ -141,6 +157,7 @@ func _make_bed(n: int) -> Bed:
 	_ground.add_child(b.alarm)
 	b.flag = Node3D.new()
 	b.flag.position = at + Vector3(0.86 * flag_side(rules, n), 0.04, 0.58 if n == 3 else 0.6 if n < 3 else -0.58)
+	b.flag_off = b.flag.position - at
 	b.flag.scale = Vector3.ONE * 1.35
 	_ground.add_child(b.flag)
 	var pole := CylinderMesh.new()
@@ -371,13 +388,24 @@ func _run_pile(now: float, g: MatchSim, polar: float, turn: float) -> void:
 	_pile_words.modulate = Color("9dffd6") if l.owner == 0 else Color("ffb090")
 
 
+## Everything that is written or waves on the table faces the side from which it is seen
+func _face(base: float) -> void:
+	if base == _faced:
+		return
+	_faced = base
+	for n in range(1, 6):
+		if _beds[n]:
+			_beds[n].face(base)
+
+
 func captured(n: int) -> void:
 	_beds[n].glow = 1
 	_beds[n].up = 0
 
 
 ## lit: whether a held card may go on that place. polar, turn: the camera
-func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: float) -> void:
+func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: float, base: float = 0) -> void:
+	_face(base)
 	for n in range(1, 6):
 		var b := _beds[n]
 		if not b:
@@ -414,7 +442,7 @@ func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: 
 				Color(Color("ffe27a") if n == aimed else LIT if may else INK, 1.0 if n == aimed else 0.7 + 0.3 * sin(now * 5) if may else 0.5))
 			(b.lot.material_override as ShaderMaterial).set_shader_parameter("fill", Color(Color("ffe27a"), 0.4) if n == aimed else Color(LIT, 0.22) if may else Color(0.05, 0.02, 0.09, 0.5))
 			continue
-		b.sign_.rotation.x = polar * 0.85 * maxf(0, cos(turn))
+		b.sign_.rotation.x = polar * 0.85 * maxf(0, cos(turn - base))
 		b.sign_.position.y = 0.1 + sin(b.sign_.rotation.x) * 0.1
 		var part := 0.0 if l.by < 0 else l.hold / float(g.capture_time(l))
 		b.up += (1 - part - b.up) * minf(1, dt * 6)
