@@ -98,5 +98,21 @@
 "storm_mage": {"name": "Storm Mage", "short": "Lightning for friends", "story": "The sky called her name first.", "text": "When your units on the same land strike, lightning leaps to a second enemy for 35% of the damage."},
 "petal_queen": {"name": "Petal Queen", "short": "Strengthens friends", "story": "When she smiles, even winter woods bloom.", "text": "Friendly units on the same land strike 25% harder."},
 "butterfly_mage": {"name": "Butterfly Mage", "short": "Veils a friend", "story": "Who follows the butterflies sees the dawn.", "text": "Every 3 seconds, butterflies veil one of your units and stop the next attack on it."},
-"rose_countess": {"name": "Rose Countess", "short": "Friends drain life", "story": "One rose, for one night of a life.", "text": "Your units on the same land heal themselves for 25% of the damage they deal."}
+"rose_countess": {"name": "Rose Countess", "short": "Friends drain life", "story": "One rose, for one night of a life.", "text": "Your units on the same land heal themselves for 25% of the damage they deal."},
+"sword_master": {"name": "Sword Master", "short": "Slays and strides", "text": "When he slays a foe, he steps to the next at once and strikes again.", "story": "One step, one foe. He is still walking."},
+"rune_smith": {"name": "Rune Smith", "short": "Whets weapons", "text": "Every 5 seconds, sharpens the weapon of a friend on the same land: attack +3.", "story": "When the hammer falls silent, the war is lost."},
+"gate_golem": {"name": "Gate Golem", "short": "Stops arrows", "text": "Shields friends who stand behind it from ranged attacks.", "story": "The castle fell, but the gate walked out."},
+"net_hunter": {"name": "Net Hunter", "short": "Throws a net", "text": "Pulls flying foes down with a net and holds them on the ground for 2 seconds.", "story": "Whatever flies comes down some day."},
+"moon_assassin": {"name": "Moonshade Assassin", "short": "Stabs from behind", "text": "Leaps behind the weakest foe. After a kill, he vanishes again.", "story": "While the moon hides in a cloud, it is done."},
+"star_seer": {"name": "Star Seer", "short": "Falling star", "text": "Every 6 seconds, a star falls where the most foes stand.", "story": "Stars never lie. They only fall."},
+"crystal_unicorn": {"name": "Crystal Unicorn", "short": "Wards off ills", "text": "Friends on the same land are never slowed, bound or poisoned.", "story": "While its horn shines, the forest stays well."},
+"sleep_harpist": {"name": "Dream Harpist", "short": "Lulls to sleep", "text": "Every third attack puts a foe to sleep for 2 seconds. A blow wakes it.", "story": "Nobody has ever heard the end of it."},
+"goblin_boss": {"name": "Goblin Boss", "short": "Rages for the fallen", "text": "Whenever one of your goblins falls on the same land, his attack grows by 4.", "story": "He has many men. Tomorrow a few less."},
+"two_head_troll": {"name": "Two-Headed Troll", "short": "Hits two at once", "text": "Its two heads strike two different foes at the same time.", "story": "One head is angry, the other is hungry."},
+"swamp_toad": {"name": "Swamp Toad Rider", "short": "Swallows foes", "text": "Its long tongue swallows one small foe and spits it out after 4 seconds.", "story": "It spits out what tastes bad. Most things do."},
+"trap_goblin": {"name": "Trapper Goblin", "short": "Bear trap", "text": "Lays a bear trap at his feet. The first foe to step on it is held for 2 seconds and takes 12 damage.", "story": "He told you to watch your step."},
+"lich": {"name": "Lich", "short": "Returns from death", "text": "When he falls, a soul casket remains. If it is not broken within 6 seconds, he rises again.", "story": "To him, death is only a short rest."},
+"mask_mirror": {"name": "Mirror Masquer", "short": "Makes a double", "text": "Copies the strongest foe: a double with half its health fights for you for 12 seconds.", "story": "Under the mask is your own face."},
+"spider_queen": {"name": "Tomb Spider Queen", "short": "Spins webs", "text": "Her bite webs a foe for 1 second. If it falls in the web, a small spider creeps out.", "story": "In every tomb one of her children sleeps."},
+"plague_doctor": {"name": "Plague Doctor", "short": "Stops healing", "text": "Foes he hits cannot heal for 5 seconds.", "story": "He never said he would cure you."}
 }

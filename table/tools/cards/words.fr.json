@@ -98,5 +98,21 @@
 "storm_mage": {"name": "Mage des tempêtes", "short": "Foudre alliée", "story": "Le ciel a prononcé son nom le premier.", "text": "Quand vos unités du même terrain frappent, l'éclair bondit sur un autre ennemi pour 35 % des dégâts."},
 "petal_queen": {"name": "Reine des pétales", "short": "Renforce les alliés", "story": "Son sourire fait fleurir les bois en hiver.", "text": "Les unités alliées sur le même terrain frappent 25 % plus fort."},
 "butterfly_mage": {"name": "Mage aux papillons", "short": "Voile un allié", "story": "Qui suit les papillons verra l'aube.", "text": "Toutes les 3 secondes, des papillons voilent une de vos unités et arrêtent la prochaine attaque."},
-"rose_countess": {"name": "Comtesse aux roses", "short": "Alliés vampires", "story": "Une rose, contre une nuit de vie.", "text": "Vos unités sur le même terrain récupèrent 25 % des dégâts qu'elles infligent."}
+"rose_countess": {"name": "Comtesse aux roses", "short": "Alliés vampires", "story": "Une rose, contre une nuit de vie.", "text": "Vos unités sur le même terrain récupèrent 25 % des dégâts qu'elles infligent."},
+"sword_master": {"name": "Maître d'épée", "short": "Tue et enchaîne", "text": "Quand il abat un ennemi, il bondit sur le suivant et frappe encore.", "story": "Un pas, un ennemi. Il marche toujours."},
+"rune_smith": {"name": "Forgeron runique", "short": "Affûte les armes", "text": "Toutes les 5 secondes, affûte l'arme d'un allié du même terrain : attaque +3.", "story": "Quand le marteau se tait, la guerre est perdue."},
+"gate_golem": {"name": "Golem de la porte", "short": "Arrête les flèches", "text": "Protège des tirs les alliés qui se tiennent derrière lui.", "story": "Le château est tombé, la porte est sortie à pied."},
+"net_hunter": {"name": "Chasseuse au filet", "short": "Lance un filet", "text": "Son filet ramène les ennemis volants au sol et les y retient 2 secondes.", "story": "Ce qui vole redescend un jour."},
+"moon_assassin": {"name": "Assassin de la lune", "short": "Frappe dans le dos", "text": "Bondit derrière l'ennemi le plus faible. Quand il tue, il disparaît de nouveau.", "story": "Le temps qu'un nuage cache la lune suffit."},
+"star_seer": {"name": "Astrologue", "short": "Étoile filante", "text": "Toutes les 6 secondes, une étoile tombe là où il y a le plus d'ennemis.", "story": "Les étoiles ne mentent pas. Elles tombent."},
+"crystal_unicorn": {"name": "Licorne de cristal", "short": "Écarte les maux", "text": "Les alliés du même terrain ne sont jamais ralentis, entravés ni empoisonnés.", "story": "Tant que sa corne luit, la forêt reste saine."},
+"sleep_harpist": {"name": "Harpiste des rêves", "short": "Chant du sommeil", "text": "Une attaque sur trois endort un ennemi 2 secondes. Un coup le réveille.", "story": "Personne n'a jamais entendu la fin."},
+"goblin_boss": {"name": "Chef gobelin", "short": "Rage pour les morts", "text": "Chaque fois qu'un de vos gobelins tombe sur le même terrain, son attaque gagne 4.", "story": "Il a beaucoup d'hommes. Demain, un peu moins."},
+"two_head_troll": {"name": "Troll à deux têtes", "short": "Frappe deux fois", "text": "Ses deux têtes frappent deux ennemis différents à la fois.", "story": "Une tête est fâchée, l'autre a faim."},
+"swamp_toad": {"name": "Cavalier crapaud", "short": "Avale les petits", "text": "Sa longue langue avale un petit ennemi et le recrache après 4 secondes.", "story": "Si c'est mauvais, il recrache. C'est souvent mauvais."},
+"trap_goblin": {"name": "Gobelin piégeur", "short": "Piège à ours", "text": "Pose un piège à ses pieds. Le premier ennemi qui marche dessus est retenu 2 secondes et subit 12 dégâts.", "story": "Il t'avait dit de regarder où tu marches."},
+"lich": {"name": "Liche", "short": "Revient des morts", "text": "À sa chute reste un coffret d'âme. S'il n'est pas brisé en 6 secondes, elle revit.", "story": "La mort n'est pour elle qu'un court repos."},
+"mask_mirror": {"name": "Masque au miroir", "short": "Crée un double", "text": "Copie l'ennemi le plus fort : son double, à moitié de vie, combat pour vous 12 secondes.", "story": "Sous le masque, c'est ton visage."},
+"spider_queen": {"name": "Reine araignée", "short": "Tisse sa toile", "text": "Sa morsure englue un ennemi 1 seconde. S'il meurt dans la toile, une petite araignée en sort.", "story": "Dans chaque tombe dort un de ses petits."},
+"plague_doctor": {"name": "Médecin de la peste", "short": "Empêche les soins", "text": "Les ennemis touchés ne peuvent pas se soigner pendant 5 secondes.", "story": "Il n'a jamais dit qu'il te guérirait."}
 }

@@ -58,6 +58,18 @@ var dive: bool ## his only blow is his end, see blast
 var stone: float ## share of the damage that he does not feel while he rests after a blow
 var reap: float ## who has not more than this share of his health left after his blow dies
 
+var follow: float ## who dies by his blow lets him spring to the next foe so close, and strike again
+var hides: int ## unseen for so many ticks when he comes and after every foe he slays; springs behind the weakest
+var wall: float ## friends so close behind him are not hit by those who shoot
+var nets: int ## a flyer he hits lies on the ground for so many ticks
+var webs: int ## who is hit by her is held for so many ticks, and hatches a spider when he dies in it
+var blight: int ## who is hit by him cannot heal for so many ticks
+var returns: int ## his casket stands for so many ticks when he falls, then he is back
+var fury: float ## strikes so much harder after every goblin of his land that falls
+var twin: bool ## every blow falls on two
+var pure: bool ## friends on his land are never slowed, held or poisoned
+var gift: String ## what he does by himself from time to time, see MatchSim._give
+
 var spell: bool
 var radius: float
 var damage: float
@@ -120,6 +132,17 @@ static func parse(card_id: String, d: Dictionary) -> CardDef:
 	c.dive = bool(d.get("dive", false))
 	c.stone = float(d.get("stone", 0))
 	c.reap = float(d.get("reap", 0))
+	c.follow = float(d.get("follow", 0))
+	c.hides = int(d.get("hides", 0))
+	c.wall = float(d.get("wall", 0))
+	c.nets = int(d.get("nets", 0))
+	c.webs = int(d.get("webs", 0))
+	c.blight = int(d.get("blight", 0))
+	c.returns = int(d.get("returns", 0))
+	c.fury = float(d.get("fury", 0))
+	c.twin = bool(d.get("twin", false))
+	c.pure = bool(d.get("pure", false))
+	c.gift = d.get("gift", "")
 	c.spell = bool(d.get("spell", false))
 	c.radius = float(d.get("radius", 0))
 	c.damage = float(d.get("dmg", 0))

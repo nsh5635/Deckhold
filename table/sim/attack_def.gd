@@ -16,6 +16,7 @@ var tends: float ## health given to the friend in reach who is hurt most
 var pull: float ## with an area: so far everybody is drawn to him
 var bombs: bool ## the line is a row of bombs, no breath
 var root: int ## ticks the one who is hit cannot walk
+var sleep: int ## ticks the one who is hit sleeps, unless he is hurt again
 var chain: int ## so many foes close to the one who is hit get it too
 var spin: bool
 var line: float ## breath: so far it goes straight ahead, through everybody
@@ -35,6 +36,7 @@ static func parse(d: Dictionary) -> AttackDef:
 	a.pull = float(d.get("pull", 0))
 	a.bombs = bool(d.get("bombs", false))
 	a.root = int(d.get("root", 0))
+	a.sleep = int(d.get("sleep", 0))
 	a.chain = int(d.get("chain", 0))
 	a.spin = bool(d.get("spin", false))
 	a.line = float(d.get("line", 0))

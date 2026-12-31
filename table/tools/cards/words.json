@@ -98,5 +98,21 @@
 "storm_mage": {"short": "우리 편에 번개", "story": "하늘이 먼저 그의 이름을 불렀다."},
 "petal_queen": {"short": "우리 편 강화", "story": "그가 웃으면 겨울 숲에도 꽃이 핀다."},
 "butterfly_mage": {"short": "나비로 막아줌", "story": "나비를 따라간 이는 아침을 맞는다."},
-"rose_countess": {"short": "우리 편 흡혈", "story": "장미 한 송이에 한 사람의 밤을 받는다."}
+"rose_countess": {"short": "우리 편 흡혈", "story": "장미 한 송이에 한 사람의 밤을 받는다."},
+"sword_master": {"short": "베고 또 벰", "story": "한 걸음에 한 명. 그는 아직 걷고 있다."},
+"rune_smith": {"short": "무기 벼리기", "story": "망치 소리가 그치면 전쟁도 진다."},
+"gate_golem": {"short": "화살 막이", "story": "성은 무너졌지만 성문은 걸어 나왔다."},
+"net_hunter": {"short": "그물 던지기", "story": "하늘의 것도 언젠가는 내려온다."},
+"moon_assassin": {"short": "뒤에서 찌름", "story": "달이 구름에 드는 사이면 충분하다."},
+"star_seer": {"short": "별똥별", "story": "별은 거짓말을 하지 않는다. 떨어질 뿐이다."},
+"crystal_unicorn": {"short": "나쁜 기운 막음", "story": "뿔이 빛나는 동안 숲은 병들지 않는다."},
+"sleep_harpist": {"short": "재우는 노래", "story": "끝까지 들은 이는 아무도 없다."},
+"goblin_boss": {"short": "쓰러질수록 셈", "story": "부하는 많다. 내일은 조금 적다."},
+"two_head_troll": {"short": "둘을 한꺼번에", "story": "한 머리는 화났고 한 머리는 배고프다."},
+"swamp_toad": {"short": "꿀꺽 삼킴", "story": "맛이 없으면 뱉는다. 대개 맛이 없다."},
+"trap_goblin": {"short": "곰덫", "story": "발밑을 보라고 했잖아."},
+"lich": {"short": "되살아남", "story": "죽음은 그에게 잠깐의 휴식이다."},
+"mask_mirror": {"short": "분신 세우기", "story": "가면을 벗어도 당신의 얼굴이 있다."},
+"spider_queen": {"short": "거미줄", "story": "무덤마다 그녀의 아이가 잔다."},
+"plague_doctor": {"short": "회복 막음", "story": "고쳐 준다고는 한 적이 없다."}
 }

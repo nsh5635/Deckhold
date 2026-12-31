@@ -13,6 +13,8 @@ const CALLS := 130
 const SHIELDS := 110
 const CHAIN := 70.0 ## how far lightning leaps from the one it hits
 const GUARD := 78.0 ## how far a guardian covers his friends
+const TRAP := 14.0 ## how close to a bear trap one has to step
+const EGG := 240.0 ## health of the casket in which a lich waits
 
 ## What happened during the last step, for the view: Dictionaries with a "type"
 var events: Array[Dictionary] = []
@@ -22,6 +24,7 @@ var table: Dictionary
 var units: Array[Body] = []
 var decks: Array[Body] = []
 var lands: Array[Land] = [null] ## 1 to 5
+var traps: Array[Dictionary] = [] ## bear traps on the ground: x, y, team, by, dmg, hold, id
 var fires: Array[Dictionary] = [] ## ground that a breath has set alight: x, y, r, team, dmg (a second), until
 const NEVER := 1 << 30
 var hands: Array[Array] = [[], []] ## team -> Array of HandCard
@@ -88,6 +91,7 @@ func close() -> void:
 	for u in units:
 		u.target = null
 		u.whom = null
+		u.inside = null
 	units.clear()
 
 
@@ -110,7 +114,7 @@ func has(u: Body, aura: String) -> bool:
 
 
 func active(u: Body) -> bool:
-	return u.hp > 0 and u.spawn <= 0
+	return u.hp > 0 and u.spawn <= 0 and not u.inside
 
 
 ## The tick at which the clock runs out
@@ -366,6 +370,8 @@ func _add(team: int, card: String, at: int, x: float, y: float) -> Body:
 	u.spot_y = (rng.roll() - 0.5) * 50
 	u.x = x
 	u.y = y
+	if u.c.hides:
+		u.auras["cloak"] = tick + u.spawn + u.c.hides
 	units.append(u)
 	return u
 
@@ -452,7 +458,7 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	if e.is_deck:
 		e.hp = maxf(0, e.hp - dmg * (rules.rush_deck if rushing() else 1.0))
 		return 0
-	if kind == "arrow" and has(e, "ward") or kind == "spell" and has(e, "nullify"):
+	if kind == "arrow" and (has(e, "ward") or _walled(e, by)) or kind == "spell" and has(e, "nullify"):
 		events.append({"type": "block", "x": e.x, "y": e.y, "team": e.team})
 		return 0
 	if e.c.parry and not e.parried and by and by != e and not by.is_deck and kind != "thorn":
@@ -479,6 +485,8 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	var done := minf(dmg, e.hp - low)
 	e.hp -= done
 	e.flash = 4
+	if done:
+		e.asleep = 0
 	if e.greets > tick and done and kind != "wear":
 		e.greets = 0
 		e.stun = 0
@@ -488,10 +496,10 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 		e.hit_tick = tick
 	if by:
 		if by.hp > 0:
-			by.hp = minf(by.max_hp, by.hp + done * (by.c.drain + (1.0 if has(by, "leech") else 0.0) + _bond(by, "dark") + _spur(by, "sip")))
+			_heal(by, done * (by.c.drain + (1.0 if has(by, "leech") else 0.0) + _bond(by, "dark") + _spur(by, "sip")))
 		if has(by, "vines"):
-			e.rooted = tick + 30
-		if has(by, "plague"):
+			_root(e, 30)
+		if has(by, "plague") and not _pure(e):
 			e.sick = tick + 80
 		if e.hp <= 0 and has(by, "loot"):
 			mana[by.team] = minf(rules.mana["max"], mana[by.team] + 2)
@@ -507,6 +515,28 @@ func _hurt(e: Body, dmg: float, kind: String = "", by: Body = null) -> float:
 	return 0.0 if low else dmg - done
 
 
+## Health comes back, unless the plague doctor forbids it
+func _heal(u: Body, health: float) -> void:
+	if u.blighted <= tick:
+		u.hp = minf(u.max_hp, u.hp + health)
+
+
+func _root(e: Body, ticks: int) -> void:
+	if not _pure(e):
+		e.rooted = tick + ticks
+
+
+## Beside the unicorn nobody is slowed, held or poisoned
+func _pure(e: Body) -> bool:
+	return not e.is_deck and units.any(func(v: Body) -> bool: return v.c.pure and v.team == e.team and v.at == e.at and active(v))
+
+
+## Whether the gate stands between e and who shoots at him
+func _walled(e: Body, by: Body) -> bool:
+	return by != null and units.any(func(v: Body) -> bool: return v.c.wall and v != e and v.team == e.team and active(v) and v.egg <= tick \
+		and dist(v, e) <= v.c.wall + e.r and dist(by, v) < dist(by, e))
+
+
 ## The best guardian close by; he does not cover himself
 func _guarded(e: Body) -> float:
 	var most := 0.0
@@ -518,7 +548,7 @@ func _guarded(e: Body) -> float:
 
 ## Swords do not reach what flies
 func can_hit(u: Body, e: Body) -> bool:
-	return e.is_deck or not e.c.fly or u.c.fly or u.c.ranged
+	return e.is_deck or not e.c.fly or u.c.fly or u.c.ranged or e.netted > tick
 
 
 func _reach(u: Body, e: Body) -> float:
@@ -529,7 +559,7 @@ func _reach(u: Body, e: Body) -> float:
 
 ## Two bodies can fight when they share a land, or the path that touches it
 func _can_fight(u: Body, e: Body) -> bool:
-	if e.hp <= 0 or not e.is_deck and e.spawn > 0 or not can_hit(u, e):
+	if e.hp <= 0 or not e.is_deck and (e.spawn > 0 or e.inside) or not can_hit(u, e):
 		return false
 	var d := dist(u, e)
 	if d <= _reach(u, e):
@@ -661,7 +691,7 @@ func _walk(u: Body, x: float, y: float) -> void:
 	if u.rooted > tick:
 		return
 	var on := under(u)
-	var slow := 0.0 if has(u, "steady") else _power(on, "speed", u.team, false)
+	var slow := 0.0 if has(u, "steady") or _pure(u) else _power(on, "speed", u.team, false)
 	var wind := _power(on, "haste", u.team, true)
 	var s := u.c.speed / Rules.TPS * (slow if slow else 1.0) * (wind if wind else 1.0) * (2.0 if has(u, "boots") else 1.5 if has(u, "moon") else 1.0) \
 		* (rules.outer_speed if u.via else 1.0) * (0.5 if u.slowed > tick else 1.0) * (1 + _spur(u, "hurry"))
@@ -684,6 +714,8 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 	if u.c.first and not u.struck:
 		dmg *= u.c.first
 	u.struck = true
+	if u.edge:
+		dmg += u.edge / maxi(1, u.atk.hits.size() if u.atk else 1)
 	if u.cursed > tick:
 		dmg *= 0.65
 	dmg *= 1 + 0.08 * u.fed
@@ -694,7 +726,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 			if v != u and v.team == u.team and v.hp > 0 and dist(u, v) <= 60 + v.r:
 				if v.hp < v.max_hp:
 					events.append({"type": "mend", "x": v.x, "y": v.y, "team": v.team})
-				v.hp = minf(v.max_hp, v.hp + u.atk.mend)
+				_heal(v, u.atk.mend)
 	if has(u, "longshot"):
 		dmg *= 1.6
 	if has(u, "moon"):
@@ -705,7 +737,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 	if units.any(func(v: Body) -> bool: return v.team == u.team and v.at == u.at and has(v, "banner")):
 		dmg *= 1.5
 	if has(u, "cloak"):
-		dmg *= 3
+		dmg *= 1.5 if u.c.hides else 3.0
 	u.auras.erase("cloak") # the first blow gives it away
 	var t := u.target
 	if u.atk and (u.atk.line or u.atk.fan):
@@ -733,7 +765,7 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 		events.append({"type": "area", "card": u.card, "x": u.x, "y": u.y, "r": hit.area, "team": u.team})
 		_jolt(u, t, dmg)
 		return
-	if not t or t.hp <= 0 or dist(u, t) > _reach(u, t) + 14:
+	if not t or t.hp <= 0 or t.inside or dist(u, t) > _reach(u, t) + 14:
 		return
 	if u.c.ranged:
 		events.append({"type": "arrow", "x": u.x, "y": u.y, "tx": t.x, "ty": t.y, "team": u.team, "by": u.id})
@@ -746,7 +778,17 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 				_touch(u, e)
 		events.append({"type": "area", "card": u.card, "x": t.x, "y": t.y, "r": u.c.splash, "team": u.team})
 	if not t.is_deck and u.atk and u.atk.root:
-		t.rooted = tick + u.atk.root
+		_root(t, u.atk.root)
+	if u.atk and u.atk.sleep and not t.is_deck and t.hp > 0:
+		t.asleep = tick + u.atk.sleep
+		events.append({"type": "sleep", "x": t.x, "y": t.y, "team": t.team})
+	if u.c.twin:
+		var other := _beside(u, t, _reach(u, t) + 14)
+		if other:
+			_hurt(other, dmg, "", u)
+			_touch(u, other)
+	if t.hp <= 0 and not t.is_deck:
+		_slain(u, t, dmg)
 	if u.atk and u.atk.chain:
 		_leap(u, t, dmg, u.atk.chain)
 	_jolt(u, t, dmg)
@@ -774,6 +816,38 @@ func _strike(u: Body, hit: AttackDef.Hit) -> void:
 			_hurt(back, left, "", u)
 
 
+## The foe closest to him but t, on his land and within reach
+func _beside(u: Body, t: Body, far: float) -> Body:
+	var near: Body = null
+	for e in units:
+		if e != t and e.team != u.team and active(e) and not has(e, "cloak") and can_hit(u, e) and e.at == u.at and dist(u, e) <= far + e.r and (not near or dist(u, e) < dist(u, near)):
+			near = e
+	return near
+
+
+## What some do when their blow kills
+func _slain(u: Body, t: Body, dmg: float) -> void:
+	if u.c.hides:
+		u.auras["cloak"] = tick + u.c.hides
+		u.leapt = false
+	if u.c.follow:
+		var e := _beside(u, t, u.c.follow)
+		if e:
+			_spring(u, e, 1)
+			u.target = e
+			_hurt(e, dmg, "", u)
+
+
+## Leaps to e at once: side 1 = in front of him, -1 = behind his back
+func _spring(u: Body, e: Body, side: int) -> void:
+	var d := maxf(1, dist(u, e))
+	var away := (u.r + e.r) * side / d
+	events.append({"type": "spring", "x": u.x, "y": u.y, "tx": e.x + (u.x - e.x) * away, "ty": e.y + (u.y - e.y) * away, "team": u.team, "by": u.id})
+	var from := Vector2(u.x, u.y)
+	u.x = e.x + (from.x - e.x) * away
+	u.y = e.y + (from.y - e.y) * away
+
+
 ## Beside the storm mage a part of every blow leaps on to one foe more
 func _jolt(u: Body, t: Body, dmg: float) -> void:
 	var part := _spur(u, "jolt")
@@ -795,9 +869,19 @@ func _leap(u: Body, t: Body, dmg: float, many: int) -> void:
 func _touch(u: Body, e: Body) -> void:
 	if e.is_deck or e.hp <= 0:
 		return
-	if u.c.chill:
+	var pure := _pure(e)
+	if u.c.chill and not pure:
 		e.slowed = tick + u.c.chill
-	if u.c.venom:
+	if u.c.webs and not pure:
+		e.rooted = tick + u.c.webs
+		e.webbed = tick + u.c.webs + 10
+	if u.c.nets and e.c.fly and (not e.netted or e.netted + 60 <= tick):
+		e.netted = tick + u.c.nets
+		_root(e, u.c.nets)
+		events.append({"type": "net", "x": e.x, "y": e.y, "team": e.team, "id": e.id})
+	if u.c.blight:
+		e.blighted = tick + u.c.blight
+	if u.c.venom and not pure:
 		e.sick = maxi(e.sick, tick + u.c.venom)
 	if u.c.curse:
 		e.cursed = tick + u.c.curse
@@ -813,12 +897,16 @@ func _tend(u: Body, health: float) -> void:
 		if v != u and v.team == u.team and active(v) and v.hp < v.max_hp and dist(u, v) <= 130 + v.r and (not worst or v.hp / v.max_hp < worst.hp / worst.max_hp):
 			worst = v
 	if worst:
-		worst.hp = minf(worst.max_hp, worst.hp + health * u.might)
+		_heal(worst, health * u.might)
 		events.append({"type": "mend", "x": worst.x, "y": worst.y, "team": u.team})
 
 
 ## Some do more than fight: they call others, or shield them
 func _step_gift(u: Body) -> void:
+	if u.held:
+		_digest(u)
+	if u.c.gift and active(u) and tick >= u.due and u.egg <= tick and not u.young:
+		_give(u)
 	if not (u.c.calls or u.c.shields or u.c.veils) or not active(u) or tick < u.due:
 		return
 	if u.c.calls and u.target and u.target.hp > 0:
@@ -852,6 +940,109 @@ func _step_gift(u: Body) -> void:
 			events.append({"type": "aura", "x": near.x, "y": near.y, "team": u.team})
 
 
+## The gifts of the heroes of 12-31, by the name in rules.json; each sets when he may do it again
+func _give(u: Body) -> void:
+	match u.c.gift:
+		"forge": # the blade of the friend who has the bluntest one
+			var one: Body = null
+			for v in units:
+				if v != u and v.team == u.team and v.at == u.at and active(v) and v.c.show and (not one or v.edge < one.edge):
+					one = v
+			if one:
+				u.due = tick + 100
+				one.edge += 30
+				events.append({"type": "forge", "x": one.x, "y": one.y, "team": u.team})
+		"stars": # where most of them stand
+			var at: Body = null
+			var most := 0
+			for e in units:
+				if e.team == u.team or not active(e) or dist(u, e) > 170 + e.r:
+					continue
+				var n := units.filter(func(v: Body) -> bool: return v.team != u.team and active(v) and dist(v, e) <= 44 + v.r).size()
+				if n > most:
+					most = n
+					at = e
+			if at:
+				u.due = tick + 120
+				var x := at.x
+				var y := at.y
+				for e: Body in units.duplicate():
+					if e.team != u.team and active(e) and gap(e.x, e.y, x, y) <= 44 + e.r:
+						_hurt(e, 110 * u.might, "spell")
+				events.append({"type": "star", "x": x, "y": y, "r": 44.0, "team": u.team})
+		"swallow": # one small foe
+			if u.held or not u.target or u.target.is_deck:
+				return
+			for e in units:
+				if e.team != u.team and active(e) and not has(e, "cloak") and not has(e, "steady") and not e.c.fly and e.r < 15 and dist(u, e) <= 70 + e.r:
+					u.held = e
+					e.inside = u
+					e.atk = null
+					e.target = null
+					u.due = tick + 80
+					events.append({"type": "gulp", "x": e.x, "y": e.y, "tx": u.x, "ty": u.y, "team": u.team, "by": u.id})
+					return
+		"trap":
+			if traps.any(func(q: Dictionary) -> bool: return q["by"] == u.id):
+				return
+			u.due = tick + 160
+			traps.append({"x": u.x, "y": u.y, "team": u.team, "by": u.id, "dmg": 120 * u.might, "hold": 40, "id": _id})
+			_id += 1
+			events.append({"type": "trap", "x": u.x, "y": u.y, "team": u.team})
+		"mirror": # once: the strongest foe he sees, legends too proud for it
+			var best: Body = null
+			for e in units:
+				if e.team != u.team and active(e) and not e.c.once and not e.copy and not e.young and e.c.gift != "mirror" and dist(u, e) <= 170 + e.r \
+						and (not best or e.c.cost > best.c.cost or e.c.cost == best.c.cost and e.max_hp > best.max_hp):
+					best = e
+			if best:
+				u.due = NEVER
+				var v := _add(u.team, best.card, u.at, u.x + 26, u.y)
+				v.to = u.to
+				v.via = u.via
+				v.might = best.might
+				v.max_hp = best.max_hp
+				v.hp = ceilf(best.max_hp / 2)
+				v.copy = true
+				v.leaves = tick + 240
+				events.append({"type": "mirror", "x": v.x, "y": v.y, "team": u.team})
+
+
+## Who sits in the toad goes along with it, and comes out after a while, or when it dies
+func _digest(u: Body) -> void:
+	var e := u.held
+	if e.hp > 0 and u.hp > 0 and tick < u.due:
+		e.x = u.x
+		e.y = u.y
+		return
+	u.held = null
+	e.inside = null
+	if e.hp <= 0:
+		return
+	u.due = tick + 100
+	e.at = u.at
+	e.to = u.to
+	e.via = u.via
+	e.x = u.x
+	e.y = u.y + (u.r + e.r) * (1 if u.team else -1)
+	e.stun = 14
+	events.append({"type": "spit", "x": e.x, "y": e.y, "team": e.team})
+	if u.hp > 0:
+		_hurt(e, 80 * u.might, "", u)
+
+
+## The first foe who steps on it is held
+func _step_traps() -> void:
+	for q: Dictionary in traps.duplicate():
+		for e in units:
+			if e.team != q["team"] and active(e) and not e.c.fly and gap(e.x, e.y, q["x"], q["y"]) <= TRAP + e.r:
+				traps.erase(q)
+				_root(e, q["hold"])
+				_hurt(e, q["dmg"], "wear")
+				events.append({"type": "snap", "x": q["x"], "y": q["y"], "team": q["team"]})
+				break
+
+
 ## Whether e stands in the breath of u, who looks at nx, ny
 func _in_breath(u: Body, a: AttackDef, nx: float, ny: float, e: Body) -> bool:
 	var ahead := (e.x - u.x) * nx + (e.y - u.y) * ny
@@ -877,7 +1068,7 @@ func _breathe(u: Body, hit: AttackDef.Hit, dmg: float) -> void:
 		_hurt(e, dmg, "", u)
 		if e.hp > 0:
 			if a.root:
-				e.rooted = tick + a.root
+				_root(e, a.root)
 			_push(u, e, hit.heavy)
 		elif a.raises and e.leaves == Body.NEVER and not e.c.heir and not has(e, "undying"):
 			var risen := _add(u.team, a.raises, e.at, e.x, e.y)
@@ -936,9 +1127,9 @@ func _explode(u: Body, dmg: float, radius: float, against: int) -> void:
 ## What works on a unit by itself, even while it is stunned
 func _wear(u: Body) -> void:
 	if u.hp > 0 and u.c.regen:
-		u.hp = minf(u.max_hp, u.hp + u.c.regen / Rules.TPS)
+		_heal(u, u.c.regen / Rules.TPS)
 	if u.hp > 0 and has(u, "renew"):
-		u.hp = minf(u.max_hp, u.hp + u.max_hp * 0.12 / Rules.TPS)
+		_heal(u, u.max_hp * 0.12 / Rules.TPS)
 	if u.sick > tick and tick % 10 == 0:
 		_hurt(u, 20, "wear")
 	var land := under(u)
@@ -946,7 +1137,7 @@ func _wear(u: Body) -> void:
 		var burn := _power(land, "burn", u.team, false)
 		if burn:
 			_hurt(u, burn / 2, "wear")
-		u.hp = minf(u.max_hp, u.hp + _power(land, "mend", u.team, true) / 2)
+		_heal(u, _power(land, "mend", u.team, true) / 2)
 	if u.leaves <= tick:
 		u.hp = 0
 	_fall(u)
@@ -970,10 +1161,24 @@ func _fall(u: Body) -> void:
 		u.stun = 16
 		events.append({"type": "aura", "x": u.x, "y": u.y, "team": u.team})
 		return
+	if u.c.returns and u.leaves == Body.NEVER and u.egg <= tick: # his soul waits in a casket; who breaks it is rid of him
+		u.egg = tick + u.c.returns
+		u.hp = EGG * u.might
+		u.atk = null
+		u.target = null
+		u.auras.clear()
+		events.append({"type": "casket", "x": u.x, "y": u.y, "team": u.team})
+		return
 	u.fallen = true
 	for v in units:
+		if v.c.fury and v != u and v.team == u.team and u.c.tribe == "goblin" and v.at == u.at and active(v):
+			v.edge += v.c.fury
+			events.append({"type": "fury", "x": v.x, "y": v.y, "team": v.team})
+		if v.c.webs and u.webbed > tick and v.team != u.team and active(v) and not v.young and dist(v, u) <= 130 + u.r:
+			_hatch(v, u)
+			u.webbed = 0
 		if v.c.feast and v.team != u.team and active(v) and dist(v, u) <= 110 + u.r:
-			v.hp = minf(v.max_hp, v.hp + v.c.feast * v.might)
+			_heal(v, v.c.feast * v.might)
 			v.fed = mini(6, v.fed + 1)
 			events.append({"type": "mend", "x": v.x, "y": v.y, "team": v.team})
 	if u.c.blast and not u.burst:
@@ -997,6 +1202,18 @@ func _fall(u: Body) -> void:
 		events.append({"type": "aura", "x": u.x, "y": u.y, "team": u.team})
 	elif u.leaves == Body.NEVER and _power(land, "raise", u.team, false) and tick >= land.raise_at:
 		_raise(land, u)
+
+
+## A small spider creeps out of who died in the web
+func _hatch(queen: Body, dead: Body) -> void:
+	var v := _add(queen.team, queen.card, dead.at, dead.x, dead.y)
+	v.young = true
+	v.r = 9
+	v.max_hp = 160 * queen.might
+	v.hp = v.max_hp
+	v.might = 0.35 * queen.might
+	v.leaves = tick + RISEN
+	events.append({"type": "raise", "x": v.x, "y": v.y, "team": v.team})
 
 
 ## Who falls under the tree of their own side gets up again with half of the health; then the tree rests
@@ -1063,6 +1280,17 @@ func _step_unit(u: Body) -> void:
 	if u.spawn > 0:
 		u.spawn -= 1
 		return
+	if u.inside or u.asleep > tick:
+		u.atk = null
+		return
+	if u.egg:
+		if u.egg > tick:
+			return
+		u.egg = 0
+		u.hp = u.max_hp / 2
+		u.stun = 16
+		events.append({"type": "risen", "x": u.x, "y": u.y, "team": u.team})
+		return
 	if u.stun > 0:
 		u.stun -= 1
 		return
@@ -1094,7 +1322,7 @@ func _step_unit(u: Body) -> void:
 
 ## Two who meet for the first time do not strike at once. Both stand as long, whoever they are; a blow ends it
 func _greet(u: Body, t: Body) -> bool:
-	if not rules.greet or t.is_deck or dist(u, t) >= (150 if u.c.ranged else 100):
+	if not rules.greet or t.is_deck or u.c.hides or t.c.hides or dist(u, t) >= (150 if u.c.ranged else 100):
 		return false
 	for q: Array in [[u, t], [t, u]]:
 		var b: Body = q[0]
@@ -1126,6 +1354,9 @@ func _approach(u: Body, t: Body) -> void:
 		_throw_hook(u)
 	if _crowded(u):
 		return
+	if u.c.hides and not u.leapt and not t.is_deck and u.rooted <= tick and dist(u, t) <= 120 and t.at == u.at:
+		u.leapt = true
+		_spring(u, t, -1)
 	if dist(u, t) > _reach(u, t):
 		_walk(u, t.x, t.y)
 		return
@@ -1173,7 +1404,7 @@ func _travel(u: Body) -> void:
 
 
 func _separate() -> void:
-	var us: Array[Body] = units.filter(func(u: Body) -> bool: return u.hp > 0)
+	var us: Array[Body] = units.filter(func(u: Body) -> bool: return u.hp > 0 and not u.inside)
 	for i in us.size():
 		var a := us[i]
 		for j in range(i + 1, us.size()):
@@ -1332,6 +1563,7 @@ func _move() -> void:
 	_thunder()
 	_dragon()
 	_step_fires()
+	_step_traps()
 	for u: Body in units.duplicate():
 		_step_gift(u)
 		_wear(u)
@@ -1371,6 +1603,11 @@ func step() -> void:
 			events.append({"type": "death", "x": u.x, "y": u.y, "team": u.team, "id": u.id})
 			u.target = null
 			u.whom = null
+			if u.held: # its belly opens
+				_digest(u)
+			if u.inside:
+				u.inside.held = null
+				u.inside = null
 	units.assign(units.filter(func(u: Body) -> bool: return u.hp > 0))
 	if not halted:
 		_step_lands()
