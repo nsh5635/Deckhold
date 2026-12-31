@@ -1,6 +1,10 @@
 {
 	"ko": ["달빛사냥꾼", "퇴근후한판", "졸린곰", "붉은망토", "야근요정", "도토리왕", "검은까마귀", "주말용사", "번개주먹", "감자전사", "새벽세시", "호두까기", "천천히가자", "여우비"],
 	"en": ["NightOwl_77", "LazyKnight", "MoonArcher", "xWolfpackx", "CoffeeFirst", "OneMoreGame", "TinyDragon", "SirNapsALot", "Mr_Pickles", "RustySword", "StormCrow99", "BreadWizard", "SilentFox", "GG_Hannah"],
-	"ja": ["月見うさぎ", "おにぎり大王", "桜の騎士", "ねこぱんち", "星空カフェ", "雪だるま"],
-	"zh": ["今天不加班", "快乐的鱼", "一只小猫", "风吹麦浪", "深夜食堂", "小橘子", "不想上班", "铁血骑士", "奶茶骑士", "无敌小兔"]
+	"ja": ["月見うさぎ", "おにぎり大王", "桜の騎士", "ねこぱんち", "星空カフェ", "雪だるま", "抹茶プリン", "夜更かし侍", "もふもふ隊長", "風の旅人", "三日月", "からあげ王"],
+	"zh_CN": ["今天不加班", "快乐的鱼", "一只小猫", "风吹麦浪", "深夜食堂", "小橘子", "不想上班", "铁血骑士", "奶茶骑士", "无敌小兔"],
+	"zh_TW": ["珍珠奶茶", "夜貓子騎士", "臺灣黑熊", "愛睡覺的龍", "雨天散步", "鹹酥雞大王", "月光獵人", "慢慢來", "小籠包", "風之劍士"],
+	"fr": ["Café_Noir", "PetitDragon", "LaBaguette", "Étoile_du_Nord", "ChevalierZen", "Renard_Bleu", "Crêpe_Party", "MinuitPile", "Léon_le_Lion", "VieuxGrimoire"],
+	"es": ["LoboNocturno", "SeñorCactus", "Siesta_Pro", "ElDragónRojo", "Niña_Fuego", "ReyDelMate", "Búho_77", "CaballeroZ", "SolYSombra", "TortillaKing"],
+	"de": ["Nachteule", "KäseKönig", "SchwarzerRabe", "BrezelRitter", "Müde_Katze", "Sturmwolf", "Kaffeepause", "DerGrüneBär", "Löwenherz_9", "Feierabend"]
 }

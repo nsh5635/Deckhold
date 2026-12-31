@@ -6,6 +6,7 @@ signal done
 
 const ROUND := 5.0 ## seconds for showing one thing
 const WIDE := 400.0
+const SWIPE := 45.0 ## a finger that moves so far sideways turns the page
 const HIGH := 400.0 ## of the small table
 const CARD := Vector2(78, 107)
 const UNIT := "paladin"
@@ -27,6 +28,8 @@ var next: GoldButton
 var _rules: Rules
 var _faces: CardFaces
 var _t: float
+var _from := Vector2.INF ## where the finger came down
+var _pull := 0.0 ## how far the page is drawn aside
 var _origin: Vector2
 var _pictures: Dictionary[String, Texture2D] = {}
 
@@ -47,6 +50,8 @@ func _init(rules: Rules, faces: CardFaces) -> void:
 
 func open() -> void:
 	at = 0
+	_pull = 0
+	_from = Vector2.INF
 	_turn()
 	visible = true
 
@@ -61,10 +66,30 @@ func on() -> void:
 		done.emit()
 
 
-## Back by one, if this is not the first
-func back() -> void:
-	at = maxi(at - 1, 0)
-	_turn()
+## On or back by one as with the leaf of a book
+func turn(way: int) -> void:
+	if way < 0 and at == 0:
+		return
+	_pull = signf(way) * size.x * 0.6 # the next one comes from the side
+	if way > 0:
+		on()
+	else:
+		Sound.play("tap")
+		at -= 1
+		_turn()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_from = e.position
+		elif _from.is_finite():
+			var way: Vector2 = e.position - _from
+			_from = Vector2.INF
+			if absf(way.x) > SWIPE and absf(way.x) > absf(way.y):
+				turn(-1 if way.x > 0 else 1)
+	elif e is InputEventMouseMotion and _from.is_finite():
+		_pull = e.position.x - _from.x
 
 
 func _turn() -> void:
@@ -92,6 +117,8 @@ func _process(dt: float) -> void:
 
 func run(dt: float) -> void:
 	_t += dt
+	if not _from.is_finite():
+		_pull *= exp(-14 * dt)
 	queue_redraw()
 
 
@@ -102,6 +129,7 @@ func _draw() -> void:
 	var mid := size.x / 2
 	for i in PAGES.size():
 		draw_circle(Vector2(mid + (i - 1.5) * 20, _origin.y - 72), 5, Goth.LIGHT if i == at else Color(1, 1, 1, 0.25), true, -1, true)
+	draw_set_transform(Vector2(_pull, 0))
 	var title: String = PAGES[at][0]
 	Goth.serif(self, Words.of(title), Vector2(mid, _origin.y - 34), Style.fit(title, 28, size.x - 30, Goth.SERIF))
 	draw_style_box(Style.box(Color("171b26"), 18, Color("6b5523"), 2), Rect2(_origin, Vector2(WIDE, HIGH)))

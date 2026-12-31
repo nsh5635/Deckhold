@@ -8,9 +8,8 @@ var _faces: CardFaces
 var _card: CardDef
 var _face: Texture2D
 var _me: Profile
-var _packs: Packs ## then a card that is not owned stands there as a black shape in the light of its grade
+var _packs: Packs ## then those that are owned shine, and the others lie there without light
 var _growth: Growth
-var _shape: Texture2D
 var _glint: Glint
 
 
@@ -27,6 +26,11 @@ func _init(card: CardDef, faces: CardFaces, on: Callable, me: Profile = null, pa
 	_growth = growth
 
 
+## Its picture, or null while it is on its way
+func face() -> Texture2D:
+	return _face
+
+
 static func picture_of(card: CardDef) -> Texture2D:
 	return CardFaces.portrait(card.id) if card.is_unit() else CardFaces.picture(card.id)
 
@@ -36,15 +40,9 @@ func _notification(what: int) -> void:
 		_glint.fit(Rect2(Vector2.ZERO, size))
 	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_READY:
 		_face = null
-		_shape = null
-		var hidden := _packs and not _me.count(_card.id)
-		set_process(is_visible_in_tree() and not hidden)
+		set_process(is_visible_in_tree())
 		if is_visible_in_tree():
-			if hidden:
-				_shape = shape_of(_card)
-				queue_redraw()
-			else:
-				_faces.ask(_card.id, "mid")
+			_faces.ask(_card.id, "mid")
 
 
 func _process(_dt: float) -> void:
@@ -58,37 +56,33 @@ func _process(_dt: float) -> void:
 				add_child(_glint)
 
 
-## A unit without its background, else the painting of the card
-static func shape_of(card: CardDef) -> Texture2D:
-	var file := "%s/%s/hero.webp" % [UnitLibrary.FOLDER, card.id]
-	return load(file) if card.is_unit() and ResourceLoader.exists(file) else picture_of(card)
+## Light round a card that is owned, in the colour of its grade
+func _shine(r: Rect2) -> void:
+	var light := Color(_packs.grades[_packs.grade(_card.id)]["color"])
+	var halo := Style.box(Color(light, 0.9), 9)
+	halo.shadow_color = Color(light, 0.55)
+	halo.shadow_size = 9
+	draw_style_box(halo, r.grow(2))
 
 
-func _draw_shape(r: Rect2) -> void:
-	var grade: Dictionary = _packs.grades[_packs.grade(_card.id)]
-	var light := Color(grade["color"])
-	draw_style_box(Style.box(Color("10161a"), 7, Color(light, 0.55), 1), r)
-	var c := Vector2(r.size.x / 2, r.size.y * 0.42)
-	draw_style_box(Style.box(Color(light, 0.16), 6), r.grow(-3))
-	for far: float in [0.8, 0.5]:
-		Goth.light(self, c, r.size.x * far, 1.0 if is_pressed() else 0.85, light)
-	if _shape and _card.is_unit():
-		var room := Rect2(6, 8, r.size.x - 12, r.size.y - 48)
-		var s := _shape.get_size()
-		var k := minf(room.size.x / s.x, room.size.y / s.y)
-		draw_texture_rect(_shape, Rect2(room.position + Vector2((room.size.x - s.x * k) / 2, room.size.y - s.y * k), s * k), false, Color(0.01, 0.012, 0.02))
-	elif _shape:
-		Style.picture(self, _shape, Rect2(c - Vector2.ONE * r.size.x * 0.3, Vector2.ONE * r.size.x * 0.6), r.size.x * 0.299, Color(0.2, 0.2, 0.23))
-		Style.write(self, "?", c, 34, Color(light, 0.8))
-	Style.write(self, _card.name, Vector2(c.x, r.size.y - 30), Style.fit(_card.name, 13, r.size.x - 10), Style.CREAM)
-	Style.write(self, grade["name"], Vector2(c.x, r.size.y - 13), Style.fit(grade["name"], 11, r.size.x - 10), light)
+## One that is still to be found: its light is out
+func _draw_out(r: Rect2) -> void:
+	if _face:
+		draw_texture_rect(_face, r, false, Color(0.34, 0.35, 0.39))
+	draw_style_box(Style.box(Color(0.03, 0.04, 0.05, 0.15 if _face else 0.8), 7, Color(1, 1, 1, 0.1), 1), r)
+	var c := Vector2(r.size.x / 2, r.size.y * 0.36)
+	draw_circle(c, 17, Color(0.02, 0.03, 0.04, 0.8), true, -1, true)
+	Style.icon(self, "lock", c, 19, Color("8d8a80"))
+	Style.write(self, _card.name, Vector2(c.x, r.size.y - 15), Style.fit(_card.name, 13, r.size.x - 10), Color("a5a092"), 0.5, 1)
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if _packs and not _me.count(_card.id):
-		_draw_shape(r)
+		_draw_out(r)
 		return
+	if _packs:
+		_shine(r)
 	if _face:
 		var none := _me and not _me.count(_card.id)
 		draw_texture_rect(_face, r, false, Color(0.3, 0.32, 0.36) if none else Color(0.8, 0.8, 0.8) if is_pressed() else Color.WHITE)

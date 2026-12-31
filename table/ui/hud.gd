@@ -28,6 +28,7 @@ var _basics: RulesView ## the rules before the first lesson
 var _summon: SummonSheet
 var _end: FinaleView
 var _coach: Coach
+var _craft: CraftView
 var _castles: CastleView
 var _packs: Packs
 var _leave: Button ## the way out of a match
@@ -60,6 +61,7 @@ func _ready() -> void:
 	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, dust, me)
 	_seek = SeekView.new(choice, rules, me)
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
+	_craft = CraftView.new(choice, rules, _fight.faces, me)
 	_castles = CastleView.new(me, rules)
 	_card = CardSheet.new(rules, _fight.faces, packs, choice.growth, dust, me)
 	_card.go.connect(_go)
@@ -79,7 +81,7 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -125,7 +127,7 @@ func _ready() -> void:
 	_top.auto_pressed.connect(func() -> void:
 		_fight.auto = not _fight.auto
 		_top.set_auto(_fight.auto)
-		_top.say(0, "자동 전투 켬" if _fight.auto else "자동 전투 끔", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요"))
+		_top.switched.say("자동 켜짐" if _fight.auto else "수동", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요", _fight.auto))
 	_fight.told.connect(_enter)
 	_fight.told.connect(_top.tell)
 	_hand.land_asked.connect(_top.ask_land)
@@ -196,8 +198,6 @@ func _back() -> void:
 		_card.visible = false
 	elif _shop.odds.visible and _now == _shop:
 		_shop.odds.hide()
-	elif _decks.swap.visible and _now == _decks:
-		_decks.swap.hide()
 	elif _now == _opening:
 		_go("lobby")
 	elif _now == _lobby:
@@ -214,7 +214,7 @@ func _back() -> void:
 	elif _end.visible:
 		_open(_lobby)
 	elif _basics.visible:
-		_basics.back()
+		_basics.turn(-1)
 	elif _pause.visible or _summon.visible:
 		_resume()
 	else:
@@ -248,7 +248,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _basics, _summon, _pause] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _craft, _castles, _book, _pack, _basics, _summon, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -303,6 +303,8 @@ func _go(where: String) -> void:
 			_open(_seek)
 		"deck":
 			_open(_decks)
+		"craft":
+			_open(_craft)
 		"castle":
 			_open(_castles)
 		"book":
@@ -408,7 +410,7 @@ func _make_menus() -> void:
 			me.tongue = q[0]
 			me.keep()
 			if Words.now != q[0]:
-				spoken.emit(q[0]), load("res://art/flags/%s.png" % q[0]))
+				spoken.emit(q[0]), Words.flag(q[0]))
 	_menus["tongue"] = t
 	var version := Style.label(Words.of("덱홀드 %s") % ProjectSettings.get_setting("application/config/version") + (" · " + Words.of("시험판") if Trial.on else ""), 14, Style.SOFT, Style.TEXT)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -371,13 +371,21 @@ func _check_own_cards(rules: Rules) -> void:
 	_ok(choice.dealt().size() == 16 and choice.dealt().all(func(id: String) -> bool: return me.count(id) > 0), "and can be played")
 	for tribe: String in rules.tribes:
 		_ok(not choice.can(tribe) and choice.missing(tribe).size() > 0, tribe + ": locked at first")
-	_ok(choice.others("scout").is_empty(), "nothing to change yet")
+	var full := me.own_cards + me.own_lands
+	_ok(full.size() == 16 and not choice.fits(full, 0, "scout"), "no card twice")
 	me.gain(["vampire", "land_lava", "cloak"])
-	_ok(choice.others("scout") == ["vampire", "cloak"] and choice.others("land_ice") == ["land_lava"] and choice.others("ward") == ["cloak"] and choice.others("firestorm") == [], "a card changes for one of its kind, a unit also for an enchantment while there are few of them")
+	_ok(choice.fits(full, 0, "vampire") and choice.fits(full, 0, "cloak") and not choice.fits(full, 0, "land_lava") and choice.fits(full, 14, "land_lava") and not choice.fits(full, 14, "vampire") and choice.fits(full, 13, "cloak") and not choice.fits(full, 13, "vampire"), "a land lies among the lands, and two enchantments stay")
 	choice.swap("scout", "cloak")
-	_ok(choice.charms() == ["cloak", "ward", "flame"] and choice.hand().size() == 11 and choice.dealt().size() == 16 and choice.others("ward") == ["scout", "vampire"], "now it holds three enchantments, and there are units for them")
+	_ok(choice.charms() == ["cloak", "ward", "flame"] and choice.hand().size() == 11 and choice.dealt().size() == 16 and choice.fits(me.own_cards + me.own_lands, 13, "vampire"), "now it holds three enchantments, and a unit may take the place of one")
 	choice.swap("cloak", "scout")
 	_ok(choice.charms() == ["ward", "flame"] and choice.hand().size() == 12 and choice._whole(me.own_cards, me.own_lands), "and two again")
+	var before := me.own_cards + me.own_lands
+	var holes := before.duplicate()
+	holes[2] = ""
+	_ok(not choice.settle(holes) and "" not in me.own_cards and choice.fits(holes, 2, "vampire"), "a deck with a free place is not kept")
+	holes[2] = "cloak"
+	_ok(choice.settle(holes) and choice.charms().size() == 3 and me.own_cards[-3] == "cloak" and Profile.new(file).own_cards == me.own_cards, "a whole one is, the enchantments at its end")
+	_ok(choice.settle(before) and choice.charms().size() == 2, "and changed back")
 	var gone := choice.dealt()
 	choice.welcome()
 	_ok(me.parcel.size() == 16 and me.parcel.all(func(id: String) -> bool: return id in gone) and Profile.new(file).parcel == me.parcel, "the first pack holds the first deck and is kept")
@@ -996,7 +1004,7 @@ func _check_foes(rules: Rules) -> void:
 				_ok(false, "an opponent: %s %s" % [f.name, f.deck])
 				return
 		_ok(sums["hard"] / 18.0 > sums["easy"] / 11.0, "strong opponents have the better cards: %s" % sums)
-	_ok(tongues.size() == 4, "names of four languages")
+	_ok(tongues.size() == Words.TONGUES.size(), "names of all languages")
 
 
 ## Nothing is lost when the phone goes out in the middle of keeping

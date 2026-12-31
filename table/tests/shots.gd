@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked swap own signed records altar gather2 burst2 common rare epic wait legend ten first rip:<hundredths of a second> breath:<tribe>[:<seconds after it began>] ladies:<cards with - between them>[:<seconds>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked craft craft2 craft3 auto out own signed records altar gather2 burst2 common rare epic wait legend ten first rip:<hundredths of a second> breath:<tribe>[:<seconds after it began>] ladies:<cards with - between them>[:<seconds>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -171,9 +171,33 @@ func _shot_own() -> void:
 	await _page("deck", Choice.OWN)
 
 
-func _shot_swap() -> void:
-	await _page("deck", Choice.OWN)
-	_main.hud._decks.swap.ask(_main.hud.choice.hand()[0])
+func _craft() -> CraftView:
+	_main.hud._open(_main.hud._craft)
+	await create_timer(1.0).timeout
+	return _main.hud._craft
+
+
+func _shot_craft() -> void:
+	await _craft()
+
+
+## A card on its way up
+func _shot_craft2() -> void:
+	var v: CraftView = await _craft()
+	v._card = v._on_shelf[2]
+	v._seat = -1
+	v._carry()
+	v._finger = Vector2(210, 260)
+	v._seek()
+	v._renew()
+	await create_timer(0.3).timeout
+
+
+## Two places are free
+func _shot_craft3() -> void:
+	var v: CraftView = await _craft()
+	v.take(4)
+	v.take(15)
 	await create_timer(0.4).timeout
 
 
@@ -1033,3 +1057,22 @@ func _shot_squad(what: String) -> void:
 	for x: float in [-50, -17, 17, 50]:
 		g._add(1, "goblin_warrior", 2, mid.x + x, mid.y - 30).spawn = 0
 	_go(what.get_slice(":", 2).to_float())
+
+
+## Played by the computer, just switched on; switched off again
+func _shot_auto() -> void:
+	await _shot_play()
+	_main.hud._top.auto_pressed.emit()
+	_main.hud._top.switched._t = 0.5
+	_main.hud._top.switched.set_process(false)
+	_main.hud._top.switched.queue_redraw()
+
+
+## Only what was gathered shines
+func _shot_out() -> void:
+	_main.hud.me.trial_cards = false
+	_main.hud.me.gain(["paladin", "land_ice", "vampire", "longshot"])
+	await _page("army")
+	await create_timer(1.0).timeout
+	_main.hud._menus["army"]._scroll.scroll_vertical = 430
+	await create_timer(1.0).timeout

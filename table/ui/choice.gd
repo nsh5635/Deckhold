@@ -178,17 +178,33 @@ func swap(out: String, into: String) -> void:
 	changed.emit()
 
 
-## Owned cards that could take the place of this one, the dearest last: those of its kind, then an enchantment for a unit and
-## the other way round as long as the deck keeps the right number of enchantments
-func others(card: String) -> Array:
-	var c := _rules.cards[card]
-	var magic := _me.own_cards.filter(_is_charm).size()
-	var list: Array = _me.owned(_rules.cards.keys()).filter(func(id: String) -> bool:
-		var d := _rules.cards[id]
-		return id not in _me.own_cards and id not in _me.own_lands \
-			and ([d.is_unit(), d.aura > 0, d.land != ""] == [c.is_unit(), c.aura > 0, c.land != ""] or c.is_unit() and d.aura and magic < _rules.charms or c.aura and d.is_unit() and magic > _rules.charms_least))
-	list.sort_custom(func(a: String, b: String) -> bool: return [int(_is_charm(a) != (c.aura > 0)), _rules.cards[a].cost, a] < [int(_is_charm(b) != (c.aura > 0)), _rules.cards[b].cost, b])
-	return list
+## Whether this card may lie at this place of the own deck, "" for a free place, the lands at the end: a land only among the
+## lands, and not so many units and spells that the least number of enchantments has no room, or the other way round
+func fits(table: Array, at: int, card: String) -> bool:
+	if card in table:
+		return false
+	var cards := table.slice(0, table.size() - _rules.grounds)
+	if (_rules.cards[card].land != "") != (at >= cards.size()):
+		return false
+	if at >= cards.size():
+		return true
+	cards[at] = card
+	var magic := cards.filter(_is_charm).size()
+	return magic <= _rules.charms and cards.size() - cards.count("") - magic <= cards.size() - _rules.charms_least
+
+
+## Keeps the own deck as it lies on the table. False, and nothing happens, when it cannot be played like that
+func settle(table: Array) -> bool:
+	var cards := table.slice(0, table.size() - _rules.grounds)
+	cards = cards.filter(func(id: Variant) -> bool: return not _is_charm(id)) + cards.filter(_is_charm)
+	var grounds := table.slice(cards.size())
+	if not _whole(cards, grounds):
+		return false
+	_me.own_cards.assign(cards)
+	_me.own_lands.assign(grounds)
+	_me.keep()
+	changed.emit()
+	return true
 
 
 func deck_name(key: String = deck) -> String:

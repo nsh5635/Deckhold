@@ -1,6 +1,6 @@
 class_name DeckView
 extends PlainPage
-## Which deck to play with, and every card that is in it. Cards of the own deck can be changed for others that are owned.
+## Which deck to play with, and every card that is in it. The own deck is made on a page of its own.
 
 const SIGNS := {Choice.OWN: "cards", Choice.CHANCE: "auto"}
 const HIGH := 50.0
@@ -12,7 +12,7 @@ var _cards := VBoxContainer.new()
 var _picks: Array[Button] = []
 var _done: GoldButton
 var _shown: String ## the deck whose cards lie here; one that is still locked can be looked at
-var swap: SwapSheet
+var craft: GoldButton ## leads to where the own deck is made
 var _castle: Button
 var slots: Array[Button] = []
 
@@ -40,8 +40,6 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 		if _choice.can(_shown):
 			go.emit("back"))
 	add_child(_done)
-	swap = SwapSheet.new(choice, rules, faces, me, asked.emit)
-	add_child(swap)
 	choice.changed.connect(_fill)
 	me.changed.connect(func() -> void: _castle.queue_redraw())
 	_shown = choice.deck
@@ -50,7 +48,6 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 
 func open() -> void:
 	super()
-	swap.hide()
 	_shown = _choice.deck
 	_fill()
 
@@ -119,7 +116,10 @@ func _fill() -> void:
 	else:
 		if _shown == Choice.OWN:
 			_slots()
-			_tell("카드를 누르면 가진 다른 카드로 바꿀 수 있습니다.")
+			craft = GoldButton.new("카드 끌어서 덱 고치기", "cards", go.emit.bind("craft"))
+			craft.mouse_filter = MOUSE_FILTER_PASS
+			craft.custom_minimum_size.y = 60
+			column.add_child(craft)
 		elif not _choice.can(_shown):
 			_tell(Words.of("어두운 카드 %d장을 카드팩에서 얻으면 이 덱이 열립니다.") % _choice.missing(_shown).size())
 		var cards := _choice._list(_shown, "cards")
@@ -220,4 +220,4 @@ func _tell(text: String) -> void:
 func _row(cards: Array, columns: int) -> void:
 	var g := grid(columns)
 	for id: String in cards:
-		g.add_child(CardCell.new(_rules.cards[id], _faces, swap.ask if _shown == Choice.OWN and not _rules.cards[id].spell or _shown == Choice.OWN and _rules.cards[id].aura else asked.emit, _me, null, _choice.growth))
+		g.add_child(CardCell.new(_rules.cards[id], _faces, asked.emit, _me, null, _choice.growth))

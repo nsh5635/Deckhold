@@ -3,7 +3,7 @@ extends RefCounted
 ## Whom the player meets in a match: a computer player with a people, a deck and a skill. Foes finds them.
 
 var name: String ## invented, like the names of a book
-var tongue: String ## of the name: ko, en, ja or zh
+var tongue: String ## of the name, as in Words.TONGUES
 var level: int
 var trophies: int
 var tribe: String

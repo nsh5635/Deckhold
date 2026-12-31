@@ -22,6 +22,7 @@ const ROW := 104.0
 class Row:
 	var name: String
 	var font: Font
+	var flag: Texture2D
 	var face: String
 	var level: int
 	var trophies: int
@@ -71,7 +72,7 @@ func open() -> void:
 	queue_redraw()
 
 
-## Those who fly past, of four languages by turns, and at last the one who was found
+## Those who fly past, of all languages by turns, and at last the one who was found
 func _fill() -> void:
 	_rows.clear()
 	var names := _choice.foes.names
@@ -79,12 +80,13 @@ func _fill() -> void:
 	var from := randi() % 100
 	for i in LAST + 3:
 		var r := Row.new()
-		if i % 4 == 0:
+		if i % tongues.size() == 0:
 			tongues.shuffle()
-		var tongue: String = tongues[i % 4]
+		var tongue: String = tongues[i % tongues.size()]
 		var list: Array = names[tongue]
-		r.name = list[(from + i / 4) % list.size()]
+		r.name = list[(from + i / tongues.size()) % list.size()]
 		r.font = Words.font_of(tongue)
+		r.flag = Words.flag(tongue)
 		r.face = FACES[(from + i * 7) % FACES.size()]
 		r.level = maxi(1, _me.level + randi_range(-2, 3))
 		r.trophies = maxi(0, _me.trophies + randi_range(-60, 60))
@@ -93,8 +95,10 @@ func _fill() -> void:
 		if _rows[i].name == foe.name: # he is seen only once
 			_rows[i].name = _rows[i - 1].name
 			_rows[i].font = _rows[i - 1].font
+			_rows[i].flag = _rows[i - 1].flag
 	_rows[LAST].name = foe.name
 	_rows[LAST].font = Words.font_of(foe.tongue)
+	_rows[LAST].flag = Words.flag(foe.tongue)
 	_rows[LAST].face = OF[foe.tribe]
 	_rows[LAST].level = foe.level
 	_rows[LAST].trophies = foe.trophies
@@ -184,10 +188,10 @@ func _draw() -> void:
 	var flare := exp(-(v - 0.28) * 5) if v > 0.28 else 0.0
 	for line: Array in [[26 + 40 * flare, 0.16 + 0.4 * flare], [14, 0.35], [6, 1.0]]:
 		draw_line(a - Vector2(20, 10.7), b + Vector2(20, 10.7), Color("fff1c9", minf(line[1], 1)), line[0], true)
-	_plate(Vector2(size.x / 2, size.y - 236), Words.who(_me.name), Style.BOLD, _me.face, _me.level, _me.trophies, Color("1c4a39"), Color("0a1d18"), "")
+	_plate(Vector2(size.x / 2, size.y - 236), Words.who(_me.name), Style.BOLD, Words.now, _me.face, _me.level, _me.trophies, Color("1c4a39"), Color("0a1d18"), "")
 	if v > 0.28:
 		var s := clampf((v - 0.28) / 0.2, 0, 1)
-		_plate(Vector2(size.x / 2 - (1 - s) * (1 - s) * size.x, ScreenFit.top + 34), foe.name, Words.font_of(foe.tongue), OF[foe.tribe], foe.level, foe.trophies, Color("5a1c14"), Color("220907"),
+		_plate(Vector2(size.x / 2 - (1 - s) * (1 - s) * size.x, ScreenFit.top + 34), foe.name, Words.font_of(foe.tongue), foe.tongue, OF[foe.tribe], foe.level, foe.trophies, Color("5a1c14"), Color("220907"),
 			Words.of(_rules.tribes[foe.tribe]) + "   ·   ")
 	if v > 0.45: # VS falls on the line
 		var s := clampf((v - 0.45) / 0.17, 0, 1)
@@ -282,9 +286,18 @@ func _draw_row(c: Vector2, who: Row, strong: float, zoom: float) -> void:
 	var r := Rect2(c.x - 140, c.y - h / 2, h * 0.92, h)
 	_draw_face(_reel, who.face, r, strong)
 	var room := c.x * 2 - r.end.x - 24
-	Style.write(_reel, who.name, Vector2(r.end.x + 16, c.y - 14 * zoom), Style.fit(who.name, roundi(23 * zoom), room, who.font), Color(Style.CREAM, strong), 0, 0, who.font)
+	_draw_flag(_reel, who.flag, Vector2(r.end.x + 16, c.y - 14 * zoom), 22 * zoom, strong)
+	var after := r.end.x + 16 + 42 * zoom
+	Style.write(_reel, who.name, Vector2(after, c.y - 14 * zoom), Style.fit(who.name, roundi(23 * zoom), room - 42 * zoom, who.font), Color(Style.CREAM, strong), 0, 0, who.font)
 	var facts := _facts(who.level, who.trophies)
 	Style.write(_reel, facts, Vector2(r.end.x + 16, c.y + 17 * zoom), Style.fit(facts, 14, room), Color(Style.SAND, strong * 0.85), 0)
+
+
+## With its left edge at this point; as wide as one and a half times its height
+func _draw_flag(on: CanvasItem, flag: Texture2D, at: Vector2, high: float, strong: float = 1) -> void:
+	var r := Rect2(at - Vector2(0, high / 2), Vector2(high * 1.5, high))
+	Style.picture(on, flag, r, 3, Color(1, 1, 1, strong))
+	on.draw_style_box(Style.box(Color.TRANSPARENT, 3, Color(1, 1, 1, 0.55 * strong), 1), r)
 
 
 static func _facts(level: int, trophies: int) -> String:
@@ -299,13 +312,14 @@ func _draw_face(on: CanvasItem, unit: String, r: Rect2, strong: float) -> void:
 	on.draw_style_box(Style.box(Color.TRANSPARENT, 7, Color(Goth.GILT, strong), 2), r)
 
 
-func _plate(c: Vector2, who: String, font: Font, face: String, level: int, trophies: int, above: Color, below: Color, more: String) -> void:
+func _plate(c: Vector2, who: String, font: Font, tongue: String, face: String, level: int, trophies: int, above: Color, below: Color, more: String) -> void:
 	var half := 206.0 if more else 172.0
 	var r := Rect2(c - Vector2(half, 36), Vector2(half * 2, 72))
 	Goth.plate(self, r, above, below)
 	var q := Rect2(r.position + Vector2(40, 2), Vector2(62, 68))
 	_draw_face(self, face, q, 1)
 	var room := r.end.x - q.end.x - 50
-	Style.write(self, who, Vector2(q.end.x + 14, c.y - 12), Style.fit(who, 22, room, font), Style.CREAM, 0, 0, font)
+	_draw_flag(self, Words.flag(tongue), Vector2(q.end.x + 14, c.y - 12), 21)
+	Style.write(self, who, Vector2(q.end.x + 54, c.y - 12), Style.fit(who, 22, room - 40, font), Style.CREAM, 0, 0, font)
 	var facts := more + _facts(level, trophies)
 	Style.write(self, facts, Vector2(q.end.x + 14, c.y + 15), Style.fit(facts, 14, room), Style.SAND, 0)

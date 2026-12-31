@@ -14,6 +14,7 @@ const LOW := 1.15
 const SIDE := 0.26
 const MEASURE := 0.82 ## the angle at which the whole table is measured
 const FIRST := {"polar": 1.0754, "turn": 0.051, "zoom": 1.1546, "dx": 0.0, "dz": 0.0} ## where the owner left it on 12-24
+const WIDEST := 2.08 ## of the screen's 2
 const DASH := 0.95 ## seconds that a look at a great skill takes
 const BACK := 1.1 ## so much farther away for each step that they rise
 const FILE := "user://camera.json"
@@ -32,6 +33,10 @@ var _close := 1.0 ## of this map, how much nearer or farther than its rim asks f
 var room := Vector2(90, 680) ## the part of the screen between the clock and the hand
 var fight := false ## follows the fight instead of the hand
 var staged := false ## shows a scene; the hand cannot move it
+var fixed := false: ## stands still as the project's owner set it: no hand moves it; after a look from nearby it comes back there
+	set(on):
+		fixed = on
+		refit()
 var focus := Vector3(0, 0.3, 0)
 var above: float ## how far those who fight there rise over a person: the eye goes up and back for a dragon
 var now := Pose.new()
@@ -137,10 +142,11 @@ func _middle() -> float:
 
 func _table_pose() -> Pose:
 	var p := Pose.new()
-	p.at = _whole.at + Vector3(_own["dx"], 0, _own["dz"])
-	p.polar = clampf(_own["polar"] - _tilt, HIGH, LOW)
-	p.turn = clampf(_own["turn"], -SIDE, SIDE)
-	p.far = _whole.far * clampf(_own["zoom"], NEAREST, FARTHEST)
+	var own := FIRST if fixed else _own
+	p.at = _whole.at + Vector3(own["dx"], 0, own["dz"])
+	p.polar = clampf(own["polar"] - _tilt, HIGH, LOW)
+	p.turn = clampf(own["turn"], -SIDE, SIDE)
+	p.far = _whole.far * clampf(own["zoom"], NEAREST, FARTHEST)
 	p.slide = _middle()
 	return p
 
@@ -196,6 +202,8 @@ func _measure() -> Pose:
 		p.at = eye - way * (eye.y / way.y)
 		p.at.y = 0
 	p.far *= _close
+	while _close < 1 and _box(p).size.x > WIDEST: # nearer, but the castles at the sides stay in the picture
+		p.far *= 1.01
 	return p
 
 
@@ -238,7 +246,7 @@ func on_table(at: Vector2, height: float) -> Vector3:
 # ---- the hand
 
 func drag(by: Vector2) -> void:
-	if staged:
+	if staged or fixed:
 		return
 	if fight:
 		now.turn -= by.x * TAU / screen.y
@@ -250,7 +258,7 @@ func drag(by: Vector2) -> void:
 
 
 func zoom(by: float) -> void:
-	if staged:
+	if staged or fixed:
 		return
 	_glide = 1
 	now.far = clampf(now.far * by, 1.6 if fight else _whole.far * NEAREST, _whole.far * FARTHEST)
@@ -258,14 +266,14 @@ func zoom(by: float) -> void:
 
 ## Two fingers push the table; only from nearer can it be moved aside
 func slide_by(by: Vector2) -> void:
-	if fight or staged:
+	if fight or staged or fixed:
 		return
 	var k := 2 * tan(deg_to_rad(FOV / 2)) * now.far / screen.y
 	now.at += Basis(Vector3.UP, now.turn) * Vector3(-by.x * k, 0, -by.y * k / maxf(0.35, cos(now.polar)))
 
 
 func let_go() -> void:
-	if fight or staged:
+	if fight or staged or fixed:
 		return
 	_own = {"polar": now.polar + _tilt, "turn": now.turn, "zoom": now.far / _whole.far, "dx": now.at.x - _whole.at.x, "dz": now.at.z - _whole.at.z}
 	_keep()
@@ -290,7 +298,7 @@ func run(dt: float) -> void:
 		now.at = focus
 	elif not staged:
 		var free := clampf((1 - now.far / _whole.far) / 0.4, 0, 1)
-		now.at.x = clampf(now.at.x, -1.6 * free, 1.6 * free)
+		now.at.x = clampf(now.at.x, _whole.at.x - 1.6 * free, _whole.at.x + 1.6 * free)
 		now.at.z = clampf(now.at.z, _whole.at.z - 2.4 * free, _whole.at.z + 2.4 * free)
 	RenderingServer.global_shader_parameter_set("near_fight", now.far + _rise * (BACK - 0.6) - 0.55 if fight and _glide == 1 else now.far - 0.22 if staged and now.polar > 1.2 else 0.0)
 	_dash += dt

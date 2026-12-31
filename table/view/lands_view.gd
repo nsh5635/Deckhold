@@ -85,7 +85,8 @@ func spread() -> void:
 
 
 func castle_at(team: int) -> Vector3:
-	return Vector3((field.near[rules.home(team)][0] - 220) / 100.0, 0, CASTLE_Z[team])
+	var p: Array = field.near[rules.home(team)]
+	return Vector3((p[0] - 220) / 100.0, 0, CASTLE_Z[team] + (p[1] - Field.CASTLE_Y[team]) / 100.0)
 
 
 ## On which side of a land its flag stands, seen from its middle; the sign of what it does is on the other one
@@ -292,6 +293,10 @@ func _road(a: int, b: int, via: float) -> Node3D:
 	var long := via > 0
 	var castle := a == Rules.OWN_DECK or b == Rules.FOE_DECK
 	var far := castle and absf(from[0] - to[0]) > 100
+	if castle and field.beside(a, b):
+		var none := Node3D.new() # they touch
+		_ground.add_child(none)
+		return none
 	var id := "path" if long else "lane" if far else "gangway" if castle else "bridge"
 	var n := _model(id, _ground)
 	if long:

@@ -16,6 +16,7 @@ var _bond_key: Array[String] = ["", ""]
 var _pause := IconButton.new("pause", stop_pressed.emit)
 var _eye := IconButton.new("eye", eye_pressed.emit)
 var _auto := AutoButton.new(auto_pressed.emit)
+var switched := BigWord.new()
 var _banner := Banner.new()
 var _sign := LandSign.new()
 var _omen := Omen.new()
@@ -35,7 +36,7 @@ func _init(fight: FightView) -> void:
 		_bonds[team].mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(_bonds[team])
 	_bonds[1].alignment = FlowContainer.ALIGNMENT_END
-	for c: Control in [_omen, _banner, _sign, _pause, _eye, _auto]:
+	for c: Control in [_omen, _banner, _sign, _pause, _eye, _auto, switched]:
 		add_child(c)
 
 
@@ -219,6 +220,7 @@ func run(dt: float) -> void:
 		worst = maxi(worst, LandsView.danger(g, n))
 	_alarm = move_toward(_alarm, 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.012) if worst == 2 and g.winner < 0 else 0.0, dt * 5)
 	_pause.position = Vector2(2, 10)
+	_eye.visible = not _fight.camera.fixed
 	_eye.position = Vector2(size.x - 50, 10)
 	_auto.position = Vector2(size.x - AutoButton.SIZE.x - 14, size.y - HandView.HIGH - AutoButton.SIZE.y - 8)
 	for team in 2:

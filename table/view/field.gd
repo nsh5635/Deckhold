@@ -7,6 +7,7 @@ const W := 89
 const H := 131
 const S := Shapes.S
 const CASTLE := Vector2i(95, 345) ## where the castles stand in the heights of FILE: x of ours, x of theirs
+const CASTLE_Y := Vector2i(612, 43) ## and how far down
 const KINDS: Array[String] = ["wheat", "forest", "canyon", "swamp", "ice"] ## the lands of a match that nobody has begun
 const FLAT := 34.0 ## thousandths: where people walk, every land is flat
 
@@ -53,12 +54,15 @@ func arrange(lands: Array[Land], roads: Array[Vector3]) -> void:
 		if n >= 1 and n <= 5 and not lands[n].kind:
 			continue
 		var from := roundi((here[0] - (CASTLE.x if n == 0 else CASTLE.y)) / 5.0) if n < 1 or n > 5 else 0
+		var down := roundi((here[1] - (CASTLE_Y.x if n == 0 else CASTLE_Y.y)) / 5.0) if n < 1 or n > 5 else 0
 		for j in range(maxi(0, ceili((here[1] - here[3]) / 5.0)), mini(H - 1, floori((here[1] + here[3]) / 5.0)) + 1):
 			for i in range(maxi(0, ceili((here[0] - here[2]) / 5.0)), mini(W - 1, floori((here[0] + here[2]) / 5.0)) + 1):
-				_now[j * W + i] = _model[j * W + i - from] if n < 1 or n > 5 else FLAT
+				_now[j * W + i] = _model[clampi(j - down, 0, H - 1) * W + i - from] if n < 1 or n > 5 else FLAT
 	for road in roads: # x, y = the two places, z = where the long way round runs
 		var a := int(road.x)
 		var b := int(road.y)
+		if beside(a, b):
+			continue
 		var e := ends(a, b)
 		var line: Array[Vector2] = [Vector2(e.x, e.y), Vector2(e.x, e.z)]
 		var high := 74
@@ -83,6 +87,11 @@ static func lane(a: int, b: int) -> Array[Vector2]:
 	if b == 6:
 		out = [Vector2(194, 94), Vector2(298, 56)]
 	return out if a < b else [out[1], out[0]] as Array[Vector2]
+
+
+## A castle that stands at the side of its land needs no bridge
+func beside(a: int, b: int) -> bool:
+	return (a == 0 or b == 6) and absf(near[a][1] - near[b][1]) < near[a][3] + near[b][3] - 10
 
 
 ## Where a bridge between two places runs: x, and y at both ends

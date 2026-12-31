@@ -10,6 +10,7 @@ const HOME := "ko"
 ## as Godot names it, its own name, and the font that has its letters; "" where our own fonts and those of ACCENTS do
 const TONGUES: Array[Array] = [["ko", "한국어", ""], ["en", "English", ""], ["ja", "日本語", "ja"], ["zh_CN", "简体中文", "cn"], ["zh_TW", "繁體中文", "tw"],
 	["fr", "Français", ""], ["es", "Español", ""], ["de", "Deutsch", ""]]
+const NAMED := {"ja": "ja", "zh_CN": "zh", "zh_TW": "tw"} ## fonts with the letters of the names of players
 const NAMES := preload("res://fonts/tongues.otf") ## only the letters of the names, and the dot that the headings lack
 const ACCENTS: Array[Font] = [preload("res://fonts/lat_bold.otf"), preload("res://fonts/lat_text.otf"), preload("res://fonts/lat_serif.otf")] ## é, ñ, ß and the like
 static var now := HOME
@@ -73,7 +74,12 @@ static func name_now() -> String:
 
 ## The letters of an opponent's name, whatever language the game speaks
 static func font_of(tongue: String) -> Font:
-	return load("res://fonts/names_%s.otf" % tongue) if tongue in ["ja", "zh"] else Style.BOLD
+	return load("res://fonts/names_%s.otf" % NAMED[tongue]) if NAMED.has(tongue) else Style.BOLD
+
+
+## The flag that stands for a language
+static func flag(tongue: String) -> Texture2D:
+	return load("res://art/flags/%s.png" % tongue)
 
 
 static func of(word: String) -> String:

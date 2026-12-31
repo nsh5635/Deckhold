@@ -1,23 +1,26 @@
 class_name AlbumView
 extends MenuView
-## The collection: the decks above, then a book for each people and one for the lands and the spell. A card that is not
-## owned yet stands there as a black shape in the light of its grade, so that everybody sees what can still be found.
+## The collection: the decks above, then a book of all cards, one for each people and one for the lands and the
+## spell. Every card of the game has its place: those that are owned shine, the others lie there without light.
 
 signal drawn(card: String) ## for dust
 
+const ALL := "all"
 const COMMON := "" ## the book of the cards without a people
 const NIGHT := Color("0b0f12")
 var decks: Dictionary[String, Button] = {}
 var books: Dictionary[String, Button] = {}
 var help: Button
 var dust: DustBox
+var craft: GoldButton ## leads to where the own deck is made
+var truly: Button ## in the trial version: only what was really gathered
 var _choice: Choice
 var _rules: Rules
 var _faces: CardFaces
 var _me: Profile
 var _packs: Packs
 var _growth: Growth
-var _open := COMMON
+var _open := ALL
 var _mine := GridContainer.new() ## a few cards of the own deck
 var _cards := VBoxContainer.new()
 var _book_head := Control.new()
@@ -31,7 +34,6 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth:
 	_me = me
 	_packs = packs
 	_growth = growth
-	_open = rules.tribes.keys()[0]
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	head("cards", "덱")
 	var g := grid(3, 6, false)
@@ -42,14 +44,18 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth:
 		b.draw.connect(_paint_deck.bind(b, key))
 		decks[key] = b
 		g.add_child(b)
+	craft = GoldButton.new("카드 끌어서 덱 고치기", "cards", go.emit.bind("craft"))
+	craft.mouse_filter = MOUSE_FILTER_PASS
+	craft.custom_minimum_size.y = 60
+	column.add_child(craft)
 	dust = DustBox.new(dust_, packs, me)
 	dust.drawn.connect(drawn.emit)
 	column.add_child(dust)
-	head("book", "종족 도감")
-	var tabs := grid(5, 6, false)
-	for key: String in rules.tribes.keys() + [COMMON]:
+	head("book", "카드 도감")
+	var tabs := grid(6, 5, false)
+	for key: String in [ALL] + rules.tribes.keys() + [COMMON]:
 		var b := Style.bare(_turn.bind(key))
-		b.custom_minimum_size = Vector2(76, 76)
+		b.custom_minimum_size = Vector2(62, 76)
 		b.mouse_filter = MOUSE_FILTER_PASS
 		b.draw.connect(_paint_book.bind(b, key))
 		books[key] = b
@@ -58,6 +64,13 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth:
 	_book_head.mouse_filter = MOUSE_FILTER_IGNORE
 	_book_head.draw.connect(_paint_head)
 	column.add_child(_book_head)
+	if Trial.on:
+		switch("모은 카드만 켜기", "시험판에만 있습니다", "eye", func() -> bool: return not me.trial_cards, func() -> void:
+			me.trial_cards = not me.trial_cards
+			choice.check()
+			me.keep()
+			_fill())
+		truly = rows[-1]
 	_cards.add_theme_constant_override("separation", 12)
 	column.add_child(_cards)
 	row("이기는 법", "세 걸음으로 보는 규칙", "play", "book")
@@ -96,7 +109,7 @@ func _turn(key: String) -> void:
 
 ## All cards of a book, the best first
 func _list(key: String) -> Array:
-	var list := _rules.cards.values().filter(func(c: CardDef) -> bool: return c.tribe == key)
+	var list := _rules.cards.values().filter(func(c: CardDef) -> bool: return key == ALL or c.tribe == key)
 	list.sort_custom(func(a: CardDef, b: CardDef) -> bool: return [-_packs.grade(a.id), not a.is_unit(), a.cost, a.id] < [-_packs.grade(b.id), not b.is_unit(), b.cost, b.id])
 	return list
 
@@ -115,12 +128,19 @@ func _fill() -> void:
 	_empty()
 	var own := column
 	column = _cards
-	var g := grid(3)
-	g.add_theme_constant_override("v_separation", 18)
-	for c: CardDef in _list(_open):
-		g.add_child(CardCell.new(c, _faces, asked.emit, _me, _packs, _growth, true))
+	for key: String in (books.keys().slice(1) if _open == ALL else [_open]):
+		if _open == ALL:
+			head(key if key else "land", "%s  %d/%d" % [Words.of(_name_of(key)), _owned(key), _list(key).size()], Style.MINT)
+		var g := grid(4 if _open == ALL else 3, 10 if _open == ALL else 8)
+		g.add_theme_constant_override("v_separation", 20)
+		for c: CardDef in _list(key):
+			g.add_child(CardCell.new(c, _faces, asked.emit, _me, _packs, _growth, _open != ALL))
 	column = own
 	_fit_grids()
+
+
+func _name_of(key: String) -> String:
+	return "모든 카드" if key == ALL else str(_rules.tribes[key]) if key else "땅과 주문"
 
 
 func _paint_deck(b: Button, key: String) -> void:
@@ -146,16 +166,18 @@ func _paint_book(b: Button, key: String) -> void:
 		Goth.light(b, b.size / 2, b.size.x * 0.8, 0.5)
 	Goth.panel(b, Rect2(Vector2.ZERO, b.size), 16, Color("6b4a1c") if on else Color("2a3536"), Color("241505") if on else Color("0f1617"), 0.1)
 	var c := Vector2(b.size.x / 2, 30)
-	if key:
-		Goth.sign_(b, key, c, 44)
+	if key == ALL:
+		Style.icon(b, "cards", c, 32, Goth.PALE)
+	elif key:
+		Goth.sign_(b, key, c, 42)
 	else:
 		Style.icon(b, "land", c, 34, Style.MINT)
 	var text := "%d/%d" % [_owned(key), _list(key).size()]
-	Style.write(b, text, Vector2(c.x, 62), 13, Goth.PALE if on else Color("b9ae93"))
+	Style.write(b, text, Vector2(c.x, 62), Style.fit(text, 13, b.size.x - 6), Goth.PALE if on else Color("b9ae93"))
 
 
 func _paint_head() -> void:
-	var name_: String = _rules.tribes[_open] if _open else "땅과 주문"
+	var name_ := _name_of(_open)
 	Goth.serif(_book_head, name_, Vector2(4, 16), Style.fit(name_, 21, _book_head.size.x - 110, Goth.SERIF), Goth.PALE, 0)
 	var all := _list(_open).size()
 	var have := _owned(_open)

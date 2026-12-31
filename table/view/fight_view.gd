@@ -51,7 +51,10 @@ var held_ok: bool
 var still := false ## a finger is on the table or on a card: the eye must not move by itself
 var tempo := 1.0 ## everything in a match goes so fast, the clock too
 var zooms := true ## great skills are looked at from nearby
-var teaches := false ## one of the first matches: our castle cannot fall
+var teaches := false: ## one of the first matches: our castle cannot fall, and the eye stands still
+	set(on):
+		teaches = on
+		camera.fixed = on
 var bait := Vector2.INF ## where the spell of a lesson falls
 var foe_stands := false ## and theirs waits for the last step
 var foe_waits := false ## and the other side waits until its lesson begins

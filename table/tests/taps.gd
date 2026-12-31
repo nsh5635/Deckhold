@@ -65,6 +65,11 @@ func _learn(hud: Hud) -> void:
 			_is("first the rules are told, and nothing moves", hud._basics.visible and paused)
 			for i in RulesView.PAGES.size():
 				_is("rule %d" % (i + 1), hud._basics.visible and hud._basics.at == i)
+				if i == 1: # the leaves also turn under the finger, back and on
+					await _drag(Vector2(120, 400), Vector2(320, 410))
+					_is("drawn to the right it goes back", hud._basics.at == 0)
+					await _drag(Vector2(320, 400), Vector2(120, 410))
+					_is("drawn to the left it goes on", hud._basics.at == 1)
 				await _tap(hud._basics.next)
 		_is("then it goes on", not hud._basics.visible and not paused)
 		var beat := 20 if n else 300 # the first one as slowly as somebody who has never played: one act in 15 seconds
@@ -220,7 +225,7 @@ func _walk(hud: Hud) -> void:
 	for key: String in album.books:
 		await _tap(album.books[key])
 		var cells := album._cards.find_children("*", "CardCell", true, false)
-		_is("the book of " + key, cells.size() == _main.fight.rules.cards.values().filter(func(c: CardDef) -> bool: return c.tribe == key).size())
+		_is("the book of " + key, cells.size() == _main.fight.rules.cards.values().filter(func(c: CardDef) -> bool: return key == AlbumView.ALL or c.tribe == key).size())
 	await _tap(album.books["dark"])
 	await _tap(album._cards.find_children("*", "CardCell", true, false)[0])
 	_is("a card that is not owned can be read", hud._card.visible and not hud._card.raise.visible)
@@ -449,13 +454,28 @@ func _own_deck(hud: Hud) -> void:
 	await _tap(hud._decks._picks[1])
 	_is("a locked deck can be looked at, not taken", hud.choice.deck == Choice.OWN and hud._decks._done.disabled)
 	await _tap(hud._decks._picks[0])
-	await _tap(hud._decks._cards.find_children("*", "CardCell", true, false)[0])
-	_is("a card of the own deck asks for another", hud._decks.swap.visible)
-	var out: String = hud.me.own_cards[0]
-	var cells := hud._decks.swap._grid.get_children()
-	var into: String = hud.choice.others(out)[0]
-	await _tap(cells[0])
-	_is("changed", not hud._decks.swap.visible and hud.me.own_cards[0] == into and Profile.new().own_cards[0] == into and rules.cards[into].is_unit())
+	await _tap(hud._decks.craft)
+	var craft := hud._craft
+	_is("the own deck is made on a page of its own", hud._now == craft and craft.whole())
+	await _tap(craft.tabs["dark"])
+	var out: String = craft.table[0]
+	var into: String = craft._on_shelf[0]
+	await _drag(craft._cells[into].get_global_rect().get_center(), craft.seat_at(0).get_center())
+	_is("a card drawn up takes a place", hud.me.own_cards[0] == into and Profile.new().own_cards[0] == into and out not in hud.me.own_cards)
+	await _drag(craft.seat_at(1).get_center(), craft._shelf.get_global_rect().get_center())
+	_is("one drawn down leaves it, and what was kept stays", craft.table[1] == "" and craft.done.disabled and "" not in Profile.new().own_cards)
+	await _tap(craft.tabs["all"])
+	into = craft._on_shelf[0]
+	await _drag(craft._cells[into].get_global_rect().get_center(), craft._strip.get_global_rect().get_center())
+	_is("a free place is taken first", craft.table[1] == into and craft.whole() and into in Profile.new().own_cards)
+	var kept := craft.table.duplicate()
+	await _drag(craft._shelf.get_global_rect().get_center(), craft._shelf.get_global_rect().get_center() + Vector2(-60, 5))
+	_is("sideways moves only the shelf", craft.table == kept and craft._state == CraftView.REST)
+	await _tap_at(craft.seat_at(2).get_center())
+	_is("a tap shows the card", hud._card.visible)
+	hud._back()
+	await _tap(craft.done)
+	_is("and back with this deck", hud._now == hud._decks and hud.choice.deck == Choice.OWN)
 	await _tap(hud._decks._done)
 
 
@@ -523,6 +543,16 @@ func _tap(c: Control) -> void:
 		await create_timer(0.1).timeout
 	await create_timer(0.3).timeout # laid out by now
 	await _tap_at(c.get_global_rect().get_center())
+
+
+## With the finger from here to there
+func _drag(from: Vector2, to: Vector2) -> void:
+	await create_timer(0.3).timeout
+	await _press(from, true)
+	for i in 6:
+		await _move(from.lerp(to, (i + 1) / 6.0))
+	await _press(to, false)
+	await process_frame
 
 
 func _tap_at(at: Vector2) -> void:

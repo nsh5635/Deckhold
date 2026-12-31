@@ -61,8 +61,8 @@ def main():
     if os.path.exists(f"{fonts}/Pretendard-ExtraBold.otf"): # they hold every accent already
         accents(fonts)
     names = json.load(open(f"{TABLE}/data/tongues/names.json"))  # of the opponents
-    for tongue, script in (("ja", "jp"), ("zh", "sc")):
-        cut(f"{fonts}/notosans{script}.ttf", 700, "".join(sorted(set("".join(names[tongue])))), f"names_{tongue}")
+    for tongue, key, script in (("ja", "ja", "jp"), ("zh", "zh_CN", "sc"), ("tw", "zh_TW", "tc")):
+        cut(f"{fonts}/notosans{script}.ttf", 700, "".join(sorted(set("".join(names[key])))), f"names_{tongue}")
     cut(f"{fonts}/notosanssc.ttf", 700, "日本語简体中文繁體·", "tongues")
 
 
