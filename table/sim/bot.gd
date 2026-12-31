@@ -1,6 +1,8 @@
 class_name Bot
 extends RefCounted
-## Computer player. It follows the same rules as a person.
+## Computer player. It follows the same rules as a person. One with craft plays as people who know the game do: it saves
+## mana, sends a strong one ahead and the others right behind him, answers what comes with the card that suits it, and
+## throws the fire when it is worth most.
 
 var _g: MatchSim
 var _team: int
@@ -8,6 +10,8 @@ var _pause: int
 var _guard: bool
 var _front: bool
 var _rush: bool
+var _craft: bool
+var _storm := false ## a wave of its own is on the way
 var _next: int = 30
 var _wish: int = -1
 var _ours: Array[Body] = []
@@ -21,6 +25,13 @@ func _init(g: MatchSim, team: int, skill: Dictionary) -> void:
 	_guard = skill.get("guard", false)
 	_front = skill.get("front", false)
 	_rush = skill.get("rush", false)
+
+	_craft = skill.get("craft", false)
+
+
+const SAVE := 8.0 ## so much mana before a wave begins
+const SPENT := 2.0 ## and it is over with so little
+const QUICK := 14 ## ticks between two cards of a wave
 
 
 func think() -> void:
@@ -60,7 +71,8 @@ func _burn() -> bool:
 			if worth > most:
 				most = worth
 				best = f
-		if best and most >= 3 and not _g.play(_team, slot, best.x, best.y):
+		var worth_it := most >= 3 or best and _craft and most >= 2 and _takes(best)
+		if worth_it and not _g.play(_team, slot, best.x, best.y):
 			_next = _g.tick + _pause
 			return true
 		return false
@@ -175,6 +187,9 @@ func _build() -> void:
 			threat = l
 	if _lay_land(mine):
 		return
+	if _craft:
+		_send(threat, front)
+		return
 	if _wish < 0 or not _rested(_wish):
 		var can: Array[int] = []
 		for i in _g.hands[_team].size():
@@ -199,6 +214,64 @@ func _build() -> void:
 	if not _g.play(_team, _wish, x, y):
 		_wish = -1
 		_next = _g.tick + _pause
+
+
+## Whether this foe stands on a land that is ours and about to be lost
+func _takes(u: Body) -> bool:
+	var n := _g.node_at(u.x, u.y)
+	if n < 1 or n > 5:
+		return false
+	var l := _g.lands[n]
+	return l.owner == _team and l.by == 1 - _team
+
+
+## With craft: an answer to who comes, or else a wave as soon as there is mana for one
+func _send(threat: Land, front: Land) -> void:
+	var have := _g.mana[_team]
+	if have < SPENT:
+		_storm = false
+	elif have >= SAVE:
+		_storm = true
+	if not threat and not _storm:
+		return
+	var on := threat if threat else front
+	var best := -1
+	var most := -INF
+	var strong_there := _ours.any(func(u: Body) -> bool: return on and u.at == on.n and not u.c.ranged and u.hp > u.max_hp * 0.5)
+	for i in _g.hands[_team].size():
+		var c := _card(i)
+		if not c.is_unit() or not _rested(i) or c.cost > have or c.once and not _storm:
+			continue
+		var worth := _suits(c, threat) if threat else (c.hp * maxi(1, c.count) / 100 if not c.ranged else 0.0) if not strong_there else (6.0 if c.ranged else 2.0) + c.show * maxi(1, c.count) / 100
+		worth += _g.rng.roll() * 2
+		if worth > most:
+			most = worth
+			best = i
+	if best < 0:
+		return
+	var p := _g.rules.places[on.n if on else _g.rules.home(_team)]
+	var behind := 45.0 if _card(best).ranged else 0.0
+	var x := p.x + (_g.rng.roll() - 0.5) * p.w * 0.35
+	var y := p.y + (_g.rng.roll() - 0.5) * p.h * 0.2 + (-behind if _team == 1 else behind) * (1 if on else 0)
+	if not _g.play(_team, best, x, y):
+		_next = _g.tick + (QUICK + _pause / 6 if _storm else _pause / 2)
+
+
+## How well a card answers those who come to this land
+func _suits(c: CardDef, threat: Land) -> float:
+	var there := _foes.filter(func(u: Body) -> bool: return u.at == threat.n or u.to == threat.n)
+	var worth := 0.0
+	for u: Body in there:
+		if u.c.fly and not (c.ranged or c.fly):
+			worth -= 5
+		elif u.c.ranged and (c.haste or c.charge or c.fly):
+			worth += 2
+	if there.size() >= 3 and (c.splash or c.blast or c.pierce or c.count > 2):
+		worth += 4
+	var health := 0.0
+	for u: Body in there:
+		health += u.hp
+	return worth - absf(health - c.show * maxi(1, c.count) * 8) / 400 - c.cost * 0.3 # neither too little nor more than is needed
 
 
 ## A land to stop a capture, else on an empty place

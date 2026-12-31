@@ -1,12 +1,21 @@
 {
-	"_": "상대 찾기. plan은 다섯 판마다 되풀이되는 차례이고, 맨 첫 판만 first를 씁니다. 결과를 정하는 것이 아니라 상대의 세기를 정합니다. pause는 카드를 내는 사이(1초에 20), mana는 마나가 차는 빠르기, shift는 상대 카드의 등급을 내 카드보다 몇 단계 올리거나 내리는지, share는 그런 카드의 비율, levels는 카드 레벨을 몇 올리거나 내리는지, on은 그 맵에서만 달라지는 값, stage는 보상 단계(rewards.json).",
+	"_": "상대 찾기. 목표는 열 판에 일곱 판쯤 아슬아슬하게 이기는 것입니다. 상대의 세기는 0(약함)~1(강함)이고 사람마다 따로 간직합니다. start에서 시작해 이기면 won만큼 세지고 지면 lost만큼 약해지므로, 실력이 달라도 이기는 비율이 lost / (won + lost)에 가까워집니다. plan은 판마다 조금씩 더하거나 빼는 세기. rungs는 세기(at)마다의 값이고 그 사이는 이어서 셈합니다: pause는 카드를 내는 사이(1초에 20), mana는 마나가 차는 빠르기, wits는 성을 지키고 가운데를 다투고 몰아치는 꾀를 쓸 가능성, power는 상대 덱의 전투력을 내 덱의 몇 배로 맞추는지(조금 더 낫거나 조금 못하게). first는 맨 첫 판의 세기. 내 계정 레벨이 legends_from이 되기 전에는 most_grade보다 높은 등급(3은 전설, 용)을 상대가 쓰지 않습니다. tries는 덱을 몇 번 짜 보고 전투력이 가장 가까운 것을 고르는지. plain은 상대의 카드 가운데 내 카드보다 등급이 낮은 대신 레벨이 높은 카드의 비율. craft는 마나를 모아 앞장과 뒷줄을 함께 밀고, 오는 적에 맞는 카드로 받아치는 솜씨를 쓸 가능성. on은 그 맵에서 곱하는 마나. even은 상대가 뒤지면 마나를 조금 빠르게, 앞서면 느리게 해서 판을 팽팽하게 합니다(pull은 정도, least와 most는 한계). 보상 단계(rewards.json)는 세기에 따라 0, 1, 2.",
 	"most_level": 10,
-	"first": "gift",
-	"on": {"three": {"easy": {"mana": 0.5}}},
-	"plan": ["easy", "hard", "easy", "hard", "hard"],
-	"kinds": {
-		"gift": {"pause": 280, "guard": false, "front": false, "rush": false, "mana": 0.45, "shift": -3, "levels": -2, "share": 1, "stage": 0},
-		"easy": {"pause": 190, "guard": false, "front": false, "rush": false, "mana": 0.6, "shift": -1, "levels": -1, "share": 1, "stage": 0},
-		"hard": {"pause": 35, "guard": true, "front": true, "rush": true, "mana": 1.2, "shift": 1, "levels": 1, "share": 0.5, "stage": 2}
-	}
+	"most_grade": 2,
+	"legends_from": 30,
+	"tries": 24,
+	"plain": 0.7,
+	"first": 0.05,
+	"start": 0.4,
+	"won": 0.06,
+	"lost": 0.14,
+	"plan": [-0.06, 0.04, 0, 0.06, -0.04],
+	"on": {"three": 0.85},
+	"even": {"pull": 1.5, "least": 0.3, "most": 2.5},
+	"rungs": [
+		{"at": 0, "pause": 280, "wits": 0, "craft": 0, "mana": 0.45, "power": 0.92},
+		{"at": 0.3, "pause": 190, "wits": 0.1, "craft": 0.7, "mana": 0.6, "power": 0.95},
+		{"at": 0.6, "pause": 100, "wits": 0.6, "craft": 1, "mana": 0.85, "power": 1.0},
+		{"at": 1, "pause": 35, "wits": 1, "craft": 1, "mana": 1.2, "power": 1.06}
+	]
 }

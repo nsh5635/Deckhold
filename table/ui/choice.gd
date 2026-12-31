@@ -145,35 +145,15 @@ func take_deck(key: String) -> void:
 	_keep()
 
 
-## The maps for a match, narrow ones first; the trial opens all of them
-func fields() -> Array:
-	return _rules.maps.keys().filter(func(k: String) -> bool: return _rules.maps[k] is Dictionary and _rules.maps[k].has("level"))
-
-
-func opens(map: String) -> bool:
-	return Trial.on or _me.level >= int(_rules.maps[map]["level"])
-
-
-## Whether there is anything to choose from yet
-func many_fields() -> bool:
-	return fields().filter(opens).size() > 1
-
-
-## Where the next match is: as last time, or the widest that the level has opened. Who may not choose yet has the first
+## Where the next match is: the widest map that the level has opened
 func field() -> String:
-	var open := fields().filter(func(k: String) -> bool: return _me.level >= int(_rules.maps[k]["level"]))
-	return _me.field if _me.field in fields() and opens(_me.field) else open[-1]
-
-
-func take_field(map: String) -> void:
-	_me.field = map
-	_me.keep()
+	return _rules.maps.keys().filter(func(k: String) -> bool: return _rules.maps[k] is Dictionary and _rules.maps[k].has("level") and _me.level >= int(_rules.maps[k]["level"]))[-1]
 
 
 ## Looks for an opponent who fits the deck
 func seek() -> Foe:
-	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice, field())
-	foe.castle_level = clampi(_me.castle_level(_me.castle) + int(foe.skill["levels"]), 1, Castles.most())
+	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice, field(), _me.pitch)
+	foe.castle_level = _me.castle_level(_me.castle)
 	return foe
 
 
@@ -236,14 +216,9 @@ func deck_name(key: String = deck) -> String:
 	return "랜덤 덱" if key == CHANCE else "내 덱" if key == OWN else str(_rules.ready[key]["name"])
 
 
-## How strong the deck is in one number: attack and health of its units, and what the other cards cost, all with their
-## levels. 0 for a deck of chance, nobody knows it before
+## How strong the deck is in one number, see Foes.power. 0 for a deck of chance, nobody knows it before
 func power() -> int:
-	var sum := 0.0
-	for id: String in hand() + charms() + lands():
-		var c := _rules.cards[id]
-		sum += ((c.hp / 10 + c.show / 10 * 3) * c.count if c.is_unit() else 60.0 + 20 * c.cost) * (1 + _rules.level_gain * (_me.level_of(id) - 1))
-	return roundi(sum)
+	return roundi(Foes.power(_rules, hand() + charms() + lands(), _me.levels))
 
 
 func _list(key: String, what: String) -> Array:

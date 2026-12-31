@@ -35,7 +35,7 @@ var tunes := 7
 var bigness := 1 ## how large words and buttons are: 0 small, 1 as made, 2 large
 var tongue := "" ## a language of Words, "" for that of the phone
 var cards := {} ## every card that is owned, and how many of it
-var field := "" ## a key of Rules.maps: where the last match was
+var pitch := 0.4 ## how strong an opponent fits, 0 to 1, see Foes.after
 var levels := {} ## of the cards that have grown; the others are at 1
 var castle := "" ## the one that stands in the lobby and in the match
 var castles := {} ## every castle that is owned, and how many of it
@@ -105,7 +105,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "field"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch"]
 
 
 ## Experience for the next level

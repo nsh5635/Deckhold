@@ -130,13 +130,7 @@ func _match(hud: Hud) -> void:
 	_is("which can be left", hud._now == hud._lobby)
 	hud.me.level = 5
 	await _tap(hud._lobby._on)
-	_is("from level 5 one chooses the field", hud._now == hud._field)
-	await _tap(hud._field.tables["three"])
-	_is("a small one", hud._now == hud._seek and hud.choice.foe.map == "three")
-	await _tap(hud._seek.back)
-	await _tap(hud._lobby._on)
-	await _tap(hud._field.tables["five"])
-	_is("or a wide one, kept for the next time", hud._now == hud._seek and hud.choice.foe.map == "five" and Profile.new().field == "five")
+	_is("from level 5 on five", hud._now == hud._seek and hud.choice.foe.map == "five")
 	await _tap(hud._seek.back)
 	hud.me.level = 1
 	_is("the deck is kept", _again(hud).deck == "goblin")
@@ -159,7 +153,6 @@ func _match(hud: Hud) -> void:
 	_is("the back button of the lobby asks before it ends the game", hud._now == hud._lobby and hud._bye.visible)
 	hud.choice.take_deck(Choice.CHANCE)
 	hud.me.level = 5 # on five lands
-	hud.choice.take_field("five")
 	hud._go("seek")
 	await _found(hud)
 	hud.me.level = 1
@@ -197,7 +190,8 @@ func _match(hud: Hud) -> void:
 	_is("the match ends", hud._end._buttons.visible)
 	_is("and brings gold", hud.me.met == 1 and hud.me.gold == _gold + 150 + 12 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
 	await _tap(hud._end._buttons.get_child(0))
-	_is("another opponent after the match, a strong one", hud._now == hud._seek and hud.choice.foe.stage == 2)
+	_is("another opponent after the match", hud._now == hud._seek and hud.choice.foe.skill["pause"] < 200)
+	_is("a victory makes them a little stronger", hud.me.pitch > float(hud.choice.foes.data["start"]) and is_equal_approx(Profile.new().pitch, hud.me.pitch))
 
 
 ## A dragon of the other side flies its round, and the match waits for it
@@ -271,7 +265,7 @@ func _walk(hud: Hud) -> void:
 	await _tap(album._cards.find_children("*", "CardCell", true, false)[0])
 	_is("a card that is not owned can be read", hud._card.visible and not hud._card.raise.visible)
 	hud._back()
-	for i in 11: # ten of them for the second level
+	for i in 4: # three of them for the second level
 		hud.me.gain(["zombie"])
 	hud._card.open("zombie")
 	await _tap(hud._card.raise)

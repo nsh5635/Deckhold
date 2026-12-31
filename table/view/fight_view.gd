@@ -9,6 +9,7 @@ const SEARCH := 0.15 ## seconds between two searches for the hottest place
 const S := Shapes.S
 const STEP := 1.0 / Rules.TPS
 const BARS := 64
+const LEVEL_AFTER := 0.45 ## seconds from the coming of an opponent to the sign of its level
 
 class Slip: ## a card on its way from the hand to the table
 	var node: MeshInstance3D
@@ -68,6 +69,7 @@ var _models: Dictionary[String, UnitModel] = {} ## of this match only, a phone c
 var _spare: Dictionary[String, Array] = {}
 var _by_id: Dictionary[int, Fighter] = {}
 var _brains: Array[Bot] = []
+var _evener: Evener ## none when two computers play
 var _acc: float
 var _over: float
 var _later: Array = [] ## [seconds, what to do]
@@ -81,6 +83,7 @@ var _spot: MeshInstance3D ## the inner ring of a spell, closing in
 var _air: float
 var _word_at: float ## when the effects on the units are looked at again
 var _words: Array[Array] = [] ## the last words over units: when, where and which
+var _levels_told: Dictionary[String, float] = {} ## when the level of a card of the opponent was last shown
 var _hot: Fighter
 var _search: float ## seconds until the hottest place is looked for again
 var _looked := -99.0 ## when the eye went near last
@@ -133,7 +136,7 @@ func start(foe: Foe, deck: Array, castle: String = "", levels: Dictionary = {}, 
 	game.levels = [levels, foe.levels]
 	game.fortify(0, Castles.strong(castle_level))
 	game.fortify(1, Castles.strong(foe.castle_level))
-	game.gush[1] = float(foe.skill.get("mana", 1))
+	_evener = Evener.new(game, foe.skill)
 	_brains = [Bot.new(game, 1, foe.skill)]
 	auto = auto # goes on from match to match
 	_lands.build([castle, foe.tribe])
@@ -190,8 +193,10 @@ func _clear() -> void:
 	fighters.clear()
 	_by_id.clear()
 	_brains.clear()
+	_evener = null
 	_later.clear()
 	_words.clear()
+	_levels_told.clear()
 	fx.clear()
 	for s in _slips:
 		s.t = 9
@@ -271,6 +276,19 @@ func _enter(u: Body) -> void:
 	f.begin(u, field.on(u.x, u.y))
 	fighters.append(f)
 	_by_id[u.id] = f
+	if u.team == 1 and playing:
+		_tell_level(f)
+
+
+## How far the opponent's card has grown, over the first of those who come together
+func _tell_level(f: Fighter) -> void:
+	var level := int(game.levels[1].get(f.card, 1))
+	if level < 2 or now - _levels_told.get(f.card, -9.0) < 1:
+		return
+	_levels_told[f.card] = now
+	after(LEVEL_AFTER, func() -> void:
+		if f.u and not camera.staged:
+			fx.flair.number(f.mid(1.5), "Lv %d" % level, Color("ffd97a"), 0.95))
 
 
 func after(t: float, what: Callable) -> void:
@@ -297,6 +315,8 @@ func step() -> void:
 	for i in _brains.size():
 		if not (foe_waits and i == 0):
 			_brains[i].think()
+	if _evener:
+		_evener.run()
 	game.step()
 	for team in 2:
 		if [teaches, foe_stands][team]:

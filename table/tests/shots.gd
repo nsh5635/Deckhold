@@ -767,39 +767,6 @@ func _shot_board(name_: String) -> void:
 	_go(1.5)
 
 
-## Where to fight: all open, or as somebody of level 2 sees it in the real game
-func _shot_where() -> void:
-	await _page("field")
-
-
-func _shot_where2() -> void:
-	Trial.on = false
-	_main.hud.me.level = 2
-	_main.hud._open(_main.hud._field)
-	await create_timer(0.6).timeout
-
-
-## field:<map>: nothing but the table with this many lands, for the page where one chooses (art/scene/field_<map>.jpg)
-func _shot_field(name_: String) -> void:
-	_main.hud.choice.deck = "own"
-	var foe := Foe.of_table(_main.fight.rules.tables[0])
-	foe.map = name_.get_slice(":", 1)
-	_main.hud.choice.foe = foe
-	_main.hud.begin()
-	var g: MatchSim = _main.fight.game
-	for n in range(1, 6):
-		if g.rules.places[n].x > 0:
-			g.lands[n] = Land.new(n, ["forest", "crystal", "wheat", "lava", "canyon"][n - 1], 0 if n < 3 else 1 if n > 3 else -1)
-	_main.fight._lands.arrange(g.lands, true)
-	_main.fight.foe_waits = true
-	_go(0.5)
-	_main.fight.camera.stage(Vector3(0, 0, -0.1), 0.68, 0, 8.4 if foe.map == "three" else 9.4, 0)
-	_go(0.05)
-	for c: Node in _main.hud.get_children():
-		if c is CanvasItem:
-			(c as CanvasItem).visible = false
-
-
 ## crowd:<five lands>: the same with a fight on every land
 func _shot_crowd(name_: String) -> void:
 	_shot_board(name_)

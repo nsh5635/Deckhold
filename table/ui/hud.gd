@@ -10,7 +10,6 @@ var _top: TopBar
 var _opening := OpeningView.new()
 var _lobby: LobbyView
 var _seek: SeekView
-var _field: FieldView
 var _decks: DeckView
 var _book := BookView.new()
 var _marks: LandMarks
@@ -61,7 +60,6 @@ func _ready() -> void:
 	_make_menus()
 	_menus["army"] = AlbumView.new(choice, rules, _fight.faces, packs, choice.growth, dust, me)
 	_seek = SeekView.new(choice, rules, me)
-	_field = FieldView.new(choice, rules)
 	_decks = DeckView.new(choice, rules, _fight.faces, me)
 	_craft = CraftView.new(choice, rules, _fight.faces, me)
 	_castles = CastleView.new(me, rules)
@@ -83,7 +81,7 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _field, _decks, _craft, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -250,7 +248,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_opening, _lobby, _seek, _field, _decks, _craft, _castles, _book, _pack, _basics, _summon, _pause] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _craft, _castles, _book, _pack, _basics, _summon, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -303,8 +301,6 @@ func _go(where: String) -> void:
 			_open_gift()
 		"seek":
 			_open(_seek)
-		"field": # where; who has nothing to choose from yet goes on at once
-			_open(_field if choice.many_fields() else _seek as Page)
 		"deck":
 			_open(_decks)
 		"craft":
@@ -600,6 +596,7 @@ func _finish() -> void:
 		_end.teach("다음 배우기" if _coach.at + 1 < Coach.many() else "모험 시작하기", me.lessons >= Coach.many())
 		return
 	me.met += 1
+	me.pitch = choice.foes.after(me.pitch, g.winner)
 	_end.bring(me.settle(g.winner, choice.foe.stage), me.level)
 	Tally.match_end(g, choice.foe.stage, choice.deck, me.level)
 	_end.open()
