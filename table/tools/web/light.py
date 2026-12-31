@@ -20,6 +20,8 @@ for file in root.rglob("*.import"):
     fine = re.search(r"normal|orm|rough", file.name)
     unit = "units" in file.parts
     most = (256 if fine else 512) if unit else 512 if fine else 1024
+    if unit and not fine and (file.parent / "look.gdshader").exists():  # one with a skin of its own has a finer face
+        most = 1024
     if file.name.startswith("mat."):  # the table lies under everything
         most = 1600
     old = int(re.search(r"process/size_limit=(\d+)", text)[1])
