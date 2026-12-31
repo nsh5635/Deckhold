@@ -19,6 +19,7 @@ var _disc_look := ShaderMaterial.new()
 var _flock: MultiMeshInstance3D
 var _butterflies: Butterflies
 var _sweep: Sweep
+var _moon: Crescent
 var _clip: String
 var _t: float ## seconds since the move began
 var _done: float
@@ -36,6 +37,7 @@ var _roar: float
 var _far: float
 var _dust: float
 var _side: float
+var _casket: Casket ## in which his soul waits, if he is one who comes back
 
 
 func _init(view: FightView, m: UnitModel) -> void:
@@ -63,6 +65,9 @@ func _init(view: FightView, m: UnitModel) -> void:
 	_disc = Shapes.node(plane, _disc_look, stage.world, false)
 	_sweep = Sweep.new(tint)
 	stage.fx.add_child(_sweep)
+	if m.flare == "crescent":
+		_moon = Crescent.new()
+		stage.fx.add_child(_moon)
 	if m.travel == "bats":
 		_make_flock()
 	if m.butterflies > 0 or m.spirits:
@@ -128,19 +133,27 @@ func end() -> void:
 	super()
 	_disc.visible = false
 	_sweep.clear()
+	if _moon:
+		_moon.visible = false
 	if _flock:
 		_flock.visible = false
 	if _butterflies:
 		_butterflies.visible = false
+	if _casket:
+		_casket.visible = false
 
 
 func leave() -> void:
 	_disc.queue_free()
 	_sweep.queue_free()
+	if _moon:
+		_moon.queue_free()
 	if _flock:
 		_flock.queue_free()
 	if _butterflies:
 		_butterflies.queue_free()
+	if _casket:
+		_casket.queue_free()
 	super()
 
 
@@ -246,7 +259,7 @@ func _swing() -> void:
 func wound(share: float, by: Fighter, how: String, from: Vector3 = Vector3.INF) -> void:
 	_set_bats(false)
 	super(share, by, how, from)
-	if how == "wear" or dead or striking() or _due_clip and _due_in < 0.3:
+	if how == "wear" or dead or waits() or striking() or _due_clip and _due_in < 0.3:
 		return
 	if share <= 0.16 and model.moves.has("block") and randf() < 0.3:
 		play("block", 0.05, 1.1)
@@ -264,9 +277,87 @@ func enjoy(victim: Fighter) -> void:
 
 func fall(dir: Vector3) -> void:
 	_set_bats(false)
+	var broken := waits()
 	super(dir)
 	_due_clip = ""
+	if broken: # only his casket is left to break
+		_break_casket()
+		return
 	play("fall", 0.06)
+
+
+# ---- a lich waits in his casket
+
+func waits() -> bool:
+	return _casket != null and _casket.visible
+
+
+func _wait(dt: float) -> void:
+	if not _casket:
+		_casket = Casket.new()
+		stage.world.add_child(_casket)
+	if not _casket.visible: # he has just fallen
+		if _clip != "fall":
+			_due_clip = ""
+			play("fall", 0.06, 1.5)
+		if _t < 0.8:
+			return
+		_casket.open()
+		stage.fx.flair.pillar(spot, Casket.LIGHT, 0.4, 2.2, 0.7)
+		stage.fx.burst(mid(0.4), 14, 1.2, Fx.PUFF, [Casket.LIGHT, Color("1f6f66"), Color("2b2236")], 0.22, 0.8, 0.3, 2)
+	_root.visible = false
+	_casket.run(dt, spot, size, _face, stage.fx, (u.egg - stage.game.tick) / float(Rules.TPS))
+
+
+## Up again: the light throws the lid off and he stands there
+func rise() -> void:
+	if _casket:
+		_casket.visible = false
+	_root.visible = true
+	age = 0.55 # he grows out of the light
+	play("ready", 0)
+
+
+func _break_casket() -> void:
+	_casket.visible = false
+	stage.sound("boom")
+	var p := spot + Vector3(0, 0.25, 0) * size
+	stage.fx.flair.flash(p, Casket.LIGHT, 2.6, 0.35)
+	stage.fx.burst(p, 16, 2.4, Fx.PUFF, [Color("3a2b3f"), Color("d9a441"), Color("5a4660")], 0.1, 0.8, 0, 0.6, 6)
+	stage.fx.burst(p, 14, 1.4, Fx.STAR, [Casket.LIGHT, Color("d8fff4")], 0.12, 1.0, 0, 1.2, -1)
+	end()
+
+
+# ---- blows with a light of their own
+
+## Straight to the next foe after a kill: the blow is already half way
+func dart() -> void:
+	var clip := model.blow_for(1, _swings)
+	_swings += 1
+	_due_clip = ""
+	play(clip, 0.03, 1.5)
+	_t = maxf(0, _hits[0] - 0.12)
+	_player.seek(_t * 1.5, true)
+
+
+func _flare() -> void:
+	var fx := stage.fx
+	var p := mid(0.62) + Vector3(sin(_face), 0, cos(_face)) * size * 0.55
+	match model.flare:
+		"crescent": # the sword leaves its moon in the air
+			var back := _swings % 2 == 0
+			_moon.draw(mid(0.55), _face, 1.0 * size, 0.42 if back else -0.36, back, tint)
+			fx.flair.flash(p, tint, 0.8, 0.12)
+			for i in 9:
+				var a := _face + deg_to_rad(lerpf(-85, 85, i / 8.0))
+				var way := Vector3(sin(a), randf_range(0.0, 0.5), cos(a))
+				fx.spark(mid(0.55) + way * 0.75 * size, Fx.STAR, Color("fff6d8") if i % 2 else tint, 0.1, 0.45, way * 1.5, 0, 1.6, 1.5, 5)
+		"soul": # the lantern flares up
+			var q := bone(_weapon) if _weapon >= 0 else p
+			fx.flair.flash(q, tint.lightened(0.3), 1.7, 0.3)
+			fx.flair.circle(spot, tint, 1.5 * size, 0.7, 2.2)
+			for i in 8:
+				fx.circle(q - Vector3(0, 0.2, 0), 0.1 + 0.03 * i, Fx.PUFF if i % 2 else Fx.STAR, tint if i % 3 else Color("e2fff6"), 0.12, 0.7, 3.5, 0.7, 0.2)
 
 
 # ---- one picture
@@ -294,8 +385,10 @@ func act(dt: float, f: float) -> void:
 	_player.advance(step)
 	if _butterflies and age > 0.7:
 		var sent := striking() and _hits.any(func(h: float) -> bool: return _t > h - 0.1 and _t < h + 0.3)
-		_butterflies.follow(dt, position, _face, sent, dead > 0)
-	if not bats:
+		_butterflies.follow(dt, position, _face, sent, dead > 0 or waits())
+	if _moon:
+		_moon.run(dt)
+	elif not bats:
 		var on := striking() and model.tip > 0 and _hits.any(func(h: float) -> bool: return _t > h - 0.13 and _t < h + 0.1)
 		_sweep.add(_tip(0.35) if on else Vector3.ZERO, _tip(1) if on else Vector3.ZERO, on, dt)
 
@@ -321,6 +414,9 @@ func _fly(dt: float) -> void:
 
 
 func _live(dt: float, f: float) -> void:
+	if u.egg > stage.game.tick:
+		_wait(dt)
+		return
 	var speed := follow(dt, f)
 	_speed = lerpf(_speed, speed.length(), 1 - exp(-10 * dt))
 	var goal := u.target
@@ -387,6 +483,10 @@ func _cues(before: float) -> void:
 		for h in _hits:
 			if before < h and _t >= h:
 				_hit_ground()
+	if model.flare and striking():
+		for h in _hits:
+			if before < h - 0.03 and _t >= h - 0.03:
+				_flare()
 
 
 ## The club meets the ground; what a hit does to somebody is shown by the one who is hit
@@ -456,7 +556,7 @@ func _place(dt: float) -> void:
 	if lean.length_squared() > 0.00001 and not dead:
 		stand = Basis(Vector3(lean.y, 0, -lean.x).normalized(), lean.length()) * stand
 	basis = stand.scaled_local(size * Vector3(0.35 + 0.65 * grow, grow, 0.35 + 0.65 * grow))
-	if not bats:
+	if not bats and not waits():
 		_root.visible = grow > 0.01
 	var wide := 0.78 * size * minf(1, grow) * clampf(1 - dead, 0, 1)
 	_disc.visible = wide > 0.01

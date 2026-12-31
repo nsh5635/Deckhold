@@ -28,6 +28,8 @@ var heavy: bool
 var snout: float ## from the head bone to the mouth, in heights of its own
 var lift: float ## how high it flies, in body heights of the table
 var drinks: bool
+var flare: String ## light that a blow lets loose: "crescent" or "soul"
+var shot: String ## what flies from it, if not an arrow of its colour: "souls"
 var butterflies: int ## how many live around it
 var spirits: Array ## and groups of little lights, each with "count", "colors"
 var moves: Dictionary[String, Move] = {}
@@ -62,6 +64,8 @@ static func open(id: String, d: Dictionary) -> UnitModel:
 	m.lift = d.get("lift", 0.0)
 	m.snout = d.get("snout", 0.1)
 	m.drinks = d.get("drinks", false)
+	m.flare = d.get("flare", "")
+	m.shot = d.get("shot", "")
 	m.butterflies = d.get("butterflies", 0)
 	m.spirits = d.get("spirits", [])
 	var blows: Dictionary = d.get("blows", {})

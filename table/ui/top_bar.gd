@@ -167,7 +167,7 @@ func tell(e: Dictionary) -> void:
 	match e["type"]:
 		"link":
 			say(0, "길이 이어졌습니다", "이제 유닛이 상대 땅으로 건너갑니다")
-		"capture":
+		"capture" when _fight.game.lands[e["n"]].kind != "":
 			var name_ := Words.of(_fight.rules.lands[_fight.game.lands[e["n"]].kind]["name"])
 			if e["team"] == 0:
 				show_land(e["n"], Words.of("%s 차지!") % name_, Words.of("땅 %d장, 마나가 %d%% 더 빨리 찹니다") % [_own_lands(), roundi((_fight.game.wealth(0) - 1) * 100)])

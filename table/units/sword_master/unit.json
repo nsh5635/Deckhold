@@ -6,6 +6,7 @@
 	"way": [0.0, -1.0, -0.0],
 	"pace": 0.478,
 	"blows": {"one": ["atk1", "atk2"], "many": ["atk3"]},
+	"flare": "crescent",
 	"moves": {
 		"idle": {"len": 2.5, "hit": [], "loop": true},
 		"walk": {"len": 1.333, "hit": [], "loop": true},
