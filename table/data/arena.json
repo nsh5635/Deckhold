@@ -6,7 +6,7 @@
 	"mercy": 0.1,
 	"again": {"exp": 25},
 	"lost": {"exp": 8},
-	"magic": ["shaman", "druid", "necromancer", "moon_priestess", "night_witch", "wisp", "wind_elemental", "healer", "storm_mage", "butterfly_mage", "petal_queen", "rose_countess", "lich"],
+	"magic": ["shaman", "druid", "necromancer", "moon_priestess", "night_witch", "wisp", "wind_elemental", "healer", "storm_mage", "butterfly_mage", "petal_queen", "rose_countess", "lich", "star_seer", "sleep_harpist", "mask_mirror", "plague_doctor"],
 	"stages": [
 		{"name": "돌격의 문", "tell": "칼과 도끼를 든 유닛이 몰려옵니다", "medal": 1, "sign": "swords", "way": "attack", "map": "three", "strong": 0.1, "most": 1, "gold": 200, "gems": 5,
 			"packs": [

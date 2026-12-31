@@ -974,7 +974,7 @@ func _give(u: Body) -> void:
 			if u.held or not u.target or u.target.is_deck:
 				return
 			for e in units:
-				if e.team != u.team and active(e) and not has(e, "cloak") and not has(e, "steady") and not e.c.fly and e.r < 15 and dist(u, e) <= 70 + e.r:
+				if e.team != u.team and active(e) and not has(e, "cloak") and not has(e, "steady") and not e.c.fly and e.r < 15 and dist(u, e) <= 95 + e.r:
 					u.held = e
 					e.inside = u
 					e.atk = null
@@ -1019,7 +1019,7 @@ func _digest(u: Body) -> void:
 	e.inside = null
 	if e.hp <= 0:
 		return
-	u.due = tick + 100
+	u.due = tick + 50
 	e.at = u.at
 	e.to = u.to
 	e.via = u.via
