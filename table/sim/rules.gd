@@ -78,6 +78,7 @@ static func open(blows: Dictionary = {}, later := false) -> Rules:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	if later:
 		(d["cards"] as Dictionary).merge(d["later"])
+		(d["units"] as Array).append_array((d["later"] as Dictionary).keys())
 	rules._read(d)
 	for id: String in blows:
 		if rules.cards.has(id):

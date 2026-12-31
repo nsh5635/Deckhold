@@ -62,6 +62,11 @@ ART = {"dragon_human": ("70% 0%/112%", "88% 30%/cover"), "dragon_elf": ("54% 10%
        "butterfly_mage": ("50% 6%/100%", "50% 14%/125%"),
        "petal_queen": ("50% 2%/100%", "50% 10%/125%"),
        "rose_countess": ("50% 4%/100%", "50% 12%/125%")}
+# the sixteen of 12-31 were painted wide: the full card shows all, the small one the part where the face is
+ART.update({card: ("50% 0%/100%", f"{at}% 0%/cover") for card, at in {
+    "sword_master": 38, "lich": 47, "rune_smith": 44, "gate_golem": 48, "net_hunter": 46, "moon_assassin": 50,
+    "star_seer": 52, "crystal_unicorn": 62, "sleep_harpist": 52, "goblin_boss": 46, "two_head_troll": 50, "swamp_toad": 52,
+    "trap_goblin": 50, "mask_mirror": 56, "spider_queen": 52, "plague_doctor": 50}.items()})
 # title and story, rules; the kinds of cards; between the kind and the people; the end of a sentence
 TONGUES = {
     "ko": ("songmyung", "notosanskr", ("땅", "유닛", "부여마법", "스킬"), "."),

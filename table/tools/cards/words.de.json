@@ -98,5 +98,21 @@
 "storm_mage": {"name": "Sturmmagierin", "short": "Blitz für Freunde", "story": "Der Himmel rief zuerst ihren Namen.", "text": "Schlagen deine Einheiten auf demselben Land zu, springt ein Blitz mit 35 % Schaden auf einen zweiten Gegner."},
 "petal_queen": {"name": "Blütenkönigin", "short": "Stärkt Verbündete", "story": "Lächelt sie, blüht selbst der Winterwald.", "text": "Verbündete Einheiten auf demselben Land schlagen 25 % härter zu."},
 "butterfly_mage": {"name": "Schmetterlingsmagierin", "short": "Schützt Verbündete", "story": "Wer den Faltern folgt, sieht den Morgen.", "text": "Alle 3 Sekunden umhüllen Falter eine deiner Einheiten und fangen den nächsten Angriff ab."},
-"rose_countess": {"name": "Rosengräfin", "short": "Freunde saugen Leben", "story": "Eine Rose für eine Nacht des Lebens.", "text": "Deine Einheiten auf demselben Land heilen sich um 25 % ihres Schadens."}
+"rose_countess": {"name": "Rosengräfin", "short": "Freunde saugen Leben", "story": "Eine Rose für eine Nacht des Lebens.", "text": "Deine Einheiten auf demselben Land heilen sich um 25 % ihres Schadens."},
+"sword_master": {"name": "Schwertmeister", "short": "Schlägt weiter zu", "text": "Fällt ein Gegner durch ihn, springt er zum nächsten und schlägt noch einmal zu.", "story": "Ein Schritt, ein Gegner. Er geht noch immer."},
+"rune_smith": {"name": "Runenschmied", "short": "Schärft Waffen", "text": "Schärft alle 5 Sekunden die Waffe eines Verbündeten auf demselben Land: Angriff +3.", "story": "Schweigt der Hammer, ist der Krieg verloren."},
+"gate_golem": {"name": "Torgolem", "short": "Hält Pfeile ab", "text": "Schützt Verbündete, die hinter ihm stehen, vor Fernangriffen.", "story": "Die Burg fiel, doch das Tor ging hinaus."},
+"net_hunter": {"name": "Netzjägerin", "short": "Wirft ein Netz", "text": "Ihr Netz holt fliegende Gegner herunter und hält sie 2 Sekunden am Boden.", "story": "Was fliegt, kommt eines Tages herunter."},
+"moon_assassin": {"name": "Mondschatten", "short": "Sticht von hinten", "text": "Springt hinter den schwächsten Gegner. Tötet er, verschwindet er wieder.", "story": "Eine Wolke vor dem Mond genügt ihm."},
+"star_seer": {"name": "Sterndeuter", "short": "Sternschnuppe", "text": "Alle 6 Sekunden fällt ein Stern dorthin, wo die meisten Gegner stehen.", "story": "Sterne lügen nicht. Sie fallen nur."},
+"crystal_unicorn": {"name": "Kristalleinhorn", "short": "Wehrt Übel ab", "text": "Verbündete auf demselben Land werden nie verlangsamt, gefesselt oder vergiftet.", "story": "Solange das Horn leuchtet, bleibt der Wald gesund."},
+"sleep_harpist": {"name": "Traumharfnerin", "short": "Singt in den Schlaf", "text": "Jeder dritte Angriff schläfert einen Gegner 2 Sekunden ein. Ein Treffer weckt ihn.", "story": "Das Ende hat noch niemand gehört."},
+"goblin_boss": {"name": "Goblinboss", "short": "Wütet um Gefallene", "text": "Fällt einer deiner Goblins auf demselben Land, steigt sein Angriff um 4.", "story": "Er hat viele Leute. Morgen etwas weniger."},
+"two_head_troll": {"name": "Zweiköpfiger Troll", "short": "Trifft zwei zugleich", "text": "Seine zwei Köpfe treffen zwei verschiedene Gegner zugleich.", "story": "Ein Kopf ist wütend, der andere hungrig."},
+"swamp_toad": {"name": "Sumpfkrötenreiter", "short": "Verschluckt Gegner", "text": "Die lange Zunge verschluckt einen kleinen Gegner und spuckt ihn nach 4 Sekunden aus.", "story": "Schmeckt es nicht, spuckt sie es aus. Meistens."},
+"trap_goblin": {"name": "Fallensteller", "short": "Bärenfalle", "text": "Legt eine Bärenfalle aus. Wer als Erster hineintritt, sitzt 2 Sekunden fest und nimmt 12 Schaden.", "story": "Er sagte doch, pass auf, wohin du trittst."},
+"lich": {"name": "Lich", "short": "Kehrt zurück", "text": "Fällt er, bleibt ein Seelenkästchen. Wird es nicht in 6 Sekunden zerstört, kehrt er zurück.", "story": "Der Tod ist für ihn nur eine kurze Rast."},
+"mask_mirror": {"name": "Spiegelmaske", "short": "Schafft ein Abbild", "text": "Kopiert den stärksten Gegner: Das Abbild mit halbem Leben kämpft 12 Sekunden für dich.", "story": "Unter der Maske ist dein eigenes Gesicht."},
+"spider_queen": {"name": "Spinnenkönigin", "short": "Spinnt Netze", "text": "Ihr Biss fesselt einen Gegner 1 Sekunde. Stirbt er im Netz, kriecht eine kleine Spinne heraus.", "story": "In jedem Grab schläft eines ihrer Kinder."},
+"plague_doctor": {"name": "Pestdoktor", "short": "Verhindert Heilung", "text": "Wen er trifft, der kann 5 Sekunden lang nicht geheilt werden.", "story": "Von Heilen hat er nie gesprochen."}
 }

@@ -1029,6 +1029,45 @@ func _shot_film(what: String) -> void:
 		RenderingServer.render_loop_enabled = false
 
 
+## Pictures for a film of one hero against weak foes, 25 a second; at the picture "slain" he is struck down: hero:<card>:<first>:<last>:<slain>
+func _shot_hero(what: String) -> void:
+	var card := what.get_slice(":", 0)
+	var f: FightView = _main.fight
+	_begin(1, "human", 0)
+	f._cast([[card, "goblin_warrior", "bones", "mace_knight"]])
+	_main.hud._change_eye()
+	_main.hud.hide()
+	_go(3)
+	var g: MatchSim = f.game
+	for u in g.units:
+		u.hp = 0
+	_go(3)
+	var mid: Rules.Place = g.rules.places[2]
+	var far: float = 40 if g.rules.cards[card].ranged else 70
+	var me := g._add(0, card, 2, mid.x, mid.y + far)
+	me.spawn = 0
+	for x: float in [-60, -20, 20, 60]:
+		var foe := g._add(1, "goblin_warrior", 2, mid.x + x, mid.y - 55 - absf(x) * 0.4)
+		foe.spawn = 0
+		foe.hp *= 0.42
+	var slain := int(what.get_slice(":", 3))
+	for i in int(what.get_slice(":", 2)):
+		if i == slain:
+			for u in g.units:
+				if u.team == 1:
+					u.hp = 0
+			me.hp = 0.0
+		f.run(0.04)
+		_main.hud._process(0.04)
+		if i < int(what.get_slice(":", 1)):
+			continue
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/hero_%s_%03d.jpg" % [_to, card, i], 0.92)
+		RenderingServer.render_loop_enabled = false
+
+
 ## Six new units against six others, seen from near: party:<card>,<card>...
 func _shot_party(what: String) -> void:
 	var cards := what.get_slice(":", 1).split(",")

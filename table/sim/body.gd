@@ -30,6 +30,17 @@ var shield: float ## takes the next blows
 var veil: bool ## butterflies around him: the next blow does nothing
 var parried: bool
 var struck: bool
+var edge: float ## what he strikes harder with every blow: a whetted blade, or fury
+var netted: int ## until this tick a flyer lies on the ground
+var webbed: int ## who dies until this tick leaves a small spider
+var blighted: int ## until this tick nothing heals him
+var asleep: int ## until this tick, or until somebody hurts him
+var egg: int ## until this tick only his casket is there, then he gets up
+var leapt: bool ## has sprung behind his foe
+var held: Body ## whom the toad has swallowed,
+var inside: Body ## and in whom he sits
+var young: bool ## a small one of its kind
+var copy: bool ## made by the mirror
 var rose: bool ## has got up once
 var fed: int ## foes who died beside him
 var due: int ## the tick of his next call or shield
@@ -61,7 +72,7 @@ var spot_y: float
 func twin() -> Body:
 	var b := Body.new()
 	for p: String in ["team", "card", "c", "r", "x", "y", "max_hp", "at", "to", "via", "might", "greeted", "rooted", "sick", "marked", "slowed", "cursed", "dulled",
-			"parried", "struck", "rose", "fed", 			"run", "spawn", "down", "stun", "flash", "hooked", "burst", "target", "pick"]:
+			"parried", "struck", "rose", "fed", "edge", "netted", "webbed", "blighted", "asleep", "leapt", "young", "copy", "run", "spawn", "down", "stun", "flash", "hooked", "burst", "target", "pick"]:
 		b.set(p, get(p))
 	return b
 

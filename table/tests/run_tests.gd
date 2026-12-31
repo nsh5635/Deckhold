@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_check_lands(rules)
 	_check_dragons(rules)
 	_check_rares(rules)
+	_check_heroes(rules)
 	_check_wealth(rules)
 	_check_deaths(rules)
 	_check_spin(rules)
@@ -391,7 +392,8 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [33, 42, 15, 10], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 42, 17, 10], "how many cards each grade has: %s" % [counts])
+	rules = Rules.open({}, true)
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -517,6 +519,7 @@ func _check_sounds() -> void:
 
 ## Every blow is heard and thrown, and the rules tell whose it was
 func _check_blows(rules: Rules) -> void:
+	rules = Rules.open({}, true)
 	var effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Sound.FILE))["effects"]
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Blows.FILE))
 	for how: String in all["kinds"]:
@@ -1392,4 +1395,209 @@ func _check_rares(rules: Rules) -> void:
 	_ok(a.hp < a.max_hp, "but not the second")
 	g._step_gift(u)
 	_ok(not a.veil and u.due == g.tick + 60, "and need three seconds to come again")
+	now[0].close()
+
+## The sixteen heroes and rare ones of 12-31, each for what it alone can do
+func _check_heroes(rules: Rules) -> void:
+	rules = Rules.open(UnitLibrary.read_blows(), true)
+	var now: Array[MatchSim] = []
+	var g: MatchSim
+	var stand := func(team: int, card: String, up: float) -> Body:
+		var v := now[0]._add(team, card, 2, rules.places[2].x, rules.places[2].y - up)
+		v.spawn = 0
+		return v
+	var strike := func(u: Body, at: Body) -> void:
+		u.target = at
+		u.atk = u.c.attacks[-1]
+		now[0]._strike(u, u.atk.hits[0])
+	var fresh := func() -> MatchSim:
+		if now:
+			now[0].close()
+		now.assign([MatchSim.new(rules, rules.tables[0], 5, [["zombie"], ["zombie"]])])
+		return now[0]
+
+	g = fresh.call()
+	var u: Body = stand.call(0, "sword_master", 0)
+	var a: Body = stand.call(1, "zombie", 30)
+	var b: Body = stand.call(1, "bone_ogre", 90)
+	a.hp = 10
+	strike.call(u, a)
+	_ok(a.hp <= 0 and b.hp < b.max_hp and u.target == b and g.dist(u, b) <= u.r + b.r + 1, "the sword master goes on to the next one")
+	var once := b.max_hp - b.hp
+	strike.call(u, b)
+	_ok(is_equal_approx(b.max_hp - b.hp, once * 2), "and strikes once where nobody falls")
+
+	g = fresh.call()
+	u = stand.call(0, "rune_smith", 0)
+	a = stand.call(0, "zombie", 30)
+	b = stand.call(0, "zombie", -30)
+	g._step_gift(u)
+	g._step_gift(u)
+	_ok(a.edge + b.edge == 30, "the smith whets one blade at a time")
+	g.tick += 100
+	g._step_gift(u)
+	_ok(a.edge == 30 and b.edge == 30, "and then the blunter one")
+	var c: Body = stand.call(1, "bone_ogre", 50)
+	strike.call(a, c)
+	_ok(is_equal_approx(c.max_hp - c.hp, 90), "whetted blades cut deeper")
+
+	g = fresh.call()
+	a = stand.call(0, "wall_archer", -20)
+	b = stand.call(1, "elf_archer", 100)
+	g._hurt(a, 50, "arrow", b)
+	_ok(a.hp == a.max_hp - 50, "an archer in the open is hit")
+	u = stand.call(0, "gate_golem", 20)
+	g._hurt(a, 50, "arrow", b)
+	_ok(a.hp == a.max_hp - 50, "behind the gate he is not")
+	g._hurt(u, 50, "arrow", b)
+	_ok(u.hp < u.max_hp, "the gate itself is")
+	c = stand.call(1, "elf_archer", -120)
+	g._hurt(a, 50, "arrow", c)
+	_ok(a.hp == a.max_hp - 100, "nor does it help against who shoots from behind")
+
+	g = fresh.call()
+	u = stand.call(0, "net_hunter", 0)
+	a = stand.call(1, "vulture", 60)
+	b = stand.call(0, "zombie", 30)
+	_ok(not g.can_hit(b, a), "a zombie does not reach a flyer")
+	strike.call(u, a)
+	_ok(g.can_hit(b, a) and a.rooted == g.tick + 40, "the net brings it down")
+
+	g = fresh.call()
+	u = stand.call(0, "moon_assassin", 0)
+	a = stand.call(1, "bone_ogre", 40)
+	b = stand.call(1, "zombie", 90)
+	_ok(g.has(u, "cloak"), "the assassin comes unseen")
+	u.target = b
+	for i in 3:
+		g._step_unit(u)
+	_ok(u.leapt and u.y < b.y, "and stands behind the weakest")
+	b.hp = 10
+	u.auras.clear()
+	strike.call(u, b)
+	_ok(g.has(u, "cloak") and not u.leapt, "who slays is gone again")
+
+	g = fresh.call()
+	u = stand.call(0, "star_seer", 0)
+	a = stand.call(1, "zombie", 60)
+	b = stand.call(1, "zombie", 120)
+	c = stand.call(1, "zombie", 130)
+	g._step_gift(u)
+	_ok(b.hp < b.max_hp and c.hp < c.max_hp and a.hp == a.max_hp, "the star falls where most stand")
+
+	g = fresh.call()
+	a = stand.call(0, "zombie", 0)
+	stand.call(0, "crystal_unicorn", -30)
+	for card: String in ["wisp", "wasp_rider", "druid", "spider_queen"]:
+		strike.call(stand.call(1, card, 40), a)
+	_ok(a.slowed <= g.tick and a.sick <= g.tick and a.rooted <= g.tick, "beside the unicorn nothing clings")
+
+	g = fresh.call()
+	u = stand.call(0, "sleep_harpist", 0)
+	a = stand.call(1, "zombie", 60)
+	strike.call(u, a)
+	var y := a.y
+	for i in 5:
+		g._step_unit(a)
+	_ok(a.asleep > g.tick and a.y == y, "the harp puts to sleep")
+	g._hurt(a, 10)
+	_ok(a.asleep <= g.tick, "a blow wakes up")
+
+	g = fresh.call()
+	u = stand.call(0, "goblin_boss", 0)
+	a = stand.call(0, "goblin_warrior", 30)
+	b = stand.call(0, "zombie", 30)
+	for v: Body in [a, b]:
+		v.hp = 0
+		g._fall(v)
+	_ok(u.edge == 40, "the boss rages for goblins only")
+
+	g = fresh.call()
+	u = stand.call(0, "two_head_troll", 0)
+	a = stand.call(1, "bone_ogre", 30)
+	b = stand.call(1, "bone_ogre", -30)
+	c = stand.call(1, "bone_ogre", 35)
+	strike.call(u, a)
+	_ok([a, b, c].filter(func(v: Body) -> bool: return v.hp < v.max_hp).size() == 2, "two heads hit two")
+
+	g = fresh.call()
+	u = stand.call(0, "swamp_toad", 0)
+	a = stand.call(1, "zombie", 40)
+	u.target = a
+	g._step_gift(u)
+	_ok(a.inside == u and not g.active(a), "the toad swallows a small one")
+	g.tick += 80
+	g._step_gift(u)
+	_ok(not a.inside and g.active(a) and a.hp < a.max_hp, "and spits it out")
+	g.tick += 100
+	g._step_gift(u)
+	_ok(a.inside == u, "then once more")
+	u.hp = 0
+	g._digest(u)
+	_ok(g.active(a), "who dies sets free")
+	b = stand.call(1, "bone_ogre", 40)
+	u = stand.call(0, "swamp_toad", 60)
+	a.hp = 0
+	u.target = b
+	g._step_gift(u)
+	_ok(not b.inside, "an ogre is too big")
+
+	g = fresh.call()
+	u = stand.call(0, "trap_goblin", 0)
+	g._step_gift(u)
+	g._step_gift(u)
+	_ok(g.traps.size() == 1, "one trap at a time")
+	a = stand.call(1, "vulture", 0)
+	b = stand.call(0, "zombie", 0)
+	g._step_traps()
+	_ok(g.traps.size() == 1, "it waits for a foe on foot")
+	c = stand.call(1, "zombie", 5)
+	g._step_traps()
+	_ok(not g.traps and is_equal_approx(c.max_hp - c.hp, 120) and c.rooted == g.tick + 40, "it snaps shut")
+
+	g = fresh.call()
+	u = stand.call(0, "lich", 0)
+	u.hp = 0
+	g._fall(u)
+	_ok(u.hp > 0 and u.egg > g.tick and not u.fallen, "the lich leaves his casket")
+	g.tick = u.egg
+	g._step_unit(u)
+	_ok(u.egg == 0 and u.hp == u.max_hp / 2, "and is back")
+	u.hp = 0
+	g._fall(u)
+	u.hp = 0
+	g._fall(u)
+	_ok(u.hp <= 0 and u.fallen, "who breaks the casket is rid of him")
+
+	g = fresh.call()
+	u = stand.call(0, "mask_mirror", 0)
+	stand.call(1, "zombie", 60)
+	stand.call(1, "bone_ogre", 100)
+	a = stand.call(1, "elf_tree", 100)
+	g._step_gift(u)
+	g._step_gift(u)
+	var copies := g.units.filter(func(v: Body) -> bool: return v.copy)
+	_ok(copies.size() == 1 and copies[0].card == "elf_tree" and copies[0].team == 0 and copies[0].hp == a.max_hp / 2, "the mirror shows the strongest but no legend, once")
+
+	g = fresh.call()
+	u = stand.call(0, "spider_queen", 0)
+	a = stand.call(1, "zombie", 40)
+	strike.call(u, a)
+	a.hp = 10
+	strike.call(u, a)
+	g._fall(a)
+	var small := g.units.filter(func(v: Body) -> bool: return v.young)
+	_ok(small.size() == 1 and small[0].team == 0 and small[0].max_hp < 200, "a spider creeps out of the web")
+
+	g = fresh.call()
+	u = stand.call(0, "plague_doctor", 0)
+	a = stand.call(1, "vampire", 60)
+	a.hp = 300
+	strike.call(u, a)
+	var ill := a.hp
+	g._heal(a, 50)
+	_ok(a.hp == ill, "who has the plague does not heal")
+	g.tick += 101
+	g._heal(a, 50)
+	_ok(a.hp == ill + 50, "until it is over")
 	now[0].close()

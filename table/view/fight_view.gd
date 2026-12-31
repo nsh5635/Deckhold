@@ -470,6 +470,14 @@ func _show(e: Dictionary) -> void:
 			_show_bolt(field.on(e["x"], e["y"]))
 		"leap":
 			_show_leap(field.on(e["x"], e["y"]) + Vector3(0, 0.45, 0), field.on(e["tx"], e["ty"]) + Vector3(0, 0.45, 0))
+		"spring":
+			_show_spring(e)
+		"casket":
+			sound("raise")
+			fx.flair.circle(field.on(e["x"], e["y"]), Casket.LIGHT, 1.8, 1.6, -1.4)
+			fx.ring(field.on(e["x"], e["y"]), 2.2, -2.6, 0.6, Color("bafbe8"))
+		"risen":
+			_show_returned(e)
 		"raise":
 			_show_risen(field.on(e["x"], e["y"]))
 		"regrow":
@@ -513,7 +521,9 @@ func _show_arrow(e: Dictionary) -> void:
 		fx.shoot(field.on(e["x"], e["y"]) + Vector3(0, 0.4, 0), to, 0.2, [Color("d8d8e0"), Color.WHITE], 0.02)
 	else:
 		var f: Fighter = _by_id.get(by)
-		if f is Actor:
+		if f is Actor and (f as Actor).model.shot == "souls":
+			_show_souls(f, to)
+		elif f is Actor:
 			fx.flair.flash(f.muzzle(), f.tint.lightened(0.4), 0.9, 0.16)
 			fx.shoot(f.muzzle(), to, 0.17, [f.tint.lightened(0.5), f.tint.lightened(0.2)], 0.03, (f as Actor).model.step == "leaves")
 			fx.spark(f.muzzle(), Fx.RING, f.tint.lightened(0.6), 0.1, 0.2, Vector3.ZERO, 2.4)
@@ -620,6 +630,52 @@ func _show_leap(from: Vector3, to: Vector3) -> void:
 		last = q
 	fx.flair.flash(to, Color("b8d4ff"), 1.6, 0.2)
 	fx.burst(to, 6, 1.6, Fx.STAR, [Color.WHITE, Color("9fc4ff")], 0.08, 0.35, 0, 1.5, 3)
+
+
+## Two souls wind round each other on their way
+func _show_souls(f: Fighter, to: Vector3) -> void:
+	var from := f.muzzle()
+	fx.flair.flash(from, f.tint, 1.2, 0.2)
+	for side: float in [-0.3, 0.3]:
+		fx.shoot(from, to, 0.17, [f.tint.lightened(0.55), f.tint], side, false, 1.5)
+	after(0.17, func() -> void:
+		fx.flair.flash(to, f.tint, 1.7, 0.28)
+		fx.ring(to, 0.2, 2.2, 0.32, f.tint.lightened(0.4), true)
+		for i in 9:
+			fx.circle(to - Vector3(0, 0.3, 0), 0.15 + 0.02 * i, Fx.PUFF if i % 2 else Fx.STAR, f.tint if i % 3 else Color("e2fff6"), 0.13, 0.7 + 0.03 * i, 3, 1.0, 0.1))
+
+
+## So fast that only a streak of light is seen
+func _show_spring(e: Dictionary) -> void:
+	var from := field.on(e["x"], e["y"])
+	var to := field.on(e["tx"], e["ty"])
+	var f := _by_id.get(e["by"]) as Actor
+	var c := f.tint if f else Color("ffd873")
+	sound("swing")
+	fx.dust(from, 5, 0.9)
+	for i in 12:
+		var p := from.lerp(to, i / 11.0) + Vector3(0, 0.55, 0)
+		fx.spark(p, Fx.PUFF, c.lightened(0.3), 0.3 - i * 0.01, 0.2 + i * 0.022, Vector3.ZERO, -0.5, 1, 0, 0, 0.75)
+		fx.spark(p + Vector3(0, randf_range(-0.35, 0.3), 0), Fx.STAR, Color("fff6dc") if i % 2 else c, 0.09, 0.35 + i * 0.02, (to - from) * 0.4, 0, 2)
+	if f and not f.dead:
+		f.dart()
+
+
+## A lich is back: his casket bursts open in a column of green light
+func _show_returned(e: Dictionary) -> void:
+	var p := field.on(e["x"], e["y"])
+	sound("raise")
+	fx.flair.circle(p, Casket.LIGHT, 2.3, 1.6, 2.2)
+	fx.flair.pillar(p, Casket.LIGHT, 0.55, 3.4, 1.1)
+	fx.flair.flash(p + Vector3(0, 0.6, 0), Color("c8fff0"), 3.0, 0.4)
+	fx.ring(p, 0.4, 4.4, 0.45, Color("bafbe8"))
+	for i in 26:
+		var a := i * 0.75
+		fx.spark(p + Vector3(cos(a) * 0.4, i * 0.03, sin(a) * 0.4), Fx.PUFF if i % 3 else Fx.STAR, Casket.LIGHT if i % 2 else Color("e2fff6"), 0.16, 0.8 + i * 0.015, Vector3(-sin(a) * 0.6, 1.9, cos(a) * 0.6), 0, 0.6, 0, 2)
+	fx.jolt(0.03)
+	for f in fighters:
+		if f is Actor and (f as Actor).waits() and f.u and not f.u.egg and f.spot.distance_to(p) < 1.5:
+			(f as Actor).rise()
 
 
 func _show_risen(p: Vector3) -> void:

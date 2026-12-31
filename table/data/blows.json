@@ -25,7 +25,8 @@
   "mace_knight": "club", "bone_ogre": "club", "goblin_warrior": "club", "elf_tree": "club", "bomber": "club",
   "spiker": "fist", "warden": "fist", "zombie": "claw", "bat": "claw", "werewolf": "claw",
   "dragon_human": "breath", "dragon_elf": "breath", "dragon_goblin": "breath", "dragon_dark": "breath",
-  "paladin": "club", "cannoneer": "magic", "duelist": "spear", "moon_priestess": "magic", "moss_bear": "claw", "thorn_lancer": "spear", "boar_rider": "spear", "tinkerer": "fist", "drummer": "club", "necromancer": "magic", "gravekeeper": "claw", "falcon": "claw", "balloon": "arrow", "owl": "claw", "sprite": "magic", "vulture": "claw", "raven": "claw", "wisp": "magic", "pegasus": "spear", "ornithopter": "breath", "guardian_angel": "spear", "moth_rider": "magic", "winged_stag": "fist", "wind_elemental": "fist", "wasp_rider": "spear", "harpy": "claw", "rocket_goblin": "fist", "gargoyle": "claw", "night_witch": "magic"
+  "paladin": "club", "cannoneer": "magic", "duelist": "spear", "moon_priestess": "magic", "moss_bear": "claw", "thorn_lancer": "spear", "boar_rider": "spear", "tinkerer": "fist", "drummer": "club", "necromancer": "magic", "gravekeeper": "claw", "falcon": "claw", "balloon": "arrow", "owl": "claw", "sprite": "magic", "vulture": "claw", "raven": "claw", "wisp": "magic", "pegasus": "spear", "ornithopter": "breath", "guardian_angel": "spear", "moth_rider": "magic", "winged_stag": "fist", "wind_elemental": "fist", "wasp_rider": "spear", "harpy": "claw", "rocket_goblin": "fist", "gargoyle": "claw", "night_witch": "magic",
+  "rune_smith": "club", "gate_golem": "club", "net_hunter": "arrow", "star_seer": "magic", "crystal_unicorn": "spear", "sleep_harpist": "magic", "goblin_boss": "club", "two_head_troll": "club", "swamp_toad": "spear", "trap_goblin": "claw", "lich": "magic", "mask_mirror": "magic", "spider_queen": "claw", "plague_doctor": "magic"
  },
  "feel": {
   "small": 0.03, "heavy": 0.16,

@@ -98,5 +98,21 @@
 "storm_mage": {"name": "Maga de tormentas", "short": "Rayo aliado", "story": "El cielo pronunció su nombre primero.", "text": "Cuando tus unidades de la misma tierra golpean, un rayo salta a otro enemigo con el 35 % del daño."},
 "petal_queen": {"name": "Reina de pétalos", "short": "Refuerza aliados", "story": "Su sonrisa hace florecer el bosque en invierno.", "text": "Las unidades aliadas en la misma tierra pegan un 25 % más fuerte."},
 "butterfly_mage": {"name": "Maga de mariposas", "short": "Protege a un aliado", "story": "Quien sigue a las mariposas verá el alba.", "text": "Cada 3 segundos, las mariposas envuelven a una de tus unidades y detienen el próximo ataque."},
-"rose_countess": {"name": "Condesa de rosas", "short": "Aliados vampiros", "story": "Una rosa a cambio de una noche de vida.", "text": "Tus unidades en la misma tierra se curan un 25 % del daño que infligen."}
+"rose_countess": {"name": "Condesa de rosas", "short": "Aliados vampiros", "story": "Una rosa a cambio de una noche de vida.", "text": "Tus unidades en la misma tierra se curan un 25 % del daño que infligen."},
+"sword_master": {"name": "Maestro de espada", "short": "Mata y sigue", "text": "Al abatir a un enemigo, salta al siguiente y golpea otra vez.", "story": "Un paso, un enemigo. Aún camina."},
+"rune_smith": {"name": "Herrero rúnico", "short": "Afila armas", "text": "Cada 5 segundos afila el arma de un aliado de la misma tierra: ataque +3.", "story": "Si calla el martillo, la guerra está perdida."},
+"gate_golem": {"name": "Gólem del portón", "short": "Para las flechas", "text": "Protege de los disparos a los aliados que están detrás.", "story": "Cayó el castillo, pero el portón salió andando."},
+"net_hunter": {"name": "Cazadora de red", "short": "Lanza una red", "text": "Su red derriba a los enemigos voladores y los sujeta al suelo 2 segundos.", "story": "Lo que vuela baja algún día."},
+"moon_assassin": {"name": "Asesino lunar", "short": "Ataca por detrás", "text": "Salta detrás del enemigo más débil. Si mata, vuelve a desaparecer.", "story": "Basta con que una nube tape la luna."},
+"star_seer": {"name": "Astrólogo", "short": "Estrella fugaz", "text": "Cada 6 segundos cae una estrella donde hay más enemigos.", "story": "Las estrellas no mienten. Solo caen."},
+"crystal_unicorn": {"name": "Unicornio de cristal", "short": "Aleja los males", "text": "Los aliados de la misma tierra no sufren lentitud, ataduras ni veneno.", "story": "Mientras brille su cuerno, el bosque sanará."},
+"sleep_harpist": {"name": "Arpista del sueño", "short": "Canto de sueño", "text": "Cada tercer ataque duerme a un enemigo 2 segundos. Un golpe lo despierta.", "story": "Nadie ha oído nunca el final."},
+"goblin_boss": {"name": "Jefe goblin", "short": "Furia por los caídos", "text": "Cada vez que cae uno de tus goblins en la misma tierra, su ataque sube 4.", "story": "Tiene muchos hombres. Mañana, menos."},
+"two_head_troll": {"name": "Trol de dos cabezas", "short": "Golpea a dos", "text": "Sus dos cabezas golpean a dos enemigos distintos a la vez.", "story": "Una cabeza está furiosa; la otra, hambrienta."},
+"swamp_toad": {"name": "Jinete de sapo", "short": "Se traga enemigos", "text": "Su larga lengua traga a un enemigo pequeño y lo escupe a los 4 segundos.", "story": "Si sabe mal, lo escupe. Casi todo sabe mal."},
+"trap_goblin": {"name": "Goblin trampero", "short": "Cepo para osos", "text": "Pone un cepo a sus pies. El primer enemigo que lo pisa queda sujeto 2 segundos y sufre 12 de daño.", "story": "Te dijo que miraras al suelo."},
+"lich": {"name": "Liche", "short": "Vuelve a la vida", "text": "Al caer deja un cofre de alma. Si no lo rompen en 6 segundos, revive.", "story": "Para él, la muerte es un breve descanso."},
+"mask_mirror": {"name": "Máscara del espejo", "short": "Crea un doble", "text": "Copia al enemigo más fuerte: un doble con media vida lucha por ti 12 segundos.", "story": "Bajo la máscara está tu propia cara."},
+"spider_queen": {"name": "Reina araña", "short": "Teje telarañas", "text": "Su mordisco enreda a un enemigo 1 segundo. Si cae en la tela, sale una arañita.", "story": "En cada tumba duerme una de sus crías."},
+"plague_doctor": {"name": "Médico de la peste", "short": "Impide curarse", "text": "Los enemigos que alcanza no pueden curarse durante 5 segundos.", "story": "Nunca dijo que te curaría."}
 }
