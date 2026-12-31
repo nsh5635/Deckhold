@@ -188,10 +188,10 @@ func _draw() -> void:
 	var flare := exp(-(v - 0.28) * 5) if v > 0.28 else 0.0
 	for line: Array in [[26 + 40 * flare, 0.16 + 0.4 * flare], [14, 0.35], [6, 1.0]]:
 		draw_line(a - Vector2(20, 10.7), b + Vector2(20, 10.7), Color("fff1c9", minf(line[1], 1)), line[0], true)
-	_plate(Vector2(size.x / 2, size.y - 236), Words.who(_me.name), Style.BOLD, Words.now, _me.face, _me.level, _me.trophies, Color("1c4a39"), Color("0a1d18"), "")
+	_plate(Vector2(size.x / 2, size.y - 236), Words.who(_me.name), Style.BOLD, Words.now, _me.face, _me.level, _me.trophies, _me.badge, Color("1c4a39"), Color("0a1d18"), "")
 	if v > 0.28:
 		var s := clampf((v - 0.28) / 0.2, 0, 1)
-		_plate(Vector2(size.x / 2 - (1 - s) * (1 - s) * size.x, ScreenFit.top + 34), foe.name, Words.font_of(foe.tongue), foe.tongue, OF[foe.tribe], foe.level, foe.trophies, Color("5a1c14"), Color("220907"),
+		_plate(Vector2(size.x / 2 - (1 - s) * (1 - s) * size.x, ScreenFit.top + 34), foe.name, Words.font_of(foe.tongue), foe.tongue, OF[foe.tribe], foe.level, foe.trophies, foe.badge, Color("5a1c14"), Color("220907"),
 			Words.of(_rules.tribes[foe.tribe]) + "   ·   ")
 	if v > 0.45: # VS falls on the line
 		var s := clampf((v - 0.45) / 0.17, 0, 1)
@@ -312,7 +312,7 @@ func _draw_face(on: CanvasItem, unit: String, r: Rect2, strong: float) -> void:
 	on.draw_style_box(Style.box(Color.TRANSPARENT, 7, Color(Goth.GILT, strong), 2), r)
 
 
-func _plate(c: Vector2, who: String, font: Font, tongue: String, face: String, level: int, trophies: int, above: Color, below: Color, more: String) -> void:
+func _plate(c: Vector2, who: String, font: Font, tongue: String, face: String, level: int, trophies: int, badge: String, above: Color, below: Color, more: String) -> void:
 	var half := 206.0 if more else 172.0
 	var r := Rect2(c - Vector2(half, 36), Vector2(half * 2, 72))
 	Goth.plate(self, r, above, below)
@@ -320,6 +320,9 @@ func _plate(c: Vector2, who: String, font: Font, tongue: String, face: String, l
 	_draw_face(self, face, q, 1)
 	var room := r.end.x - q.end.x - 50
 	_draw_flag(self, Words.flag(tongue), Vector2(q.end.x + 14, c.y - 12), 21)
-	Style.write(self, who, Vector2(q.end.x + 54, c.y - 12), Style.fit(who, 22, room - 40, font), Style.CREAM, 0, 0, font)
+	var px := Style.fit(who, 22, room - 40 - (34 if badge else 0), font)
+	Style.write(self, who, Vector2(q.end.x + 54, c.y - 12), px, Style.CREAM, 0, 0, font)
+	if badge:
+		Deeds.badge(self, Vector2(q.end.x + 54 + Style.wide(who, px, font) + 20, c.y - 14), 36, badge)
 	var facts := more + _facts(level, trophies)
 	Style.write(self, facts, Vector2(q.end.x + 14, c.y + 15), Style.fit(facts, 14, room), Style.SAND, 0)

@@ -1128,3 +1128,38 @@ func _shot_tip(key: String) -> void:
 		tip.run(0.1, _main.hud._top.size, false)
 		if tip.visible and tip._t > 0.5:
 			break
+
+
+## map:<three, four or five>: the table before anybody comes, and after some seconds of a match between two computers
+func _shot_map(which: String) -> void:
+	_main.hud.choice.deck = "own"
+	var foe := Foe.of_table(_main.fight.rules.tables[0])
+	foe.map = which.get_slice(":", 0)
+	_main.hud.choice.foe = foe
+	_main.hud.begin()
+	_main.fight.auto = true
+	_go(float(which.get_slice(":", 1)) if ":" in which else 1.0)
+
+
+## arena:<stages won>[:<lobby, account, craft, deck or end>]: how a new player sees it who has come so far
+func _shot_arena(which: String) -> void:
+	var me: Profile = _main.hud.me
+	me.trial_cards = false
+	me.arena = int(which.get_slice(":", 0))
+	me.badge = str(me.arena) if me.arena else ""
+	me.level = 1 + me.arena
+	me.parcel = []
+	me.changed.emit()
+	var page := which.get_slice(":", 1) if ":" in which else "arena"
+	if page == "seek":
+		me.trial_cards = true
+		await _seek(SeekView.SPIN + SeekView.REST + 1.6)
+		return
+	if page != "end":
+		await _page(page)
+		return
+	_main.hud.climb(me.arena)
+	_go(2)
+	_main.fight.game.decks[1].hp = 0
+	for i in 28:
+		_go(0.2)

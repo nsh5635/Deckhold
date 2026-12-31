@@ -123,16 +123,12 @@ func _match(hud: Hud) -> void:
 	await _tap(hud._decks._done)
 	_is("back from the decks", hud._now == hud._lobby)
 	_is("the fan has the new deck", hud._lobby.fan._cards == hud.choice.hand().filter(func(id: String) -> bool: return _main.fight.rules.cards[id].is_unit()))
+	await _arena(hud)
 	await _tap(hud._lobby._on)
 	_is("the lobby leads to the search", hud._now == hud._seek and hud.choice.foe != null)
-	_is("of the first levels: on three lands", hud.choice.foe.map == "three")
 	await _tap(hud._seek.back)
 	_is("which can be left", hud._now == hud._lobby)
-	hud.me.level = 5
-	await _tap(hud._lobby._on)
-	_is("from level 5 on five", hud._now == hud._seek and hud.choice.foe.map == "five")
-	await _tap(hud._seek.back)
-	hud.me.level = 1
+	_is("always on five lands", hud.choice.foe.map == "five")
 	_is("the deck is kept", _again(hud).deck == "goblin")
 	await _tap(hud._lobby.sides["deck"])
 	await _tap(hud._decks._done)
@@ -195,6 +191,62 @@ func _match(hud: Hud) -> void:
 	_is("a victory makes them a little stronger", hud.me.pitch > float(hud.choice.foes.data["start"]) and is_equal_approx(Profile.new().pitch, hud.me.pitch))
 
 
+## Before the third stage is won the battle is locked and leads to the arena; a victory there brings packs and a level
+func _arena(hud: Hud) -> void:
+	var me := hud.me
+	var before := [me.level, me.gold, me.gems, me.opened, me.wins]
+	_is("the battle is locked", hud._lobby._on.shut and not Arena.opened(me))
+	await _tap(hud._lobby._on)
+	_is("and leads to the arena", hud._now == hud._arena)
+	await _tap(hud._arena._back)
+	await _tap(hud._lobby.sides["arena"])
+	_is("the sign beside it too", hud._now == hud._arena)
+	await _tap(hud._arena.stages[1])
+	_is("the second stage is closed", hud._now == hud._arena)
+	await _tap(hud._arena.stages[0])
+	_is("the first one begins at once, on three lands", hud._now == null and _main.fight.playing and hud.choice.foe.map == "three")
+	await _arena_end(hud, 1)
+	_is("a loss takes nothing but counts", me.arena == 0 and me.arena_lost == 1 and me.level == before[0] and me.gold == before[1])
+	await _tap(hud._end._buttons.get_child(0))
+	_is("again at once", hud._now == null and _main.fight.playing and hud._stage == 0)
+	await _arena_end(hud, 0)
+	_is("the first victory: a level, gold, gems, a badge", me.arena == 1 and me.level == before[0] + 1 and me.gold == before[1] + 200 and me.gems == before[2] + 5 and me.badge == "1")
+	_is("the cards are owned at once", me.opened == before[3] + 2 and Profile.new().arena == 1)
+	_is("and the packs are the only way on", hud._end._buttons.visible and not hud._end._menu.visible)
+	await _tap(hud._end._buttons.get_child(0))
+	_is("two packs to tear", hud._now == hud._pack)
+	hud._go("back")
+	_is("then the arena", hud._now == hud._arena)
+	me.arena = 3
+	me.badge = ""
+	me.changed.emit()
+	hud._go("lobby")
+	_is("the battle is open", not hud._lobby._on.shut)
+	hud._go("account")
+	var a: AccountView = hud._menus["account"]
+	a._wear("3")
+	_is("a badge is worn", me.badge == "3")
+	a._wear("3")
+	_is("and taken off", me.badge == "")
+	me.wins = before[4]
+	me.losses = 0
+	me.streak = 0
+	me.level = before[0]
+	me.gold = before[1]
+	me.gems = before[2]
+	hud._go("lobby")
+
+
+func _arena_end(hud: Hud, winner: int) -> void:
+	_main.fight.game.decks[1 - winner].hp = 0
+	for i in 400:
+		_main.fight.run(0.05)
+		hud._process(0.05)
+		if hud._end._t > 5:
+			break
+	await process_frame
+
+
 ## A dragon of the other side flies its round, and the match waits for it
 func _round(g: MatchSim) -> void:
 	var fight: FightView = _main.fight
@@ -237,7 +289,8 @@ func _walk(hud: Hud) -> void:
 		_is(row[0], hud._now == hud._menus[row[1]])
 		await _tap((hud._now as PlainPage)._back)
 		_is("and back", hud._now == lobby)
-	await _tap(lobby.sides["watch"])
+	await _tap(lobby.nav.tabs[4])
+	await _tap((hud._now as MenuView).rows[0])
 	_is("watch", hud._now == null)
 	await _tap(hud._watch)
 	_is("and back", hud._now == lobby)

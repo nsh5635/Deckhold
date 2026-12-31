@@ -8,6 +8,12 @@ const LOOKS := {
 static var look := "dragon_emerald" ## chosen on 12-29
 static var frozen := -1.0 ## for pictures: the time that is shown
 var note := "" ## the deck, on a small line under the word
+var wish := "" ## what is asked for while it is locked, on a dark plate at its foot
+var shut := false: ## locked: no fire, a dull plate and a lock
+	set(on):
+		shut = on
+		_fire.visible = not on
+		_plate.self_modulate = Color(0.45, 0.45, 0.5) if on else Color.WHITE
 var _fire := ColorRect.new()
 var _plate := TextureRect.new()
 var _words := Control.new()
@@ -69,9 +75,12 @@ func _write() -> void:
 	var l: Array = LOOKS[look]
 	var c: Vector2 = _plate.position + _plate.size * l[2]
 	var word := Words.of("전투")
-	var px := Style.fit(word, 24 if note != "" else 29, l[3].x, Goth.SERIF)
-	var mid := c + Vector2(0, 0 if note == "" else -7)
+	var px := Style.fit(word, 24 if note != "" else 29, l[3].x - (26 if shut else 0), Goth.SERIF)
+	var mid := c + Vector2(0, -9 if shut else 0 if note == "" else -7)
 	var gap := px * 0.3 if word.length() == 2 else 0.0 # two letters stand apart
+	if shut:
+		mid.x += 12
+		Style.icon(_words, "lock", mid - Vector2((Style.wide(word, px, Goth.SERIF) + gap) / 2 + 14, 0), 19, Color("fff6d8"))
 	if gap == 0:
 		Goth.serif(_words, word, mid, px, Color("fff6d8"))
 	else:
@@ -81,3 +90,9 @@ func _write() -> void:
 			x += Style.wide(letter, px, Goth.SERIF) + gap
 	if note != "":
 		Style.write(_words, note, c + Vector2(0, 11), Style.fit(note, 9, l[3].x, Style.TEXT), Color("ffe2b4"), 0.5, 0.6, Style.TEXT)
+	if shut and wish:
+		var small := Style.fit(wish, 14, size.x - 24)
+		var wide := Style.wide(wish, small) + 24
+		var r := Rect2((size.x - wide) / 2, size.y - 20, wide, 25)
+		_words.draw_style_box(Style.box(Color("120c06", 0.94), 9, Goth.GILT, 1), r)
+		Style.write(_words, wish, r.get_center(), small, Goth.LIGHT)

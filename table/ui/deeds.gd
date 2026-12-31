@@ -70,3 +70,9 @@ static func paint(on: CanvasItem, c: Vector2, high: float, grade: int, sign: Str
 	for q: Array in [[1.0, metal.darkened(0.55)], [0.92, metal], [0.72, metal.darkened(0.35)], [0.66, metal.darkened(0.12)]]:
 		on.draw_circle(low, r * q[0], q[1], true, -1, true)
 	Goth._star(on, low, r * 0.48, metal.lightened(0.35) if won else Color("555b62"))
+
+
+## A badge of the arena, "1" to "5"
+static func badge(on: CanvasItem, c: Vector2, high: float, which: String, won: bool = true) -> void:
+	var s := Arena.stage_of(which)
+	paint(on, c, high, int(s["medal"]), s["sign"], won)

@@ -145,14 +145,16 @@ func take_deck(key: String) -> void:
 	_keep()
 
 
-## Where the next match is: the widest map that the level has opened
-func field() -> String:
-	return _rules.maps.keys().filter(func(k: String) -> bool: return _rules.maps[k] is Dictionary and _rules.maps[k].has("level") and _me.level >= int(_rules.maps[k]["level"]))[-1]
-
-
 ## Looks for an opponent who fits the deck
 func seek() -> Foe:
-	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice, field(), _me.pitch)
+	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice, Arena.data["battle"], _me.pitch)
+	foe.castle_level = _me.castle_level(_me.castle)
+	return foe
+
+
+## Who waits on this stage of the arena
+func climb(stage: int) -> Foe:
+	foe = Arena.foe(_me, stage, foes, dealt(), _dice)
 	foe.castle_level = _me.castle_level(_me.castle)
 	return foe
 

@@ -102,14 +102,19 @@ func open(key: String, dice: RandomNumberGenerator) -> Array[String]:
 ## So many packs for this person: the cards are owned at once, nothing is lost if the game is closed before they are torn open.
 ## Each pack is a list of card, grade and whether it is the first of its kind
 func deal(me: Profile, key: String, many: int, dice: RandomNumberGenerator) -> Array:
+	return hand_out(me, range(many).map(func(_i: int) -> Array: return open(key, dice)))
+
+
+## The same for packs whose cards are known: lists of cards
+func hand_out(me: Profile, lists: Array) -> Array:
 	var out := []
-	for i in many:
+	for list: Array in lists:
 		var pack_: Array[Dictionary] = []
-		for id in open(key, dice):
+		for id: String in list:
 			pack_.append({"card": id, "grade": grade(id), "fresh": not me.cards.has(id)})
 			me.gain([id])
 		out.append(pack_)
-	me.opened += many
+	me.opened += lists.size()
 	me.keep()
 	return out
 

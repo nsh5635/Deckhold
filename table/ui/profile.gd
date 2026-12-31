@@ -46,6 +46,9 @@ var deeds := [] ## whose medals were taken
 var lessons: int ## how many of the first matches, which teach the game, are done
 var owed: int ## lessons that were passed over: who does them later still gets what they bring
 var parcel := [] ## the cards of the first pack, until it has been opened
+var arena: int ## how many stages of the arena are won
+var arena_lost: int ## matches lost on the next one
+var badge := "" ## of the arena, worn beside the name
 var tips := {} ## how often each button of the match was explained, see Tip
 var hints: int ## how often a card has said why it glows
 var advice := true ## a card that would do much now glows
@@ -53,7 +56,7 @@ var tempo: int ## how fast a match goes, one of rules.tempos
 var zooms := true ## the eye goes near when a great skill is used
 var wide := false ## matches lie on their side
 var tried: bool ## the presents of the trial version have been given
-var trial_cards := true ## in the trial version: every card is there
+var trial_cards: bool = Trial.data["open"] ## in the trial version: everything is open and gold without end
 var met: int ## how many matches against opponents who were looked for
 var own_cards := [] ## the person's own deck: units and spells, then the enchantments
 var own_lands := []
@@ -109,7 +112,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch", "wide", "tips"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch", "wide", "tips", "arena", "arena_lost", "badge"]
 
 
 ## Experience for the next level
@@ -132,6 +135,14 @@ func settle(winner: int, stage: int) -> Dictionary[String, int]:
 	gems += got["gems"]
 	trophies += got["trophies"]
 	best = maxi(best, trophies)
+	tally(winner)
+	got["levels"] = _learn(got["exp"])
+	keep()
+	return got
+
+
+## Counts a match into the record
+func tally(winner: int) -> void:
 	match winner:
 		0:
 			wins += 1
@@ -142,9 +153,6 @@ func settle(winner: int, stage: int) -> Dictionary[String, int]:
 			streak = 0
 		_:
 			draws += 1
-	got["levels"] = _learn(got["exp"])
-	keep()
-	return got
 
 
 ## Experience; gives back how many levels it brought
@@ -201,7 +209,7 @@ func gain(list: Array) -> void:
 
 ## what: gold or gems; how much of it can be spent
 func purse(what: String) -> int:
-	return MUCH if Trial.on else get(what)
+	return MUCH if has_all() else get(what)
 
 
 ## A name the person has written, without what cannot be shown. False: nothing is left of it
@@ -223,7 +231,7 @@ func rename(wish: String) -> bool:
 func pay(what: String, price: int) -> bool:
 	if price < 0 or purse(what) < price:
 		return false
-	if Trial.on:
+	if has_all():
 		return true
 	set(what, get(what) - price)
 	return true

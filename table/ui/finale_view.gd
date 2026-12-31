@@ -82,7 +82,7 @@ func bring(got: Dictionary[String, int], level: int) -> void:
 	for q: Array in [["exp", "exp", "경험치"], ["coin", "gold", "금화"], ["gem", "gems", "보석"], ["cup", "trophies", "트로피"]]:
 		if got[q[1]]:
 			_got.append([q[0], got[q[1]], q[2]])
-	_up = Words.of("레벨 %d이 되었습니다") % level + " · " + Words.of("보상이 기다립니다") if got["levels"] else ""
+	_up = Words.of("레벨 %d 달성") % level + " · " + Words.of("보상이 기다립니다") if got["levels"] else ""
 
 
 ## The middle of the words and how wide they may be: a wide match has those who are seen beside them

@@ -156,6 +156,7 @@ func _sort_out() -> void:
 		if not _cells.has(id):
 			var c := CardCell.new(_rules.cards[id], _faces, asked.emit, _me, null, _choice.growth)
 			c.mouse_filter = MOUSE_FILTER_IGNORE # the page itself feels the finger
+			c.custom_minimum_size = Vector2.ZERO # as small as its place
 			_cells[id] = c
 		var home_: Control = _board if id in table else _row
 		if _cells[id].get_parent() != home_:
@@ -173,7 +174,7 @@ func _place() -> void:
 	var at := ScreenFit.column(size.x, 12)
 	var y := ScreenFit.top + HEAD + 2
 	lay(done, Rect2(size.x / 2 - 130, size.y - 74, 260, 60))
-	var room := size.y - 82 - y - 46 - 52
+	var room := size.y - 82 - y - 72 - 52
 	var rows := ceilf(maxi(table.size(), 1) / float(ACROSS))
 	var high := minf((at.y - GAP * (ACROSS - 1)) / ACROSS * 1.4, (room * 0.44 - GAP * (rows - 1)) / rows)
 	var seat := Vector2(high / 1.4, high)
@@ -183,8 +184,8 @@ func _place() -> void:
 		if table[i]:
 			lay(_cells[table[i]], _seat_rect(i))
 	y = _board.position.y + _board.size.y + 4
-	lay(_strip, Rect2(at.x, y, at.y, 42))
-	y += 44
+	lay(_strip, Rect2(at.x, y, at.y, 68))
+	y += 70
 	var part := at.y / KINDS.size()
 	for i in KINDS.size():
 		lay(tabs[KINDS[i]], Rect2(at.x + part * i + 2, y, part - 4, 44))
@@ -387,6 +388,7 @@ func _paint_strip() -> void:
 	Style.icon(_strip, "magic", Vector2(x + 6, 21), 21, Goth.PALE)
 	Style.write(_strip, "%d/%d" % [magic, _rules.charms], Vector2(x + 21, 21), 15, Style.CREAM, 0)
 	Style.write(_strip, "%d/%d" % [here.size(), table.size()], Vector2(_strip.size.x - 16, 21), 20, Goth.PALE if whole() else Style.CORAL, 1)
+	Lean.paint(_strip, Rect2(12, 40, _strip.size.x - 24, 24), here, _rules)
 
 
 func _paint_tab(b: Button, key: String) -> void:

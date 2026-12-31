@@ -20,7 +20,7 @@ static func prize(level: int) -> Dictionary:
 
 ## In the trial version every prize can be looked at
 static func reached(me: Profile, level: int) -> bool:
-	return me.level >= level or Trial.on and level <= last()
+	return me.level >= level or me.has_all() and level <= last()
 
 
 static func taken(me: Profile, level: int) -> bool:
@@ -32,7 +32,7 @@ static func ready(me: Profile, level: int) -> bool:
 
 
 static func any_ready(me: Profile) -> bool:
-	return range(2, maxi(me.level, last() if Trial.on else 1) + 1).any(func(n: int) -> bool: return ready(me, n))
+	return range(2, maxi(me.level, last() if me.has_all() else 1) + 1).any(func(n: int) -> bool: return ready(me, n))
 
 
 ## Everything but the packs, which the caller opens. What can be worn is put on at once. Empty when there is nothing to take

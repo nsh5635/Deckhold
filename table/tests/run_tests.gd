@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_check_castles(rules)
 	_check_sliding(rules)
 	_check_advice(rules)
+	_check_arena(rules)
 	_check_trial(rules)
 	_check_deeds()
 	_check_lessons(rules)
@@ -267,6 +268,76 @@ func _check_advice(rules: Rules) -> void:
 	_ok(not adviser.ideas().has(fire), "nothing that cannot be paid")
 
 
+## The arena: what its packs hold, who waits there, and what a victory brings
+func _check_arena(rules: Rules) -> void:
+	var packs := Packs.new(rules)
+	var foes := Foes.new(rules, packs)
+	var growth := Growth.new(packs)
+	var file := "user://arena_test%d.json" % OS.get_process_id()
+	Keeper.drop(file)
+	var me := Profile.new(file)
+	var list: Dictionary = packs.data["starter"]
+	var deck := rules.with_lands(list["cards"], list["lands"])
+	me.gain(deck)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	var ways: Dictionary[String, int] = {}
+	var tribes: Dictionary[String, int] = {}
+	var all := 0
+	_ok(Arena.stages.size() == 5 and not Arena.opened(me), "five stages, and the battle is locked at first")
+	for stage in 5:
+		var s: Dictionary = Arena.stages[stage]
+		_ok(s["way"] == "" or s["way"] in Arena.WAYS, "a known way")
+		_ok((s["packs"] as Array).size() == 2, "two packs")
+		for pack_: Array in s["packs"]:
+			var grades := pack_.map(func(id: String) -> int: return packs.grade(id))
+			_ok(pack_.size() == packs.size and pack_.all(func(id: String) -> bool: return pack_.count(id) == 1), "six cards, each once")
+			_ok(grades.max() in [1, 2] and (stage < 4 or grades.max() == 2) and grades[-1] == grades.max(), "a rare or an epic one, the best last, no legend: %s" % [pack_])
+			for id: String in pack_:
+				all += 1
+				if rules.cards[id].is_unit():
+					ways[Arena.way(rules.cards[id])] = ways.get(Arena.way(rules.cards[id]), 0) + 1
+					tribes[rules.cards[id].tribe] = tribes.get(rules.cards[id].tribe, 0) + 1
+		_ok(Arena.reached(me, stage) and not Arena.reached(me, stage + 1), "one stage after the other")
+		var units := 0
+		var pure := 0
+		for i in 20:
+			var foe := Arena.foe(me, stage, foes, deck, dice)
+			_ok(foe.map == s["map"] and foe.deck.all(func(id: String) -> bool: return packs.grade(id) <= int(s["most"])), "its lands, and no legend")
+			for id: String in foe.deck:
+				if rules.cards[id].is_unit():
+					units += 1
+					pure += int(Foes._off(rules.cards[id], s["way"]) < 9)
+		_ok(s["way"] == "" or pure > units * 0.5, "most of them fight in its way: %d of %d" % [pure, units])
+		var level := me.level
+		var gold := me.gold
+		_ok(Arena.settle(me, stage, 1, packs)["packs"] == [] and me.arena == stage and me.arena_lost == 1 and me.gold == gold, "a loss takes nothing")
+		level = me.level
+		var had := me.experience
+		var out := Arena.settle(me, stage, 0, packs)
+		_ok(me.arena == stage + 1 and me.level == level + 1 and me.experience == had and me.gold == gold + int(s["gold"]) and out["packs"].size() == 2 and me.arena_lost == 0, "the first victory")
+		_ok(me.badge == str(stage + 1) and Arena.badges(me).size() == stage + 1, "its badge")
+		_ok(Arena.opened(me) == (stage >= 2), "the battle opens after the third stage")
+		gold = me.gold
+		_ok(Arena.settle(me, stage, 0, packs)["packs"] == [] and me.gold == gold and me.arena == stage + 1, "once more: only experience")
+	_ok(all == 60 and ways.values().min() >= 7 and tribes.size() == 4 and tribes.values().min() >= 10, "sixty cards, all ways and peoples: %s %s" % [ways, tribes])
+	for id: String in me.cards:
+		while growth.raise(me, id):
+			pass
+	var commons := me.cards.keys().filter(func(id: String) -> bool: return packs.grade(id) == 0 and me.level_of(id) >= 2).size()
+	var rares := me.cards.keys().filter(func(id: String) -> bool: return packs.grade(id) == 1 and me.level_of(id) >= 2).size()
+	_ok(commons >= 11 and rares >= 9 and me.gold > 0, "gold and copies for level 2: %d common, %d rare, %d gold left" % [commons, rares, me.gold])
+	var g := MatchSim.new(rules, rules.tables[0], 1, [deck, deck])
+	_ok(rules.lies(3) and g.lands.size() == 6, "the usual map")
+	rules.spread("four")
+	g = _match_of(rules, deck, deck)
+	for i in rules.link_by + 5:
+		g.step()
+	_ok(not rules.lies(3) and not g.lands[3].kind, "no land where the map has none")
+	rules.spread(Rules.USUAL)
+	Keeper.drop(file)
+
+
 ## The switch of the trial version opens everything and takes nothing, and leaves the real record as it is
 func _check_trial(rules: Rules) -> void:
 	var file := "user://trial_test%d.json" % OS.get_process_id()
@@ -321,7 +392,8 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [33, 46, 27, 10], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 42, 17, 10], "how many cards each grade has: %s" % [counts])
+	rules = Rules.open({}, true)
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
 	for last: bool in [false, true]:
@@ -447,6 +519,7 @@ func _check_sounds() -> void:
 
 ## Every blow is heard and thrown, and the rules tell whose it was
 func _check_blows(rules: Rules) -> void:
+	rules = Rules.open({}, true)
 	var effects: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Sound.FILE))["effects"]
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Blows.FILE))
 	for how: String in all["kinds"]:
@@ -1326,6 +1399,7 @@ func _check_rares(rules: Rules) -> void:
 
 ## The sixteen heroes and rare ones of 12-31, each for what it alone can do
 func _check_heroes(rules: Rules) -> void:
+	rules = Rules.open(UnitLibrary.read_blows(), true)
 	var now: Array[MatchSim] = []
 	var g: MatchSim
 	var stand := func(team: int, card: String, up: float) -> Body:

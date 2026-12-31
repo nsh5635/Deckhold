@@ -4,7 +4,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
-	var rules := Rules.open(UnitLibrary.read_blows())
+	var rules := Rules.open(UnitLibrary.read_blows(), true)
 	var d: Dictionary = rules.ready[a[2]]
 	var plain := rules.with_lands(d["cards"], d["lands"])
 	var other: Array[String] = plain.duplicate()

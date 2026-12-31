@@ -7,6 +7,7 @@ const DOORS := {"google": ["Google 로그인", Color("f4f4f4"), Color("d8dade"),
 const SAYS := {"off": "준비 중", "out": "", "busy": "연결 중", "in": "연결됨"}
 var picks: Dictionary[String, Button] = {}
 var medals: Dictionary[String, Button] = {}
+var badges: Dictionary[String, Button] = {}
 var pen: Button
 var naming: NameSheet
 var _me: Profile
@@ -41,6 +42,16 @@ func _init(me: Profile, rules: Rules, choice: Choice) -> void:
 		_doors.append(b)
 		g.add_child(b)
 	row("레벨 보상", "레벨이 오를 때마다 선물과 꾸미기를 받습니다", "gift", "ranks")
+	head("star", "아레나 배지")
+	g = grid(5, 8, false)
+	for i in Arena.stages.size():
+		var key := str(i + 1)
+		var b := Style.bare(func() -> void: _wear(key))
+		b.mouse_filter = MOUSE_FILTER_PASS
+		b.custom_minimum_size = Vector2(73, 100)
+		b.draw.connect(_paint_badge.bind(b, key))
+		badges[key] = b
+		g.add_child(b)
 	head("cup", "업적과 메달")
 	g = grid(3, 8, false)
 	for key: String in Deeds.list:
@@ -90,7 +101,7 @@ func _notification(what: int) -> void:
 
 
 func _fresh() -> void:
-	for c: Control in [_top, _power, _facts] + _doors + medals.values() + picks.values():
+	for c: Control in [_top, _power, _facts] + _doors + medals.values() + badges.values() + picks.values():
 		c.queue_redraw()
 
 
@@ -104,6 +115,28 @@ func _take(key: String) -> void:
 		Sound.play("medal")
 		if _me.buzz:
 			Input.vibrate_handheld(120, 1.0)
+
+
+## Beside the name from now on, or no longer; the arena for one that is not won
+func _wear(key: String) -> void:
+	if key not in Arena.badges(_me):
+		go.emit("arena")
+		return
+	_me.badge = "" if _me.badge == key else key
+	_me.keep()
+	Sound.play("lay")
+
+
+func _paint_badge(b: Button, key: String) -> void:
+	var has := key in Arena.badges(_me)
+	var on := has and _me.badge == key
+	var r := Rect2(Vector2.ZERO, b.size)
+	if on:
+		Goth.light(b, r.get_center(), r.size.x * 0.8, 0.5)
+	Goth.panel(b, r, 16, Color("2c5a48") if on else Color("2a3536"), Color("0f2a20") if on else Color("0f1617"), 0.1)
+	Deeds.badge(b, Vector2(r.size.x / 2, 41), 62, key, has)
+	var low := "달고 있음" if on else Words.of("%d단계") % int(key)
+	Style.write(b, low, Vector2(r.size.x / 2, r.size.y - 15), Style.fit(low, 13, r.size.x - 10), Style.CREAM if has else Color("b9ae93"))
 
 
 ## A bar that fills
@@ -121,7 +154,10 @@ func _paint_top() -> void:
 	LobbyHead.round_picture(_top, _faces.get(_me.face), Vector2(48, 54), 35)
 	var name_ := Words.who(_me.name)
 	var x := 112.0
-	Style.write(_top, name_, Vector2(x, 28), Style.fit(name_, 24, _top.size.x - x - 58), Style.CREAM, 0)
+	var px := Style.fit(name_, 24, _top.size.x - x - 58 - (40 if _me.badge else 0))
+	Style.write(_top, name_, Vector2(x, 28), px, Style.CREAM, 0)
+	if _me.badge:
+		Deeds.badge(_top, Vector2(x + Style.wide(name_, px) + 24, 26), 40, _me.badge)
 	var level := Words.of("레벨 %d") % _me.level + ("  " + Words.of(Ranks.name_of("title", _me.title)) if _me.title else "")
 	Style.write(_top, level, Vector2(x, 58), Style.fit(level, 16, _top.size.x - x - 110), Goth.PALE, 0)
 	Style.write(_top, Words.of("경험치 %d/%d") % [_me.experience, _me.goal()], Vector2(_top.size.x - 6, 58), 13, Style.SAND, 1, 0, Style.TEXT)
