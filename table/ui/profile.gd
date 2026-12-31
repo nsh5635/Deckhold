@@ -80,6 +80,8 @@ func _init(file: String = FILE) -> void:
 				set(key, v)
 			elif v is float and get(key) is int:
 				set(key, maxi(0, int(v)))
+			elif v is float and get(key) is float:
+				set(key, clampf(v, 0, 1))
 		level = maxi(1, level)
 		for q: Array in [[cards, 1], [levels, 2], [castles, 1], [castle_levels, 2]]: # numbers come back from the file as float
 			_mend(q[0], q[1])
