@@ -9,11 +9,11 @@ const READ := 4.0 ## seconds for a step that only wants to be read
 const HIGH := 92.0
 const DARK := 0.62 ## how dark everything else is
 const LOOK := 4.5 ## seconds that a step which is a fight stays dark; then the whole table must be seen
+const NOWHERE := 9 ## no land has this number: no unit can be sent out yet
+const TOLD := 7.0 ## seconds until its words leave the last step, whose goal lies behind them
 const COMES := 1.5 ## seconds that a foe has on our land before everything stands still
 const WEAK := 240.0 ## health of who comes alone, so that he is surely beaten
 const WINDOWS := 6 ## as in shaders/spot.gdshader
-
-signal left ## the player wants no lesson
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 
@@ -32,7 +32,6 @@ var _lays: int
 var _face: Texture2D
 var _shade := ColorRect.new()
 var _night: float
-var _skip: Button
 var _cheer: float ## the panel lights up after a step that was done
 
 
@@ -52,11 +51,6 @@ func _init(fight: FightView, hand: HandView, marks: LandMarks) -> void:
 	_shade.mouse_filter = MOUSE_FILTER_IGNORE
 	_shade.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(_shade)
-	_skip = Style.button("튜토리얼 넘기기", left.emit)
-	_skip.add_theme_font_size_override("font_size", 14)
-	for state: String in ["normal", "hover", "pressed"]:
-		_skip.add_theme_stylebox_override(state, Style.glass(12))
-	add_child(_skip)
 	fight.told.connect(_heard)
 	hand.land_asked.connect(func(_n: int) -> void: _done = _done or _is("gain"))
 
@@ -78,6 +72,8 @@ static func foe(n: int, rules: Rules) -> Foe:
 	f.tribe = l["foe"]["tribe"]
 	f.deck.assign(l["foe"]["cards"])
 	f.table = rules.tables[n % rules.tables.size()]
+	f.map = l["map"]
+	f.laid = l["foe"]["laid"]
 	f.skill = {"pause": l["foe"]["pause"], "mana": l["theirs"]}
 	return f
 
@@ -136,9 +132,14 @@ func _next() -> void:
 				h.ready = g.tick
 	if s.has("card"):
 		_hand.turn_to(s["card"])
+	if s.has("drain"): # so that one sees it fill
+		g.mana[0] = s["drain"]
 	g.halted = s["do"] not in ["take", "guard", "win"]
+	g.tied = s["do"] == "guard"
 	stopped = false
 	g.only = 0
+	if s["do"] not in ["take", "win", "guard"]: # else the middle would be taken before its turn
+		g.only = _front() if g.lands[_front()].owner == 0 else NOWHERE
 	_fight.bait = Vector2.INF
 	guarded = _bare() if s["do"] == "guard" else 0
 	var n := 0
@@ -240,7 +241,7 @@ func _ready_now() -> bool:
 		"guard":
 			return _t > COMES and not g.units.any(func(u: Body) -> bool: return u.team == 1 and u.hp > 0)
 		"take":
-			return _done or [4, 5].any(func(n: int) -> bool: return g.lands[n].owner == 0)
+			return _done
 		"win":
 			return false
 	return _done
@@ -256,6 +257,9 @@ func run(dt: float) -> void:
 		_fight.game.longer += _fight.game.tick - _tick
 	_tick = _fight.game.tick
 	_t += dt
+	if quiet and _now().has("drain"): # it fills only when the words about it can be read
+		_t = 0
+		_fight.game.mana[0] = _now()["drain"]
 	_cheer = 0.75 + 0.25 * sin(_t * 6) if _now().has("joy") else maxf(0, _cheer - dt * 1.4)
 	if _now().has("card") and fmod(_t, 1.5) < dt and not _hand.busy(): # the wheel comes back to it
 		_hand.turn_to(_now()["card"])
@@ -265,10 +269,7 @@ func run(dt: float) -> void:
 		_serve("firestorm")
 	if _t > 0.8 and _ready_now():
 		_next()
-	modulate.a = move_toward(modulate.a, 0.0 if quiet else 1.0, dt * 6)
-	_skip.visible = modulate.a > 0.5
-	_skip.size = _skip.get_combined_minimum_size()
-	_skip.position = Vector2((size.x + minf(size.x - 20, 460)) / 2 - _skip.size.x, 112 + ScreenFit.cut + HIGH + 8)
+	modulate.a = move_toward(modulate.a, 0.0 if quiet or _is("win") and _t > TOLD else 1.0, dt * 6)
 	_dim(dt)
 	queue_redraw()
 
@@ -332,9 +333,9 @@ func _lit() -> Array[Rect2]:
 		"take":
 			out = [_ground(_goal()), _card("")]
 		"mana":
-			out = [Rect2(_hand._mana.position, _hand._mana.size).grow(6)]
+			out = [Rect2(_hand._mana.position, _hand._mana.size).grow(9), _card(s["card"])]
 		"win":
-			out = [_round(_on_screen(LandsView.DECK_AT[1] + Vector3(0, 0.55, 0)), 62, 62)]
+			out = [_round(_on_screen(_fight.castle_at(1) + Vector3(0, 0.55, 0)), 62, 62)]
 	return out.filter(func(r: Rect2) -> bool: return r.position.is_finite())
 
 
@@ -360,8 +361,8 @@ func _ground(n: int) -> Rect2:
 
 ## The land that is to be taken
 func _goal() -> int:
-	for n: int in [4, 5]:
-		if _fight.game.lands[n].kind and _fight.game.lands[n].owner == 1:
+	for n: int in [3, 4, 5]:
+		if _fight.game.lands[n].kind and _fight.game.lands[n].owner != 0:
 			return n
 	return 5
 
@@ -436,10 +437,11 @@ func _show_how() -> void:
 		"take":
 			_point(_place(_goal()) - Vector2(0, 26))
 		"mana":
-			var r := Rect2(_hand._mana.position, _hand._mana.size).grow(4 + 2 * sin(_t * 6))
-			draw_style_box(Style.box(Color.TRANSPARENT, 12, Goth.LIGHT, 3), r)
+			var r := Rect2(_hand._mana.position, _hand._mana.size).grow(8 + 3 * sin(_t * 6))
+			draw_style_box(Style.box(Color.TRANSPARENT, 20, Goth.LIGHT, 4), r)
+			_point(Vector2(r.position.x + 28 + (r.size.x - 130) * minf(1, g.mana[0] / 10), r.position.y - 6))
 		"win":
-			_point(_on_screen(LandsView.DECK_AT[1] + Vector3(0, 1.1, 0)) - Vector2(0, 14))
+			_point(_on_screen(_fight.castle_at(1) + Vector3(0, 1.1, 0)) - Vector2(0, 14))
 
 
 func _say() -> String:

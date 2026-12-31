@@ -5,6 +5,7 @@ extends Control
 const SIZE := Vector2(110, 154)
 const SPENT := -1 ## instead of seconds: it does not come back in this match
 const CORNER := 12.0
+const SHINE := 0.7 ## seconds of light when the mana is there
 var _face: Texture2D
 var lit: bool: ## the one in the middle
 	set(v):
@@ -13,7 +14,9 @@ var lit: bool: ## the one in the middle
 			queue_redraw()
 var _part: float
 var _left: int
-var _poor: bool
+var _lack: float ## mana that is still missing
+var _cost: float
+var _rich_at := -9999 ## when there was enough at last, in thousandths of a second
 var _gift: int
 var _bonus: bool
 var _stars: int ## of its level
@@ -29,12 +32,18 @@ func _init(face: Texture2D, bonus: bool, stars: int = 0) -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
-func show_state(part: float, left: int, poor: bool, gift: int) -> void:
-	if is_equal_approx(part, _part) and left == _left and poor == _poor and gift == _gift:
+## lack: how much mana is still missing of cost
+func show_state(part: float, left: int, lack: float, cost: float, gift: int) -> void:
+	lack = snappedf(maxf(0, lack), 0.02)
+	if _lack > 0 and not lack and not left:
+		_rich_at = Time.get_ticks_msec()
+	var shines := lit and Time.get_ticks_msec() - _rich_at < SHINE * 1000 + 100
+	if is_equal_approx(part, _part) and left == _left and is_equal_approx(lack, _lack) and gift == _gift and not shines:
 		return
 	_part = part
 	_left = left
-	_poor = poor
+	_lack = lack
+	_cost = cost
 	_gift = gift
 	queue_redraw()
 
@@ -63,6 +72,19 @@ func _draw() -> void:
 		draw_style_box(Style.box(Color(Style.COAL, 0.5), CORNER), all)
 		Style.low(self, all, CORNER, _part, Color(Style.COAL, 0.45))
 		Style.write(self, str(_left), Vector2(SIZE.x / 2, 62), 34, Style.INK, 0.5, 1)
-	elif _poor:
+	elif _lack > 0: # it fills with mana from below
+		var full := clampf(1 - _lack / maxf(1, _cost), 0, 1)
 		draw_style_box(Style.box(Color(Style.COAL, 0.5), CORNER), all)
+		Style.low(self, all, CORNER, full, Color(ManaBar.BLUE, 0.36))
+		if lit:
+			draw_rect(Rect2(3, SIZE.y * (1 - full), SIZE.x - 6, 2), Color(ManaBar.PALE, 0.9))
+			var text := Words.of("마나 %d 더") % ceili(_lack)
+			var px := Style.fit(text, 19, SIZE.x - 18)
+			var wide := Style.wide(text, px) + 16
+			draw_style_box(Style.box(Color("0a2140", 0.94), 13, Style.SKY, 2), Rect2(SIZE.x / 2 - wide / 2, 50, wide, 29))
+			Style.write(self, text, Vector2(SIZE.x / 2, 65), px, Color.WHITE)
+	var since := (Time.get_ticks_msec() - _rich_at) / 1000.0 / SHINE
+	if lit and since < 1 and not _lack and not _left:
+		for i in 3:
+			draw_style_box(Style.box(Color.TRANSPARENT, CORNER + 3 + i * 5 * since, Color(ManaBar.PALE, (1 - since) * (0.9 - 0.25 * i)), 4), all.grow(3 + i * 7 * since))
 

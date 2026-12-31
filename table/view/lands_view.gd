@@ -8,7 +8,7 @@ const CROWD := 5 ## with so many units on a land its words give way
 const BEHIND := {1: [3, 4], 2: [3, 5], 3: [4, 5]} ## which lands lie behind a land
 const SAILS := Vector3(-0.55, 0.8, -0.49) ## the mill of the wheat land, from its middle
 const CASTLES := {"human": "stone", "elf": "crag", "goblin": "crag", "dark": "spell"} ## who lives in which; mixed decks: the crag
-const DECK_AT: Array[Vector3] = [Vector3(-1.25, 0, 3), Vector3(1.25, 0, -2.95)]
+const CASTLE_Z := [3.0, -2.95]
 const SIGN := 0.63 ## the name lies on the near edge of a land, so that the bridges stay free
 const HEM := Vector2(2.0, 1.44)
 const PILE := Vector3(0.62, 0.62, 0.1) ## the cards that wait over the middle land
@@ -45,7 +45,9 @@ var warns := false ## a person plays: tells them what happens to their lands
 var _shapes: Dictionary[String, Mesh] = {}
 var _looks: Dictionary[String, ShaderMaterial] = {}
 var _curtain := _wall(HEM.x / 2 - 0.03, HEM.y / 2 - 0.03)
-var _beds: Array[Bed] = [null]
+var _beds: Array[Bed] = []
+var _ground: Node3D ## holds what belongs to this map
+var _map := {}
 var _decks: Array[MeshInstance3D] = [null, null]
 var _castles: Array[String] = ["", ""]
 var _of: Array[String] = ["", ""] ## whose castle stands there
@@ -59,9 +61,36 @@ var _roads: Dictionary[int, Node3D] = {}
 func _init(f: Field, r: Rules) -> void:
 	field = f
 	rules = r
-	for n in range(1, 6):
-		_beds.append(_make_bed(n))
+	spread()
 	_make_pile()
+
+
+## The places of the map that is played now
+func spread() -> void:
+	if _map == rules.map:
+		return
+	_map = rules.map
+	field.near = _map["drawn"]
+	if _ground:
+		_ground.queue_free()
+	_ground = Node3D.new()
+	add_child(_ground)
+	_roads.clear()
+	_beds = [null]
+	for n in range(1, 6):
+		_beds.append(_make_bed(n) if rules.lies(n) else null)
+	for team in 2:
+		if _decks[team]:
+			_decks[team].position = castle_at(team)
+
+
+func castle_at(team: int) -> Vector3:
+	return Vector3((field.near[rules.home(team)][0] - 220) / 100.0, 0, CASTLE_Z[team])
+
+
+## On which side of a land its flag stands, seen from its middle; the sign of what it does is on the other one
+static func flag_side(r: Rules, n: int) -> int:
+	return (-1 if n % 2 else 1) * (-1 if r.map["turned"].has(float(n)) else 1)
 
 
 func _piece(id: String, parent: Node3D) -> MeshInstance3D:
@@ -70,14 +99,14 @@ func _piece(id: String, parent: Node3D) -> MeshInstance3D:
 
 func _make_bed(n: int) -> Bed:
 	var b := Bed.new()
-	var at := Vector3((Field.NEAR[n][0] - 220) / 100.0, 0, (Field.NEAR[n][1] - 325) / 100.0)
-	b.lot = Shapes.sheet(Vector2(1.92, 1.36), 0.1, 0.018, self)
+	var at := Vector3((field.near[n][0] - 220) / 100.0, 0, (field.near[n][1] - 325) / 100.0)
+	b.lot = Shapes.sheet(Vector2(1.92, 1.36), 0.1, 0.018, _ground)
 	b.lot.position = at + Vector3(0, 0.012, 0)
 	var look: ShaderMaterial = b.lot.material_override
 	look.set_shader_parameter("dash", 0.09)
 	b.lot_words = Shapes.words(46, 0.003, b.lot)
 	b.lot_words.position.y = 0.002
-	b.sign_ = Shapes.sheet(Vector2(1.92, 0.19), 0.095, 0, self)
+	b.sign_ = Shapes.sheet(Vector2(1.92, 0.19), 0.095, 0, _ground)
 	b.sign_.position = at + Vector3(0, 0.1, SIGN)
 	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("edge", Color.TRANSPARENT)
 	b.sign_words = Shapes.words(42, 0.003, b.sign_)
@@ -86,15 +115,15 @@ func _make_bed(n: int) -> Bed:
 	b.sign_words.render_priority = 2
 	(b.sign_.material_override as ShaderMaterial).set_shader_parameter("nearer", 0.3)
 	b.sign_words.no_depth_test = true
-	b.hem = Shapes.sheet(HEM, 0.09, 0, self)
+	b.hem = Shapes.sheet(HEM, 0.09, 0, _ground)
 	(b.hem.material_override as ShaderMaterial).shader = preload("res://shaders/hem.gdshader")
 	b.hem.position = at + Vector3(0, 0.032, 0)
 	var light := ShaderMaterial.new()
 	light.shader = preload("res://shaders/curtain.gdshader")
 	light.render_priority = 1
-	b.curtain = Shapes.node(_curtain, light, self, false)
+	b.curtain = Shapes.node(_curtain, light, _ground, false)
 	b.curtain.position = at + Vector3(0, 0.03, 0)
-	b.alarm_ring = Shapes.sheet(HEM + Vector2(0.24, 0.24), 0.2, 0.09, self)
+	b.alarm_ring = Shapes.sheet(HEM + Vector2(0.24, 0.24), 0.2, 0.09, _ground)
 	b.alarm_ring.position = at + Vector3(0, 0.04, 0)
 	b.alarm = Label3D.new()
 	b.alarm.font = Shapes.TEXT
@@ -108,11 +137,11 @@ func _make_bed(n: int) -> Bed:
 	b.alarm.render_priority = 20
 	b.alarm.outline_render_priority = 19
 	b.alarm.position = at + Vector3(0, 0.62, 0)
-	add_child(b.alarm)
+	_ground.add_child(b.alarm)
 	b.flag = Node3D.new()
-	b.flag.position = at + Vector3(-0.86 if n % 2 else 0.86, 0.04, 0.58 if n == 3 else 0.6 if n < 3 else -0.58)
+	b.flag.position = at + Vector3(0.86 * flag_side(rules, n), 0.04, 0.58 if n == 3 else 0.6 if n < 3 else -0.58)
 	b.flag.scale = Vector3.ONE * 1.35
-	add_child(b.flag)
+	_ground.add_child(b.flag)
 	var pole := CylinderMesh.new()
 	pole.top_radius = 0.011
 	pole.bottom_radius = 0.014
@@ -156,7 +185,7 @@ func build(tribes: Array[String]) -> void:
 		var look := Shapes.painted(load("res://art/castle/%s.jpg" % id))
 		look.set_shader_parameter("thins", true)
 		_decks[team] = Shapes.node((model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, look, self)
-		_decks[team].position = DECK_AT[team]
+		_decks[team].position = castle_at(team)
 		_decks[team].rotation.y = -0.04 if team else 0.03
 		model.free()
 
@@ -167,7 +196,7 @@ func ruin(team: int, k: float) -> void:
 	if not d:
 		return
 	var q := k * k
-	d.position = DECK_AT[team] + Vector3(randf_range(-1, 1) * 0.02 * sin(k * PI), -0.42 * q, 0)
+	d.position = castle_at(team) + Vector3(randf_range(-1, 1) * 0.02 * sin(k * PI), -0.42 * q, 0)
 	d.rotation = Vector3(0.10 * q, -0.04 if team else 0.03, (0.20 if team else -0.20) * q)
 	(d.material_override as ShaderMaterial).set_shader_parameter("gain", Vector3.ONE.lerp(Vector3(0.55, 0.45, 0.45), q))
 
@@ -207,14 +236,14 @@ func castle_of(team: int) -> String:
 
 
 func deck_top(team: int) -> Vector3:
-	return DECK_AT[team] + Vector3(0, 1.0, 0)
+	return castle_at(team) + Vector3(0, 1.0, 0)
 
 
 ## After a land was laid, or for a new match. `fresh`: nothing falls down
 func arrange(lands: Array[Land], fresh: bool = false) -> void:
 	for n in range(1, 6):
 		var b := _beds[n]
-		if b.kind == lands[n].kind:
+		if not b or b.kind == lands[n].kind:
 			continue
 		b.kind = lands[n].kind
 		b.written = ""
@@ -225,7 +254,7 @@ func arrange(lands: Array[Land], fresh: bool = false) -> void:
 		if not b.kind:
 			continue
 		b.land = Node3D.new()
-		add_child(b.land)
+		_ground.add_child(b.land)
 		b.land.position = b.lot.position * Vector3(1, 0, 1)
 		b.body = _model(b.kind, b.land, "land")
 		b.body.material_override = b.body.material_override.duplicate() # the same land may lie twice
@@ -258,13 +287,13 @@ static func _there(lands: Array[Land], n: int) -> bool:
 
 ## What joins two places: a stone bridge between lands, a drawbridge or a lane from a castle, the long lane outside
 func _road(a: int, b: int, via: float) -> Node3D:
-	var from := Field.NEAR[a]
-	var to := Field.NEAR[b]
+	var from: Array = field.near[a]
+	var to: Array = field.near[b]
 	var long := via > 0
 	var castle := a == Rules.OWN_DECK or b == Rules.FOE_DECK
 	var far := castle and absf(from[0] - to[0]) > 100
 	var id := "path" if long else "lane" if far else "gangway" if castle else "bridge"
-	var n := _model(id, self)
+	var n := _model(id, _ground)
 	if long:
 		n.position = Vector3((via - 220) / 100, 0, ((from[1] + to[1]) / 2.0 - 325) / 100)
 		n.rotation.y = PI if via > 220 else 0.0
@@ -273,7 +302,7 @@ func _road(a: int, b: int, via: float) -> Node3D:
 		n.position = Vector3((l[0].x + l[1].x) / 2 - 220, 0, (l[0].y + l[1].y) / 2 - 325) / 100
 		n.rotation.y = atan2(l[1].x - l[0].x, l[1].y - l[0].y)
 	else:
-		var e := Field.ends(a, b)
+		var e := field.ends(a, b)
 		n.position = Vector3(e.x - 220, 0, (e.y + e.z) / 2 - 325) / 100
 	return n
 
@@ -293,7 +322,7 @@ func _model(id: String, parent: Node3D, folder: String = "road") -> MeshInstance
 
 func breathe(now: float, fx: Fx) -> void:
 	for n in range(1, 6):
-		if _beds[n].land:
+		if _beds[n] and _beds[n].land:
 			_beds[n].life.run(now, _beds[n].land.position / Shapes.S, fx)
 
 
@@ -346,6 +375,8 @@ func captured(n: int) -> void:
 func run(dt: float, now: float, g: MatchSim, lit: Callable, polar: float, turn: float) -> void:
 	for n in range(1, 6):
 		var b := _beds[n]
+		if not b:
+			continue
 		var l := g.lands[n]
 		var may: bool = lit.call(n)
 		b.drop += dt

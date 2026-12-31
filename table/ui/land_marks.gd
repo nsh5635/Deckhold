@@ -31,7 +31,7 @@ func at(p: Vector2) -> int:
 
 ## Opposite to the flag, where neither name nor cards lie
 func _spot(n: int) -> Vector2:
-	return _on_screen(n, Vector3(-0.8 if n == 3 or n % 2 == 0 else 0.8, 0.1, -0.52))
+	return _on_screen(n, Vector3(-0.8 if n == 3 else -0.8 * LandsView.flag_side(_fight.rules, n), 0.1, -0.52))
 
 
 func _on_screen(n: int, off: Vector3) -> Vector2:

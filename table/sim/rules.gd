@@ -7,6 +7,7 @@ const TPS := 20
 const FILE := "res://data/rules.json"
 const OWN_DECK := 0 ## node of team 0's deck; lands are 1 to 5
 const FOE_DECK := 6 ## node of team 1's deck
+const USUAL := "five" ## the map of a match that names none
 
 class Place:
 	var x: float
@@ -30,6 +31,8 @@ var tables: Array = []
 var places: Array[Place] = []
 var next: Array[Array] = [] ## node -> Array of Step
 var edges: Array = []
+var maps: Dictionary = {}
+var map: Dictionary = {} ## the one that is played now
 
 var capture: int
 var match_length: int
@@ -94,7 +97,7 @@ func _read(d: Dictionary) -> void:
 	bonds = d["bonds"]
 	ready = d["ready"]
 	tables = d["tables"]
-	edges = d["edges"]
+	maps = d["maps"]
 	var n: Dictionary = d["numbers"]
 	capture = int(n["capture"])
 	match_length = int(n["match"])
@@ -107,7 +110,6 @@ func _read(d: Dictionary) -> void:
 	rush_mana = float(n["rush"]["mana"])
 	overtime = int(n["overtime"]["time"])
 	overtime_mana = float(n["overtime"]["mana"])
-	middle_needs = int(n["middle_needs"])
 	middle_draw = int(n["middle_draw"])
 	middle_gift = float(n["middle_gift"])
 	aura_cost.assign((n["aura_cost"] as Array).map(func(v: float) -> int: return int(v)))
@@ -134,7 +136,17 @@ func _read(d: Dictionary) -> void:
 	for id in cards:
 		cards[id].once = cards[id].is_unit() and int(n["once"]) > 0 and Packs.grade_of(id) >= int(n["once"])
 	all_fall = bool(n["all_fall"])
-	for row: Dictionary in d["places"]:
+	spread(USUAL)
+
+
+## Another map: where the lands lie, how many there are and what joins them. Before the match begins
+func spread(which: String) -> void:
+	map = maps[which]
+	middle_needs = int(map["middle_needs"])
+	edges = map["edges"]
+	places.clear()
+	next.clear()
+	for row: Dictionary in map["places"]:
 		var p := Place.new()
 		p.x = row["x"]
 		p.y = row["y"]
@@ -153,6 +165,11 @@ func _read(d: Dictionary) -> void:
 		_link(b, a, via, length)
 
 
+## Whether this map has a land there
+func lies(n: int) -> bool:
+	return n >= 1 and n <= 5 and places[n].w > 0
+
+
 func _link(from: int, to: int, via: float, length: float) -> void:
 	var s := Step.new()
 	s.to = to
@@ -166,9 +183,8 @@ func home(team: int) -> int:
 
 
 func near(team: int) -> Array[int]:
-	var out: Array[int] = [1, 2]
-	if team == 1:
-		out = [4, 5]
+	var out: Array[int] = []
+	out.assign((map["near"][team] as Array).map(func(n: float) -> int: return int(n)))
 	return out
 
 

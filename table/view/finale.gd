@@ -67,6 +67,6 @@ func _burn(dt: float) -> void:
 	if _smoke > 0:
 		return
 	_smoke = 0.05
-	var p := (LandsView.DECK_AT[1 - _winner] + Vector3(randf_range(-0.4, 0.4), 0.25, randf_range(-0.3, 0.3))) / S
+	var p := (_lands.castle_at(1 - _winner) + Vector3(randf_range(-0.4, 0.4), 0.25, randf_range(-0.3, 0.3))) / S
 	_stage.fx.spark(p, Fx.PUFF, [Color("4a3a44"), Color("6b5560"), Color("3a2c38")].pick_random(), 0.3, 2.0, Vector3(0.12, randf_range(0.8, 1.3), 0), 0.5, 0.2, 0, 0, 0.7)
 	_stage.fx.spark(p, Fx.PUFF, [Color("ff7a2a"), Color("ffc04a")].pick_random(), 0.16, 0.6, Vector3(0, randf_range(0.8, 1.6), 0), -0.3)

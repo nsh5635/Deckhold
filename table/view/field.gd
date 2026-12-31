@@ -6,11 +6,12 @@ const FILE := "res://data/ground.json"
 const W := 89
 const H := 131
 const S := Shapes.S
-## Places as they are drawn, wider than the part people walk on: x, y, half width, half height
-const NEAR: Array[Array] = [[95, 612, 52, 48], [110, 487, 102, 74], [330, 487, 102, 74], [220, 325, 102, 74], [110, 163, 102, 74], [330, 163, 102, 74], [345, 43, 52, 48]]
+const CASTLE := Vector2i(95, 345) ## where the castles stand in the heights of FILE: x of ours, x of theirs
 const KINDS: Array[String] = ["wheat", "forest", "canyon", "swamp", "ice"] ## the lands of a match that nobody has begun
 const FLAT := 34.0 ## thousandths: where people walk, every land is flat
 
+## Places as they are drawn, wider than the part people walk on: x, y, half width, half height
+var near: Array = []
 var _model: PackedFloat32Array
 var _now: PackedFloat32Array
 
@@ -48,12 +49,13 @@ func arrange(lands: Array[Land], roads: Array[Vector3]) -> void:
 	_now = PackedFloat32Array()
 	_now.resize(_model.size())
 	for n in 7:
-		var here := NEAR[n]
+		var here: Array = near[n]
 		if n >= 1 and n <= 5 and not lands[n].kind:
 			continue
+		var from := roundi((here[0] - (CASTLE.x if n == 0 else CASTLE.y)) / 5.0) if n < 1 or n > 5 else 0
 		for j in range(maxi(0, ceili((here[1] - here[3]) / 5.0)), mini(H - 1, floori((here[1] + here[3]) / 5.0)) + 1):
 			for i in range(maxi(0, ceili((here[0] - here[2]) / 5.0)), mini(W - 1, floori((here[0] + here[2]) / 5.0)) + 1):
-				_now[j * W + i] = _model[j * W + i] if n < 1 or n > 5 else FLAT
+				_now[j * W + i] = _model[j * W + i - from] if n < 1 or n > 5 else FLAT
 	for road in roads: # x, y = the two places, z = where the long way round runs
 		var a := int(road.x)
 		var b := int(road.y)
@@ -61,9 +63,9 @@ func arrange(lands: Array[Land], roads: Array[Vector3]) -> void:
 		var line: Array[Vector2] = [Vector2(e.x, e.y), Vector2(e.x, e.z)]
 		var high := 74
 		if road.z > 0:
-			line = [Vector2(road.z, NEAR[a][1]), Vector2(road.z, NEAR[b][1])]
+			line = [Vector2(road.z, near[a][1]), Vector2(road.z, near[b][1])]
 			high = 42
-		elif absf(NEAR[a][0] - NEAR[b][0]) > 180 and (a == 0 or b == 6):
+		elif absf(near[a][0] - near[b][0]) > 180 and (a == 0 or b == 6):
 			line = lane(a, b)
 			high = 42
 		var n := ceili(line[0].distance_to(line[1]) / 4)
@@ -84,9 +86,9 @@ static func lane(a: int, b: int) -> Array[Vector2]:
 
 
 ## Where a bridge between two places runs: x, and y at both ends
-static func ends(a: int, b: int) -> Vector3:
-	var p := NEAR[a]
-	var q := NEAR[b]
+func ends(a: int, b: int) -> Vector3:
+	var p: Array = near[a]
+	var q: Array = near[b]
 	var dy := signf(q[1] - p[1])
 	var x := maxf(maxf(p[0] - p[2], q[0] - q[2]) + 26, minf(minf(p[0] + p[2], q[0] + q[2]) - 26, (p[0] + q[0]) / 2.0))
 	return Vector3(x, p[1] + dy * (p[3] - 6), q[1] - dy * (q[3] - 6))

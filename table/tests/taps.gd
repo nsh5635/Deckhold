@@ -85,17 +85,9 @@ func _learn(hud: Hud) -> void:
 	hud._pack._t = hud._pack._over + 1
 	await _tap(hud._pack.take)
 	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel and not hud._lobby.gift.visible)
-	# once more as somebody new, who passes them over and does them later
-	hud.me.lessons = 0
-	hud.enter()
+	# who passed the lessons over in an older version can still do them later
+	hud.me.owed = Coach.many()
 	var had := [hud.me.gold, hud.me.gems]
-	await _tap(hud._basics.skip)
-	_is("passing over asks first", hud._pass.visible and paused and hud.me.lessons == 0)
-	await _tap(hud._pass.column.get_child(2))
-	_is("one can stay", not hud._pass.visible and not paused and hud._coach.at == 0)
-	await _tap(hud._coach._skip)
-	await _tap(hud._pass.column.get_child(3))
-	_is("or go: the first cards, no reward", hud._now == hud._lobby and hud._lobby.gift.visible and hud.me.parcel.size() == 16 and [hud.me.gold, hud.me.gems] == had and hud.me.owed == Coach.many())
 	hud.me.parcel = []
 	for n in Coach.many():
 		hud._coach.at = n

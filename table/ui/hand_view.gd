@@ -191,7 +191,7 @@ func run(dt: float) -> void:
 		v.lit = a < 0.5
 		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)
-		v.show_state(1.0 if h.spent else rest / float(h.rest), CardView.SPENT if h.spent else ceili(rest / float(Rules.TPS)), mana < _def(_fan[i]).cost - h.gift, h.gift)
+		v.show_state(1.0 if h.spent else rest / float(h.rest), CardView.SPENT if h.spent else ceili(rest / float(Rules.TPS)), _def(_fan[i]).cost - h.gift - mana, _def(_fan[i]).cost - h.gift, h.gift)
 	for n in _slots.size():
 		var i := _row[n]
 		var r := _slot_box(n)

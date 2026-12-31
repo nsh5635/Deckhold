@@ -102,7 +102,6 @@ func _ready() -> void:
 	_aim = _make_ring(Color("a8ffd8"))
 	_spot = _make_ring(Color("ffe08a"))
 	_home = _make_ring(Color("d8ffef"))
-	_home.position = Vector3(-1.25, 0.5, 2.95)
 	_home.scale = Vector3.ONE * 1.36
 
 
@@ -123,7 +122,10 @@ func start(foe: Foe, deck: Array, castle: String = "", levels: Dictionary = {}, 
 	_clear()
 	playing = true
 	_cast([deck, foe.deck])
+	_spread(foe.map)
 	game = MatchSim.new(rules, foe.table, seed_, [deck, foe.deck])
+	if foe.laid:
+		game.lands[5] = Land.new(5, foe.laid, 1)
 	game.levels = [levels, foe.levels]
 	game.fortify(0, Castles.strong(castle_level))
 	game.fortify(1, Castles.strong(foe.castle_level))
@@ -132,6 +134,19 @@ func start(foe: Foe, deck: Array, castle: String = "", levels: Dictionary = {}, 
 	auto = auto # goes on from match to match
 	_lands.build([castle, foe.tribe])
 	_lands.arrange(game.lands, true)
+
+
+## The lands of the next match, and the eye as near as they allow
+func _spread(map: String) -> void:
+	rules.spread(map)
+	_lands.spread()
+	_home.position = _lands.castle_at(0) + Vector3(0, 0.5, -0.05)
+	camera.measure(rules.map)
+
+
+## Where the middle of a castle is
+func castle_at(team: int) -> Vector3:
+	return _lands.castle_at(team)
 
 
 ## The computer plays the person's cards too, until it is switched off
@@ -153,6 +168,7 @@ func demo(seed_: int = randi()) -> void:
 	var mine: Array = ["mace_knight", "elf_archer", "mace_knight", "elf_archer", "firestorm", "ward", "banner", "renew"]
 	var theirs: Array = ["bone_ogre", "vampire", "vampire", "bone_ogre", "firestorm", "rage", "leech", "undying"]
 	_cast([mine, theirs])
+	_spread(Rules.USUAL)
 	game = MatchSim.new(rules, rules.tables[0], seed_, [mine, theirs])
 	for n in range(1, 6):
 		game.lands[n] = Land.new(n, Field.KINDS[n - 1], 0 if n < 3 else 1 if n > 3 else -1)
@@ -897,7 +913,7 @@ func _run_bars() -> void:
 		if camera.staged:
 			continue
 		_deck_hp[d.team] += (maxf(0, d.hp / d.max_hp) - _deck_hp[d.team]) * 0.1
-		var at := LandsView.DECK_AT[d.team]
+		var at := _lands.castle_at(d.team)
 		_bar(n, at + (Vector3(0, 0.2, 0.66 if d.team else 0.3) if playing else Vector3(0, 1.55, 0)), 0.8, _deck_hp[d.team], d.team)
 		n += 1
 	_bars.visible_instance_count = n
@@ -909,7 +925,7 @@ func _hurt_deck(d: Body) -> void:
 	_deck_was[d.team] = d.hp
 	if lost < 1 or d.hp <= 0:
 		return
-	var at := (LandsView.DECK_AT[d.team] + Vector3(randf_range(-0.35, 0.35), randf_range(0.4, 0.9), 0.35 if d.team == 0 else -0.1)) / S
+	var at := (_lands.castle_at(d.team) + Vector3(randf_range(-0.35, 0.35), randf_range(0.4, 0.9), 0.35 if d.team == 0 else -0.1)) / S
 	fx.flair.flash(at, Color("ffd08a"), 1.7, 0.2)
 	sound("stone")
 	fx.jolt(0.012)

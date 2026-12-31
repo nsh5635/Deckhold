@@ -26,7 +26,6 @@ var _trail: Array[Page] = [] ## the pages that led here from the lobby, this one
 var _pause := Sheet.new()
 var _basics: RulesView ## the rules before the first lesson
 var _summon: SummonSheet
-var _pass := Sheet.new() ## asks whether the lessons shall be passed over
 var _end: FinaleView
 var _coach: Coach
 var _castles: CastleView
@@ -80,17 +79,13 @@ func _ready() -> void:
 	_dark.color = Style.DEEP
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _pass, _end, _card]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _watch, _dark, _opening, _lobby, _seek, _decks, _castles, _book, _pack] + _menus.values() + [_basics, _summon, _pause, _end, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
 			(c as Page).asked.connect(_card.open)
 	_fill_pause()
-	_fill_pass()
-	for s: Sheet in [_pause, _pass]:
-		s.z_index = 110 # over the raised cards of the hand and the coach
-	_coach.left.connect(_ask_pass)
-	_basics.left.connect(_ask_pass)
+	_pause.z_index = 110 # over the raised cards of the hand and the coach
 	_basics.done.connect(_resume)
 	_hand.summon_asked.connect(func(slot: int, at: Vector2) -> void:
 		_hand.drop()
@@ -219,9 +214,8 @@ func _back() -> void:
 	elif _end.visible:
 		_open(_lobby)
 	elif _basics.visible:
-		if not _basics.back():
-			_ask_pass()
-	elif _pause.visible or _pass.visible or _summon.visible:
+		_basics.back()
+	elif _pause.visible or _summon.visible:
 		_resume()
 	else:
 		pause()
@@ -246,7 +240,7 @@ func refit() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var rig := _fight.camera
 	rig.screen = size
-	rig.room = Vector2(58 + ScreenFit.cut, size.y - HandView.HIGH - 6) if _fight.playing else Vector2(66, size.y - 20)
+	rig.room = Vector2((176 if _coach.at >= 0 else 58) + ScreenFit.cut, size.y - HandView.HIGH - 6) if _fight.playing else Vector2(66, size.y - 20)
 	rig.refit()
 	_top.position.y = ScreenFit.cut
 	_watch.offset_top = ScreenFit.top - 30
@@ -254,7 +248,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _basics, _summon, _pause, _pass] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _castles, _book, _pack, _basics, _summon, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -286,7 +280,7 @@ func covered() -> bool:
 
 ## No match and no opened pack: the record may be replaced by one from another phone
 func idle() -> bool:
-	return _pause.visible or _pass.visible or _basics.visible or _summon.visible if not _now else _now != _pack and _now != _seek and _now != _opening
+	return _pause.visible or _basics.visible or _summon.visible if not _now else _now != _pack and _now != _seek and _now != _opening
 
 
 # ---- before the match
@@ -479,8 +473,8 @@ func teach(n: int) -> void:
 	_set_table()
 	_leave.visible = me.lessons >= Coach.many() # a new player sees both of them
 	_show(null)
-	refit()
 	_coach.begin(n)
+	refit() # its words need room above the table
 	if n == 0:
 		get_tree().paused = true
 		_show(_basics)
@@ -584,42 +578,6 @@ func _fill_pause() -> void:
 	_pause.put(_old)
 	_leave = Style.button("그만두고 로비로", menu)
 	_pause.put(_leave)
-
-
-func _fill_pass() -> void:
-	var title := Style.label("튜토리얼을 넘길까요?", 26)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pass.put(title)
-	var text := Style.label("넘기면 튜토리얼 보상인 금화와 보석, 특별한 카드를 받지 못합니다. 바로 싸울 수 있는 기본 카드 팩은 드립니다. 나중에 설정에서 튜토리얼을 마치면 보상을 받을 수 있습니다.", 17, Style.SOFT, Style.TEXT)
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size.x = 300
-	_pass.put(text)
-	_pass.put(Style.button("계속 배우기", _resume, true))
-	_pass.put(Style.button("보상 없이 넘기기", pass_over))
-
-
-## Who has nothing to lose just goes; in the trial version it is always asked, to look at it
-func _ask_pass() -> void:
-	if me.lessons >= Coach.many() and not me.owed and not Trial.on:
-		menu()
-		return
-	_hand.drop()
-	get_tree().paused = true
-	_show(_pass)
-
-
-## No more lessons, and nothing of what they bring but the first cards
-func pass_over() -> void:
-	get_tree().paused = false
-	if me.lessons < Coach.many():
-		Tally.note("lesson_pass", {"lesson": _coach.at + 1})
-		me.owed = Coach.many() - me.lessons
-		me.lessons = Coach.many()
-		choice.welcome(false)
-	elif Trial.on:
-		choice.welcome(false)
-	menu()
 
 
 # ---- after the match

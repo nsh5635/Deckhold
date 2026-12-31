@@ -3,7 +3,6 @@ extends ColorRect
 ## The rules before the first lesson, one at a time: a small table from above on which each thing is shown again and again.
 
 signal done
-signal left ## the player wants no lesson
 
 const ROUND := 5.0 ## seconds for showing one thing
 const WIDE := 400.0
@@ -11,16 +10,20 @@ const HIGH := 400.0 ## of the small table
 const CARD := Vector2(78, 107)
 const UNIT := "paladin"
 const LAND := "land_forest"
+const SPOTS: Array[Vector2] = [Vector2(112, 330), Vector2(200, 264), Vector2.ZERO, Vector2(200, 180), Vector2.ZERO, Vector2(200, 96), Vector2(288, 30)] ## as on the map of the lessons: 0 our castle, 1, 3 and 5 the lands, 6 the other castle
+const LANDS := {1: LAND, 3: "land_crystal", 5: "land_canyon"}
+const TILE := Vector2(236, 76)
+const EMPTY := -1
+const FREE := 2 ## a land without an owner
 const PAGES: Array[Array] = [
 	["상대 성을 부수면 이깁니다", "아래가 우리 성, 위가 상대 성입니다. 시간이 다 되면 땅이 더 많은 쪽이 이깁니다."],
 	["먼저 땅을 깝니다", "땅 카드를 빈 자리에 끌어 놓으세요. 유닛은 우리 땅에만 부를 수 있습니다."],
-	["마나를 모아 유닛을 부릅니다", "카드 왼쪽 위의 숫자만큼 마나를 씁니다. 부른 유닛은 스스로 걸어가 싸웁니다."],
+	["마나가 차야 카드를 냅니다", "파란 마나는 시간이 지나면 저절로 찹니다. 카드 왼쪽 위의 숫자만큼 차면 유닛을 부를 수 있습니다."],
 	["땅을 빼앗고 지킵니다", "유닛이 상대 땅에 3초 서 있으면 우리 땅이 됩니다. 적이 우리 땅에 오면 유닛을 보내 막으세요."],
 ]
 
 var at: int
 var next: GoldButton
-var skip: Button
 var _rules: Rules
 var _faces: CardFaces
 var _t: float
@@ -38,10 +41,7 @@ func _init(rules: Rules, faces: CardFaces) -> void:
 	visible = false
 	z_index = 110 # over the raised cards of the hand
 	next = GoldButton.new("다음", "", on)
-	skip = Style.button("튜토리얼 넘기기", left.emit)
-	skip.add_theme_font_size_override("font_size", 14)
-	for b: Button in [next, skip]:
-		add_child(b)
+	add_child(next)
 	resized.connect(_place)
 
 
@@ -61,13 +61,10 @@ func on() -> void:
 		done.emit()
 
 
-## Back by one; false on the first
-func back() -> bool:
-	if at == 0:
-		return false
-	at -= 1
+## Back by one, if this is not the first
+func back() -> void:
+	at = maxi(at - 1, 0)
 	_turn()
-	return true
 
 
 func _turn() -> void:
@@ -82,11 +79,10 @@ func _notification(what: int) -> void:
 
 
 func _place() -> void:
-	var whole := 30 + 70 + HIGH + 100 + 70 + 56
+	var whole := 30 + 70 + HIGH + 100 + 70
 	var top := maxf(ScreenFit.top, (size.y - whole) / 2)
 	_origin = Vector2((size.x - WIDE) / 2, top + 88)
 	Page.lay(next, Rect2(size.x / 2 - 120, _origin.y + HIGH + 104, 240, 62))
-	Page.lay(skip, Rect2(size.x / 2 - 75, _origin.y + HIGH + 178, 150, 42))
 
 
 func _process(dt: float) -> void:
@@ -121,8 +117,8 @@ func _draw() -> void:
 
 
 func _show_goal(t: float) -> void:
-	_board([0, 0, 0, 1, 1])
-	var way: Array[Vector2] = [_spot(0), _spot(2), _spot(3), _spot(5), _spot(6)]
+	_board(0, 0, 1)
+	var way: Array[Vector2] = [_spot(0), _spot(1), _spot(3), _spot(5), _spot(6)]
 	var go := smoothstep(0.08, 0.62, t)
 	var hit := t > 0.64
 	_castles(0, 1 - 0.9 * smoothstep(0.64, 0.85, t), sin(t * 190) * 4 if hit and t < 0.85 else 0.0)
@@ -134,44 +130,45 @@ func _show_goal(t: float) -> void:
 func _show_land(t: float) -> void:
 	var down := smoothstep(0.15, 0.5, t)
 	var lies := t > 0.52
-	_board([0, 0 if lies else -1, -1, -1, 1])
+	_board(0 if lies else EMPTY, FREE, 1)
 	_castles()
 	if lies:
 		var k := smoothstep(0.52, 0.72, t)
-		draw_style_box(Style.box(Color.TRANSPARENT, 12, Color(Style.MINT, 1 - k), 4), _tile(2).grow(4 + 16 * k))
-		_word("우리 땅!", _spot(2), Style.MINT)
+		draw_style_box(Style.box(Color.TRANSPARENT, 12, Color(Style.MINT, 1 - k), 4), _tile(1).grow(4 + 16 * k))
+		_word("우리 땅!", _spot(1), Style.MINT)
 	else:
-		var p := Vector2(_origin.x + WIDE / 2, _origin.y + HIGH - 40).lerp(_spot(2), down)
+		var p := Vector2(_origin.x + WIDE / 2, _origin.y + HIGH - 40).lerp(_spot(1), down)
 		_card(LAND, p, lerpf(1.0, 0.62, down))
 		_finger(p + Vector2(8, 16))
 
 
 func _show_unit(t: float) -> void:
-	_board([0, 0, -1, -1, 1])
+	_board(0, FREE, 1)
 	_castles()
 	var cost: int = _rules.cards[UNIT].cost
 	var full := smoothstep(0, 0.32, t) * cost
-	var r := Rect2(_origin.x + 20, _origin.y + HIGH - 26, WIDE - 40, 12)
+	var r := Rect2(_origin.x + 20, _origin.y + HIGH - 32, WIDE - 40, 20)
 	var paid := t > 0.62
-	Style.icon(self, "mana", r.position + Vector2(4, 6), 20, Style.SKY)
+	Goth.light(self, r.get_center(), 190, 0.0 if paid else 0.3 + 0.2 * sin(_t * 6), Style.SKY)
+	Style.icon(self, "mana", r.position + Vector2(4, 10), 28, Style.SKY)
 	for i in 10:
 		var cell := Rect2(r.position.x + 22 + i * (r.size.x - 22) / 10, r.position.y, (r.size.x - 22) / 10 - 4, r.size.y)
-		draw_style_box(Style.box(Style.SKY if i < full and not paid else Color(1, 1, 1, 0.16), 5), cell)
+		draw_style_box(Style.box(ManaBar.BLUE.lerp(Color.WHITE, clampf(1 - absf(full - i - 0.5), 0, 1) * 0.6) if i < full and not paid else Color(1, 1, 1, 0.16), 5), cell)
 	if not paid:
 		var down := smoothstep(0.38, 0.6, t)
-		var p := Vector2(_origin.x + WIDE / 2 - 10, _origin.y + HIGH - 100).lerp(_spot(2), down)
+		var p := Vector2(_origin.x + WIDE / 2 - 10, _origin.y + HIGH - 100).lerp(_spot(1), down)
 		_card(UNIT, p, lerpf(1.15, 0.6, down))
 		if t > 0.33:
 			_finger(p + Vector2(8, 16))
 		else: # the number that is meant
 			draw_arc(p + Vector2(-CARD.x, -CARD.y) * 0.44 * 1.15, 15 + 3 * sin(_t * 7), 0, TAU, 32, Goth.LIGHT, 3, true)
 	else:
-		_unit(UNIT, _spot(2).lerp(_spot(3), smoothstep(0.7, 0.95, t)), 0)
+		_unit(UNIT, _spot(1).lerp(_spot(3), smoothstep(0.7, 0.95, t)), 0)
 
 
 func _show_take(t: float) -> void:
 	var ours := t > 0.72
-	_board([0, 0, 0, 1, 0 if ours else 1])
+	_board(0, 0, 0 if ours else 1)
 	_castles()
 	var go := smoothstep(0.02, 0.24, t)
 	_unit(UNIT, _spot(3).lerp(_spot(5), go), 0)
@@ -187,15 +184,12 @@ func _show_take(t: float) -> void:
 
 # ---- its parts
 
-## A place of the rules on the small table: 0 our castle, 1 to 5 the lands, 6 the other castle
 func _spot(n: int) -> Vector2:
-	var p := _rules.places[n]
-	return _origin + Vector2(p.x / 440.0 * WIDE, 28 + p.y / 650.0 * (HIGH - 74))
+	return _origin + SPOTS[n]
 
 
 func _tile(n: int) -> Rect2:
-	var wide := Vector2(136, 62)
-	return Rect2(_spot(n) - wide / 2, wide)
+	return Rect2(_spot(n) - TILE / 2, TILE)
 
 
 func _picture(what: String) -> Texture2D:
@@ -204,18 +198,18 @@ func _picture(what: String) -> Texture2D:
 	return _pictures[what]
 
 
-## The five lands: 0 ours, 1 theirs, -1 empty
-func _board(owners: Array) -> void:
-	for n in range(1, 6):
+## Whose our land, the middle and their land are: 0 ours, 1 theirs, FREE or EMPTY
+func _board(near: int, middle: int, far: int) -> void:
+	for n: int in LANDS:
 		var r := _tile(n)
-		var who: int = owners[n - 1]
-		if who < 0:
+		var who: int = {1: near, 3: middle, 5: far}[n]
+		if who == EMPTY:
 			draw_style_box(Style.box(Color(1, 1, 1, 0.05), 12, Color(1, 1, 1, 0.3), 2), r)
 			continue
-		var t := _picture("res://art/cards/%s.jpg" % ["land_wheat", LAND, "land_crystal", "land_canyon", "land_wheat"][n - 1])
+		var t := _picture("res://art/cards/%s.jpg" % LANDS[n])
 		if t:
 			Style.picture(self, t, r, 12)
-		draw_style_box(Style.box(Color.TRANSPARENT, 12, [Style.MINT, Style.CORAL][who], 4), r)
+		draw_style_box(Style.box(Color.TRANSPARENT, 12, [Style.MINT, Style.CORAL, Color(1, 1, 1, 0.45)][who], 4), r)
 
 
 func _castles(ours: float = 1, theirs: float = 1, shake: float = 0) -> void:

@@ -75,14 +75,15 @@ func _plate(team: int, x: float) -> void:
 		draw_style_box(Style.box(c.lerp(Color.WHITE, hurt * 0.8), 3), full)
 
 
-## The time, and under it the five lands: ours from the left, theirs from the right
+## The time, and under it the lands: ours from the left, theirs from the right
 func _draw_clock(x: float) -> void:
 	var g := _fight.game
 	Style.write(self, clock(g.ends_at() - g.tick), Vector2(x, 28), 31, Style.CORAL if g.rushing() else Style.INK)
 	var ours := g.count(0)
-	var free := 5 - g.count(1)
-	for n in 5:
-		draw_style_box(Style.box(Style.MINT if n < ours else Style.CORAL if n >= free else Color(1, 1, 1, 0.24), 3), Rect2(x - 38 + n * 15.6, 51, 13, 5))
+	var all := range(1, 6).filter(g.rules.lies).size()
+	var free := all - g.count(1)
+	for n in all:
+		draw_style_box(Style.box(Style.MINT if n < ours else Style.CORAL if n >= free else Color(1, 1, 1, 0.24), 3), Rect2(x + (n - all / 2.0) * 15.6 + 1.3, 51, 13, 5))
 	if g.flow() > 1:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 		Style.write(self, Words.of("%s마나 %d배") % [Words.of("연장 ") if g.extra else "", int(g.flow())], Vector2(x, 72), 17, (Style.SAND if g.extra else Style.SKY).lerp(Color.WHITE, beat))

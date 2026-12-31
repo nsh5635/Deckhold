@@ -41,6 +41,7 @@ var _id: int = 1
 
 
 var halted: bool ## a lesson stands still: nobody moves or strikes, but cards can be played
+var tied: bool ## in a lesson our units stay on their land
 var firm: bool ## in a lesson our lands are nearly taken, but never quite
 var only: int ## in a lesson our units can be put on no other land than this one, 0 for all
 var longer: int ## ticks that a match lasts beyond the usual ones
@@ -70,8 +71,9 @@ func _init(with: Rules, on: Dictionary, start: int, deck_lists: Array) -> void:
 		d.max_hp = d.hp
 		decks.append(d)
 	for n in range(1, 6):
-		var given := n == 1 or n == 5
-		lands.append(Land.new(n, table["start"] if given else "", (1 if n == 5 else 0) if given else -1))
+		var given: bool = rules.map["given"].has(float(n))
+		var free: bool = n == 3 and rules.map["middle"]
+		lands.append(Land.new(n, table["start"] if given or free else "", (1 if n == 5 else 0) if given else -1))
 
 
 ## A castle that has grown stands longer and shoots harder; before the first step
@@ -183,7 +185,7 @@ func _free(team: int, n: int) -> bool:
 
 ## Lands go on the own side, or on the middle
 func may_lay(team: int, n: int) -> bool:
-	if n < 1 or n > 5 or rules.near(1 - team).has(n):
+	if not rules.lies(n) or rules.near(1 - team).has(n):
 		return false
 	return lands[n].owner == team if lands[n].kind else may_take(team, n)
 
@@ -244,7 +246,7 @@ func settle(team: int, c: CardDef, at: Vector2) -> Vector2:
 	var best := at
 	var least := rules.slide * (0.5 if on >= 0 else 1.0) # on a wrong land the finger must be close to the right one
 	for n in rules.places.size():
-		if not fits(team, c, n) or c.spell and (n < 1 or n > 5):
+		if not fits(team, c, n) or c.spell and not rules.lies(n):
 			continue
 		var p := rules.places[n]
 		var q := Vector2(clampf(at.x, p.x - p.w / 2 + 8, p.x + p.w / 2 - 8), clampf(at.y, p.y - p.h / 2 + 8, p.y + p.h / 2 - 8))
@@ -610,6 +612,8 @@ func _mates(u: Body, tribe: String) -> int:
 
 ## Next step of the cheapest way to a land this team lacks, or to the deck
 func _route(u: Body) -> Rules.Step:
+	if tied and u.team == 0:
+		return null
 	var cost: Array[float] = []
 	cost.resize(7)
 	cost.fill(INF)

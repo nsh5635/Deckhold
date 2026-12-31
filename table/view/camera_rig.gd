@@ -17,8 +17,6 @@ const FIRST := {"polar": 1.0754, "turn": 0.051, "zoom": 1.1546, "dx": 0.0, "dz":
 const DASH := 0.95 ## seconds that a look at a great skill takes
 const BACK := 1.1 ## so much farther away for each step that they rise
 const FILE := "user://camera.json"
-const RIM: Array[Vector3] = [Vector3(-2.16, 0, 2.36), Vector3(2.16, 0, 2.36), Vector3(-2.12, 0, -2.36), Vector3(2.12, 0, -2.36),
-	Vector3(-1.8, 0, 3.42), Vector3(1.7, 0, -3.2), Vector3(1.25, 0.95, -2.95)]
 
 class Pose:
 	var at: Vector3
@@ -28,6 +26,9 @@ class Pose:
 	var slide: float ## picture moved up, in points
 
 var screen := Vector2(440, 956)
+var _rim: Array[Vector3] = [Vector3(-2, 0, 2), Vector3(2, 0, -2)] ## of what the screen has to show
+var _tilt := 0.0 ## and how much more from above
+var _close := 1.0 ## of this map, how much nearer or farther than its rim asks for
 var room := Vector2(90, 680) ## the part of the screen between the clock and the hand
 var fight := false ## follows the fight instead of the hand
 var staged := false ## shows a scene; the hand cannot move it
@@ -66,6 +67,14 @@ func home() -> void:
 	_own = FIRST.duplicate()
 	_keep()
 	look_at_table()
+
+
+## What this map needs of the screen: a small one is seen from nearer
+func measure(map: Dictionary) -> void:
+	_rim.assign((map["rim"] as Array).map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2])))
+	_close = map["close"]
+	_tilt = map["tilt"]
+	refit()
 
 
 ## The screen or the room for the table has changed
@@ -129,7 +138,7 @@ func _middle() -> float:
 func _table_pose() -> Pose:
 	var p := Pose.new()
 	p.at = _whole.at + Vector3(_own["dx"], 0, _own["dz"])
-	p.polar = clampf(_own["polar"], HIGH, LOW)
+	p.polar = clampf(_own["polar"] - _tilt, HIGH, LOW)
 	p.turn = clampf(_own["turn"], -SIDE, SIDE)
 	p.far = _whole.far * clampf(_own["zoom"], NEAREST, FARTHEST)
 	p.slide = _middle()
@@ -186,12 +195,13 @@ func _measure() -> Pose:
 		var way := _ray(p, box.get_center())
 		p.at = eye - way * (eye.y / way.y)
 		p.at.y = 0
+	p.far *= _close
 	return p
 
 
 func _box(p: Pose) -> Rect2:
-	var box := Rect2(_seen(RIM[0], p), Vector2.ZERO)
-	for r in RIM:
+	var box := Rect2(_seen(_rim[0], p), Vector2.ZERO)
+	for r in _rim:
 		box = box.expand(_seen(r, p))
 	return box
 
@@ -257,7 +267,7 @@ func slide_by(by: Vector2) -> void:
 func let_go() -> void:
 	if fight or staged:
 		return
-	_own = {"polar": now.polar, "turn": now.turn, "zoom": now.far / _whole.far, "dx": now.at.x - _whole.at.x, "dz": now.at.z - _whole.at.z}
+	_own = {"polar": now.polar + _tilt, "turn": now.turn, "zoom": now.far / _whole.far, "dx": now.at.x - _whole.at.x, "dz": now.at.z - _whole.at.z}
 	_keep()
 	rested.emit()
 
