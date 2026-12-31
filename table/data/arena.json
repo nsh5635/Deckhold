@@ -6,7 +6,7 @@
 	"mercy": 0.1,
 	"again": {"exp": 25},
 	"lost": {"exp": 8},
-	"magic": ["shaman", "druid", "necromancer", "moon_priestess", "night_witch", "wisp", "wind_elemental", "healer", "storm_mage", "butterfly_mage", "petal_queen", "rose_countess"],
+	"magic": ["shaman", "druid", "necromancer", "moon_priestess", "night_witch", "wisp", "wind_elemental", "healer", "storm_mage", "butterfly_mage", "petal_queen", "rose_countess", "lich"],
 	"stages": [
 		{"name": "돌격의 문", "tell": "칼과 도끼를 든 유닛이 몰려옵니다", "medal": 1, "sign": "swords", "way": "attack", "map": "three", "strong": 0.1, "most": 1, "gold": 200, "gems": 5,
 			"packs": [
@@ -26,7 +26,7 @@
 				["falcon", "owl", "glider", "raven", "druid", "leech"]]},
 		{"name": "왕의 시험장", "tell": "모든 종류의 유닛이 함께 나옵니다", "medal": 3, "sign": "star", "way": "", "map": "five", "strong": 0.7, "most": 2, "gold": 600, "gems": 30,
 			"packs": [
-				["glider", "raven", "banner", "longshot", "land_crystal", "elf_tree"],
-				["necromancer", "rage", "leech", "firestorm", "land_fort", "werewolf"]]}
+				["glider", "raven", "banner", "longshot", "land_crystal", "sword_master"],
+				["necromancer", "rage", "leech", "firestorm", "land_fort", "lich"]]}
 	]
 }
