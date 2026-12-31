@@ -92,6 +92,8 @@ func _init(file: String = FILE) -> void:
 			_mend(q[0], q[1])
 		if not (old as Dictionary).has("lessons"): # who played before there were any knows the game
 			lessons = 99
+		if not (old as Dictionary).has("arena"): # the arena came later: the switch begins as this version wants it
+			trial_cards = Trial.data["open"]
 	if castle not in Castles.keys():
 		castle = Castles.data["start"]
 	if not castles.get(castle):
