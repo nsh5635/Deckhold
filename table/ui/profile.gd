@@ -35,7 +35,7 @@ var tunes := 7
 var bigness := 1 ## how large words and buttons are: 0 small, 1 as made, 2 large
 var tongue := "" ## a language of Words, "" for that of the phone
 var cards := {} ## every card that is owned, and how many of it
-var field := "" ## a key of Rules.maps: where the last match was
+var pitch := 0.4 ## how strong an opponent fits, 0 to 1, see Foes.after
 var levels := {} ## of the cards that have grown; the others are at 1
 var castle := "" ## the one that stands in the lobby and in the match
 var castles := {} ## every castle that is owned, and how many of it
@@ -46,10 +46,12 @@ var deeds := [] ## whose medals were taken
 var lessons: int ## how many of the first matches, which teach the game, are done
 var owed: int ## lessons that were passed over: who does them later still gets what they bring
 var parcel := [] ## the cards of the first pack, until it has been opened
+var tips := {} ## how often each button of the match was explained, see Tip
 var hints: int ## how often a card has said why it glows
 var advice := true ## a card that would do much now glows
 var tempo: int ## how fast a match goes, one of rules.tempos
 var zooms := true ## the eye goes near when a great skill is used
+var wide := false ## matches lie on their side
 var tried: bool ## the presents of the trial version have been given
 var trial_cards := true ## in the trial version: every card is there
 var met: int ## how many matches against opponents who were looked for
@@ -80,6 +82,8 @@ func _init(file: String = FILE) -> void:
 				set(key, v)
 			elif v is float and get(key) is int:
 				set(key, maxi(0, int(v)))
+			elif v is float and get(key) is float:
+				set(key, clampf(v, 0, 1))
 		level = maxi(1, level)
 		for q: Array in [[cards, 1], [levels, 2], [castles, 1], [castle_levels, 2]]: # numbers come back from the file as float
 			_mend(q[0], q[1])
@@ -105,7 +109,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "field"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch", "wide", "tips"]
 
 
 ## Experience for the next level

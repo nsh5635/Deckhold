@@ -34,7 +34,7 @@ func blow(times: int, small: String) -> void:
 	_say = o["say"][_turn % o["say"].size()]
 	_then = o["then"]
 	_small = small
-	_at = AT + (LOWER if times > 2 else 0.0)
+	_at = (AT - 34 if ScreenFit.wide else AT) + (LOWER * (0.5 if ScreenFit.wide else 1.0) if times > 2 else 0.0)
 	_color = Color(o["color"])
 	_t = 0
 	visible = true
@@ -55,7 +55,7 @@ func run(dt: float) -> void:
 
 
 func _draw() -> void:
-	var end := size.y - HandView.HIGH
+	var end := size.y - HandView.high()
 	for i in STREAKS: # each has its own height, speed and length
 		var a := fposmod(i * 0.618, 1.0)
 		var b := fposmod(i * 0.377 + 0.2, 1.0)

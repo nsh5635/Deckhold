@@ -130,13 +130,7 @@ func _match(hud: Hud) -> void:
 	_is("which can be left", hud._now == hud._lobby)
 	hud.me.level = 5
 	await _tap(hud._lobby._on)
-	_is("from level 5 one chooses the field", hud._now == hud._field)
-	await _tap(hud._field.tables["three"])
-	_is("a small one", hud._now == hud._seek and hud.choice.foe.map == "three")
-	await _tap(hud._seek.back)
-	await _tap(hud._lobby._on)
-	await _tap(hud._field.tables["five"])
-	_is("or a wide one, kept for the next time", hud._now == hud._seek and hud.choice.foe.map == "five" and Profile.new().field == "five")
+	_is("from level 5 on five", hud._now == hud._seek and hud.choice.foe.map == "five")
 	await _tap(hud._seek.back)
 	hud.me.level = 1
 	_is("the deck is kept", _again(hud).deck == "goblin")
@@ -159,7 +153,6 @@ func _match(hud: Hud) -> void:
 	_is("the back button of the lobby asks before it ends the game", hud._now == hud._lobby and hud._bye.visible)
 	hud.choice.take_deck(Choice.CHANCE)
 	hud.me.level = 5 # on five lands
-	hud.choice.take_field("five")
 	hud._go("seek")
 	await _found(hud)
 	hud.me.level = 1
@@ -174,6 +167,7 @@ func _match(hud: Hud) -> void:
 	hud._hand._up(0, hud._marks._spot(2), false)
 	hud._process(0.05)
 	_is("tells what it does", hud._top._sign.visible and g.hands[0].all(func(h: HandCard) -> bool: return h.ready <= g.tick or h.ready > g.tick - 1))
+	await _lying(g)
 	var slot: int = g.hands[0].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())
 	g.hands[0][slot].card = "vampire"
 	g.hands[0][slot].ready = 0
@@ -197,7 +191,8 @@ func _match(hud: Hud) -> void:
 	_is("the match ends", hud._end._buttons.visible)
 	_is("and brings gold", hud.me.met == 1 and hud.me.gold == _gold + 150 + 12 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
 	await _tap(hud._end._buttons.get_child(0))
-	_is("another opponent after the match, a strong one", hud._now == hud._seek and hud.choice.foe.stage == 2)
+	_is("another opponent after the match", hud._now == hud._seek and hud.choice.foe.skill["pause"] < 200)
+	_is("a victory makes them a little stronger", hud.me.pitch > float(hud.choice.foes.data["start"]) and is_equal_approx(Profile.new().pitch, hud.me.pitch))
 
 
 ## A dragon of the other side flies its round, and the match waits for it
@@ -271,7 +266,7 @@ func _walk(hud: Hud) -> void:
 	await _tap(album._cards.find_children("*", "CardCell", true, false)[0])
 	_is("a card that is not owned can be read", hud._card.visible and not hud._card.raise.visible)
 	hud._back()
-	for i in 11: # ten of them for the second level
+	for i in 4: # three of them for the second level
 		hud.me.gain(["zombie"])
 	hud._card.open("zombie")
 	await _tap(hud._card.raise)
@@ -575,6 +570,58 @@ func _is(what: String, right: bool) -> void:
 		_failed += 1
 
 
+## The match on its side, while the screen stands upright: everything is where the finger finds it
+func _lying(g: MatchSim) -> void:
+	var hud: Hud = _main.hud
+	await _tap(hud._top._lie)
+	_is("the match lies down", hud.me.wide and Profile.new().wide and hud._board.turned and hud._board.size.x > hud._board.size.y and get_root().disable_3d)
+	await _tap(hud._top._auto)
+	_is("its buttons hear the finger", _main.fight.auto)
+	await _tap(hud._top._auto)
+	_is("twice", not _main.fight.auto)
+	await _tap(hud._top._pause)
+	_is("the pause too", hud._pause.visible and paused)
+	await _tap(hud._pause.find_children("*", "Button", true, false)[0])
+	_is("and on it goes", not hud._pause.visible and not paused)
+	var tip := hud._top.tip
+	_is("a button that was pressed needs no words", int(hud.me.tips["turn"]) == Tip.PRESSED and int(Profile.new().tips["auto"]) == Tip.PRESSED)
+	for k in 100:
+		tip.run(0.1, hud._top.size, false)
+		if tip.now:
+			break
+	_is("another one is explained", tip.now == "eye" and tip.visible)
+	await _tap(hud._top._eye)
+	_is("until it is pressed", not tip.now and not tip.visible and _main.fight.camera.fight)
+	await _tap(hud._top._eye)
+	var i: int = g.hands[0].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())
+	g.hands[0][i].card = "pikeman"
+	g.hands[0][i].ready = 0
+	g.mana[0] = 10
+	hud._hand.turn_to("pikeman")
+	for k in 20:
+		hud._hand.run(0.05)
+	var board := hud._board.get_global_transform_with_canvas()
+	var from := hud._hand.spot_of("pikeman")
+	await _flick(board * from, board * Vector2(from.x - 60, hud._board.size.y * 0.4))
+	_is("a card is drawn up along the phone", g.hands[0][i].ready > g.tick)
+	await _tap(hud._top._lie)
+	_is("and it stands up again", not hud.me.wide and not hud._board.turned and hud._board.size.y > hud._board.size.x and not get_root().disable_3d)
+
+
+## The same as a phone says it: the hand hears touches only
+func _flick(from: Vector2, to: Vector2) -> void:
+	for k in 8:
+		var e: InputEvent
+		if k == 0 or k == 7:
+			e = InputEventScreenTouch.new()
+			e.pressed = k == 0
+		else:
+			e = InputEventScreenDrag.new()
+		e.position = root.get_final_transform() * from.lerp(to, minf(k / 6.0, 1))
+		root.push_input(e)
+		await process_frame
+
+
 func _tap(c: Control) -> void:
 	var above: Node = c.get_parent()
 	while above and not above is ScrollContainer:
@@ -583,7 +630,7 @@ func _tap(c: Control) -> void:
 		(above as ScrollContainer).ensure_control_visible(c)
 		await create_timer(0.1).timeout
 	await create_timer(0.3).timeout # laid out by now
-	await _tap_at(c.get_global_rect().get_center())
+	await _tap_at(c.get_global_transform_with_canvas() * (c.size / 2)) # also where it is turned
 
 
 ## With the finger from here to there

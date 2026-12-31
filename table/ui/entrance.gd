@@ -82,7 +82,7 @@ func _draw() -> void:
 	var leave := smoothstep(0.68, 1, k)
 	var seen := come * (1 - leave)
 	var light := Color(_packs.grades[_grade]["color"])
-	var c := Vector2(size.x / 2, (size.y - HandView.HIGH) * 0.56)
+	var c := Vector2(size.x / 2, (size.y - HandView.high()) * (0.46 if ScreenFit.wide else 0.56))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.04, DARK[_grade] * seen))
 	if _grade == Packs.LEGEND: # rays that turn behind it
 		for i in 14:
@@ -90,7 +90,7 @@ func _draw() -> void:
 			var far := size.y * 0.62
 			draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.075) * far, c + Vector2.from_angle(a + 0.075) * far]),
 				PackedColorArray([Color(light, 0.5 * seen), Color(light, 0), Color(light, 0)]))
-	var high: float = HIGH[_grade] * (1.0 if _team == 0 else 0.8)
+	var high: float = minf(HIGH[_grade], (size.y - HandView.high()) * 0.68) * (1.0 if _team == 0 else 0.8)
 	Goth.light(self, c, high * (0.85 + 0.35 * k), (0.55 + 0.4 * exp(-_t * 5)) * seen, light)
 	for q in _dust:
 		var way := q.y * (1 - exp(-_t * 3.2)) * high * 0.85

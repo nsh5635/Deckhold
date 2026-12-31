@@ -978,37 +978,55 @@ func _check_levels(rules: Rules) -> void:
 	g.close()
 
 
-## Weak and strong opponents by turns, all of them with a whole deck
+## Opponents a little better or worse than the player, without dragons for a long time, and weaker after a loss
 func _check_foes(rules: Rules) -> void:
 	var packs := Packs.new(rules)
 	var foes := Foes.new(rules, packs)
-	_ok(range(6).map(foes.kind) == ["gift", "hard", "easy", "hard", "hard", "easy"], "win, lose, win, lose, lose, and again")
+	_ok(foes.strength(0, 1) < 0.1 and is_equal_approx(foes.strength(5, 0.4), 0.4 + float(foes.data["plan"][0])), "the first one is weak, then they follow the player")
+	var pitch := float(foes.data["start"])
+	_ok(foes.after(pitch, 0) > pitch and foes.after(pitch, 1) < pitch and foes.after(pitch, 2) == pitch, "stronger after a victory, weaker after a loss")
+	_ok(absf(float(foes.data["lost"]) / (float(foes.data["won"]) + float(foes.data["lost"])) - 0.7) < 0.001, "so that seven of ten are won")
+	_ok(Profile.new("user://nobody_%d.json" % OS.get_process_id()).pitch == pitch, "where everybody starts")
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 3
-	var some := foes.find(rules.with_lands(packs.data["starter"]["cards"], packs.data["starter"]["lands"]), {}, 2, 1, 0, dice, "three")
-	_ok(some.map == "three" and some.skill["mana"] < foes.data["kinds"]["easy"]["mana"] and some.skill["pause"] == foes.data["kinds"]["easy"]["pause"], "an easy one is a little slower on the small field")
-	dice.seed = 3
-	var decks: Array = [packs.data["starter"]] + rules.ready.values()
-	var weight := func(deck: Array) -> int:
-		var sum := 0
-		for id: String in deck:
-			sum += packs.grade(id)
-		return sum
+	var weak := foes.skill(0, "five", dice)
+	var strong := foes.skill(1, "five", dice)
+	_ok(weak["pause"] > strong["pause"] and weak["mana"] < strong["mana"] and not weak["craft"] and strong["craft"] and strong["guard"], "strength is speed, mana and craft")
+	_ok(foes.skill(1, "three", dice)["mana"] < strong["mana"], "a little slower on the small field")
+	_ok(Foes.power(rules, ["paladin"], {"paladin": 2}) > Foes.power(rules, ["paladin"], {}) and Foes.power(rules, ["paladin"], {}) > 0, "every unit counts, and its level")
 	var tongues := {}
-	for d: Dictionary in decks:
+	for d: Dictionary in [packs.data["starter"]] + rules.ready.values():
 		var mine := rules.with_lands(d["cards"], d["lands"])
-		var sums := {"gift": 0, "easy": 0, "hard": 0}
+		var plainer := 0
 		for i in 30:
-			var f := foes.find(mine, {"swordsman": 4}, i, 5, 100, dice)
+			var f := foes.find(mine, {"swordsman": 4}, i, 5 if i < 25 else 30, 100, dice, "five", i / 30.0)
 			tongues[f.tongue] = true
-			sums[foes.kind(i)] += weight.call(f.deck)
 			var whole := f.deck.size() == mine.size() and f.deck.all(func(id: String) -> bool: return rules.cards.has(id) and f.deck.count(id) == 1)
 			whole = whole and f.deck.filter(func(id: String) -> bool: return rules.cards[id].land != "").size() == rules.grounds and f.deck.filter(func(id: String) -> bool: return rules.cards[id].aura > 0).size() == mine.filter(func(id: String) -> bool: return rules.cards[id].aura > 0).size()
 			if not whole or not f.name or f.level < 1 or f.trophies < 0 or f.levels.values().any(func(n: int) -> bool: return n < 1 or n > 10):
 				_ok(false, "an opponent: %s %s" % [f.name, f.deck])
 				return
-		_ok(sums["hard"] / 18.0 > sums["easy"] / 11.0, "strong opponents have the better cards: %s" % sums)
+			if i < 25 and f.deck.any(func(id: String) -> bool: return packs.grade(id) == Packs.LEGEND):
+				_ok(false, "a legend before level 30: %s" % [f.deck])
+				return
+			var part := Foes.power(rules, f.deck, f.levels) / Foes.power(rules, mine, {"swordsman": 4})
+			if part < 0.85 or part > 1.15:
+				_ok(false, "a deck %.2f times as strong" % part)
+				return
+			plainer += int(f.deck.map(packs.grade).reduce(func(a: int, b: int) -> int: return a + b) <= mine.map(packs.grade).reduce(func(a: int, b: int) -> int: return a + b))
+		_ok(plainer > 20, "plainer cards of higher levels: %d of 30, %s" % [plainer, [mine.map(packs.grade), foes.find(mine, {}, 3, 5, 9, dice, "five", 0.5).deck.map(packs.grade), foes.find(mine, {}, 3, 5, 9, dice, "five", 0.5).deck]])
 	_ok(tongues.size() == Words.TONGUES.size(), "names of all languages")
+	_ok(foes.most_grade(29) == 2 and foes.most_grade(30) == Packs.LEGEND, "dragons only from level 30 on")
+	var g := MatchSim.new(rules, rules.tables[0], 1, [rules.with_lands(packs.data["starter"]["cards"], packs.data["starter"]["lands"]), rules.with_lands(packs.data["starter"]["cards"], packs.data["starter"]["lands"])])
+	var even := Evener.new(g, {"mana": 1.0, "even": foes.data["even"]})
+	g.decks[1].hp = g.decks[1].max_hp * 0.4
+	even.run()
+	var behind := g.gush[1]
+	g.decks[1].hp = g.decks[1].max_hp
+	g.decks[0].hp = g.decks[0].max_hp * 0.4
+	even.run()
+	_ok(behind > 1.2 and g.gush[1] < 0.8 and g.gush[0] == 1, "who falls behind gets mana sooner, the player's own stays")
+	g.close()
 
 
 ## Nothing is lost when the phone goes out in the middle of keeping

@@ -5,6 +5,7 @@ extends Control
 signal stop_pressed
 signal eye_pressed
 signal auto_pressed
+signal turn_pressed
 
 const HIGH := 124.0
 const PLATE := 116.0 ## how wide the side of a player is
@@ -16,18 +17,25 @@ var _bond_key: Array[String] = ["", ""]
 var _pause := IconButton.new("pause", stop_pressed.emit)
 var _eye := IconButton.new("eye", eye_pressed.emit)
 var _auto := AutoButton.new(auto_pressed.emit)
+var _lie := TurnButton.new(turn_pressed.emit)
 var switched := BigWord.new()
 var _banner := Banner.new()
 var _sign := LandSign.new()
 var _omen := Omen.new()
+var tip: Tip ## what the buttons are for
 var wait: float ## seconds until a sign may come, while a rare card is shown
 var _flash: float ## the signs of the peoples light up when one of them grows stronger
 var _count: int ## the last second that was heard
 var _alarm: float ## how red the edge of the screen is
 
 
-func _init(fight: FightView) -> void:
+func _init(fight: FightView, me: Profile) -> void:
 	_fight = fight
+	tip = Tip.new(me, {"eye": _eye, "turn": _lie, "auto": _auto, "pause": _pause})
+	_pause.word = "멈춤"
+	_pause.lean = 0
+	_eye.lean = 1
+	set_eye(false)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
 	for team in 2:
@@ -36,7 +44,7 @@ func _init(fight: FightView) -> void:
 		_bonds[team].mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(_bonds[team])
 	_bonds[1].alignment = FlowContainer.ALIGNMENT_END
-	for c: Control in [_omen, _banner, _sign, _pause, _eye, _auto, switched]:
+	for c: Control in [_omen, _banner, _sign, _pause, _eye, _auto, _lie, tip, switched]:
 		add_child(c)
 
 
@@ -44,7 +52,7 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, HIGH), Vector2(0, HIGH)]),
 		PackedColorArray([Color(Style.COAL, 0.88), Color(Style.COAL, 0.88), Color(Style.COAL, 0), Color(Style.COAL, 0)]))
 	if _alarm > 0.01: # a land is being taken: the edge of the table glows red
-		var end := size.y - HandView.HIGH
+		var end := size.y - HandView.high()
 		var red := Color("ff2a10", _alarm * 0.55)
 		var none := Color("ff2a10", 0)
 		for side: Array in [[Vector2(0, 0), Vector2(0, end), Vector2(46, end), Vector2(46, 0)], [Vector2(size.x, 0), Vector2(size.x, end), Vector2(size.x - 46, end), Vector2(size.x - 46, 0)],
@@ -99,7 +107,7 @@ func _draw_countdown() -> void:
 	var text := str(ceili(left / float(Rules.TPS)))
 	var k := fposmod(left / float(Rules.TPS), 1.0) # 1 when the number is new
 	var px := 110 + roundi(50 * k)
-	var at := Vector2(size.x / 2 - Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, 330 + px * 0.36)
+	var at := Vector2(size.x / 2 - Style.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x / 2, (190 if ScreenFit.wide else 330) + px * 0.36)
 	draw_string_outline(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 18, Color(Style.COAL, 0.4 * k))
 	draw_string(Style.BOLD, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(1, 1, 1, 0.2 + 0.8 * k))
 
@@ -110,10 +118,17 @@ func fresh() -> void:
 	_omen.hush()
 	_shown = [1.0, 1.0]
 	_auto.lit = _fight.auto
+	tip.fresh()
 
 
 func set_eye(fighting: bool) -> void:
 	_eye.sign_ = "table" if fighting else "eye"
+	_eye.word = "전체 보기" if fighting else "가까이 보기"
+
+
+## Whether the match may be turned: the lessons always stand upright
+func may_turn(on: bool) -> void:
+	_lie.visible = on
 
 
 func set_auto(on: bool) -> void:
@@ -211,18 +226,24 @@ func run(dt: float) -> void:
 	if _flash > 0:
 		for chip: Control in _bonds[0].get_children():
 			chip.queue_redraw()
-	_banner.position.y = 108
+	_banner.position.y = 84 if ScreenFit.wide else 108
 	wait = maxf(0, wait - dt)
 	_sign.run(dt, size.x, wait > 0)
-	_sign.position.y = 100
+	_sign.position.y = 78 if ScreenFit.wide else 100
 	var worst := 0
 	for n in range(1, 6):
 		worst = maxi(worst, LandsView.danger(g, n))
 	_alarm = move_toward(_alarm, 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.012) if worst == 2 and g.winner < 0 else 0.0, dt * 5)
-	_pause.position = Vector2(2, 10)
+	_pause.position = Vector2(2 + ScreenFit.side, 10)
 	_eye.visible = not _fight.camera.fixed
 	_eye.position = Vector2(size.x - 50, 10)
-	_auto.position = Vector2(size.x - AutoButton.SIZE.x - 14, size.y - HandView.HIGH - AutoButton.SIZE.y - 8)
+	_lie.wide = ScreenFit.wide
+	if ScreenFit.wide: # beside the clock, where the table has nothing
+		_auto.position = Vector2(_eye.position.x - AutoButton.SIZE.x - 22, 9)
+		_lie.position = Vector2(_pause.position.x + 54, 9)
+	else:
+		_auto.position = Vector2(size.x - AutoButton.SIZE.x - 14, size.y - HandView.high() - AutoButton.SIZE.y - 8)
+		_lie.position = Vector2(14, _auto.position.y)
 	for team in 2:
 		var part := maxf(0, g.decks[team].hp / g.decks[team].max_hp)
 		if part < _shown[team] - 0.004:
@@ -231,7 +252,7 @@ func run(dt: float) -> void:
 		_hurt[team] = move_toward(_hurt[team], 0, dt * 2.5)
 		_show_bonds(g, team)
 		_bonds[team].size = Vector2(size.x / 2 - 60, 22)
-		_bonds[team].position = Vector2(14 if team == 0 else size.x / 2 + 46, 68)
+		_bonds[team].position = Vector2(14 + ScreenFit.side if team == 0 else size.x / 2 + 46, 68)
 	queue_redraw()
 
 

@@ -24,7 +24,7 @@ func _process(_dt: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, SIZE)
-	var word := "자동 켜짐" if lit else "수동"
+	var word := "자동 켜짐" if lit else "자동 꺼짐"
 	if lit:
 		Goth.light(self, r.get_center(), SIZE.x * 0.75, 0.45 + 0.25 * sin(Time.get_ticks_msec() * 0.005))
 	var back := Style.box(Color("f5c451") if lit else Color(Style.COAL, 0.86), SIZE.y / 2, Color("fff3c4") if lit else Color(1, 1, 1, 0.35), 3 if lit else 2)

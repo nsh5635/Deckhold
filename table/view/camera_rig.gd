@@ -15,9 +15,11 @@ const SIDE := 0.26
 const MEASURE := 0.82 ## the angle at which the whole table is measured
 const FIRST := {"polar": 1.0754, "turn": 0.051, "zoom": 1.1546, "dx": 0.0, "dz": 0.0} ## where the owner left it on 12-24
 const WIDEST := 2.08 ## of the screen's 2
+const WIDE_FIRST := {"polar": 0.86, "turn": 0.0, "zoom": 1.0, "dx": 0.0, "dz": 0.0} ## the same for a match that lies on its side
 const DASH := 0.95 ## seconds that a look at a great skill takes
 const BACK := 1.1 ## so much farther away for each step that they rise
 const FILE := "user://camera.json"
+const WIDE_FILE := "user://camera_wide.json"
 
 class Pose:
 	var at: Vector3
@@ -30,6 +32,13 @@ var screen := Vector2(440, 956)
 var _rim: Array[Vector3] = [Vector3(-2, 0, 2), Vector3(2, 0, -2)] ## of what the screen has to show
 var _tilt := 0.0 ## and how much more from above
 var _close := 1.0 ## of this map, how much nearer or farther than its rim asks for
+var lens := Lens.new() ## draws the table when the screen stands upright and the match does not
+var base := 0.0 ## from where the table is seen: 0 from our side, a quarter for a wide match, our side on the left
+var resting := false: ## nothing of the table can be seen
+	set(on):
+		resting = on
+		_switch()
+var _turned := false
 var room := Vector2(90, 680) ## the part of the screen between the clock and the hand
 var fight := false ## follows the fight instead of the hand
 var staged := false ## shows a scene; the hand cannot move it
@@ -58,18 +67,51 @@ var _near: float ## how far the dash has come, 0 to 1
 func _ready() -> void:
 	near = 0.1
 	far = 60
-	var kept: Variant = Keeper.read(FILE)
-	if kept is Dictionary and FIRST.keys().all(func(k: String) -> bool: return kept.get(k) is float and is_finite(kept[k])):
-		_own = kept
+	add_child(lens)
+	_read()
 	refit()
 
 
+## How the match lies, and whether it must be drawn turned
+func lie(wide: bool, turned: bool) -> void:
+	var to := PI / 2 if wide else 0.0
+	_turned = turned
+	_switch()
+	if to == base:
+		return
+	base = to
+	now.turn = base
+	_read()
+
+
+func _switch() -> void:
+	if not is_inside_tree():
+		return
+	get_viewport().disable_3d = resting or _turned
+	if _turned and not resting:
+		var w := get_window().size
+		lens.open(get_viewport(), Vector2i(w.y, w.x))
+	else:
+		lens.rest()
+
+
+func _first() -> Dictionary:
+	return WIDE_FIRST if base else FIRST
+
+
+func _read() -> void:
+	var kept: Variant = Keeper.read(WIDE_FILE if base else FILE)
+	_own = _first().duplicate()
+	if kept is Dictionary and FIRST.keys().all(func(k: String) -> bool: return kept.get(k) is float and is_finite(kept[k])):
+		_own = kept
+
+
 func _keep() -> void:
-	Keeper.write(FILE, _own)
+	Keeper.write(WIDE_FILE if base else FILE, _own)
 
 
 func home() -> void:
-	_own = FIRST.duplicate()
+	_own = _first().duplicate()
 	_keep()
 	look_at_table()
 
@@ -118,7 +160,7 @@ func stage(at: Vector3, polar: float, turn: float, away: float, time: float) -> 
 	var p := Pose.new()
 	p.at = at
 	p.polar = polar
-	p.turn = turn
+	p.turn = base + turn
 	p.far = away * maxf(1, 0.46 * screen.y / screen.x)
 	_start(p)
 	_time = maxf(time, 0.001)
@@ -144,16 +186,21 @@ static func _copy(p: Pose) -> Pose:
 	return q
 
 
+## A small map is seen more from above, but not when it is wide
+func _lean() -> float:
+	return 0.0 if base else _tilt
+
+
 func _middle() -> float:
 	return screen.y / 2 - (room.x + room.y) / 2
 
 
 func _table_pose() -> Pose:
 	var p := Pose.new()
-	var own := FIRST if fixed else _own
+	var own := _first() if fixed else _own
 	p.at = _whole.at + Vector3(own["dx"], 0, own["dz"])
-	p.polar = clampf(own["polar"] - _tilt, HIGH, LOW)
-	p.turn = clampf(own["turn"], -SIDE, SIDE)
+	p.polar = clampf(own["polar"] - _lean(), HIGH, LOW)
+	p.turn = base + clampf(own["turn"], -SIDE, SIDE)
 	p.far = _whole.far * clampf(own["zoom"], NEAREST, FARTHEST)
 	p.slide = _middle()
 	return p
@@ -163,7 +210,7 @@ func _fight_pose() -> Pose:
 	var p := Pose.new()
 	p.at = focus
 	p.polar = 1.02
-	p.turn = 0.2
+	p.turn = base + 0.2
 	p.far = 4.1 * maxf(1, 0.62 * screen.y / screen.x)
 	p.slide = (screen.y - room.y) / 2
 	return p
@@ -192,6 +239,7 @@ func _ray(pose: Pose, ndc: Vector2) -> Vector3:
 func _measure() -> Pose:
 	var p := Pose.new()
 	p.polar = MEASURE
+	p.turn = base
 	var high := (room.y - room.x) / screen.y
 	for n in 8:
 		var lo := 3.0
@@ -205,10 +253,12 @@ func _measure() -> Pose:
 			else:
 				lo = p.far
 		box = _box(p)
-		var eye := p.at + _basis_of(p.polar, 0) * Vector3(0, 0, p.far)
+		var eye := p.at + _basis_of(p.polar, base) * Vector3(0, 0, p.far)
 		var way := _ray(p, box.get_center())
 		p.at = eye - way * (eye.y / way.y)
 		p.at.y = 0
+	if base: # a wide table has room at its sides
+		return p
 	p.far *= _close
 	while _close < 1 and _box(p).size.x > WIDEST: # nearer, but the castles at the sides stay in the picture
 		p.far *= 1.01
@@ -243,6 +293,13 @@ func stop_dash() -> void:
 	_dash = maxf(_dash, _dash_long * 0.72)
 
 
+## Where a place of the world is seen, in points of the match, however it lies
+func on_screen(p: Vector3) -> Vector2:
+	var q := global_transform.affine_inverse() * p
+	var t := tan(deg_to_rad(FOV / 2)) * maxf(0.01, -q.z) * 2 / screen.y
+	return Vector2(screen.x / 2 + q.x / t, screen.y / 2 - q.y / t - now.slide)
+
+
 ## A place on the screen -> the table there, or Vector3.INF
 func on_table(at: Vector2, height: float) -> Vector3:
 	var ndc := Vector2(at.x / screen.x * 2 - 1, 1 - (at.y + now.slide) / screen.y * 2)
@@ -261,7 +318,7 @@ func drag(by: Vector2) -> void:
 		now.polar = clampf(now.polar - by.y * TAU / screen.y, HIGH, 1.42)
 		return
 	_glide = 1
-	now.turn = clampf(now.turn - by.x * TAU / screen.y, -SIDE, SIDE)
+	now.turn = clampf(now.turn - by.x * TAU / screen.y, base - SIDE, base + SIDE)
 	now.polar = clampf(now.polar - by.y * TAU / screen.y, HIGH, LOW)
 
 
@@ -283,7 +340,7 @@ func slide_by(by: Vector2) -> void:
 func let_go() -> void:
 	if fight or staged or fixed:
 		return
-	_own = {"polar": now.polar + _tilt, "turn": now.turn, "zoom": now.far / _whole.far, "dx": now.at.x - _whole.at.x, "dz": now.at.z - _whole.at.z}
+	_own = {"polar": now.polar + _lean(), "turn": now.turn - base, "zoom": now.far / _whole.far, "dx": now.at.x - _whole.at.x, "dz": now.at.z - _whole.at.z}
 	_keep()
 	rested.emit()
 
@@ -325,4 +382,7 @@ func _apply() -> void:
 	if shake > 0.001:
 		position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake
 	var high := 2 * near * tan(deg_to_rad(FOV / 2))
-	set_frustum(high, Vector2(0, -now.slide / screen.y * high), near, far)
+	var offset := Vector2(0, -now.slide / screen.y * high)
+	set_frustum(high, offset, near, far)
+	if _turned:
+		lens.follow(self, high, offset)
