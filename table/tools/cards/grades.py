@@ -17,7 +17,7 @@ CSS = """
 .full.g1 .bx{border-color:#6fa6dc}.full.g2 .bx{border-color:#a767dd;background:linear-gradient(#f5eaf8,#e6d6ee)}
 .full.g3 .bx{border-color:#e9b23c;background:linear-gradient(#2f2119,#150d0a)}.full.g3 .tx{color:#fff1cf}.full.g3 .tx b{color:#ffd566}.full.g3 .fl{color:#e6c585;border-top-color:rgba(255,206,79,.5)}
 .full.g1 .ty{border-color:#a9cff2}.full.g2 .ty{border-color:#d3a2f2}.full.g3 .ty{border-color:#ffd566}
-.full.g3 .art{left:0;top:0;width:750px;height:640px;border-radius:0;box-shadow:none}.full.g3 .hero{height:500px;bottom:30px}
+.full.g3 .art{left:0;top:0;width:750px;height:640px;border-radius:0;box-shadow:none}.full.g3 .hero{height:448px;bottom:34px}
 .face.g3 .art{left:0;top:0;width:496px;height:600px;border-radius:0}
 .full.g1,.full.g2,.full.g3{border-radius:32px}.face.g1,.face.g2,.face.g3{border-radius:30px}
 .grade{left:0;top:0;width:100%;height:100%}

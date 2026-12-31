@@ -24,8 +24,8 @@ TRIBE = {"human": ("#8494aa", "#62738b"), "goblin": ("#9a5245", "#7b3c32"), "elf
 STAND = {"elf_archer": "height:600px;top:-1px;bottom:auto;left:47%", "bat": "height:400px;bottom:14px"}
 STAND_SMALL = {"elf_archer": "height:640px;top:0;bottom:auto", "bat": "height:300px;bottom:130px"}
 # units/<card>/art.webp is a whole painting that needs no back: which part of it the full card and the small one show
-ART = {"dragon_human": ("70% 0%/128%", "88% 30%/cover"), "dragon_elf": ("54% 10%/125%", "60% 30%/cover"),
-       "dragon_goblin": ("62% 20%/122%", "70% 30%/cover"), "dragon_dark": ("60% 10%/118%", "62% 30%/cover"),
+ART = {"dragon_human": ("70% 0%/112%", "88% 30%/cover"), "dragon_elf": ("54% 10%/112%", "60% 30%/cover"),
+       "dragon_goblin": ("62% 20%/112%", "70% 30%/cover"), "dragon_dark": ("60% 10%/108%", "62% 30%/cover"),
        "falcon": ("50% 40%/105%", "50% 30%/cover"),
        "balloon": ("50% 40%/105%", "50% 30%/cover"),
        "owl": ("50% 40%/105%", "50% 30%/cover"),
@@ -150,6 +150,9 @@ def one(card, rules, words, tongue):
     if unit and os.path.exists(whole):
         hero = ""
         art, small_art = (f'<div class="bg" style="background:url({whole}) {at}"></div>' for at in ART[card])
+        if grade(card) == 3:  # its picture runs on under the name: the painting begins below it, so that no head is hidden
+            across, large = ART[card][0].split(" ")[0], ART[card][0].split("/")[1]
+            art = f'<div class="bg" style="background:url({whole}) {across} 132px/{large} no-repeat,url({whole}) 50% 0%/cover"></div>'
         if os.path.exists(f"{TABLE}/units/{card}/wide.webp"):  # the same painting made broad: head to waist fits the full card's low window
             art = f'<div class="bg" style="background:url({TABLE}/units/{card}/wide.webp) 50% 0%/cover"></div>'
             small_art = art.replace("50% 0%", ART[card][1].split("/")[0])
