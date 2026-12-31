@@ -786,5 +786,11 @@
 	"모든 카드": ["All cards", "すべてのカード", "全部卡牌", "全部卡牌", "Toutes les cartes", "Todas las cartas", "Alle Karten"],
 	"모은 카드만 켜기": ["Light only gathered cards", "集めたカードだけ点灯", "只点亮已收集的卡牌", "只點亮已收集的卡牌", "N’éclairer que les cartes obtenues", "Iluminar solo las obtenidas", "Nur gesammelte Karten leuchten"],
 	"자동 켜짐": ["Auto ON", "オート ON", "自动 开启", "自動 開啟", "Auto activé", "Auto ACTIVO", "Auto AN"],
-	"수동": ["Manual", "手動", "手动", "手動", "Manuel", "Manual", "Manuell"]
+	"수동": ["Manual", "手動", "手动", "手動", "Manuel", "Manual", "Manuell"],
+"땅과 유닛이 크게 보이고, 가운데 땅 하나를 두고 곧장 붙습니다": ["Lands and units look bigger, and both sides rush for the one land in the middle", "土地もユニットも大きく見え、中央の土地をめぐってすぐにぶつかります", "土地和单位更大更清楚，双方直接争夺中间的一块地", "土地和單位更大更清楚，雙方直接爭奪中間的一塊地", "Terres et unités en plus grand, et l'on se bat tout de suite pour la terre du milieu", "Tierras y unidades más grandes, y se lucha enseguida por la tierra del centro", "Länder und Einheiten sind größer, und beide kämpfen sofort um das Land in der Mitte"],
+"내 땅이 둘이라 마나가 더 빨리 차고, 길을 나누어 싸웁니다": ["Two lands of your own fill mana faster, and the fight takes two roads", "自分の土地が二つなのでマナが早くたまり、二つの道で戦います", "自己有两块地，法力恢复更快，分两路作战", "自己有兩塊地，法力恢復更快，分兩路作戰", "Vos deux terres remplissent le mana plus vite, et l'on se bat sur deux chemins", "Con dos tierras propias el maná sube más rápido y se lucha por dos caminos", "Zwei eigene Länder füllen das Mana schneller, und gekämpft wird auf zwei Wegen"],
+"전장 고르기": ["Choose the field", "戦場を選ぶ", "选择战场", "選擇戰場", "Choisir le champ", "Elegir el campo", "Schlachtfeld wählen"],
+"어디에서 싸울까요?": ["Where shall we fight?", "どこで戦いますか？", "在哪里战斗？", "在哪裡戰鬥？", "Où allons-nous nous battre ?", "¿Dónde luchamos?", "Wo wollen wir kämpfen?"],
+"여기서 싸우기": ["Fight here", "ここで戦う", "在这里战斗", "在這裡戰鬥", "Se battre ici", "Luchar aquí", "Hier kämpfen"],
+"레벨 %d부터 고를 수 있습니다": ["From level %d", "レベル%dから選べます", "%d级起可以选择", "%d級起可以選擇", "À partir du niveau %d", "Desde el nivel %d", "Ab Stufe %d"]
 }

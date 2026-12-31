@@ -58,7 +58,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	sides["season"].draw.connect(_paint_pass.bind(sides["season"]))
 	for b: Button in sides.values():
 		add_child(b)
-	_on = BattleButton.new(func() -> void: go.emit("seek"))
+	_on = BattleButton.new(func() -> void: go.emit("field"))
 	add_child(_on)
 	head = LobbyHead.new(me)
 	for c: Control in [head, nav]:

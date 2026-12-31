@@ -145,9 +145,34 @@ func take_deck(key: String) -> void:
 	_keep()
 
 
+## The maps for a match, narrow ones first; the trial opens all of them
+func fields() -> Array:
+	return _rules.maps.keys().filter(func(k: String) -> bool: return _rules.maps[k] is Dictionary and _rules.maps[k].has("level"))
+
+
+func opens(map: String) -> bool:
+	return Trial.on or _me.level >= int(_rules.maps[map]["level"])
+
+
+## Whether there is anything to choose from yet
+func many_fields() -> bool:
+	return fields().filter(opens).size() > 1
+
+
+## Where the next match is: as last time, or the widest that the level has opened. Who may not choose yet has the first
+func field() -> String:
+	var open := fields().filter(func(k: String) -> bool: return _me.level >= int(_rules.maps[k]["level"]))
+	return _me.field if _me.field in fields() and opens(_me.field) else open[-1]
+
+
+func take_field(map: String) -> void:
+	_me.field = map
+	_me.keep()
+
+
 ## Looks for an opponent who fits the deck
 func seek() -> Foe:
-	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice)
+	foe = foes.find(dealt(), _me.levels, _me.met, _me.level, _me.trophies, _dice, field())
 	foe.castle_level = clampi(_me.castle_level(_me.castle) + int(foe.skill["levels"]), 1, Castles.most())
 	return foe
 

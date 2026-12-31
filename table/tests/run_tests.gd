@@ -984,6 +984,9 @@ func _check_foes(rules: Rules) -> void:
 	_ok(range(6).map(foes.kind) == ["gift", "hard", "easy", "hard", "hard", "easy"], "win, lose, win, lose, lose, and again")
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 3
+	var some := foes.find(rules.with_lands(packs.data["starter"]["cards"], packs.data["starter"]["lands"]), {}, 2, 1, 0, dice, "three")
+	_ok(some.map == "three" and some.skill["mana"] < foes.data["kinds"]["easy"]["mana"] and some.skill["pause"] == foes.data["kinds"]["easy"]["pause"], "an easy one is a little slower on the small field")
+	dice.seed = 3
 	var decks: Array = [packs.data["starter"]] + rules.ready.values()
 	var weight := func(deck: Array) -> int:
 		var sum := 0

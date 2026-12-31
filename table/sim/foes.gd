@@ -22,13 +22,14 @@ func kind(played: int) -> String:
 	return data["first"] if played == 0 else data["plan"][played % data["plan"].size()]
 
 
-## deck, levels: what the player fights with; played: how many matches the player has met opponents in
-func find(deck: Array, levels: Dictionary, played: int, level: int, trophies: int, dice: RandomNumberGenerator) -> Foe:
-	var k: Dictionary = data["kinds"][kind(played)]
+## deck, levels: what the player fights with; played: how many matches the player has met opponents in; map: a key of Rules.maps
+func find(deck: Array, levels: Dictionary, played: int, level: int, trophies: int, dice: RandomNumberGenerator, map: String = Rules.USUAL) -> Foe:
+	var k: Dictionary = data["kinds"][kind(played)].merged(data["on"].get(map, {}).get(kind(played), {}), true)
 	var f := Foe.new()
 	f.tribe = _rules.tribes.keys()[dice.randi() % _rules.tribes.size()]
 	f.table = _rules.tables[dice.randi() % _rules.tables.size()]
 	f.skill = k
+	f.map = map
 	f.stage = int(k["stage"])
 	_arm(f, deck, levels, dice)
 	f.tongue = names.keys()[dice.randi() % names.size()]

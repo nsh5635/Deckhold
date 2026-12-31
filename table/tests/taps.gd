@@ -125,8 +125,20 @@ func _match(hud: Hud) -> void:
 	_is("the fan has the new deck", hud._lobby.fan._cards == hud.choice.hand().filter(func(id: String) -> bool: return _main.fight.rules.cards[id].is_unit()))
 	await _tap(hud._lobby._on)
 	_is("the lobby leads to the search", hud._now == hud._seek and hud.choice.foe != null)
+	_is("of the first levels: on three lands", hud.choice.foe.map == "three")
 	await _tap(hud._seek.back)
 	_is("which can be left", hud._now == hud._lobby)
+	hud.me.level = 5
+	await _tap(hud._lobby._on)
+	_is("from level 5 one chooses the field", hud._now == hud._field)
+	await _tap(hud._field.tables["three"])
+	_is("a small one", hud._now == hud._seek and hud.choice.foe.map == "three")
+	await _tap(hud._seek.back)
+	await _tap(hud._lobby._on)
+	await _tap(hud._field.tables["five"])
+	_is("or a wide one, kept for the next time", hud._now == hud._seek and hud.choice.foe.map == "five" and Profile.new().field == "five")
+	await _tap(hud._seek.back)
+	hud.me.level = 1
 	_is("the deck is kept", _again(hud).deck == "goblin")
 	await _tap(hud._lobby.sides["deck"])
 	await _tap(hud._decks._done)
@@ -163,11 +175,11 @@ func _match(hud: Hud) -> void:
 	g.hands[0][slot].card = "vampire"
 	g.hands[0][slot].ready = 0
 	g.mana[0] = 10
-	hud._hand._put(slot, Vector2(330, 487))
+	hud._hand._put(slot, Vector2(220, 487))
 	_is("a legend asks first", hud._summon.visible and paused and not g.hands[0][slot].spent)
 	await _tap(hud._summon.no)
 	_is("not yet", not hud._summon.visible and not paused and not g.hands[0][slot].spent)
-	hud._hand._put(slot, Vector2(330, 487))
+	hud._hand._put(slot, Vector2(220, 487))
 	await _tap(hud._summon.yes)
 	_is("and then it comes, once", not paused and g.hands[0][slot].spent and hud._hand.live)
 	hud._enter({"type": "summon", "card": "vampire", "team": 0})

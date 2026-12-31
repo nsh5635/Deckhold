@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path table -s tests/weigh_foes.gd -- <deck: starter or a key of rules.ready> <level of its cards> <pause> <clever: 1 or 0> <matches of each kind> [part]
+## godot --headless --path table -s tests/weigh_foes.gd -- <deck: starter or a key of rules.ready> <level of its cards> <pause> <clever: 1 or 0> <matches of each kind> [part] [map: three or five]
 ## How often a computer in the player's place beats the opponents that the search finds: gift (the first of all), easy and hard.
 
 func _initialize() -> void:
@@ -7,6 +7,8 @@ func _initialize() -> void:
 	var rules := Rules.open(UnitLibrary.read_blows())
 	var packs := Packs.new(rules)
 	var foes := Foes.new(rules, packs)
+	var map := a[6] if a.size() > 6 else Rules.USUAL
+	rules.spread(map)
 	var list: Dictionary = packs.data["starter"] if a[0] == "starter" else rules.ready[a[0]]
 	var deck := rules.with_lands(list["cards"], list["lands"])
 	var level := int(a[1])
@@ -23,7 +25,7 @@ func _initialize() -> void:
 		var won := 0.0
 		var ticks := 0
 		for i in int(a[4]):
-			var foe := foes.find(deck, levels, met, level * 3, 100, dice)
+			var foe := foes.find(deck, levels, met, level * 3, 100, dice, map)
 			var g := MatchSim.new(rules, foe.table, 1000 * part + i, [deck, foe.deck])
 			g.levels = [levels, foe.levels]
 			g.fortify(0, Castles.strong(level))
