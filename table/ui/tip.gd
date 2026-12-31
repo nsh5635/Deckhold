@@ -53,7 +53,8 @@ func _end() -> void:
 
 ## quiet: something greater is to be read just now
 func run(dt: float, room: Vector2, quiet: bool) -> void:
-	if quiet and not now:
+	visible = now != "" and not quiet
+	if quiet:
 		return
 	_t += dt
 	if now:
@@ -65,7 +66,7 @@ func run(dt: float, room: Vector2, quiet: bool) -> void:
 	if _t < 0:
 		return
 	for key in _of:
-		if _of[key].visible and key not in _told and int(_me.tips.get(key, 0)) < OFTEN:
+		if _of[key].visible and not (key == "turn" and ScreenFit.wide) and key not in _told and int(_me.tips.get(key, 0)) < OFTEN:
 			now = key
 			_told.append(key)
 			_me.tips[key] = int(_me.tips.get(key, 0)) + 1
