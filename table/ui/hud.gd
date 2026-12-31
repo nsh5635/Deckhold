@@ -32,6 +32,7 @@ var _board: Board ## everything of the match itself, upright or wide
 var _craft: CraftView
 var _castles: CastleView
 var _packs: Packs
+var _ad := AdPage.new()
 var _arena: ArenaView
 var _stage := -1 ## of the arena, during a match there
 var _prize := [] ## packs that were won there and wait to be torn open
@@ -89,8 +90,10 @@ func _ready() -> void:
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board = Board.new(_fight.camera.lens)
 	add_child(_board)
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _summon, _pause, _end]:
+	for c: Control in [_marks, _hand, _entrance, _top, _coach, _summon, _pause, _end, _ad]:
 		_board.add_child(c)
+	_ad.z_index = 120
+	Ads.stand_in(_ad)
 	for c: Control in [_watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _arena, _pack] + _menus.values() + [_basics, _card]:
 		add_child(c)
 		if c is Page:
@@ -209,6 +212,8 @@ func _notification(what: int) -> void:
 func _back() -> void:
 	if SignIn.one and SignIn.one.back():
 		pass
+	elif _ad.visible:
+		_ad.back()
 	elif _card.visible and _card.sheet.visible:
 		_card.sheet.hide()
 	elif _card.visible:
@@ -652,12 +657,22 @@ func _finish() -> void:
 		Tally.note("arena_end", {"stage": _stage + 1, "won": g.winner == 0})
 		_end.open()
 		_end.teach("카드팩 뜯기" if _prize else "아레나로" if g.winner == 0 else "다시 도전", _prize.is_empty())
+		_offer(out["got"])
 		return
 	me.met += 1
 	me.pitch = choice.foes.after(me.pitch, g.winner)
-	_end.bring(me.settle(g.winner, choice.foe.stage), me.level)
+	var got := me.settle(g.winner, choice.foe.stage)
+	_end.bring(got, me.level)
 	Tally.match_end(g, choice.foe.stage, choice.deck, me.level)
 	_end.open()
+	_offer(got)
+
+
+## Twice the gold of this match for an advertisement; nothing else doubles
+func _offer(got: Dictionary) -> void:
+	_end.offer(got["gold"], func(more: int) -> void:
+		me.receive({"gold": more})
+		Tally.note("ad_double", {"gold": more}))
 
 
 ## A lesson is over, won or not. Only the first time it brings something

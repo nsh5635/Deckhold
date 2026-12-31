@@ -870,5 +870,13 @@
 "가장 센 적 베끼기": ["Copies the strongest", "最強の敵を写す", "复制最强敌人", "複製最強敵人", "Copie le plus fort", "Copia al más fuerte", "Kopiert den Stärksten"],
 "거미줄 1초": ["Web 1 s", "糸 1秒", "蛛网1秒", "蛛網1秒", "Toile 1 s", "Telaraña 1 s", "Netz 1 s"],
 "새끼 거미": ["Small spider", "子蜘蛛", "小蜘蛛", "小蜘蛛", "Petite araignée", "Arañita", "Kleine Spinne"],
-"적 회복 막기": ["Stops foes healing", "敵の回復を防ぐ", "阻止敌人恢复", "阻止敵人恢復", "Bloque les soins", "Impide curas", "Verhindert Heilung"]
+"적 회복 막기": ["Stops foes healing", "敵の回復を防ぐ", "阻止敌人恢复", "阻止敵人恢復", "Bloque les soins", "Impide curas", "Verhindert Heilung"],
+"금화 받기": ["Take the gold", "金貨を受け取る", "领取金币", "領取金幣", "Prendre l'or", "Recoger el oro", "Gold nehmen"],
+"그만 보기": ["Stop watching", "見るのをやめる", "不看了", "不看了", "Arrêter", "Dejar de ver", "Nicht weiter ansehen"],
+"광고 자리(시험용)": ["Ad space (test)", "広告枠（テスト）", "广告位（测试）", "廣告位（測試）", "Emplacement publicitaire (test)", "Espacio publicitario (prueba)", "Werbeplatz (Test)"],
+"나중에 여기에 진짜 광고가 나옵니다": ["Real ads will be shown here later", "後でここに本物の広告が出ます", "以后这里会播放真正的广告", "以後這裡會播放真正的廣告", "Ici viendront plus tard de vraies publicités", "Más adelante habrá anuncios reales aquí", "Hier läuft später echte Werbung"],
+"%d초 뒤에 금화를 받을 수 있습니다": ["You can take the gold in %d s", "%d秒後に金貨を受け取れます", "%d秒后可领取金币", "%d秒後可領取金幣", "L'or est à vous dans %d s", "Podrás recoger el oro en %d s", "Das Gold gibt es in %d s"],
+"다 보셨습니다. 금화를 받으세요": ["All done. Take your gold", "視聴完了。金貨を受け取ってください", "已看完，请领取金币", "已看完，請領取金幣", "C'est fini. Prenez votre or", "Terminado. Recoge tu oro", "Geschafft. Nimm dein Gold"],
+"광고 보고 금화 두 배": ["Watch an ad: double gold", "広告を見て金貨2倍", "看广告 金币翻倍", "看廣告 金幣翻倍", "Une pub : or doublé", "Ver anuncio: doble oro", "Werbung: doppeltes Gold"],
+"금화가 두 배가 되었습니다": ["Your gold was doubled", "金貨が2倍になりました", "金币已翻倍", "金幣已翻倍", "Votre or a été doublé", "Tu oro se ha duplicado", "Dein Gold wurde verdoppelt"]
 }
