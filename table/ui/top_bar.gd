@@ -22,14 +22,20 @@ var switched := BigWord.new()
 var _banner := Banner.new()
 var _sign := LandSign.new()
 var _omen := Omen.new()
+var tip: Tip ## what the buttons are for
 var wait: float ## seconds until a sign may come, while a rare card is shown
 var _flash: float ## the signs of the peoples light up when one of them grows stronger
 var _count: int ## the last second that was heard
 var _alarm: float ## how red the edge of the screen is
 
 
-func _init(fight: FightView) -> void:
+func _init(fight: FightView, me: Profile) -> void:
 	_fight = fight
+	tip = Tip.new(me, {"eye": _eye, "turn": _lie, "auto": _auto, "pause": _pause})
+	_pause.word = "멈춤"
+	_pause.lean = 0
+	_eye.lean = 1
+	set_eye(false)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
 	for team in 2:
@@ -38,7 +44,7 @@ func _init(fight: FightView) -> void:
 		_bonds[team].mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(_bonds[team])
 	_bonds[1].alignment = FlowContainer.ALIGNMENT_END
-	for c: Control in [_omen, _banner, _sign, _pause, _eye, _auto, _lie, switched]:
+	for c: Control in [_omen, _banner, _sign, _pause, _eye, _auto, _lie, tip, switched]:
 		add_child(c)
 
 
@@ -112,10 +118,12 @@ func fresh() -> void:
 	_omen.hush()
 	_shown = [1.0, 1.0]
 	_auto.lit = _fight.auto
+	tip.fresh()
 
 
 func set_eye(fighting: bool) -> void:
 	_eye.sign_ = "table" if fighting else "eye"
+	_eye.word = "전체 보기" if fighting else "가까이 보기"
 
 
 ## Whether the match may be turned: the lessons always stand upright
@@ -231,7 +239,7 @@ func run(dt: float) -> void:
 	_eye.position = Vector2(size.x - 50, 10)
 	_lie.wide = ScreenFit.wide
 	if ScreenFit.wide: # beside the clock, where the table has nothing
-		_auto.position = Vector2(_eye.position.x - AutoButton.SIZE.x - 6, 9)
+		_auto.position = Vector2(_eye.position.x - AutoButton.SIZE.x - 22, 9)
 		_lie.position = Vector2(_pause.position.x + 54, 9)
 	else:
 		_auto.position = Vector2(size.x - AutoButton.SIZE.x - 14, size.y - HandView.high() - AutoButton.SIZE.y - 8)

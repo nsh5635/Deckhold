@@ -786,11 +786,16 @@
 	"모든 카드": ["All cards", "すべてのカード", "全部卡牌", "全部卡牌", "Toutes les cartes", "Todas las cartas", "Alle Karten"],
 	"모은 카드만 켜기": ["Light only gathered cards", "集めたカードだけ点灯", "只点亮已收集的卡牌", "只點亮已收集的卡牌", "N’éclairer que les cartes obtenues", "Iluminar solo las obtenidas", "Nur gesammelte Karten leuchten"],
 	"자동 켜짐": ["Auto ON", "オート ON", "自动 开启", "自動 開啟", "Auto activé", "Auto ACTIVO", "Auto AN"],
-	"수동": ["Manual", "手動", "手动", "手動", "Manuel", "Manual", "Manuell"],
-"가로로": ["Sideways", "横向き", "横屏", "橫向", "Paysage", "Horizontal", "Quer"],
-"세로로": ["Upright", "縦向き", "竖屏", "直向", "Portrait", "Vertical", "Hoch"],
 "가로 화면": ["Wide view", "横画面", "横屏模式", "橫向畫面", "Vue paysage", "Vista horizontal", "Querformat"],
 "세로 화면": ["Upright view", "縦画面", "竖屏模式", "直向畫面", "Vue portrait", "Vista vertical", "Hochformat"],
 "휴대폰을 옆으로 눕혀 잡으세요": ["Hold your phone sideways", "スマホを横にして持ってください", "请把手机横过来拿", "請把手機橫過來拿", "Tenez le téléphone à l'horizontale", "Sujeta el móvil en horizontal", "Halte das Handy quer"],
-"휴대폰을 똑바로 세워 잡으세요": ["Hold your phone upright", "スマホを縦にして持ってください", "请把手机竖起来拿", "請把手機直起來拿", "Tenez le téléphone à la verticale", "Sujeta el móvil en vertical", "Halte das Handy hochkant"]
+"휴대폰을 똑바로 세워 잡으세요": ["Hold your phone upright", "スマホを縦にして持ってください", "请把手机竖起来拿", "請把手機直起來拿", "Tenez le téléphone à la verticale", "Sujeta el móvil en vertical", "Halte das Handy hochkant"],
+"멈춤": ["Pause", "停止", "暂停", "暫停", "Pause", "Pausa", "Pause"],
+"가까이 보기": ["Close-up", "近くで見る", "近看", "近看", "De près", "De cerca", "Nahsicht"],
+"전체 보기": ["Full view", "全体を見る", "全景", "全景", "Vue entière", "Vista total", "Übersicht"],
+"자동 꺼짐": ["Auto OFF", "オート OFF", "自动 关闭", "自動 關閉", "Auto coupé", "Auto APAG.", "Auto AUS"],
+"싸우는 모습을 가까이서 볼 수 있어요": ["See the fight up close", "戦いを近くで見られます", "可以近距离观看战斗", "可以近距離觀看戰鬥", "Voyez le combat de près", "Mira el combate de cerca", "Sieh den Kampf aus der Nähe"],
+"휴대폰을 눕혀 넓게 볼 수 있어요": ["Hold your phone sideways for a wider view", "スマホを横にして広く見られます", "横过手机，看得更宽", "橫過手機，看得更寬", "Tournez le téléphone pour voir plus large", "Gira el móvil para ver más ancho", "Handy quer halten für mehr Überblick"],
+"컴퓨터가 대신 카드를 내 줘요": ["The computer plays your cards for you", "コンピューターが代わりにカードを出します", "电脑会替你出牌", "電腦會替你出牌", "L'ordinateur joue vos cartes", "El ordenador juega por ti", "Der Computer spielt für dich"],
+"잠시 멈추거나 그만둘 수 있어요": ["Take a break or leave the match", "休んだり、やめたりできます", "可以暂停或退出", "可以暫停或退出", "Faites une pause ou quittez", "Descansa o abandona", "Pause machen oder aufhören"]
 }

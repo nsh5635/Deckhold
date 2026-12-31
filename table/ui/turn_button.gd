@@ -2,7 +2,7 @@ class_name TurnButton
 extends Button
 ## Turns the match upright or wide while it goes on. It shines, so that everybody finds it.
 
-const SIZE := Vector2(132, 50)
+const SIZE := Vector2(144, 50)
 var wide: bool: ## how the match lies now; the button offers the other one
 	set(v):
 		wide = v
@@ -29,7 +29,7 @@ func _draw() -> void:
 		back.bg_color = back.bg_color.lightened(0.25)
 	draw_style_box(back, r)
 	_phone(Vector2(29, SIZE.y / 2), t)
-	var word := "세로로" if wide else "가로로"
+	var word := "세로 화면" if wide else "가로 화면"
 	Style.write(self, word, Vector2(54, SIZE.y / 2), Style.fit(word, 20, SIZE.x - 68), Style.CREAM, 0, 0.8)
 
 

@@ -46,6 +46,7 @@ var deeds := [] ## whose medals were taken
 var lessons: int ## how many of the first matches, which teach the game, are done
 var owed: int ## lessons that were passed over: who does them later still gets what they bring
 var parcel := [] ## the cards of the first pack, until it has been opened
+var tips := {} ## how often each button of the match was explained, see Tip
 var hints: int ## how often a card has said why it glows
 var advice := true ## a card that would do much now glows
 var tempo: int ## how fast a match goes, one of rules.tempos
@@ -108,7 +109,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch", "wide"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch", "wide", "tips"]
 
 
 ## Experience for the next level

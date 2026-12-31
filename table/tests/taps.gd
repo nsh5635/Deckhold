@@ -583,6 +583,16 @@ func _lying(g: MatchSim) -> void:
 	_is("the pause too", hud._pause.visible and paused)
 	await _tap(hud._pause.find_children("*", "Button", true, false)[0])
 	_is("and on it goes", not hud._pause.visible and not paused)
+	var tip := hud._top.tip
+	_is("a button that was pressed needs no words", int(hud.me.tips["turn"]) == Tip.PRESSED and int(Profile.new().tips["auto"]) == Tip.PRESSED)
+	for k in 100:
+		tip.run(0.1, hud._top.size, false)
+		if tip.now:
+			break
+	_is("another one is explained", tip.now == "eye" and tip.visible)
+	await _tap(hud._top._eye)
+	_is("until it is pressed", not tip.now and not tip.visible and _main.fight.camera.fight)
+	await _tap(hud._top._eye)
 	var i: int = g.hands[0].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())
 	g.hands[0][i].card = "pikeman"
 	g.hands[0][i].ready = 0

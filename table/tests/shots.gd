@@ -1077,3 +1077,15 @@ func _shot_out() -> void:
 	await create_timer(1.0).timeout
 	_main.hud._menus["army"]._scroll.scroll_vertical = 430
 	await create_timer(1.0).timeout
+
+
+## What a button is for, told in the first matches
+func _shot_tip(key: String) -> void:
+	_begin(0, "own", 6)
+	var tip: Tip = _main.hud._top.tip
+	_main.hud.me.tips = {"eye": 9, "turn": 9, "auto": 9, "pause": 9}
+	_main.hud.me.tips.erase(key)
+	for i in 100:
+		tip.run(0.1, _main.hud._top.size, false)
+		if tip.visible and tip._t > 0.5:
+			break

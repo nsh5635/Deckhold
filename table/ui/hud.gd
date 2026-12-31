@@ -70,7 +70,7 @@ func _ready() -> void:
 	_marks = LandMarks.new(_fight)
 	_hand.marks = _marks
 	_entrance = Entrance.new(_fight.faces, packs, rules, me)
-	_top = TopBar.new(_fight)
+	_top = TopBar.new(_fight, me)
 	_coach = Coach.new(_fight, _hand, _marks)
 	_basics = RulesView.new(rules, _fight.faces)
 	_summon = SummonSheet.new(_fight.faces)
@@ -132,7 +132,7 @@ func _ready() -> void:
 	_top.auto_pressed.connect(func() -> void:
 		_fight.auto = not _fight.auto
 		_top.set_auto(_fight.auto)
-		_top.switched.say("자동 켜짐" if _fight.auto else "수동", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요", _fight.auto))
+		_top.switched.say("자동 켜짐" if _fight.auto else "자동 꺼짐", "컴퓨터가 우리 카드를 내 줍니다. 직접 내셔도 됩니다" if _fight.auto else "이제 직접 카드를 내세요", _fight.auto))
 	_top.turn_pressed.connect(func() -> void:
 		me.wide = not me.wide
 		me.keep()
@@ -184,6 +184,7 @@ func _process(dt: float) -> void:
 		_entrance.run(dt)
 	if _top.visible:
 		_top.run(dt)
+		_top.tip.run(dt, _top.size, _coach.at >= 0 or _top.telling() or _entrance.visible or not _hand.live)
 		_coach.quiet = _fight.flying() or _fight.camera.dashing() or _top.telling() or _entrance.visible or not _hand.live
 		if not get_tree().paused:
 			_coach.run(dt)
