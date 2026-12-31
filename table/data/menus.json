@@ -5,6 +5,7 @@
 		{"name": "일일 퀘스트", "tell": "오늘의 첫 승리 같은 하루 목표"},
 		{"name": "업적", "tell": "쌓인 기록으로 받는 보상", "go": "account"}]},
 	"social": {"tab": "social", "title": "소셜", "sign": "account", "rows": [
+		{"name": "관전", "tell": "컴퓨터끼리 싸우는 전투 구경하기", "sign": "eye", "go": "watch"},
 		{"name": "순위", "tell": "트로피가 많은 순서"},
 		{"name": "친구", "tell": "친구와 겨루기"},
 		{"name": "길드", "tell": "함께 모이는 곳"}]},

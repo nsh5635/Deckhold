@@ -52,7 +52,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 		if _me.buzz:
 			Input.vibrate_handheld(60, 1.0)) # as strong as the phone can
 	add_child(fan)
-	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["watch", "관전", "eye"], ["road", "트로피 길", "cup"], ["deck", "나의 군단", "cards"]]:
+	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["arena", "아레나", "swords"], ["road", "트로피 길", "cup"], ["deck", "나의 군단", "cards"]]:
 		sides[row[0]] = RoundButton.new(row[2], row[1], func() -> void: go.emit(row[0]))
 	sides["season"] = Style.bare(func() -> void: go.emit("season"))
 	sides["season"].draw.connect(_paint_pass.bind(sides["season"]))
@@ -93,7 +93,7 @@ func _place() -> void:
 	lay(nav, Rect2(0, size.y - NavBar.HIGH, w, NavBar.HIGH))
 	lay(fan, Rect2(0, 464 + low, w, FanView.HIGH))
 	lay(_on, Rect2(w / 2 - 104, 768 + low, 208, 66))
-	(sides["watch"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
+	(sides["arena"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
 	(sides["road"] as RoundButton).put(Vector2(w / 2 + side - 45, 782 + low))
 	var up := (ScreenFit.top - 58) * 0.7 + low * 0.35
 	var chips_at := 412 + low
@@ -134,6 +134,10 @@ func _choose(kind: int) -> void:
 
 func _tell() -> void:
 	_hall.stand(_me.castle)
+	var shut := not Arena.opened(_me)
+	_on.wish = Words.of("아레나 %d단계를 깨면 열려요") % int(Arena.data["opens"]) if shut else ""
+	_on.shut = shut
+	(sides["arena"] as RoundButton).calls = shut
 	_island.queue_redraw()
 	for b in chips:
 		b.queue_redraw()

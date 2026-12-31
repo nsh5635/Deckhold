@@ -181,6 +181,15 @@ func _castle_row() -> Button:
 
 ## Which peoples of this deck can grow stronger together: how many kinds there are, and what two and three of them give
 func _bonds(cards: Array) -> void:
+	head("swords", "덱의 성향")
+	var lean := Control.new()
+	lean.custom_minimum_size.y = 44
+	lean.mouse_filter = MOUSE_FILTER_IGNORE
+	lean.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, lean.size)
+		Goth.panel(lean, r, 16, Color("2a3536"), Color("0f1617"), 0.1)
+		Lean.paint(lean, r.grow_individual(-14, 0, -14, 0), cards, _rules))
+	column.add_child(lean)
 	head("up", "종족 시너지")
 	for tribe: String in _rules.tribes:
 		var n := cards.filter(func(id: String) -> bool: return _rules.cards[id].is_unit() and _rules.cards[id].tribe == tribe).size()

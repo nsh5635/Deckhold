@@ -6,6 +6,10 @@ const WIDE := 62.0
 var _sign: String
 var _word: String
 var _wide: float
+var calls := false: ## it glows by itself: here the way goes on
+	set(on):
+		calls = on
+		queue_redraw()
 var _at := -9.0 ## when it was touched last, in seconds
 
 
@@ -25,13 +29,15 @@ func put(at: Vector2) -> void:
 
 
 func _process(_dt: float) -> void:
-	if Time.get_ticks_msec() / 1000.0 - _at < Goth.STAY + Goth.FADE + 0.1:
+	if calls or Time.get_ticks_msec() / 1000.0 - _at < Goth.STAY + Goth.FADE + 0.1:
 		queue_redraw()
 
 
 func _draw() -> void:
 	var c := Vector2(size.x / 2, _wide / 2 + 4)
 	var lit := Goth.wake(Time.get_ticks_msec() / 1000.0 - _at)
+	if calls:
+		lit = maxf(lit, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 300.0))
 	Goth.light(self, c, _wide * 0.95, lit)
 	draw_texture_rect(Goth.ROUND, Rect2(c - Vector2.ONE * _wide / 2, Vector2.ONE * _wide), false, Color.WHITE.lerp(Color(1.25, 1.25, 1.1), lit))
 	Style.icon(self, _sign, c + Vector2(0, 1), _wide * 0.44, Color(0, 0, 0, 0.5))

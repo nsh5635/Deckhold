@@ -59,8 +59,20 @@ func find(deck: Array, levels: Dictionary, played: int, level: int, trophies: in
 	_arm(f, deck, levels, most_grade(level), dice)
 	f.tongue = names.keys()[dice.randi() % names.size()]
 	f.name = names[f.tongue][dice.randi() % names[f.tongue].size()]
+	f.badge = Arena.badge_of(level, dice)
 	f.level = maxi(1, level + dice.randi_range(-1, 1) + roundi(strong * 2 - 1))
 	f.trophies = maxi(0, trophies + dice.randi_range(-12, 12) + roundi(30 * strong - 15))
+	return f
+
+
+## The one who waits on a stage of the arena: always as strong as it is told, and most of the units fight in one way (Arena.WAYS)
+func guard(deck: Array, levels: Dictionary, strong: float, map: String, way: String, pure: float, most: int, level: int, dice: RandomNumberGenerator) -> Foe:
+	var f := Foe.new()
+	f.tribe = _rules.tribes.keys()[dice.randi() % _rules.tribes.size()]
+	f.table = _rules.tables[dice.randi() % _rules.tables.size()]
+	f.skill = skill(strong, map, dice)
+	f.map = map
+	_arm(f, deck, levels, mini(most, most_grade(level)), dice, way, pure)
 	return f
 
 
@@ -83,11 +95,11 @@ static func _worth(rules: Rules, id: String) -> float:
 
 
 ## A deck about as strong as the player's own, a little better or a little worse: the nearest of a few that chance made
-func _arm(f: Foe, mine: Array, levels: Dictionary, most: int, dice: RandomNumberGenerator) -> void:
+func _arm(f: Foe, mine: Array, levels: Dictionary, most: int, dice: RandomNumberGenerator, way: String = "", pure: float = 0) -> void:
 	var goal := power(_rules, mine, levels) * float(f.skill["power"])
 	var least := INF
 	for i in int(data["tries"]):
-		var row := _deal(f.tribe, mine, levels, most, goal, dice)
+		var row := _deal(f.tribe, mine, levels, most, goal, dice, way, pure)
 		var far := absf(power(_rules, row[0], row[1]) - goal)
 		if far < least:
 			least = far
@@ -96,7 +108,7 @@ func _arm(f: Foe, mine: Array, levels: Dictionary, most: int, dice: RandomNumber
 
 
 ## For every card of the player one of the same sort, most of them plainer, then levels up or down until the deck is as strong as it should be
-func _deal(tribe: String, mine: Array, levels: Dictionary, most: int, goal: float, dice: RandomNumberGenerator) -> Array:
+func _deal(tribe: String, mine: Array, levels: Dictionary, most: int, goal: float, dice: RandomNumberGenerator, way: String, pure: float) -> Array:
 	var list := {"hand": [], "charms": [], "lands": []}
 	var grown := {}
 	for id: String in mine:
@@ -104,7 +116,7 @@ func _deal(tribe: String, mine: Array, levels: Dictionary, most: int, goal: floa
 		var card := id
 		if not c.spell or c.aura: # everybody has the firestorm
 			var want := clampi(_packs.grade(id) - (1 if dice.randf() < float(data["plain"]) else 0), 0, most)
-			card = _like(id, tribe, want, list["hand"] + list["charms"] + list["lands"], most, dice)
+			card = _like(id, tribe, want, list["hand"] + list["charms"] + list["lands"], most, dice, way if dice.randf() < pure else "")
 		(list["lands" if c.land else "charms" if c.aura else "hand"] as Array).append(card)
 		grown[card] = clampi(levels.get(id, 1), 1, int(data["most_level"]))
 	var deck := _rules.with_lands(_first_cheap(list["hand"].slice(0, _rules.hand + _rules.charms - list["charms"].size())) + list["charms"], list["lands"])
@@ -123,7 +135,7 @@ func _deal(tribe: String, mine: Array, levels: Dictionary, most: int, goal: floa
 
 
 ## A card of the same sort, of this people if it can be, of a grade as near as can be and rather plainer than dearer
-func _like(card: String, tribe: String, grade: int, taken: Array, most: int, dice: RandomNumberGenerator) -> String:
+func _like(card: String, tribe: String, grade: int, taken: Array, most: int, dice: RandomNumberGenerator, way: String) -> String:
 	var c := _rules.cards[card]
 	var best: Array[String] = []
 	var least := 99
@@ -131,7 +143,7 @@ func _like(card: String, tribe: String, grade: int, taken: Array, most: int, dic
 		var d := _rules.cards[id]
 		if _packs.grade(id) > most or id in taken or [d.is_unit(), d.aura > 0, d.land != ""] != [c.is_unit(), c.aura > 0, c.land != ""]:
 			continue
-		var far := (_packs.grade(id) - grade) * (4 if _packs.grade(id) > grade else -2) + (0 if d.tribe in [tribe, ""] else 3) + (1 if c.is_unit() and absi(d.cost - c.cost) > 1 else 0)
+		var far := (_packs.grade(id) - grade) * (4 if _packs.grade(id) > grade else -2) + (0 if d.tribe in [tribe, ""] else 3) + (1 if c.is_unit() and absi(d.cost - c.cost) > 1 else 0) + (_off(d, way) if way and c.is_unit() else 0)
 		if far < least:
 			least = far
 			best.clear()
@@ -140,6 +152,11 @@ func _like(card: String, tribe: String, grade: int, taken: Array, most: int, dic
 	var mine := _worth(_rules, card)
 	best.sort_custom(func(a: String, b: String) -> bool: return absf(_worth(_rules, a) - mine) < absf(_worth(_rules, b) - mine))
 	return best[dice.randi() % mini(best.size(), 4)] if best else card
+
+
+## How little a unit suits the way: archers are few, so whoever else strikes from afar comes next to them
+static func _off(d: CardDef, way: String) -> int:
+	return 0 if Arena.way(d) == way else 5 if way == "bow" and d.ranged else 9
 
 
 ## Nobody begins with nothing but dear cards; Bot chooses by itself, so only the order changes

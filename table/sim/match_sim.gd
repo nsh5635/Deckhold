@@ -1350,7 +1350,7 @@ func step() -> void:
 	_gather()
 	if tick == rules.match_length + longer - rules.rush_time: # rushing() from here on
 		events.append({"type": "rush"})
-	if tick == rules.link_by and not linked_at and not lands[3].kind:
+	if rules.lies(3) and tick == rules.link_by and not linked_at and not lands[3].kind:
 		lands[3] = Land.new(3, table["start"], -1)
 		events.append({"type": "lay", "n": 3, "team": -1})
 		_note_link()

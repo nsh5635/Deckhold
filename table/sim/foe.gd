@@ -14,6 +14,7 @@ var table: Dictionary ## where they meet
 var map := Rules.USUAL ## how many lands lie there
 var laid: String ## a land that lies before their castle from the beginning; only in the lessons
 var skill: Dictionary ## what Bot wants to know, and how fast the mana comes
+var badge: String ## of the arena, see Arena.badges
 var stage: int ## how much a victory brings, from 0
 
 
