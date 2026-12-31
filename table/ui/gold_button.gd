@@ -27,7 +27,7 @@ func _draw() -> void:
 	var px := Style.fit(_word, roundi(minf(28, size.y * 0.4)), size.x * (0.46 if _sign else 0.72))
 	var mid := r.get_center()
 	if note:
-		Style.write(self, note, mid + Vector2(0, 16), Style.fit(note, 12, size.x - 64), Goth.INK)
+		Style.write(self, note, mid + Vector2(0, 16), Style.fit(note, 14, size.x - 64), Goth.INK)
 		mid.y -= 8
 	var room := px * 1.5 if _sign else 0.0
 	var wide := Style.wide(_word, px) + room

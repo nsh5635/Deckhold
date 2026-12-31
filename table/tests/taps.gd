@@ -82,7 +82,7 @@ func _learn(hud: Hud) -> void:
 				break
 		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
 		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
-		await _tap(hud._end._buttons.get_child(0))
+		await _tap(hud._end._again)
 	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
 	await _tap(hud._lobby.gift.tear)
 	_is("which is torn at once", hud._now == hud._pack and hud._pack._cards.size() == 16 and not hud._pack._wait)
@@ -185,10 +185,30 @@ func _match(hud: Hud) -> void:
 		if hud._end._t > 3:
 			break
 	_is("the match ends", hud._end._buttons.visible)
-	_is("and brings gold", hud.me.met == 1 and hud.me.gold == _gold + 150 + 12 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
-	await _tap(hud._end._buttons.get_child(0))
+	await _ads(hud)
+	_is("and brings gold", hud.me.met == 1 and hud.me.gold == _gold + (150 + 12) * 2 and hud.me.wins == 1 and Profile.new().gold == hud.me.gold)
+	await _tap(hud._end._again)
 	_is("another opponent after the match", hud._now == hud._seek and hud.choice.foe.skill["pause"] < 200)
 	_is("a victory makes them a little stronger", hud.me.pitch > float(hud.choice.foes.data["start"]) and is_equal_approx(Profile.new().pitch, hud.me.pitch))
+
+
+## The reward is there anyway; an advertisement seen to its end doubles the gold, once, and one that is left does not
+func _ads(hud: Hud) -> void:
+	var gold := hud.me.gold
+	var gems := hud.me.gems
+	_is("twice the gold is offered", hud._end.double.visible and gold == _gold + 150 + 12)
+	await _tap(hud._end.double)
+	_is("the place of the advertisement", hud._ad.visible and not hud._ad.take.visible)
+	hud._ad.run(1)
+	await _tap(hud._ad.leave)
+	_is("left early: nothing, but it can be seen again", not hud._ad.visible and hud.me.gold == gold and hud._end.double.visible)
+	await _tap(hud._end.double)
+	hud._ad.run(9)
+	await _tap(hud._ad.take)
+	_is("seen: the gold doubles and nothing else", hud.me.gold == gold * 2 - _gold and hud.me.gems == gems and Profile.new().gold == hud.me.gold)
+	_is("only once", not hud._end.double.visible and not hud._ad.visible)
+	hud._end.run()
+	await process_frame
 
 
 ## Before the third stage is won the battle is locked and leads to the arena; a victory there brings packs and a level
@@ -207,13 +227,13 @@ func _arena(hud: Hud) -> void:
 	_is("the first one begins at once, on three lands", hud._now == null and _main.fight.playing and hud.choice.foe.map == "three")
 	await _arena_end(hud, 1)
 	_is("a loss takes nothing but counts", me.arena == 0 and me.arena_lost == 1 and me.level == before[0] and me.gold == before[1])
-	await _tap(hud._end._buttons.get_child(0))
+	await _tap(hud._end._again)
 	_is("again at once", hud._now == null and _main.fight.playing and hud._stage == 0)
 	await _arena_end(hud, 0)
 	_is("the first victory: a level, gold, gems, a badge", me.arena == 1 and me.level == before[0] + 1 and me.gold == before[1] + 200 and me.gems == before[2] + 5 and me.badge == "1")
 	_is("the cards are owned at once", me.opened == before[3] + 2 and Profile.new().arena == 1)
 	_is("and the packs are the only way on", hud._end._buttons.visible and not hud._end._menu.visible)
-	await _tap(hud._end._buttons.get_child(0))
+	await _tap(hud._end._again)
 	_is("two packs to tear", hud._now == hud._pack)
 	hud._go("back")
 	_is("then the arena", hud._now == hud._arena)

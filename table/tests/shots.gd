@@ -1163,3 +1163,15 @@ func _shot_arena(which: String) -> void:
 	_main.fight.game.decks[1].hp = 0
 	for i in 28:
 		_go(0.2)
+
+
+## ad:<won, lost, page, last or got>: the button for twice the gold, its page, the end of it, and after it
+func _shot_ad(which: String) -> void:
+	await _over("elf" if which == "lost" else "human", 0 if which == "lost" else 1, 5.5)
+	if which in ["won", "lost"]:
+		return
+	_main.hud._end.double.pressed.emit()
+	_main.hud._ad.run(2.2 if which == "page" else 9.0)
+	if which == "got":
+		_main.hud._ad.take.pressed.emit()
+		_go(0.2)

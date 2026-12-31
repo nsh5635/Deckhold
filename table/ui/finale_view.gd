@@ -12,6 +12,7 @@ var _words := Control.new()
 var _metal := ShaderMaterial.new()
 var _fill := Control.new()
 var _buttons := VBoxContainer.new()
+var double: GoldButton ## an advertisement for twice the gold
 var _again: Button
 var _menu: Button
 var _t: float ## seconds since the winners came
@@ -20,6 +21,8 @@ var _how: String
 var _small: String
 var _got: Array[Array] = [] ## what the match brought: a sign, a number and its name
 var _up: String
+var _give := Callable() ## hands out the gold that an advertisement adds
+var _more := 0
 
 
 func _init(fight: FightView, again: Callable, menu: Callable) -> void:
@@ -40,6 +43,10 @@ func _init(fight: FightView, again: Callable, menu: Callable) -> void:
 		_fill.draw_string(Style.BOLD, Vector2(0, PX * 0.86), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX))
 	add_child(_fill)
 	_buttons.add_theme_constant_override("separation", 10)
+	double = GoldButton.new("광고 보고 금화 두 배", "play", func() -> void: Ads.play(_doubled))
+	double.custom_minimum_size.y = 62
+	double.visible = false
+	_buttons.add_child(double)
 	_again = Style.button("한 판 더", again, true, 58)
 	_buttons.add_child(_again)
 	_menu = Style.button("로비로 돌아가기", menu)
@@ -64,6 +71,7 @@ func open() -> void:
 	_metal.set_shader_parameter("low", [Color("ffdc96"), Color("b9bccb"), Color("c9ccd8")][g.winner])
 	_t = -1
 	_scene.visible = false
+	double.visible = false
 	_again.text = "한 판 더"
 	_menu.visible = true
 	visible = true
@@ -83,6 +91,26 @@ func bring(got: Dictionary[String, int], level: int) -> void:
 		if got[q[1]]:
 			_got.append([q[0], got[q[1]], q[2]])
 	_up = Words.of("레벨 %d 달성") % level + " · " + Words.of("보상이 기다립니다") if got["levels"] else ""
+
+
+## Offers twice the gold for an advertisement, once; give(gold) hands it out. The gold itself is already there
+func offer(gold: int, give: Callable) -> void:
+	_give = give
+	_more = Ads.more(gold)
+	double.visible = _more > 0 and Ads.ready()
+	double.note = "+%s" % Profile.number(_more)
+
+
+func _doubled(seen: bool) -> void:
+	if not seen or not double.visible:
+		return
+	double.visible = false
+	_give.call(_more)
+	for q in _got:
+		if q[0] == "coin":
+			q[1] += _more
+	_up = Words.of("금화가 두 배가 되었습니다")
+	Sound.play("coin")
 
 
 ## The middle of the words and how wide they may be: a wide match has those who are seen beside them
@@ -117,9 +145,10 @@ func run() -> void:
 		_scene.run(_t)
 	var late := _t - (LastScene.BREAK if _fight.game.winner == 1 else 0.4) # the words wait for the pictures
 	_buttons.visible = late > 1.1
+	var extra := 72.0 if double.visible else 0.0
 	_buttons.size = Vector2(minf(340, _room() - 60), 0)
 	var rise := 1 - pow(1 - clampf((late - 1.1) / 0.45, 0, 1), 3)
-	_buttons.position = Vector2(_mid() - _buttons.size.x / 2, size.y - (148 if ScreenFit.wide else 170) + (1 - rise) * 190)
+	_buttons.position = Vector2(_mid() - _buttons.size.x / 2, size.y - (148 if ScreenFit.wide else 170) - extra + (1 - rise) * (190 + extra))
 	var w := Style.BOLD.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
 	var k := clampf((late - 0.15) / 0.34, 0, 1)
 	var room := minf(1, (_room() - 50) / w) # a long word is drawn smaller
