@@ -67,3 +67,7 @@ near_fight={
 "type": "float",
 "value": 0.0
 }
+rich={
+"type": "float",
+"value": 1.0
+}

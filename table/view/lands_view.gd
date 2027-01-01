@@ -57,6 +57,11 @@ var signs_on := true
 var warns := false ## a person plays: tells them what happens to their lands
 var _shapes: Dictionary[String, Mesh] = {}
 var _looks: Dictionary[String, ShaderMaterial] = {}
+const STONE := preload("res://art/real/stone.webp") ## a photo of rock, laid over every model of stone
+const STONY := {"crystal": 0.15, "ice": 0.1, "lava": 0.3, "forest": 0.3, "worldtree": 0.3, "wheat": 0.3, "thorn": 0.3, "swamp": 0.4}
+## Where the ground of a land lies in the picture of its model, in points of 2048; a photo is laid over it there
+const LOTS: Dictionary[String, Vector4] = {"canyon": Vector4(4, 400, 588, 1186), "crystal": Vector4(639, 348, 1233, 1176), "desert": Vector4(8, 496, 561, 1249), "dragon": Vector4(5, 602, 514, 1290), "forest": Vector4(321, 1212, 613, 1605), "fort": Vector4(597, 464, 1157, 1218), "graveyard": Vector4(8, 467, 565, 1237), "ice": Vector4(5, 626, 508, 1303), "lava": Vector4(8, 221, 655, 1110), "storm": Vector4(8, 401, 586, 1188), "swamp": Vector4(560, 563, 1085, 1270), "thorn": Vector4(5, 764, 427, 1375), "wheat": Vector4(581, 507, 1126, 1240), "wind": Vector4(619, 383, 1201, 1178), "worldtree": Vector4(373, 1036, 694, 1513)}
+
 var _curtain := _wall(HEM.x / 2 - 0.03, HEM.y / 2 - 0.03)
 var _beds: Array[Bed] = []
 var _ground: Node3D ## holds what belongs to this map
@@ -202,6 +207,10 @@ func build(tribes: Array[String]) -> void:
 		var model := (load("res://art/castle/%s.glb" % id) as PackedScene).instantiate()
 		var look := Shapes.painted(load("res://art/castle/%s.jpg" % id))
 		look.set_shader_parameter("thins", true)
+		look.set_shader_parameter("gritty", 1.0)
+		look.set_shader_parameter("detail", STONE)
+		look.set_shader_parameter("stony", 0.6)
+		look.set_shader_parameter("moss", 1.0 if id.begins_with("human") else 0.0)
 		_decks[team] = Shapes.node((model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, look, self)
 		_decks[team].position = castle_at(team)
 		_decks[team].rotation.y = -0.04 if team else 0.03
@@ -337,6 +346,14 @@ func _model(id: String, parent: Node3D, folder: String = "road") -> MeshInstance
 		_looks[id] = Shapes.painted(load("res://art/%s/%s.jpg" % [folder, id]))
 		_looks[id].set_shader_parameter("thins", folder == "land")
 		_looks[id].set_shader_parameter("still", SWAY.get(id, Vector4.ZERO))
+		_looks[id].set_shader_parameter("gritty", 1.0)
+		_looks[id].set_shader_parameter("detail", STONE)
+		_looks[id].set_shader_parameter("stony", STONY.get(id, 0.8))
+		_looks[id].set_shader_parameter("gloss", 1.0 if id in ["crystal", "ice"] else 0.0)
+		_looks[id].set_shader_parameter("lava", 1.0 if id == "lava" else 0.0)
+		if LOTS.has(id) and ResourceLoader.exists("res://art/real/%s.webp" % id):
+			_looks[id].set_shader_parameter("ground", load("res://art/real/%s.webp" % id))
+			_looks[id].set_shader_parameter("lot", LOTS[id] / 2048.0)
 		if GLOOM.has(id):
 			_looks[id].set_shader_parameter("gain", GLOOM[id])
 	return _piece(id, parent)
