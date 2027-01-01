@@ -9,6 +9,7 @@ var _eye := Camera3D.new()
 func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_eye)
+	add_child(Focus.new(_eye))
 
 
 func open(root: Viewport, wide: Vector2i) -> void:

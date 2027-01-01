@@ -2,10 +2,13 @@ extends Node3D
 ## Puts the game together: light, table, camera, and the words on the screen.
 
 const LONGEST := 0.2 ## seconds that one picture may stand for: down to five pictures a second the match keeps the time of the clock
+enum {POOR, FAIR, FINE} ## POOR: no fine grain and no shine of the candles; FAIR: no soft corners, no blur; FINE: all of it
 var fight: FightView
 var hud: Hud
 var net: SignIn
 var _sharp := 1.0
+var _env: Environment
+var _care := FINE ## how much trouble is taken with the picture
 var _slow: float
 var _count: int
 var _hidden: bool
@@ -31,6 +34,7 @@ func _ready() -> void:
 	fight.process_mode = PROCESS_MODE_PAUSABLE
 	_note("table")
 	add_child(rig)
+	add_child(Focus.new(rig))
 	add_child(fight)
 	rig.make_current()
 	_add_hud()
@@ -88,30 +92,53 @@ func _fit_window() -> void:
 
 
 func _light() -> void:
-	var lamp := DirectionalLight3D.new() # its colour is LAMP in light.gdshaderinc
-	lamp.look_at_from_position(Vector3(-4.4, 7, 1.6), Vector3.ZERO)
+	var lamp := DirectionalLight3D.new() # its colour is LAMP in real.gdshaderinc: a dim window; the candles do the rest
+	lamp.look_at_from_position(Vector3(-5.5, 6.4, -1.0), Vector3.ZERO)
 	lamp.shadow_enabled = true
 	lamp.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	lamp.directional_shadow_max_distance = 22
-	lamp.shadow_blur = 1.2
+	lamp.shadow_blur = 2.2
 	lamp.shadow_bias = 0.03
 	lamp.shadow_normal_bias = 1.0
 	add_child(lamp)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("43294a")
+	env.background_color = Color("0b0807")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("43294a")
-	env.fog_depth_begin = 15
-	env.fog_depth_end = 30
-	env.fog_depth_curve = 1
-	env.fog_sky_affect = 0
+	env.ssao_radius = 0.35
+	env.ssao_intensity = 1.6
+	env.glow_intensity = 0.25
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 0.9
+	_env = env
+	_set_care(FINE)
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
+
+
+## The phone cannot keep up: first a little less sharp, then without the extras, then less sharp again, at last without the fine grain
+func _spare() -> void:
+	if _sharp > 0.9:
+		_sharp = 0.85
+	elif _care == FINE:
+		_set_care(FAIR)
+	elif _sharp > 0.7:
+		_sharp = 0.7
+	elif _care == FAIR:
+		_set_care(POOR)
+	elif _sharp > 0.55:
+		_sharp = 0.55
+	_set_sharpness()
+
+
+func _set_care(care: int) -> void:
+	_care = care
+	_env.ssao_enabled = care == FINE
+	_env.glow_enabled = care == FINE
+	Focus.on = care == FINE
+	RenderingServer.global_shader_parameter_set("rich", 0.0 if care == POOR else 1.0)
 
 
 ## The table is drawn with at most two dots a point, and with fewer when the phone cannot keep up; words stay sharp
@@ -140,8 +167,7 @@ func _process(dt: float) -> void:
 		_slow += dt
 		_count += 1
 		if _count == 90:
-			if _slow / 90 > 0.024 and _sharp > 0.55:
-				_sharp -= 0.15
-				_set_sharpness()
+			if _slow / 90 > 0.024:
+				_spare()
 			_slow = 0
 			_count = 0
