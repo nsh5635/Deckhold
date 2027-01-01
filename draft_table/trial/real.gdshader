@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, specular_disabled;
+render_mode cull_disabled, specular_disabled;
 // Trial: one pass, physically based, candles as true lights worked out here (no cost per light node)
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
@@ -8,6 +8,16 @@ uniform vec3 gain = vec3(1.0);
 uniform int kind = 0; // 0 painted model, 1 wood, 2 embroidered velvet, 3 props (colour on corners), 4 flag
 uniform float grey = 0.28; // how much of the painted colour's loudness goes
 uniform float bumpy = 1.0;
+uniform sampler2D detail : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white; // a photo of rock
+uniform float stony = 0.0;
+uniform sampler2D ground : source_color, filter_linear_mipmap_anisotropic; // the land's ground as a photo
+uniform vec4 lot = vec4(2.0, 2.0, 3.0, 3.0); // where it lies in the picture
+uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D orm_map : filter_linear_mipmap, hint_default_white;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap;
+uniform float cutout = 0.0;
+instance uniform float flash = 0.0;
+instance uniform vec4 hurt = vec4(0.0);
 uniform float gloss = 0.0; // crystal
 uniform float lava = 0.0;
 instance uniform vec4 cloth : source_color = vec4(1.0);
@@ -19,7 +29,7 @@ varying vec3 alb;
 varying vec3 f0;
 varying float rough;
 const vec3 LAMP = vec3(0.27, 0.28, 0.36); // a dim window, high on the left
-const vec3 FLAME = vec3(1.0, 0.50, 0.17);
+const vec3 FLAME = vec3(1.0, 0.60, 0.29);
 const vec3 C[6] = {vec3(-1.72, 0.74, 4.3), vec3(-1.5, 0.56, 4.22), vec3(-1.56, 0.44, 4.5), vec3(-1.1, 0.68, -4.55), vec3(1.3, 0.78, -4.6), vec3(-0.95, 0.75, -3.35)};
 
 vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
@@ -60,7 +70,7 @@ void fragment() {
 	vec3 v = normalize(CAMERA_POSITION_WORLD - w);
 	if (dot(n, v) < 0.0) n = -n;
 	vec3 fire = vec3(0.0), through = vec3(0.0);
-	float h = 0.0, metal = 0.0, fuzz = 0.0, wax = 0.0;
+	float glass = 0.0, h = 0.0, metal = 0.0, fuzz = 0.0, wax = 0.0;
 	rough = 0.75;
 	if (kind == 1) {
 		vec2 at = w.xz / 4.4 + vec2(0.13, 0.31);
@@ -68,15 +78,29 @@ void fragment() {
 		vec3 m = texture(relief, at).rgb;
 		float big = noise(w.xz * 0.45) * 0.6 + noise(w.xz * 1.7) * 0.4;
 		alb *= mix(0.62, 1.2, big);
-		h = m.r * 0.045; rough = clamp(m.g + 0.22 * (big - 0.4), 0.22, 1.0);
+		alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))) * vec3(1.05, 0.95, 0.85), 0.05) * vec3(1.15, 0.86, 0.60);
+		h = m.r * 0.05 / (3.0 + dot(w - CAMERA_POSITION_WORLD, w - CAMERA_POSITION_WORLD) * 0.03); rough = clamp(m.g * 0.7 + 0.25 + 0.2 * (big - 0.4), 0.4, 1.0);
 	} else if (kind == 3) {
-		alb = lin(mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.3, 0.6, 0.1))), 0.12)) * 0.8;
+		alb = COLOR.rgb; if (UV.x < 0.12 && UV.y < 0.5) alb *= alb * 1.3; // deep glass
+		alb = mix(alb, vec3(dot(COLOR.rgb, vec3(0.3, 0.6, 0.1))), 0.15) * 0.8;
 		rough = UV.x; metal = UV.y;
 		float dirt = noise(w.xz * 23.0 + w.y * 17.0) * 0.6 + noise(w.zy * 61.0 + w.x * 40.0) * 0.4;
 		alb *= mix(0.72, 1.08, dirt); rough = clamp(rough + (dirt - 0.5) * 0.35, 0.08, 1.0);
 		h = dirt * 0.004;
 		for (int i = 0; i < 6; i++) wax += exp(-distance(w, C[i] - vec3(0.0, 0.13, 0.0)) * 7.0);
-		wax *= step(0.35, COLOR.g) * (1.0 - metal);
+		wax *= step(0.3, UV.x) * step(UV.x, 0.45) * (1.0 - metal);
+		alb *= mix(vec3(1.0), vec3(1.0, 0.66, 0.34), clamp(wax, 0.0, 1.0)); // beeswax
+		glass = step(UV.x, 0.12) * (1.0 - metal);
+		if (distance(w, vec3(0.05, 0.36, -3.85)) < 0.3 && metal < 0.5) { glass = 1.0; alb = vec3(0.03, 0.22, 0.34); }
+		if (glass > 0.5) { rough = 0.06; h = 0.0; }
+	} else if (kind == 5) { // somebody
+		vec4 c = texture(color_map, UV);
+		if (c.a < cutout) discard;
+		vec3 o = texture(orm_map, UV).rgb, b = texture(normal_map, UV).xyz * 2.0 - 1.0;
+		vec3 nv = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * sqrt(max(0.0, 1.0 - dot(b.xy, b.xy))));
+		n = normalize((INV_VIEW_MATRIX * vec4(nv, 0.0)).xyz);
+		alb = lin(c.rgb * tint.rgb); alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.12);
+		rough = clamp(o.g, 0.25, 1.0); metal = o.b;
 	} else if (kind == 4) {
 		if (UV.x > 0.78 + abs(UV.y - 0.5) * 0.44) discard;
 		float gold = step(UV.y, 0.09) + step(0.91, UV.y);
@@ -92,22 +116,31 @@ void fragment() {
 			vec2 t = w.xz * 210.0;
 			float weave = sin(t.x + sin(t.y * 0.5)) * sin(t.y) * 0.5 + 0.5;
 			float worn = noise(w.xz * 1.3) * 0.6 + noise(w.xz * 5.0) * 0.4;
-			alb = mix(lin(mix(p, vec3(lum), 0.15)) * mix(0.35, 0.85, worn) * vec3(0.75, 1.0, 0.72), vec3(0.66, 0.42, 0.13) * (0.45 + 0.75 * lum), gold);
+			alb = mix(lin(mix(p, vec3(lum), 0.15)) * mix(0.25, 0.62, worn) * vec3(0.7, 1.15, 0.6), vec3(0.66, 0.42, 0.13) * (0.45 + 0.75 * lum), gold);
 			h = gold * 0.006 + weave * mix(0.0012, 0.0016, gold) + noise(w.xz * 90.0) * 0.0015;
 			metal = gold * 0.85; rough = mix(0.95, 0.42, gold); fuzz = 0.55 * (1.0 - gold);
 		} else {
+			vec2 in_lot = (UV - lot.xy) / (lot.zw - lot.xy);
+			vec2 rim = min(in_lot, 1.0 - in_lot);
+			float photo = smoothstep(0.0, 0.025, min(rim.x, rim.y));
 			p = mix(p, vec3(lum), grey);
+			if (stony > 0.0) { // a photo of rock over the painted stones, from three sides
+				vec3 q = abs(n); q /= q.x + q.y + q.z;
+				float rock = texture(detail, w.zy * 1.1).r * q.x + texture(detail, w.xz * 1.1).r * q.y + texture(detail, w.xy * 1.1).r * q.z;
+				p *= mix(1.0, rock * 2.0, stony * 0.7 * (1.0 - photo)); h += rock * 0.006 * stony * (1.0 - photo);
+			}
+			vec3 real = texture(ground, in_lot).rgb;
+			p = mix(p, real, photo); lum = mix(lum, dot(real, vec3(0.3, 0.6, 0.1)), photo);
 			alb = lin(p) * 0.78;
 			float grit = noise(w.xz * 70.0 + w.y * 53.0) * 0.5 + noise(w.zx * 170.0 - w.y * 140.0) * 0.5;
 			alb *= mix(0.78, 1.12, grit);
-			h = (lum * 0.016 + grit * 0.0035) * bumpy;
+			h += (lum * 0.016 + grit * 0.0035) * bumpy;
 			rough = clamp(0.95 - lum * 0.3 - 0.12 * grit, 0.45, 1.0);
 			float ice = gloss * smoothstep(0.16, 0.3, w.y);
 			rough = mix(rough, 0.13, ice); h = mix(h, lum * 0.004, ice);
-			fire = lava * smoothstep(0.30, 0.62, p.r - p.b) * lin(vec3(p.r, p.g * 0.8, p.b * 0.4)) * 2.6;
+			fire = lava * smoothstep(0.42, 0.80, p.r - p.b) * lin(vec3(p.r, p.g * 0.62, p.b * 0.3)) * 2.6;
 			through = ice * alb * 0.55 * (0.35 + 0.65 * smoothstep(0.2, 1.3, w.y));
 		}
-		alb *= gain;
 	}
 	// relief from the height, without tangents
 	vec3 px = dFdx(w), py = dFdy(w);
@@ -128,10 +161,18 @@ void fragment() {
 		vec3 to = C[i] - w;
 		float d2 = dot(to, to);
 		float flick = i < 3 ? 1.0 : i == 5 ? 1.1 : 1.5;
-		sum += shade(n, v, to / sqrt(d2), a, f0, rough) * FLAME * flick * 2.3 / (d2 + 0.3);
+		sum += shade(n, v, to / sqrt(d2), a, f0, rough) * FLAME * flick * 1.7 / (d2 + 0.35);
 	}
 	sum += wax * vec3(1.0, 0.42, 0.10) * 0.55 * alb;
+	if (glass > 0.5) { // light that went through the bottle leaves on the other side
+		vec3 out_ = vec3(0.0);
+		for (int i = 0; i < 6; i++) { vec3 to = C[i] - w; out_ += FLAME * (0.25 + pow(max(dot(-n, normalize(to)), 0.0), 1.5) * 2.2) / (dot(to, to) + 0.5); }
+		float face = max(dot(n, v), 0.0);
+		sum += pow(alb, vec3(1.7)) * (out_ * 1.0 + room(-v, 0.5) * 1.2) * mix(0.35, 1.0, face);
+	}
 	sum += fire + through;
+	sum = mix(sum, hurt.rgb * (0.35 + dot(sum, vec3(0.3, 0.6, 0.1)) * 0.9), hurt.a * 0.7);
+	sum = mix(sum, vec3(1.0, 0.95, 0.84), flash);
 	sum *= mix(1.0, 0.22, smoothstep(4.5, 11.0, length(w.xz - vec2(0.0, 0.6)))); // the room falls into the dark
 	base = sum;
 	ALBEDO = vec3(0.0); ROUGHNESS = 1.0; SPECULAR = 0.0;

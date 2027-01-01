@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const dir=process.argv[2],out=process.argv[3];
+const T={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm'};
+const s=http.createServer((q,r)=>{const f=path.join(dir,q.url.split('?')[0].replace(/\/$/,'/index.html'));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(8123);
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:330,height:717}});p.on('console',m=>{const t=m.text();if(/error|fail/i.test(t))console.log(t.slice(0,300))});p.on('pageerror',e=>console.log('PE',e.message));
+await p.goto('http://localhost:8123/');await p.waitForTimeout(45000);await p.screenshot({path:out+'1.png'});
+await p.mouse.click(165,717-47);await p.waitForTimeout(7000);await p.screenshot({path:out+'2.png'});
+await p.mouse.click(60,717-47);await p.waitForTimeout(7000);await p.screenshot({path:out+'3.png'});
+await b.close();s.close()})();
