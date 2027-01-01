@@ -131,6 +131,11 @@ func may_turn(on: bool) -> void:
 	_lie.visible = on
 
 
+## Whether the computer may play for the person: neither in the lessons nor in the arena
+func may_auto(on: bool) -> void:
+	_auto.visible = on
+
+
 func set_auto(on: bool) -> void:
 	_auto.lit = on
 

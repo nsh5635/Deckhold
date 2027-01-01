@@ -35,7 +35,9 @@ var _castles: CastleView
 var _packs: Packs
 var _ad := AdPage.new()
 var _arena: ArenaView
+var _send: SendOff
 var _stage := -1 ## of the arena, during a match there
+var _people: String ## whose deck is borrowed for it
 var _prize := [] ## packs that were won there and wait to be torn open
 var _leave: Button ## the way out of a match
 var _watch: Button
@@ -62,6 +64,7 @@ func _ready() -> void:
 	var dust := Dust.new(packs)
 	_arena = ArenaView.new(me)
 	_arena.entered.connect(climb)
+	_send = SendOff.new(choice, rules, _fight.faces, me)
 	_shop = ShopView.new(me, packs, rules)
 	_pack = PackView.new(_fight.faces, packs, me)
 	_lobby = LobbyView.new(choice, rules, _fight.faces, me)
@@ -99,7 +102,7 @@ func _ready() -> void:
 		_board.add_child(c)
 	_ad.z_index = 120
 	Ads.stand_in(_ad)
-	for c: Control in [_watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _arena, _pack] + _menus.values() + [_basics, _card]:
+	for c: Control in [_watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _arena, _send, _pack] + _menus.values() + [_basics, _card]:
 		add_child(c)
 		if c is Page:
 			(c as Page).go.connect(_go)
@@ -172,6 +175,7 @@ func begin_day() -> void:
 
 ## The lobby, but who is new learns the game first
 func enter() -> void:
+	me.owed = mini(me.owed, Coach.many()) # there were more of them once
 	if me.lessons < Coach.many():
 		teach(me.lessons)
 	else:
@@ -206,6 +210,8 @@ func _process(dt: float) -> void:
 	_fight.still = _hand.busy()
 	_fight.zooms = me.zooms
 	_fight.tempo = _fight.rules.tempos[me.tempo % _fight.rules.tempos.size()]
+	if _stage >= 0 and _fight.playing and _coach.at < 0:
+		_fight.tempo = minf(_fight.tempo, Arena.data["tempo"])
 
 
 func _notification(what: int) -> void:
@@ -286,7 +292,7 @@ func refit() -> void:
 
 
 func _show(sheet: Control) -> void:
-	for s: Control in [_opening, _lobby, _seek, _decks, _craft, _castles, _book, _arena, _pack, _basics, _summon, _pause] + _menus.values():
+	for s: Control in [_opening, _lobby, _seek, _decks, _craft, _castles, _book, _arena, _send, _pack, _basics, _summon, _pause] + _menus.values():
 		s.visible = s == sheet
 	_card.visible = false
 	_dark.visible = _now != null and sheet is Page
@@ -319,7 +325,7 @@ func covered() -> bool:
 
 ## No match and no opened pack: the record may be replaced by one from another phone
 func idle() -> bool:
-	return _pause.visible or _basics.visible or _summon.visible if not _now else _now != _pack and _now != _seek and _now != _opening
+	return _pause.visible or _basics.visible or _summon.visible if not _now else _now != _pack and _now != _seek and _now != _send and _now != _opening
 
 
 # ---- before the match
@@ -338,7 +344,11 @@ func _go(where: String) -> void:
 			teach(0)
 		"gift":
 			_open_gift()
+		"play":
+			_seek.stage = -1
+			_open(_arena if not Arena.done(me) else _seek if me.sent else _send)
 		"seek":
+			_seek.stage = -1
 			_open(_seek if Arena.opened(me) else _arena)
 		"arena":
 			_open(_arena)
@@ -442,7 +452,7 @@ func _make_menus() -> void:
 			me.trial_cards = not me.trial_cards
 			choice.check()
 			me.keep())
-	s.row("튜토리얼 다시 보기", "처음 두 판을 다시 해 봅니다", "play", "lesson")
+	s.row("튜토리얼 다시 보기", "규칙 설명을 읽고 첫 판을 다시 합니다", "play", "lesson")
 	s.row("언어 (Language)", Words.name_now(), "globe", "tongue")
 	var t := MenuView.new("언어 (Language)", "battle")
 	t.home = "settings"
@@ -481,26 +491,33 @@ func _open(page: Page) -> void:
 func begin() -> void:
 	if not choice.foe:
 		choice.seek()
-	_stage = -1
+	_stage = _seek.stage if _now == _seek else -1
 	_fight_foe()
 
 
 ## A stage of the arena
-func climb(stage: int) -> void:
-	choice.climb(stage)
-	_stage = stage
-	_fight_foe()
+func climb(stage: int, tribe: String) -> void:
+	choice.climb(stage, tribe)
+	_people = tribe
+	_seek.stage = stage
+	_seek.people = tribe
+	_open(_seek)
 
 
 func _fight_foe() -> void:
 	get_tree().paused = false
 	var rules := _fight.rules
-	var deck := choice.deck
-	var chance := deck == Choice.CHANCE
-	var cards := choice.dealt()
-	_fight.start(choice.foe, cards, me.castle, me.levels, randi(), me.castle_level(me.castle))
+	var lent := _stage >= 0 # in the arena a whole deck with its castle is borrowed, and everybody plays by himself
+	var chance := not lent and choice.deck == Choice.CHANCE
+	var cards := Arena.lent(rules, _people) if lent else choice.dealt()
+	if lent:
+		_fight.auto = false
+		_fight.start(choice.foe, cards, _people)
+	else:
+		_fight.start(choice.foe, cards, me.castle, me.levels, randi(), me.castle_level(me.castle))
 	_hand.bonus = cards[-1] if chance else ""
 	_set_table()
+	_top.may_auto(not lent)
 	if chance:
 		_top.say(0, Words.of("보너스 카드: %s") % Words.of(rules.cards[_hand.bonus].name), "이번 판에만 함께 싸웁니다")
 	_show(null)
@@ -528,11 +545,12 @@ func teach(n: int) -> void:
 	_fight.start(choice.foe, _fight.rules.with_lands(l["cards"], l["lands"]), l["castle"])
 	_hand.bonus = ""
 	_set_table()
+	_top.may_auto(false)
 	_leave.visible = me.lessons >= Coach.many() # a new player sees both of them
 	_show(null)
 	_coach.begin(n)
 	refit() # its words need room above the table
-	if n == 0:
+	if n == 0 and me.lessons >= Coach.many(): # who is new begins at once, who looks again can read the rules
 		get_tree().paused = true
 		_show(_basics)
 		_basics.open()
@@ -546,13 +564,14 @@ func _onward() -> void:
 		if _prize:
 			_pack.bring(Packs.ANY, _prize)
 			_prize = []
-			_after = _arena
+			_after = _send if Arena.done(me) and not me.sent else _arena
 			_open(_pack)
 		elif _fight.game.winner == 0:
 			_open(_arena)
 		else:
-			climb(_stage)
+			climb(_stage, _people)
 	elif _coach.at < 0:
+		_seek.stage = -1
 		_open(_seek)
 	elif _coach.at + 1 < Coach.many():
 		teach(_coach.at + 1)

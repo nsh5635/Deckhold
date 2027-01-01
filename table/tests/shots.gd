@@ -182,6 +182,14 @@ func _shot_craft() -> void:
 	await _craft()
 
 
+## A touched card of the shelf while the deck is full
+func _shot_craft4() -> void:
+	var v: CraftView = await _craft()
+	v._turn("aura")
+	v._touch(v._on_shelf[1])
+	await create_timer(0.3).timeout
+
+
 ## A card on its way up
 func _shot_craft2() -> void:
 	var v: CraftView = await _craft()
@@ -881,6 +889,73 @@ func _shot_lesson(what: String) -> void:
 			break
 
 
+## The magic step of the lesson, as a player sees it: lesson_fire:<seconds after the tap, ...>
+func _shot_lesson_fire(what: String) -> void:
+	_main.hud.me.lessons = 0
+	_main.hud.teach(0)
+	_main.hud._resume()
+	var coach: Coach = _main.hud._coach
+	var spent: SpentView = _main.hud._spent
+	var waited := 0 # a slow player: twenty seconds before the tap
+	for i in 6000:
+		if spent.visible:
+			break
+		_step(0.05)
+		waited += 1 if coach._is("burn") else 0
+		if i % 20 == 0 and (waited == 0 or waited > 400):
+			Pupil.act(coach, _main.fight.game, _main.hud._hand)
+	print("lesson fire: step ", coach.step, " ", spent.visible, " ", spent._card, " ", spent._element)
+	RenderingServer.render_loop_enabled = true
+	var t := 0.0
+	for s: String in what.split(","):
+		while t < float(s):
+			_step(1 / 30.0)
+			t += 1 / 30.0
+			await RenderingServer.frame_post_draw
+		print("lesson fire: ", t, " ", spent.visible, " ", spent._t, " step ", coach.step)
+		root.get_texture().get_image().save_png("%s/fire_%03d.png" % [_to, int(float(s) * 100)])
+
+
+## Every magic card of an ordinary match, used by a real finger: is its end seen, and for how long?
+func _shot_plain_magic() -> void:
+	_main.hud.me.lessons = Coach.many()
+	_main.hud.begin()
+	var g: MatchSim = _main.fight.game
+	var spent: SpentView = _main.hud._spent
+	var shot := 0
+	for slot in g.hands[0].size():
+		if not _main.fight.rules.cards[g.hands[0][slot].card].is_magic():
+			continue
+		for i in 4000:
+			if g.problem(0, slot, 0, 0) == "" and not spent.visible and g.units.size() > 0 and _main.hud._hand.live:
+				break
+			g.mana[0] = 10 # a full purse, and somebody to bless
+			if i % 40 == 0:
+				g._add(0, "human_infantry" if "human_infantry" in _main.fight.rules.cards else g.hands[1].filter(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_unit())[0].card, 5, 220, 500)
+			_step(0.05)
+		var box: Rect2 = _main.hud._hand.place_of(slot)
+		for down: bool in [true, false]:
+			var e := InputEventScreenTouch.new()
+			e.pressed = down
+			e.position = root.get_final_transform() * (box.position + Vector2(20, 20))
+			root.push_input(e)
+			_step(0.03)
+		var late := 0.0
+		while not spent.visible and late < 1:
+			_step(0.02)
+			late += 0.02
+		var seen := 0.0
+		RenderingServer.render_loop_enabled = true
+		while spent.visible and seen < 8:
+			_step(1 / 15.0)
+			seen += 1 / 15.0
+			await RenderingServer.frame_post_draw
+			if absf(seen - 1.67) < 0.03:
+				root.get_texture().get_image().save_png("%s/plain_%d.png" % [_to, shot])
+		shot += 1
+		print("plain: ", g.hands[0][slot].card, " spent ", g.hands[0][slot].spent, " late ", late, " seen ", snappedf(seen, 0.1), " of ", SpentView.ENDS[spent._element] if spent._element else 0, " problem ", g.problem(0, slot, 0, 0))
+
+
 func _step(dt: float) -> void:
 	_main.fight.run(dt)
 	_main.hud._process(dt)
@@ -1199,6 +1274,27 @@ func _shot_map(which: String) -> void:
 	_go(float(which.get_slice(":", 1)) if ":" in which else 1.0)
 
 
+## The send-off at one moment: sendoff:<speech, choose, dealt or away>:<seconds>
+func _shot_sendoff(which: String) -> void:
+	_main.hud.me.sent = ""
+	_main.hud._open(_main.hud._send)
+	var v: SendOff = _main.hud._send
+	v.set_process(false)
+	v.modulate.a = 1
+	var to := which.get_slice(":", 0)
+	v._all = 2
+	if to == "choose":
+		v._turn(SendOff.CHOOSE)
+	elif to != "speech":
+		v._take("human")
+		if to == "away":
+			v._leave()
+	await create_timer(0.3).timeout
+	v._t = float(which.get_slice(":", 1))
+	v.run(0.01)
+	await create_timer(0.3).timeout
+
+
 ## arena:<stages won>[:<lobby, account, craft, deck or end>]: how a new player sees it who has come so far
 func _shot_arena(which: String) -> void:
 	var me: Profile = _main.hud.me
@@ -1213,11 +1309,21 @@ func _shot_arena(which: String) -> void:
 		me.trial_cards = true
 		await _seek(SeekView.SPIN + SeekView.REST + 1.6)
 		return
-	if page != "end":
+	if page not in ["end", "meet", "play"]:
 		await _page(page)
 		return
-	_main.hud.climb(me.arena)
+	_main.hud.climb(me.arena, Arena.people(me.arena, "elf"))
+	_main.hud._seek.set_process(false)
+	_main.hud._seek.modulate.a = 1
+	if page == "meet":
+		for i in 50:
+			_main.hud._seek.run(0.05)
+		await create_timer(0.3).timeout
+		return
+	_main.hud.begin()
 	_go(2)
+	if page == "play":
+		return
 	_main.fight.game.decks[1].hp = 0
 	for i in 28:
 		_go(0.2)

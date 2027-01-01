@@ -83,7 +83,7 @@ func _draw() -> void:
 	Goth.serif(self, ask_, Vector2(x, y + 38), Style.fit(ask_, 23, _frame.size.x - 60, Goth.SERIF))
 	var left := less.position.x + less.size.x
 	Style.write(self, Words.of("%d장") % many, Vector2((left + more.position.x) / 2, y + 91), 26, Style.CREAM)
-	var got := Words.of("가루 %s") % ("+" + Profile.number(many * _dust.gives(_card.id)))
+	var got := Words.of("페어리 가루 %s") % ("+" + Profile.number(many * _dust.gives(_card.id)))
 	Style.write(self, got, Vector2(x, y + 140), 20, DustBox.TINT)
 	var spare := Dust.spare(_me, _card.id)
 	var need := _growth.copies(_card.id, _me.level_of(_card.id))

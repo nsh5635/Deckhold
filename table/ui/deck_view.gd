@@ -116,7 +116,7 @@ func _fill() -> void:
 	else:
 		if _shown == Choice.OWN:
 			_slots()
-			craft = GoldButton.new("카드 끌어서 덱 고치기", "cards", go.emit.bind("craft"))
+			craft = GoldButton.new("덱 편집", "cards", go.emit.bind("craft"))
 			craft.mouse_filter = MOUSE_FILTER_PASS
 			craft.custom_minimum_size.y = 60
 			column.add_child(craft)

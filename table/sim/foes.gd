@@ -66,9 +66,9 @@ func find(deck: Array, levels: Dictionary, played: int, level: int, trophies: in
 
 
 ## The one who waits on a stage of the arena: always as strong as it is told, and most of the units fight in one way (Arena.WAYS)
-func guard(deck: Array, levels: Dictionary, strong: float, map: String, way: String, pure: float, most: int, level: int, dice: RandomNumberGenerator) -> Foe:
+func guard(deck: Array, levels: Dictionary, strong: float, map: String, way: String, pure: float, most: int, level: int, dice: RandomNumberGenerator, tribe: String) -> Foe:
 	var f := Foe.new()
-	f.tribe = _rules.tribes.keys()[dice.randi() % _rules.tribes.size()]
+	f.tribe = tribe
 	f.table = _rules.tables[dice.randi() % _rules.tables.size()]
 	f.skill = skill(strong, map, dice)
 	f.map = map

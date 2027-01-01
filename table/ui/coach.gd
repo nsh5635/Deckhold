@@ -1,6 +1,6 @@
 class_name Coach
 extends Control
-## The first two matches teach the game: a guide says one thing at a time, a hand shows it, and the next thing comes when
+## The first match teaches the game: a guide says one thing at a time, a hand shows it, and the next thing comes when
 ## the player has done it. What is taught, with which cards and against whom: data/lessons.json
 
 const FILE := "res://data/lessons.json"
@@ -74,6 +74,7 @@ static func foe(n: int, rules: Rules) -> Foe:
 	f.table = rules.tables[n % rules.tables.size()]
 	f.map = l["map"]
 	f.laid = l["foe"]["laid"]
+	f.ours = l["ours"]
 	f.skill = {"pause": l["foe"]["pause"], "mana": l["theirs"]}
 	return f
 
@@ -132,6 +133,13 @@ func _next() -> void:
 				h.ready = g.tick
 	if s.has("card"):
 		_hand.turn_to(s["card"])
+	for h: HandCard in g.hands[0]: # whoever used it up too early gets it once more
+		var c := _fight.rules.cards[h.card]
+		if h.card == s.get("card", "") or s["do"] == "burn" and h.card == "firestorm" or s["do"] == "aura" and c.aura:
+			h.spent = false
+			h.ready = mini(h.ready, g.tick)
+	if s.has("full"):
+		g.mana[0] = maxf(g.mana[0], s["full"])
 	if s.has("drain"): # so that one sees it fill
 		g.mana[0] = s["drain"]
 	g.halted = s["do"] not in ["take", "guard", "win"]
@@ -141,6 +149,25 @@ func _next() -> void:
 	if s["do"] not in ["take", "win", "guard"]: # else the middle would be taken before its turn
 		g.only = _front() if g.lands[_front()].owner == 0 else NOWHERE
 	guarded = _bare() if s["do"] == "guard" else 0
+	_spawn()
+	if s.has("joy"):
+		Sound.play("medal")
+	elif step:
+		Sound.play("coin")
+
+
+## One of our lands on which nobody of ours stands
+func _bare() -> int:
+	for n in [1, 2, 3]:
+		if _fight.game.lands[n].owner == 0 and not _has(0, n):
+			return n
+	return 1
+
+
+## The foes of this step
+func _spawn() -> void:
+	var s := _now()
+	var g := _fight.game
 	var n := 0
 	for card: String in s.get("spawn", []):
 		var on := guarded if guarded else _front()
@@ -159,18 +186,6 @@ func _next() -> void:
 		elif s["do"] == "burn": # one fire is enough
 			g.units[-1].hp = minf(g.units[-1].hp, _fight.rules.cards["firestorm"].damage)
 		n += 1
-	if s.has("joy"):
-		Sound.play("medal")
-	elif step:
-		Sound.play("coin")
-
-
-## One of our lands on which nobody of ours stands
-func _bare() -> int:
-	for n in [1, 2, 3]:
-		if _fight.game.lands[n].owner == 0 and not _has(0, n):
-			return n
-	return 1
 
 
 func _has(team: int, n: int) -> bool:
@@ -198,6 +213,21 @@ func _serve(card: String) -> void:
 	for h: HandCard in g.hands[0]:
 		if h.card == card:
 			h.ready = mini(h.ready, g.tick)
+			if h.spent and g.casts.is_empty(): # used up in an earlier step already
+				h.spent = false
+
+
+## The fire must find somebody: until it has fallen nobody else can beat them
+func _keep_foes() -> void:
+	var g := _fight.game
+	var much: float = _fight.rules.cards["firestorm"].damage
+	var left := false
+	for u in g.units:
+		if u.team == 1 and u.hp > 0:
+			u.hp = minf(u.max_hp, much)
+			left = true
+	if not left:
+		_spawn()
 
 
 ## Our land that lies nearest to the foe
@@ -213,6 +243,8 @@ func _heard(e: Dictionary) -> void:
 	if not visible or e.get("team", -1) != 0:
 		return
 	match e["type"]:
+		"magic":
+			_done = _done or _is("burn")
 		"capture":
 			_done = _done or _is("take")
 		"aura":
@@ -234,7 +266,7 @@ func _ready_now() -> bool:
 		"read":
 			return _t > READ
 		"burn":
-			return not _has(1, _front()) and not _fight.camera.dashing()
+			return _done and not _has(1, _front()) and not _fight.camera.dashing()
 		"guard":
 			return _t > COMES and not g.units.any(func(u: Body) -> bool: return u.team == 1 and u.hp > 0)
 		"take":
@@ -264,6 +296,7 @@ func run(dt: float) -> void:
 		_watch()
 	elif _is("burn") and not _done:
 		_serve("firestorm")
+		_keep_foes()
 	if _t > 0.8 and _ready_now():
 		_next()
 	modulate.a = move_toward(modulate.a, 0.0 if quiet or _is("win") and _t > TOLD else 1.0, dt * 6)

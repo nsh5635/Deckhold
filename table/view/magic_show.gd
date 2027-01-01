@@ -122,6 +122,11 @@ func _bless(at: Array[Vector3], color: Color) -> void:
 
 
 func _burn(at: Array[Vector3]) -> void:
+	var grounds := _lands() # every land burns, whoever stands there
+	for i in grounds.size():
+		for k in 2:
+			var q := _edge(grounds[i])
+			_later(i + k * 3, 0.08, func() -> void: _fight.show_fire(q, 0.5, true))
 	for i in at.size():
 		_later(i, 0.09, func() -> void:
 			if i < MOST:
@@ -133,6 +138,10 @@ func _burn(at: Array[Vector3]) -> void:
 
 
 func _strike(at: Array[Vector3]) -> void:
+	var grounds := _lands() # no land is spared
+	for i in grounds.size():
+		var q := _edge(grounds[i])
+		_later(i, 0.13, func() -> void: _fight.show_bolt(q))
 	for i in at.size():
 		_later(i, 0.10, func() -> void: _fight.show_bolt(at[i]))
 	for i in mini(3, at.size()): # the storm rolls on

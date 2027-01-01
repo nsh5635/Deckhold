@@ -178,7 +178,8 @@ func _middle() -> int:
 func _slot_box(i: int) -> Rect2:
 	var gap := 8.0 # before the first spell
 	var span := _span()
-	var wide := (span.y - span.x + 4 - gap) / maxi(1, _slots.size())
+	var wide := minf((span.y - span.x + 4 - gap) / maxi(1, _slots.size()), 92) # a lesson lends only one or two
+	span.x = (span.x + span.y - wide * _slots.size() - gap) / 2 if wide == 92 else span.x
 	return Rect2(span.x + i * wide + (gap if i >= _lands else 0.0), top() + (54 if ScreenFit.wide else 46), wide - 5, SLOT)
 
 
@@ -207,6 +208,8 @@ func run(dt: float) -> void:
 			v.position = Vector2(_hub() - CardView.SIZE.x / 2 + d * _step(), fan + 16 + a * a * 5.5 - maxf(0, 1 - a) * 8)
 			v.rotation = d * 0.11
 			v.scale = Vector2.ONE * (1 + maxf(0, 1 - a) * 0.22) * small
+		var c := _def(_fan[i])
+		v.facts = [c.cost, roundi(c.show / 10.0), roundi(c.hp / 10.0)] if c.is_unit() else [c.cost]
 		v.lit = a < 0.5
 		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)
@@ -331,7 +334,7 @@ func _help() -> void:
 			return
 		_info.tell("", [["yes", "손을 떼면 놓기", HelpView.GREEN]] + HelpView.of(c))
 		return
-	if not g.lays[0] and not held and _chosen < 0:
+	if _lands and not g.lays[0] and not held and _chosen < 0:
 		_info.tell("", [["land", "땅 카드를 빈 자리로", HelpView.GREEN], ["hand", "끌어 놓기", HelpView.GOLD]])
 		return
 	_info.tell(c.name, HelpView.of(c))

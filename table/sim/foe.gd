@@ -12,9 +12,11 @@ var levels := {} ## of its cards
 var castle_level := 1
 var table: Dictionary ## where they meet
 var map := Rules.USUAL ## how many lands lie there
+var ours: String ## and one before ours
 var laid: String ## a land that lies before their castle from the beginning; only in the lessons
 var skill: Dictionary ## what Bot wants to know, and how fast the mana comes
 var badge: String ## of the arena, see Arena.badges
+var close := {} ## the numbers of Close and "until", for a match of the arena
 var stage: int ## how much a victory brings, from 0
 
 

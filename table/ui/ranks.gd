@@ -82,7 +82,7 @@ static func slots(me: Profile) -> int:
 
 static func lines(p: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	for q: Array in [["gold", "금화 %s"], ["gems", "보석 %s"], ["dust", "가루 %s"]]:
+	for q: Array in [["gold", "금화 %s"], ["gems", "보석 %s"], ["dust", "페어리 가루 %s"]]:
 		if p.has(q[0]):
 			out.append(Words.of(q[1]) % Profile.number(int(p[q[0]])))
 	if p.has("pack"):

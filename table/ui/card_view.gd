@@ -12,6 +12,7 @@ var lit: bool: ## the one in the middle
 		if v != lit:
 			lit = v
 			queue_redraw()
+var facts: Array = [] ## what it costs and, of a unit, its attack and health; told in words on the one in the middle
 var _part: float
 var _left: int
 var _lack: float ## mana that is still missing
@@ -59,6 +60,8 @@ func _draw() -> void:
 		draw_style_box(Style.box(Style.SKY, CORNER + 1.6), all.grow(1.6))
 	draw_texture_rect(_face, all, false)
 	Goth.stars(self, Vector2(SIZE.x / 2, SIZE.y - 5), _stars, 6.5)
+	if lit and facts:
+		_draw_tags()
 	if _bonus:
 		draw_style_box(Style.box(Style.SAND, 8), Rect2(56, 7, 47, 17))
 		Style.write(self, "보너스", Vector2(79.5, 15.5), Style.fit("보너스", 12, 42), Style.DEEP)
@@ -88,3 +91,28 @@ func _draw() -> void:
 		for i in 3:
 			draw_style_box(Style.box(Color.TRANSPARENT, CORNER + 3 + i * 5 * since, Color(ManaBar.PALE, (1 - since) * (0.9 - 0.25 * i)), 4), all.grow(3 + i * 7 * since))
 
+
+
+func _draw_tags() -> void:
+	_tag("mana", "마나", facts[0], -47 if _wide("마나", facts[0]) < 90 else -60, 1, Color("1d4f9e"), Color("081a3c"))
+	if facts.size() < 3:
+		return
+	var left := _wide("공격", facts[1])
+	var right := _wide("체력", facts[2])
+	var out := maxf(17, (left + right + 8 - SIZE.x) / 2) # they never touch
+	_tag("attack", "공격", facts[1], -out, SIZE.y - 27, Color("4a4038"), Color("17110d"))
+	_tag("health", "체력", facts[2], SIZE.x + out - right, SIZE.y - 27, Color("8a1f26"), Color("300508"))
+
+
+static func _wide(word: String, n: int) -> float:
+	return 41 + Style.wide(word, 11, Goth.SERIF) + Style.wide(str(n), 17, Goth.SERIF)
+
+
+## An emblem, a word and its number on a small plate edged with gold
+func _tag(what: String, word: String, n: int, x: float, y: float, above: Color, below: Color) -> void:
+	var r := Rect2(x, y, _wide(word, n), 25)
+	var c := r.get_center().y
+	Goth.plate(self, r, above, below)
+	Goth.ware(self, Goth.art("tag_" + what), Rect2(x - 4, c - 15, 30, 30))
+	Goth.serif(self, word, Vector2(x + 24, c), 11, Goth.PALE, 0)
+	Goth.serif(self, str(n), Vector2(r.end.x - 8, c), 17, Color("ffe9b0"), 1)

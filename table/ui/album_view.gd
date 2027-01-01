@@ -44,7 +44,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth:
 		b.draw.connect(_paint_deck.bind(b, key))
 		decks[key] = b
 		g.add_child(b)
-	craft = GoldButton.new("카드 끌어서 덱 고치기", "cards", go.emit.bind("craft"))
+	craft = GoldButton.new("덱 편집", "cards", go.emit.bind("craft"))
 	craft.mouse_filter = MOUSE_FILTER_PASS
 	craft.custom_minimum_size.y = 60
 	column.add_child(craft)

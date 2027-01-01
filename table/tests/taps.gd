@@ -56,26 +56,22 @@ func _run() -> void:
 	quit(1 if _failed else 0)
 
 
-## Who is new cannot pass the two lessons; they end with the first pack
+## Who is new cannot pass the lesson; it ends with the first pack
 func _learn(hud: Hud) -> void:
 	for n in Coach.many():
 		_is("lesson %d begins" % n, _main.fight.playing and hud._now == null and hud._coach.at == n)
 		_is("it cannot be left", not hud._leave.visible)
-		if n == 0:
-			_is("first the rules are told, and nothing moves", hud._basics.visible and paused)
-			for i in RulesView.PAGES.size():
-				_is("rule %d" % (i + 1), hud._basics.visible and hud._basics.at == i)
-				if i == 1: # the leaves also turn under the finger, back and on
-					await _drag(Vector2(120, 400), Vector2(320, 410))
-					_is("drawn to the right it goes back", hud._basics.at == 0)
-					await _drag(Vector2(320, 400), Vector2(120, 410))
-					_is("drawn to the left it goes on", hud._basics.at == 1)
-				await _tap(hud._basics.next)
-		_is("then it goes on", not hud._basics.visible and not paused)
-		var beat := 20 if n else 300 # the first one as slowly as somebody who has never played: one act in 15 seconds
+		_is("the computer cannot be asked to play", not hud._top._auto.visible)
+		_is("it begins at once", not hud._basics.visible and not paused)
+		var beat := 300 # the first one as slowly as somebody who has never played: one act in 15 seconds
 		for i in 12000:
 			_main.fight.run(0.05)
 			hud._process(0.05)
+			if hud._coach.step < 1:
+				var g: MatchSim = _main.fight.game # an eager player: its magic is gone before it is asked for
+				for k in g.hands[0].size():
+					if _main.fight.rules.cards[g.hands[0][k].card].is_magic() and g.problem(0, k, 0, 0) == "":
+						g.play(0, k, 0, 0)
 			if i % beat == 0:
 				Pupil.act(hud._coach, _main.fight.game, hud._hand)
 			if hud._end.visible and hud._end._t > 3:
@@ -102,6 +98,17 @@ func _learn(hud: Hud) -> void:
 	hud._coach.at = 0
 	hud._learned()
 	_is("and not again", [hud.me.gold, hud.me.gems] == had)
+	hud.teach(0)
+	_is("who looks again reads the rules, and nothing moves", hud._basics.visible and paused)
+	for i in RulesView.PAGES.size():
+		_is("rule %d" % (i + 1), hud._basics.visible and hud._basics.at == i)
+		if i == 1: # the leaves also turn under the finger, back and on
+			await _drag(Vector2(120, 400), Vector2(320, 410))
+			_is("drawn to the right it goes back", hud._basics.at == 0)
+			await _drag(Vector2(320, 400), Vector2(120, 410))
+			_is("drawn to the left it goes on", hud._basics.at == 1)
+		await _tap(hud._basics.next)
+	_is("then it goes on", not hud._basics.visible and not paused)
 	hud.me.parcel = []
 	hud._coach.end()
 
@@ -211,37 +218,61 @@ func _ads(hud: Hud) -> void:
 	await process_frame
 
 
-## Before the third stage is won the battle is locked and leads to the arena; a victory there brings packs and a level
+## The one large button leads to the arena until its last stage is won, then to the battle; a victory there brings packs and a level
 func _arena(hud: Hud) -> void:
 	var me := hud.me
 	var before := [me.level, me.gold, me.gems, me.opened, me.wins]
-	_is("the battle is locked", hud._lobby._on.shut and not Arena.opened(me))
+	_is("the large button is the arena", hud._lobby._on.word == "아레나" and not Arena.opened(me))
 	await _tap(hud._lobby._on)
 	_is("and leads to the arena", hud._now == hud._arena)
-	await _tap(hud._arena._back)
-	await _tap(hud._lobby.sides["arena"])
-	_is("the sign beside it too", hud._now == hud._arena)
 	await _tap(hud._arena.stages[1])
 	_is("the second stage is closed", hud._now == hud._arena)
 	await _tap(hud._arena.stages[0])
-	_is("the first one begins at once, on three lands", hud._now == null and _main.fight.playing and hud.choice.foe.map == "three")
+	_is("the two peoples are shown first", hud._now == hud._seek and hud._seek.ours == "human" and hud.choice.foe.tribe == "goblin")
+	await _found(hud)
+	_is("it is played by oneself with a borrowed deck, on three lands", hud._now == null and not hud._top._auto.visible and "dragon_human" in _main.fight.game.hands[0].map(func(h: HandCard) -> String: return h.card) and _main.fight.playing and hud.choice.foe.map == "three")
 	await _arena_end(hud, 1)
 	_is("a loss takes nothing but counts", me.arena == 0 and me.arena_lost == 1 and me.level == before[0] and me.gold == before[1])
 	await _tap(hud._end._again)
+	await _found(hud)
 	_is("again at once", hud._now == null and _main.fight.playing and hud._stage == 0)
 	await _arena_end(hud, 0)
 	_is("the first victory: a level, gold, gems, a badge", me.arena == 1 and me.level == before[0] + 1 and me.gold == before[1] + 200 and me.gems == before[2] + 5 and me.badge == "1")
-	_is("the cards are owned at once", me.opened == before[3] + 2 and Profile.new().arena == 1)
+	_is("the cards are owned at once", me.opened == before[3] + 1 and Profile.new().arena == 1)
 	_is("and the packs are the only way on", hud._end._buttons.visible and not hud._end._menu.visible)
 	await _tap(hud._end._again)
-	_is("two packs to tear", hud._now == hud._pack)
+	_is("a pack to tear", hud._now == hud._pack)
 	hud._go("back")
 	_is("then the arena", hud._now == hud._arena)
-	me.arena = 3
+	me.arena = 5
 	me.badge = ""
 	me.changed.emit()
 	hud._go("lobby")
-	_is("the battle is open", not hud._lobby._on.shut)
+	_is("now it is the battle", hud._lobby._on.word == "전투")
+	var own := [me.own_cards.duplicate(), me.own_lands.duplicate(), me.cards.duplicate(), hud.choice.deck]
+	await _tap(hud._lobby._on)
+	_is("but first the send-off", hud._now == hud._send and hud._send.state == SendOff.SPEECH)
+	for i in 80:
+		hud._send.run(0.1)
+	await process_frame
+	await _tap(hud._send.picks["goblin"])
+	_is("its deck with a hero is ours", me.sent == "goblin" and me.count("goblin_boss") == int(own[2].get("goblin_boss", 0)) + 1 and "goblin_boss" in me.own_cards and Profile.new().sent == "goblin")
+	_is("the hero comes last", hud._send._hero == "goblin_boss" and not hud._send.march.visible)
+	for i in 30:
+		hud._send.run(0.1)
+	await process_frame
+	await _tap(hud._send.march)
+	for i in 30:
+		if hud._now == hud._send:
+			hud._send.run(0.1)
+	_is("and out into the world", hud._now == hud._lobby)
+	me.own_cards.assign(own[0])
+	me.own_lands.assign(own[1])
+	me.cards.assign(own[2])
+	hud.choice.take_deck(own[3])
+	await _tap(hud._lobby._on)
+	_is("and leads there", hud._now == hud._seek)
+	hud._go("lobby")
 	hud._go("account")
 	var a: AccountView = hud._menus["account"]
 	a._wear("3")
@@ -262,7 +293,7 @@ func _arena_end(hud: Hud, winner: int) -> void:
 	for i in 400:
 		_main.fight.run(0.05)
 		hud._process(0.05)
-		if hud._end._t > 5:
+		if hud._end.visible and hud._end._t > 5:
 			break
 	await process_frame
 
@@ -316,7 +347,7 @@ func _walk(hud: Hud) -> void:
 	_is("and back", hud._now == lobby)
 	for key: String in lobby.head.buttons:
 		await _tap(lobby.head.buttons[key])
-		var want: String = {"level": "ranks", "plate": "account", "gold": "shop", "gems": "shop", "globe": "tongue"}.get(key, key)
+		var want: String = {"level": "ranks", "plate": "account", "gold": "shop", "gems": "shop", "globe": "tongue", "dust": "army"}.get(key, key)
 		_is("above: " + key, hud._now == hud._menus[want])
 		await _tap((hud._now as MenuView).nav.tabs[2])
 		_is("the bar leads to the lobby", hud._now == lobby)
@@ -566,14 +597,14 @@ func _own_deck(hud: Hud) -> void:
 	await _tap(hud._decks.craft)
 	var craft := hud._craft
 	_is("the own deck is made on a page of its own", hud._now == craft and craft.whole())
-	await _tap(craft.tabs["dark"])
+	await _tap(craft.peoples["dark"])
 	var out: String = craft.table[0]
 	var into: String = craft._on_shelf[0]
 	await _drag(craft._cells[into].get_global_rect().get_center(), craft.seat_at(0).get_center())
 	_is("a card drawn up takes a place", hud.me.own_cards[0] == into and Profile.new().own_cards[0] == into and out not in hud.me.own_cards)
 	await _drag(craft.seat_at(1).get_center(), craft._shelf.get_global_rect().get_center())
-	_is("one drawn down leaves it, and what was kept stays", craft.table[1] == "" and craft.done.disabled and "" not in Profile.new().own_cards)
-	await _tap(craft.tabs["all"])
+	_is("one drawn down leaves it, and what was kept stays", craft.table[1] == "" and not craft.done.visible and "" not in Profile.new().own_cards)
+	await _tap(craft.peoples[""])
 	into = craft._on_shelf[0]
 	await _drag(craft._cells[into].get_global_rect().get_center(), craft._strip.get_global_rect().get_center())
 	_is("a free place is taken first", craft.table[1] == into and craft.whole() and into in Profile.new().own_cards)
@@ -581,8 +612,34 @@ func _own_deck(hud: Hud) -> void:
 	await _drag(craft._shelf.get_global_rect().get_center(), craft._shelf.get_global_rect().get_center() + Vector2(-60, 5))
 	_is("sideways moves only the shelf", craft.table == kept and craft._state == CraftView.REST)
 	await _tap_at(craft.seat_at(2).get_center())
-	_is("a tap shows the card", hud._card.visible)
+	await _tap(craft.tell)
+	_is("a touched card tells about itself", hud._card.visible)
 	hud._back()
+	await _tap(craft.take_out)
+	_is("and is taken out with a button", craft.table[2] == "" and craft.fill.visible)
+	await _tap(craft.tabs["land"])
+	await _tap_at(craft.seat_at(2).get_center())
+	_is("a free place shows what belongs there", craft._kind == "unit")
+	into = craft._on_shelf[0]
+	await _tap_at(craft._cells[into].get_global_rect().get_center())
+	await _tap(craft.put_in)
+	_is("a touched card is put in with a button", craft.table[2] == into and craft.whole())
+	into = craft._on_shelf[0]
+	await _tap_at(craft._cells[into].get_global_rect().get_center())
+	_is("with all places taken only the swap is left", not craft.put_in.visible)
+	await _tap_at(craft.seat_at(3).get_center())
+	_is("and a touch above swaps", craft.table[3] == into and into in hud.me.own_cards)
+	for seat in [4, 11, 15]:
+		craft.take(seat)
+	await _tap(craft.fill)
+	_is("the rest comes by itself", craft.whole() and "" not in Profile.new().own_cards)
+	var had: Dictionary = hud.me.cards.duplicate()
+	for id: String in craft._free("aura") + [craft.table[11]]:
+		hud.me.cards.erase(id)
+	craft.take(11)
+	await _tap(craft.fill)
+	_is("without an enchantment to spare a unit takes its place", craft.whole() and not rules.cards[craft.table[11]].aura)
+	hud.me.cards = had
 	await _tap(craft.done)
 	_is("and back with this deck", hud._now == hud._decks and hud.choice.deck == Choice.OWN)
 	await _tap(hud._decks._done)

@@ -16,6 +16,7 @@ const OURS := { ## the picture of our half and its people, where their faces beg
 const SPIN := 4.6 ## seconds until the reel stands
 const REST := 0.55 ## it rests on him before he comes
 const STAY := 2.75 ## then so long until the match
+const LONGER := 1.6 ## in the arena there is more to read
 const LAST := 58 ## his row
 const ROW := 104.0
 
@@ -27,8 +28,10 @@ class Row:
 	var level: int
 	var trophies: int
 
+var stage := -1 ## of the arena: no reel then, the two peoples meet at once
 var back: GoldButton
 var foe: Foe
+var people: String ## whose deck is borrowed in the arena
 var ours := "all" ## a key of OURS
 var _choice: Choice
 var _rules: Rules
@@ -62,13 +65,18 @@ func _init(choice: Choice, rules: Rules, me: Profile) -> void:
 
 func open() -> void:
 	super()
-	foe = _choice.seek()
-	ours = _choice.people()
-	_t = 0
+	if stage < 0:
+		foe = _choice.seek()
+		ours = _choice.people()
+	else:
+		foe = _choice.foe
+		ours = people
+	_t = 0.0 if stage < 0 else SPIN + REST
 	_at_row = -1
 	_heard.clear()
-	back.visible = true
-	_fill()
+	back.visible = stage < 0
+	if stage < 0:
+		_fill()
 	queue_redraw()
 
 
@@ -160,8 +168,12 @@ func run(dt: float) -> void:
 		Input.vibrate_handheld(120, 1.0)
 	back.visible = _t < SPIN
 	queue_redraw()
-	if _t >= come + STAY:
+	if _t >= come + _stay():
 		go.emit("match")
+
+
+func _stay() -> float:
+	return STAY + (LONGER if stage >= 0 else 0.0)
 
 
 # ---- the picture
@@ -188,10 +200,18 @@ func _draw() -> void:
 	var flare := exp(-(v - 0.28) * 5) if v > 0.28 else 0.0
 	for line: Array in [[26 + 40 * flare, 0.16 + 0.4 * flare], [14, 0.35], [6, 1.0]]:
 		draw_line(a - Vector2(20, 10.7), b + Vector2(20, 10.7), Color("fff1c9", minf(line[1], 1)), line[0], true)
-	_plate(Vector2(size.x / 2, size.y - 236), Words.who(_me.name), Style.BOLD, Words.now, _me.face, _me.level, _me.trophies, _me.badge, Color("1c4a39"), Color("0a1d18"), "")
+	if stage >= 0:
+		_draw_guests(size.y - 318)
+		_draw_people(Vector2(size.x / 2, size.y - 236), "나의 종족", ours, Color("1c4a39"), Color("0a1d18"))
+	else:
+		_plate(Vector2(size.x / 2, size.y - 236), Words.who(_me.name), Style.BOLD, Words.now, _me.face, _me.level, _me.trophies, _me.badge, Color("1c4a39"), Color("0a1d18"), "")
 	if v > 0.28:
 		var s := clampf((v - 0.28) / 0.2, 0, 1)
-		_plate(Vector2(size.x / 2 - (1 - s) * (1 - s) * size.x, ScreenFit.top + 34), foe.name, Words.font_of(foe.tongue), foe.tongue, OF[foe.tribe], foe.level, foe.trophies, foe.badge, Color("5a1c14"), Color("220907"),
+		var at := Vector2(size.x / 2 - (1 - s) * (1 - s) * size.x, ScreenFit.top + 34)
+		if stage >= 0:
+			_draw_people(at + Vector2(0, 4), "상대 종족", foe.tribe, Color("5a1c14"), Color("220907"))
+		else:
+			_plate(at, foe.name, Words.font_of(foe.tongue), foe.tongue, OF[foe.tribe], foe.level, foe.trophies, foe.badge, Color("5a1c14"), Color("220907"),
 			Words.of(_rules.tribes[foe.tribe]) + "   ·   ")
 	if v > 0.45: # VS falls on the line
 		var s := clampf((v - 0.45) / 0.17, 0, 1)
@@ -235,13 +255,53 @@ func _draw_words(mid: Vector2, v: float) -> void:
 			draw_circle(mid + Vector2(0, 76) + Vector2.from_angle(i * TAU / 8) * 11, 2.6, Color(Goth.LIGHT, 1 - fposmod(_t * 1.4 - i / 8.0, 1.0) * 0.85))
 		return
 	Goth.light(self, mid, 190, 0.5 * exp(-(_t - SPIN) * 1.5))
+	if stage >= 0:
+		var s: Dictionary = Arena.stages[stage]
+		var title := Words.of("아레나 %d단계") % (stage + 1)
+		Style.write(self, title, mid - Vector2(0, 34), 15, Style.SAND)
+		Goth.serif(self, s["name"], mid - Vector2(0, 4), Style.fit(s["name"], 30, size.x - 50, Goth.SERIF))
+		Style.write(self, s["tell"], mid + Vector2(0, 29), Style.fit(s["tell"], 16, size.x - 40, Style.TEXT), Style.CREAM, 0.5, 0, Style.TEXT)
+		_draw_bar(mid + Vector2(0, 56), v)
+		return
 	Goth.serif(self, "상대를 찾았습니다!", mid, roundi(Style.fit("상대를 찾았습니다!", 29, size.x - 60, Goth.SERIF) * (1 + 0.25 * exp(-(_t - SPIN) * 9))))
 	if v > 0.7:
-		var bar := Rect2(size.x / 2 - 150, mid.y + 38, 300, 12)
-		draw_style_box(Style.box(Color(0, 0, 0, 0.5), 6, Goth.GILT, 1), bar)
-		bar.size.x *= clampf((v - 0.7) / (STAY - 0.75), 0.04, 1)
-		draw_style_box(Style.box(Goth.LIGHT, 6), bar.grow(-2))
+		_draw_bar(mid + Vector2(0, 44), v)
 		Style.write(self, "전장으로 이동 중", mid + Vector2(0, 74), 14, Style.SOFT)
+
+
+func _draw_bar(mid: Vector2, v: float) -> void:
+	var bar := Rect2(mid.x - 150, mid.y - 6, 300, 12)
+	draw_style_box(Style.box(Color(0, 0, 0, 0.5), 6, Goth.GILT, 1), bar)
+	bar.size.x *= clampf((v - 0.7) / (_stay() - 0.75), 0.04, 1)
+	draw_style_box(Style.box(Goth.LIGHT, 6), bar.grow(-2))
+
+
+## The dragon and the hero that are lent to taste
+func _draw_guests(y: float) -> void:
+	var list: Array = Arena.data["lends"][ours].values()
+	for i in list.size():
+		var r := Rect2(size.x / 2 - 190 + i * 193, y - 30, 187, 60)
+		draw_style_box(Style.box(Color("120c06", 0.86), 9, Goth.GILT, 1), r)
+		_draw_face(self, list[i], Rect2(r.position + Vector2(5, 5), Vector2(46, 50)), 1)
+		var x := r.position.x + 59
+		Style.write(self, ["용 카드 맛보기", "영웅 카드 맛보기"][i], Vector2(x, y - 12), Style.fit(["용 카드 맛보기", "영웅 카드 맛보기"][i], 13, r.end.x - x - 6), Goth.PALE, 0)
+		var called: String = _rules.cards[list[i]].name
+		Style.write(self, called, Vector2(x, y + 11), Style.fit(called, 16, r.end.x - x - 6), Style.CREAM, 0)
+
+
+## One side of a match of the arena: the sign of its people and its name, large
+func _draw_people(c: Vector2, what: String, tribe: String, above: Color, below: Color) -> void:
+	var r := Rect2(c - Vector2(190, 42), Vector2(380, 84))
+	Goth.plate(self, r, above, below)
+	Goth.sign_(self, tribe, Vector2(r.position.x + 74, c.y), 66)
+	var x := r.position.x + 122
+	Style.write(self, what, Vector2(x, c.y - 21), 15, Style.SAND, 0)
+	var text := Words.of(CraftView.SHORT[tribe])
+	var px := Style.fit(text, 31, 120)
+	Style.write(self, text, Vector2(x, c.y + 9), px, Style.CREAM, 0)
+	var realm: String = _rules.tribes[tribe]
+	x += Style.wide(text, px) + 12
+	Style.write(self, realm, Vector2(x, c.y + 13), Style.fit(realm, 15, r.end.x - 40 - x), Style.SAND, 0)
 
 
 ## The dark hall behind the reel

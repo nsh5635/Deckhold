@@ -1,65 +1,52 @@
 extends SceneTree
-## godot --headless --path table -s tests/weigh_arena.gd -- <pause> <clever: 1 or 0> <climbs> [part]
-## A computer climbs the arena from the starter deck as a person does: it tries until it wins, opens the packs and raises
-## the cards of its deck. How often each stage is won at the first try, how many tries it takes, and what the cards are at the end.
+## godot --headless --path table -s tests/weigh_arena.gd -- <pause> <clever: 1 or 0> <matches>
+## How often a computer that lays a card every <pause> ticks wins each stage of the arena with the borrowed decks, how long
+## it takes, how much of the time it is behind and how often the lead changes. It should always win, and not too easily.
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	var rules := Rules.open(UnitLibrary.read_blows())
-	var packs := Packs.new(rules)
-	var foes := Foes.new(rules, packs)
-	var growth := Growth.new(packs)
+	var foes := Foes.new(rules, Packs.new(rules))
 	var clever := a[1] == "1"
 	var skill := {"pause": int(a[0]), "guard": clever, "front": clever, "rush": clever}
-	var climbs := int(a[2])
-	var part := int(a[3]) if a.size() > 3 else 0
-	var list: Dictionary = packs.data["starter"]
-	var deck := rules.with_lands(list["cards"], list["lands"])
+	var many := int(a[2])
 	var dice := RandomNumberGenerator.new()
-	dice.seed = 5 + part
-	var first: Array[int] = [0, 0, 0, 0, 0]
-	var tries: Array[int] = [0, 0, 0, 0, 0]
-	var ticks: Array[int] = [0, 0, 0, 0, 0]
-	var file := "user://climb%d.json" % OS.get_process_id()
-	var me: Profile
-	for climb in climbs:
-		Keeper.drop(file)
-		me = Profile.new(file)
-		me.gain(deck)
-		for stage in 5:
-			var tried := 0
-			while me.arena == stage and tried < 12:
-				tried += 1
-				var foe := Arena.foe(me, stage, foes, deck, dice)
-				rules.spread(foe.map)
-				var g := MatchSim.new(rules, foe.table, 1000 * part + 100 * climb + 20 * stage + tried, [deck, foe.deck])
-				g.levels = [me.levels, foe.levels]
-				var even := Evener.new(g, foe.skill)
-				var brains := [Bot.new(g, 0, skill), Bot.new(g, 1, foe.skill)]
-				while g.winner < 0:
-					for b: Bot in brains:
-						b.think()
-					even.run()
-					g.step()
-					g.events.clear()
-				ticks[stage] += g.tick
-				Arena.settle(me, stage, g.winner, packs)
-				g.close()
-			tries[stage] += tried
-			first[stage] += int(tried == 1)
-			for id in deck: # its own cards first
-				while growth.raise(me, id):
-					pass
+	dice.seed = 77
+	var me := Profile.new()
 	for stage in 5:
-		print("pause %s, clever %s, stage %d: first try %d%%, %.1f tries, %d s" % [a[0], a[1], stage + 1, 100 * first[stage] / climbs, tries[stage] / float(climbs), ticks[stage] / tries[stage] / 20])
-	if part == 0:
-		var owned := {}
-		for id: String in me.cards:
-			while growth.raise(me, id):
-				pass
-			owned.get_or_add("%s level %d%s" % [["common", "rare", "epic", "legend"][packs.grade(id)], me.level_of(id), "" if not growth.enough(me, id) else " (gold is missing)"], []).append(id)
-		for key: String in owned:
-			print(key, ": ", len(owned[key]), " ", ", ".join(owned[key]))
-		print("account level %d, gold %d, gems %d, %d kinds of cards" % [me.level, me.gold, me.gems, me.cards.size()])
-	Keeper.drop(file)
+		me.level = stage + 1
+		me.arena = stage
+		var won := 0
+		var secs := []
+		var turns := 0
+		var behind := 0
+		var looks := 0
+		for i in many:
+			var who := Arena.people(stage, Arena.data["lends"].keys()[i % 4])
+			var f := Arena.foe(me, stage, foes, rules, who, dice)
+			rules.spread(f.map)
+			var g := MatchSim.new(rules, f.table, 9000 + 100 * stage + i, [Arena.lent(rules, who), f.deck])
+			g.levels = [{}, f.levels]
+			var close := Close.new(g, f.skill, f.close, f.close["until"])
+			var brains := [Bot.new(g, 0, skill), Bot.new(g, 1, f.skill)]
+			var sign_ := 0
+			while g.winner < 0:
+				brains[0].think()
+				if close.before():
+					brains[1].think()
+				if g.tick % 20 == 0:
+					looks += 1
+					var l := Evener.lead(g)
+					behind += int(l < 0)
+					var z := 1 if l > 0.04 else -1 if l < -0.04 else sign_
+					turns += int(z != sign_ and sign_ != 0)
+					sign_ = z
+				g.step()
+				close.after()
+				g.events.clear()
+			won += int(g.winner == 0)
+			secs.append(g.tick / 20)
+			g.close()
+		secs.sort()
+		print("CLOSE pause %s clever %s stage %d: won %d of %d, %d s (%d-%d), behind %d%%, turns %.1f" % [a[0], a[1], stage + 1, won, many, secs[many / 2], secs[0], secs[-1], 100 * behind / looks, turns / float(many)])
 	quit()

@@ -52,13 +52,13 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 		if _me.buzz:
 			Input.vibrate_handheld(60, 1.0)) # as strong as the phone can
 	add_child(fan)
-	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["arena", "아레나", "swords"], ["road", "트로피 길", "cup"], ["deck", "나의 군단", "cards"]]:
+	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["road", "트로피 길", "cup"], ["deck", "나의 군단", "cards"]]:
 		sides[row[0]] = RoundButton.new(row[2], row[1], func() -> void: go.emit(row[0]))
 	sides["season"] = Style.bare(func() -> void: go.emit("season"))
 	sides["season"].draw.connect(_paint_pass.bind(sides["season"]))
 	for b: Button in sides.values():
 		add_child(b)
-	_on = BattleButton.new(func() -> void: go.emit("seek"))
+	_on = BattleButton.new(func() -> void: go.emit("play"))
 	add_child(_on)
 	head = LobbyHead.new(me)
 	for c: Control in [head, nav]:
@@ -93,14 +93,13 @@ func _place() -> void:
 	lay(nav, Rect2(0, size.y - NavBar.HIGH, w, NavBar.HIGH))
 	lay(fan, Rect2(0, 464 + low, w, FanView.HIGH))
 	lay(_on, Rect2(w / 2 - 104, 768 + low, 208, 66))
-	(sides["arena"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
+	(sides["deck"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
 	(sides["road"] as RoundButton).put(Vector2(w / 2 + side - 45, 782 + low))
 	var up := (ScreenFit.top - 58) * 0.7 + low * 0.35
 	var chips_at := 412 + low
 	var last := minf(352 + up, chips_at - 58) # their words end above the row of signs
 	(sides["event"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 8))
 	(sides["day"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 98))
-	(sides["deck"] as RoundButton).put(Vector2(w / 2 + side - 45, last))
 	lay(sides["season"], Rect2(w / 2 + side - 86, last - 164, 82, 132))
 	var x := (w - 414) / 2
 	for i in chips.size():
@@ -134,13 +133,18 @@ func _choose(kind: int) -> void:
 
 func _tell() -> void:
 	_hall.stand(_me.castle)
-	var shut := not Arena.opened(_me)
-	_on.wish = Words.of("아레나 %d단계를 깨면 열려요") % int(Arena.data["opens"]) if shut else ""
-	_on.shut = shut
-	(sides["arena"] as RoundButton).calls = shut
+	var done := Arena.done(_me) # the one large button: the arena first, and the battle once it is won
+	_on.word = "전투" if done else "아레나"
+	_on.note = "" if done else _step()
 	_island.queue_redraw()
 	for b in chips:
 		b.queue_redraw()
+
+
+## "1단계 · 인간": what comes next in the arena, and with which people
+func _step() -> String:
+	var tribe: String = Arena.stages[_me.arena]["people"]
+	return Words.of("%d단계") % (_me.arena + 1) + " · " + Words.of(CraftView.SHORT[tribe] if tribe else "종족 고르기")
 
 
 func _paint_chip(b: Button, i: int) -> void:

@@ -176,7 +176,7 @@ func _draw() -> void:
 		var tints: Array[Color] = [DustBox.TINT, Color("ffd98a"), Color("9fd8ff")]
 		for i in 3:
 			Sparks.burst(self, t, 0.08 * i, r.get_center() + Vector2(0, r.size.y * (i - 1) * 0.3), {"n": 80, "life": 1.3, "v": 760, "g": 380, "c": tints, "w": 4.5, "s": 50 + i})
-		Style.title(self, Words.of("가루 %s") % ("+" + Profile.number(_got)), r.get_center() - Vector2(0, 60 * t), 40, 0, Color("2a1540"), 10, 0, Color(DustBox.TINT.lerp(Color.WHITE, 0.4), minf(1, _dust * 3)))
+		Style.title(self, Words.of("페어리 가루 %s") % ("+" + Profile.number(_got)), r.get_center() - Vector2(0, 60 * t), 40, 0, Color("2a1540"), 10, 0, Color(DustBox.TINT.lerp(Color.WHITE, 0.4), minf(1, _dust * 3)))
 	var grade: Dictionary = _packs.grades[_packs.grade(_card.id)]
 	var n := _me.count(_card.id)
 	var mid := size.x / 2

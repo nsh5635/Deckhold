@@ -26,16 +26,45 @@ static func won(me: Profile, stage: int) -> bool:
 	return me.arena > stage
 
 
+## Whether the arena is behind this person: from then on its button in the lobby leads to the ordinary match
+static func done(me: Profile) -> bool:
+	return me.arena >= int(data["opens"])
+
+
 ## Whether the ordinary match is open
 static func opened(me: Profile) -> bool:
-	return me.arena >= int(data["opens"]) or me.has_all()
+	return done(me) or me.has_all()
+
+
+## The people whose deck is lent there; where nobody is set, the one that was chosen
+static func people(stage: int, chosen: String) -> String:
+	return stages[stage]["people"] if stages[stage]["people"] else chosen
+
+
+## The ready deck of a people with its dragon and a hero to taste, in the order of the hand
+static func lent(rules: Rules, tribe: String) -> Array[String]:
+	var change: Dictionary = data["lends"][tribe]
+	return rules.with_lands((rules.ready[tribe]["cards"] as Array).map(func(id: String) -> String: return change.get(id, id)), rules.ready[tribe]["lands"])
+
+
+## Against whom this people fights there
+static func against(stage: int, tribe: String) -> String:
+	var all: Array = data["lends"].keys()
+	return stages[stage]["foe"] if stages[stage]["foe"] else all[(all.find(tribe) + 1) % all.size()]
 
 
 ## Who waits there. Whoever has lost there before meets a weaker one
-static func foe(me: Profile, stage: int, foes: Foes, deck: Array, dice: RandomNumberGenerator) -> Foe:
+static func foe(me: Profile, stage: int, foes: Foes, rules: Rules, tribe: String, dice: RandomNumberGenerator) -> Foe:
 	var s: Dictionary = stages[stage]
 	var losses := me.arena_lost if stage == me.arena else 0
-	return foes.guard(deck, me.levels, clampf(float(s["strong"]) - losses * float(data["mercy"]), 0, 1), s["map"], s["way"], float(data["pure"]), int(s["most"]), me.level, dice)
+	var him := against(stage, tribe)
+	var f := foes.guard(lent(rules, tribe), {}, clampf(float(s["strong"]) - losses * float(data["mercy"]), 0, 1), s["map"], s["way"], float(data["pure"]), int(s["most"]),
+		int(foes.data["legends_from"]) if s.get("dragon", false) else me.level, dice, him)
+	f.close = data["close"].merged({"until": s["until"]})
+	var dragon := "dragon_" + him
+	if s.get("dragon", false) and dragon not in f.deck:
+		f.deck[range(f.deck.size()).filter(func(i: int) -> bool: return rules.cards[f.deck[i]].is_unit())[-1]] = dragon
+	return f
 
 
 ## A match there is over. Gives back what it brought as Profile.settle does, and the packs that can be opened, see Packs.deal

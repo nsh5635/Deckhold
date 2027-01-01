@@ -41,7 +41,7 @@
 |---|---|
 | `data/rewards.json` | 처음 가진 것, 이기고 질 때 받는 금화, 경험치, 보석, 트로피, 레벨마다 필요한 경험치 |
 | `data/foes.json` | 상대 찾기: 열 판에 일곱 판쯤 아슬아슬하게 이기도록, 이기면 다음 상대를 조금 세게 지면 약하게 함. 상대 덱의 전투력은 내 덱과 비슷하게, 계정 레벨 30 전에는 전설 없이 |
-| `data/arena.json` | 연습 아레나 다섯 단계: 전장(땅 3, 4, 5칸), 상대의 방식과 세기, 첫 승리의 보상과 카드팩 열 개, 일반 대전이 열리는 단계. 난이도 재기: `tests/weigh_arena.gd` |
+| `data/arena.json` | 연습 아레나 다섯 단계: 빌려주는 종족 덱, 상대, 전장(땅 3, 4, 5칸), 비슷하게 싸우다 이기게 하는 수(`close`), 첫 승리의 보상과 카드팩 열 개, 일반 대전이 열리는 단계. 난이도 재기: `tests/weigh_arena.gd` |
 | `data/ads.json` | 경기 뒤 광고를 보면 금화 두 배: 배수, 시험용 광고 자리(`ui/ad_page.gd`)의 시간. 진짜 광고는 `ui/ads.gd`의 `service`에 붙임. 출시할 때 `test`는 false |
 | `data/growth.json` | 카드 레벨: 등급별로 드는 겹친 카드, 금화, 별. 세지는 폭은 `rules.json`의 `level_gain`. **초안** |
 | `data/tongues/names.json` | 찾는 상대의 지어낸 이름, 네 언어. 고치면 `tools/fonts.py`를 다시 돌림 |
@@ -53,7 +53,7 @@
 | `data/news.json` | 뉴스와 공지, 새 것이 위 |
 | `data/castles.json` | 캐슬 네 개의 이름, 레벨 올리는 데 드는 것, 상점 값. **초안** |
 | `data/omens.json` | 마나가 빨라질 때 하는 말과 바람의 색 |
-| `data/lessons.json` | 처음 두 판의 튜토리얼: 빌려주는 덱, 걸음, 보상, 선물 카드(`gift`) |
+| `data/lessons.json` | 처음 한 판의 튜토리얼: 빌려주는 덱, 걸음, 보상, 선물 카드(`gift`) |
 | `data/deeds.json` | 업적과 메달, 보석 보상. **초안** |
 | `data/trial.json` | 시험판 스위치. `true`면 금화와 보석이 끝없고 모든 카드와 캐슬이 열립니다. **출시 전에 반드시 `false`** (켜져 있으면 `DECKHOLD_TRIAL=yes` 없이는 앱이 만들어지지 않습니다) |
 

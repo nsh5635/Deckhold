@@ -47,6 +47,7 @@ var lessons: int ## how many of the first matches, which teach the game, are don
 var owed: int ## lessons that were passed over: who does them later still gets what they bring
 var parcel := [] ## the cards of the first pack, until it has been opened
 var arena: int ## how many stages of the arena are won
+var sent: String ## the people of the deck from the send-off after the arena, "" before it
 var arena_lost: int ## matches lost on the next one
 var badge := "" ## of the arena, worn beside the name
 var tips := {} ## how often each button of the match was explained, see Tip
@@ -114,7 +115,7 @@ static func _mend(list: Dictionary, least: int) -> void:
 
 static func _kept() -> Array[String]:
 	return ["name", "face", "level", "experience", "gold", "gems", "trophies", "best", "wins", "losses", "draws", "streak", "read", "buzz", "effects", "tunes", "bigness", "tongue", "cards", "levels", "met", "own_cards", "own_lands", "castle", "castles", "castle_levels",
-		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch", "wide", "tips", "arena", "arena_lost", "badge"]
+		"streak_best", "opened", "deeds", "lessons", "owed", "parcel", "hints", "advice", "zooms", "tempo", "trial_cards", "dust", "tried", "prizes", "back", "rim", "title", "slot", "stock", "pitch", "wide", "tips", "arena", "arena_lost", "badge", "sent"]
 
 
 ## Experience for the next level

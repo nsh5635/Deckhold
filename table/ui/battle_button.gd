@@ -7,13 +7,8 @@ const LOOKS := {
 	"dragon_emerald": ["res://art/goth/battle_dragon_emerald.webp", 182.0, Vector2(0.5, 0.47), Vector2(112, 40), Color("e08a18"), Color("ffd860"), Color("ff9a30"), Vector2(0.5, 0.82), 0.20]}
 static var look := "dragon_emerald" ## chosen on 12-29
 static var frozen := -1.0 ## for pictures: the time that is shown
-var note := "" ## the deck, on a small line under the word
-var wish := "" ## what is asked for while it is locked, on a dark plate at its foot
-var shut := false: ## locked: no fire, a dull plate and a lock
-	set(on):
-		shut = on
-		_fire.visible = not on
-		_plate.self_modulate = Color(0.45, 0.45, 0.5) if on else Color.WHITE
+var word := "전투"
+var note := "" ## on a small dark plate at its foot
 var _fire := ColorRect.new()
 var _plate := TextureRect.new()
 var _words := Control.new()
@@ -74,25 +69,20 @@ func _put() -> void:
 func _write() -> void:
 	var l: Array = LOOKS[look]
 	var c: Vector2 = _plate.position + _plate.size * l[2]
-	var word := Words.of("전투")
-	var px := Style.fit(word, 24 if note != "" else 29, l[3].x - (26 if shut else 0), Goth.SERIF)
-	var mid := c + Vector2(0, -9 if shut else 0 if note == "" else -7)
-	var gap := px * 0.3 if word.length() == 2 else 0.0 # two letters stand apart
-	if shut:
-		mid.x += 12
-		Style.icon(_words, "lock", mid - Vector2((Style.wide(word, px, Goth.SERIF) + gap) / 2 + 14, 0), 19, Color("fff6d8"))
+	var text := Words.of(word)
+	var px := Style.fit(text, 29, l[3].x, Goth.SERIF)
+	var mid := c + Vector2(0, 0 if note == "" else -7)
+	var gap := px * 0.3 if text.length() == 2 else 0.0 # two letters stand apart
 	if gap == 0:
-		Goth.serif(_words, word, mid, px, Color("fff6d8"))
+		Goth.serif(_words, text, mid, px, Color("fff6d8"))
 	else:
-		var x := -(Style.wide(word, px, Goth.SERIF) + gap) / 2
-		for letter in word:
+		var x := -(Style.wide(text, px, Goth.SERIF) + gap) / 2
+		for letter in text:
 			Goth.serif(_words, letter, mid + Vector2(x, 0), px, Color("fff6d8"), 0)
 			x += Style.wide(letter, px, Goth.SERIF) + gap
-	if note != "":
-		Style.write(_words, note, c + Vector2(0, 11), Style.fit(note, 9, l[3].x, Style.TEXT), Color("ffe2b4"), 0.5, 0.6, Style.TEXT)
-	if shut and wish:
-		var small := Style.fit(wish, 14, size.x - 24)
-		var wide := Style.wide(wish, small) + 24
+	if note:
+		var small := Style.fit(note, 14, size.x - 24)
+		var wide := Style.wide(note, small) + 24
 		var r := Rect2((size.x - wide) / 2, size.y - 20, wide, 25)
 		_words.draw_style_box(Style.box(Color("120c06", 0.94), 9, Goth.GILT, 1), r)
-		Style.write(_words, wish, r.get_center(), small, Goth.LIGHT)
+		Style.write(_words, note, r.get_center(), small, Goth.LIGHT)

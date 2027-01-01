@@ -70,6 +70,7 @@ var _models: Dictionary[String, UnitModel] = {} ## of this match only, a phone c
 var _spare: Dictionary[String, Array] = {}
 var _by_id: Dictionary[int, Fighter] = {}
 var _brains: Array[Bot] = []
+var _close: Close ## only in the arena
 var _evener: Evener ## none when two computers play
 var _acc: float
 var _over: float
@@ -133,12 +134,15 @@ func start(foe: Foe, deck: Array, castle: String = "", levels: Dictionary = {}, 
 	_cast([deck, foe.deck])
 	_spread(foe.map)
 	game = MatchSim.new(rules, foe.table, seed_, [deck, foe.deck])
+	if foe.ours:
+		game.lands[1] = Land.new(1, foe.ours, 0)
 	if foe.laid:
 		game.lands[5] = Land.new(5, foe.laid, 1)
 	game.levels = [levels, foe.levels]
 	game.fortify(0, Castles.strong(castle_level))
 	game.fortify(1, Castles.strong(foe.castle_level))
-	_evener = Evener.new(game, foe.skill)
+	_evener = Evener.new(game, foe.skill) if not foe.close else null
+	_close = Close.new(game, foe.skill, foe.close, foe.close["until"]) if foe.close else null
 	_brains = [Bot.new(game, 1, foe.skill)]
 	auto = auto # goes on from match to match
 	_lands.build([castle, foe.tribe])
@@ -196,6 +200,7 @@ func _clear() -> void:
 	_by_id.clear()
 	_brains.clear()
 	_evener = null
+	_close = null
 	_later.clear()
 	_words.clear()
 	_levels_told.clear()
@@ -317,12 +322,15 @@ func step() -> void:
 			b.due = u.target
 			b.due_hp = u.target.hp if u.target else 0.0
 		was.append(b)
+	var may := not _close or _close.before()
 	for i in _brains.size():
-		if not (foe_waits and i == 0):
+		if not (i == 0 and (foe_waits or not may)):
 			_brains[i].think()
 	if _evener:
 		_evener.run()
 	game.step()
+	if _close:
+		_close.after()
 	for team in 2:
 		if [teaches, foe_stands][team]:
 			game.decks[team].hp = maxf(game.decks[team].hp, game.decks[team].max_hp * [0.35, 0.8][team])

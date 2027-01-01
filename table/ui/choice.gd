@@ -76,6 +76,28 @@ func welcome(with_guest: bool = true) -> void:
 	changed.emit()
 
 
+## The send-off after the arena: the ready deck of a people with its hero becomes the own deck. Gives back its cards, the
+## hero last; only once, later the same again
+func send_off(tribe: String) -> Array:
+	var change: Dictionary = Arena.data["lends"][tribe]
+	var out: String = change.keys()[1]
+	var hero: String = change[out]
+	var cards: Array = (_rules.ready[tribe]["cards"] as Array).map(func(id: String) -> String: return hero if id == out else id)
+	var grounds: Array = _rules.ready[tribe]["lands"].duplicate()
+	if not _me.sent:
+		_me.sent = tribe
+		_me.gain(cards + grounds)
+		_me.own_cards.assign(cards)
+		_me.own_lands.assign(grounds)
+		deck = OWN
+		_keep()
+		_me.keep()
+		_me.changed.emit()
+		changed.emit()
+	cards.erase(hero)
+	return cards + grounds + [hero]
+
+
 ## The lessons were done after all: only the guest was still missing
 func welcome_guest() -> void:
 	welcome()
@@ -152,10 +174,9 @@ func seek() -> Foe:
 	return foe
 
 
-## Who waits on this stage of the arena
-func climb(stage: int) -> Foe:
-	foe = Arena.foe(_me, stage, foes, dealt(), _dice)
-	foe.castle_level = _me.castle_level(_me.castle)
+## Who waits on this stage of the arena for a borrowed deck of this people
+func climb(stage: int, tribe: String) -> Foe:
+	foe = Arena.foe(_me, stage, foes, _rules, tribe, _dice)
 	return foe
 
 

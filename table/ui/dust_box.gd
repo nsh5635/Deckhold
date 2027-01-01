@@ -28,7 +28,7 @@ func _init(dust: Dust, packs: Packs, me: Profile) -> void:
 
 func _place() -> void:
 	Page.lay(take, Rect2(size.x - 178, 12, 168, 54))
-	take.note = Words.of("가루 %s") % Profile.number(_dust.price)
+	take.note = Words.of("페어리 가루 %s") % Profile.number(_dust.price)
 	take.disabled = _me.dust < _dust.price
 	take.modulate = Color(0.6, 0.6, 0.65) if take.disabled else Color.WHITE
 	take.queue_redraw()
@@ -55,7 +55,7 @@ func _draw() -> void:
 	Goth.panel(self, Rect2(Vector2.ZERO, size), 16, Color("33264a"), Color("120c1c"), 0.1)
 	heap(self, Vector2(42, 38), 26)
 	var n := Profile.number(_me.dust)
-	Style.write(self, "카드 가루", Vector2(82, 25), Style.fit("카드 가루", 14, size.x - 270), Color("d9cba6"), 0)
+	Style.write(self, "페어리 가루", Vector2(82, 25), Style.fit("페어리 가루", 14, size.x - 270), Color("d9cba6"), 0)
 	Style.write(self, n, Vector2(82, 50), Style.fit(n, 24, size.x - 270), Style.CREAM, 0)
 	var odds := _packs.odds()
 	var tell := " · ".join(range(odds.size()).map(func(i: int) -> String: return "%s %s" % [Words.of(_packs.grades[i]["name"]), OddsSheet.part(odds[i])]))

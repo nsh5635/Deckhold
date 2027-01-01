@@ -74,7 +74,11 @@ func _draw() -> void:
 		Style.low(self, r, 11, _part, Color(Style.COAL, 0.62))
 	Goth.stars(self, Vector2(size.x / 2, r.end.y - 4), _stars, 3.6)
 	if _small:
-		Style.write(self, _small, Vector2(6, 11), 16, Style.INK if ready else Style.SOFT, 0, 1.4)
+		var text := Words.of("마나 %s") % _small # the bare number was taken for how often it can be used
+		var px := Style.fit(text, 12, size.x - 10)
+		var tag := Rect2(0, 0, Style.wide(text, px) + 10, 17)
+		draw_style_box(Style.box(Color("1f4f9e") if ready else Color("26344c"), 7, Color("8fc2ff", 0.9 if ready else 0.4), 1), tag)
+		Style.write(self, text, tag.get_center(), px, Color.WHITE if ready else Style.SOFT)
 	for i in _lines.size():
 		var px := 12
 		while px > 8 and Style.wide(_lines[i], px, Style.TEXT) > size.x + 3:

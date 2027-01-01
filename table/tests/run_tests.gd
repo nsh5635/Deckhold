@@ -292,11 +292,12 @@ func _check_arena(rules: Rules) -> void:
 	for stage in 5:
 		var s: Dictionary = Arena.stages[stage]
 		_ok(s["way"] == "" or s["way"] in Arena.WAYS, "a known way")
-		_ok((s["packs"] as Array).size() == 2, "two packs")
+		_ok((s["packs"] as Array).size() == [1, 1, 2, 3, 3][stage], "its packs")
+		_ok(stage < 4 or (s["packs"] as Array).any(func(p: Array) -> bool: return packs.grade(p[-1]) == 2), "an epic one at the end")
 		for pack_: Array in s["packs"]:
 			var grades := pack_.map(func(id: String) -> int: return packs.grade(id))
 			_ok(pack_.size() == packs.size and pack_.all(func(id: String) -> bool: return pack_.count(id) == 1), "six cards, each once")
-			_ok(grades.max() in [1, 2] and (stage < 4 or grades.max() == 2) and grades[-1] == grades.max(), "a rare or an epic one, the best last, no legend: %s" % [pack_])
+			_ok(grades.max() in [1, 2] and grades[-1] == grades.max(), "a rare or an epic one, the best last, no legend: %s" % [pack_])
 			for id: String in pack_:
 				all += 1
 				if rules.cards[id].is_unit():
@@ -306,8 +307,13 @@ func _check_arena(rules: Rules) -> void:
 		var units := 0
 		var pure := 0
 		for i in 20:
-			var foe := Arena.foe(me, stage, foes, deck, dice)
-			_ok(foe.map == s["map"] and foe.deck.all(func(id: String) -> bool: return packs.grade(id) <= int(s["most"])), "its lands, and no legend")
+			var tribe := Arena.people(stage, rules.tribes.keys()[i % 4])
+			var lent := Arena.lent(rules, tribe)
+			_ok(lent.size() == rules.hand + rules.charms + rules.grounds and "dragon_" + tribe in lent and lent.any(func(id: String) -> bool: return rules.cards[id].tribe == tribe and rules.cards[id].is_unit() and packs.grade(id) == Packs.LEGEND - 1), "a whole deck with a dragon and a hero")
+			var foe := Arena.foe(me, stage, foes, rules, tribe, dice)
+			_ok(foe.map == s["map"] and foe.deck.all(func(id: String) -> bool: return packs.grade(id) <= int(s["most"])) and foe.tribe != tribe and ("dragon_" + foe.tribe in foe.deck) == (stage == 4), "its lands, another people, and a dragon only at the end")
+			if i < 2: # a slow person wins, and it takes a while
+				_ok(_close_win(rules, foe, lent, 600 + stage * 10 + i), "stage %d is won" % (stage + 1))
 			for id: String in foe.deck:
 				if rules.cards[id].is_unit():
 					units += 1
@@ -319,9 +325,9 @@ func _check_arena(rules: Rules) -> void:
 		level = me.level
 		var had := me.experience
 		var out := Arena.settle(me, stage, 0, packs)
-		_ok(me.arena == stage + 1 and me.level == level + 1 and me.experience == had and me.gold == gold + int(s["gold"]) and out["packs"].size() == 2 and me.arena_lost == 0, "the first victory")
+		_ok(me.arena == stage + 1 and me.level == level + 1 and me.experience == had and me.gold == gold + int(s["gold"]) and out["packs"].size() == (s["packs"] as Array).size() and me.arena_lost == 0, "the first victory")
 		_ok(me.badge == str(stage + 1) and Arena.badges(me).size() == stage + 1, "its badge")
-		_ok(Arena.opened(me) == (stage >= 2), "the battle opens after the third stage")
+		_ok(Arena.opened(me) == (stage == 4) and Arena.done(me) == (stage == 4), "the battle opens after the last stage")
 		gold = me.gold
 		_ok(Arena.settle(me, stage, 0, packs)["packs"] == [] and me.gold == gold and me.arena == stage + 1, "once more: only experience")
 	_ok(all == 60 and ways.values().min() >= 7 and tribes.size() == 4 and tribes.values().min() >= 10, "sixty cards, all ways and peoples: %s %s" % [ways, tribes])
@@ -379,7 +385,7 @@ func _check_deeds() -> void:
 func _check_lessons(rules: Rules) -> void:
 	for n in Coach.many():
 		var l := Coach.lesson(n)
-		_ok(l["cards"].size() == rules.hand + rules.charms and l["lands"].size() == rules.grounds, "lesson %d: as many cards as a deck" % n)
+		_ok(l["steps"].size() <= 4 and rules.lands.has(l["ours"]), "lesson %d is short" % n)
 		for id: String in l["cards"] + l["lands"] + l["foe"]["cards"]:
 			_ok(rules.cards.has(id), "lesson %d: %s is a card" % [n, id])
 		for s: Dictionary in l["steps"]:
@@ -1634,3 +1640,23 @@ func _check_heroes(rules: Rules) -> void:
 	g._heal(a, 50)
 	_ok(a.hp == ill + 50, "until it is over")
 	now[0].close()
+
+
+## A person who lays a card every ten seconds and knows nothing more
+func _close_win(rules: Rules, foe: Foe, deck: Array, start: int) -> bool:
+	rules.spread(foe.map)
+	var g := MatchSim.new(rules, foe.table, start, [deck, foe.deck])
+	g.levels = [{}, foe.levels]
+	var close := Close.new(g, foe.skill, foe.close, foe.close["until"])
+	var person := Bot.new(g, 0, {"pause": 200})
+	var him := Bot.new(g, 1, foe.skill)
+	while g.winner < 0:
+		person.think()
+		if close.before():
+			him.think()
+		g.step()
+		close.after()
+		g.events.clear()
+	g.close()
+	rules.spread(Rules.USUAL)
+	return g.winner == 0 and g.tick > 40 * Rules.TPS
