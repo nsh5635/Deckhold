@@ -103,7 +103,7 @@ func _fill() -> void:
 	column = _cards # heads and rows go there
 	if _shown == Choice.CHANCE:
 		head("auto", "판마다 새로 섞습니다")
-		_tell(Words.of("가진 카드에서 유닛 %d장과 불벼락, 부여마법 %d장, 땅 %d장을 그때그때 받고, 이번 판에만 쓰는 강한 카드가 한 장 더 들어옵니다. 무엇이 나올지는 시작해야 압니다.") % [_rules.hand - 1, _rules.charms, _rules.grounds]
+		_tell(Words.of("가진 카드에서 유닛 %d장과 공격 마법 1장, 부여마법 %d장, 땅 %d장을 그때그때 받고, 이번 판에만 쓰는 강한 카드가 한 장 더 들어옵니다. 무엇이 나올지는 시작해야 압니다.") % [_rules.hand - 1, _rules.charms, _rules.grounds]
 			+ ("" if _choice.can(_shown) else Words.of(" 유닛을 %d장 모으고 그중 마나 5 이상이 한 장 있으면 열립니다.") % (_rules.hand + 2)))
 		var g := grid(4)
 		for i in _rules.hand:

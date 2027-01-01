@@ -4,7 +4,7 @@ extends Page
 
 const TITLE := 129.0 ## below the first line
 ## the upper and the lower colour of its glass, its letters, and its sign until the painted one is there
-const KINDS: Array[Array] = [["unit", "유닛", Color("33404d"), Color("151b22"), Color("e2e8ee"), "swords"], ["spell", "스킬", Color("6a2a16"), Color("2a0f08"), Color("ffd0bd"), "fire"],
+const KINDS: Array[Array] = [["unit", "유닛", Color("33404d"), Color("151b22"), Color("e2e8ee"), "swords"], ["spell", "공격 마법", Color("6a2a16"), Color("2a0f08"), Color("ffd0bd"), "fire"],
 	["aura", "부여마법", Color("43297f"), Color("180d36"), Color("e2d0ff"), "magic"], ["land", "땅", Color("2a6135"), Color("0d2413"), Color("cdf0c6"), "land"], ["castle", "캐슬", Color("6a4a1a"), Color("241604"), Color("ffe6b4"), "castle"]]
 const CHIP := Vector2(78, 54)
 const CASTLE := 4 ## the one of KINDS that is no part of the wheel: it leads to its own page

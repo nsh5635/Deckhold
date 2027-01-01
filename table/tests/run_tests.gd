@@ -50,6 +50,10 @@ func _initialize() -> void:
 	rules.flyers_take = false
 	for id in rules.cards:
 		rules.cards[id].once = false
+	rules.whole = false # there magic falls on one place, as often as one likes
+	rules.cards["firestorm"].cost = 2
+	rules.cards["firestorm"].damage = 100
+	rules.cards["firestorm"].radius = 74
 	rules.last["mana"] = 1.7
 	rules.last["behind"] = 1.4
 	rules.cards["bat"].fly = false
@@ -392,7 +396,7 @@ func _check_packs(rules: Rules) -> void:
 	var counts := [0, 0, 0, 0]
 	for id: String in rules.cards:
 		counts[packs.grade(id)] += 1
-	_ok(counts == [33, 46, 27, 10], "how many cards each grade has: %s" % [counts])
+	_ok(counts == [33, 50, 27, 10], "how many cards each grade has: %s" % [counts])
 	rules = Rules.open({}, true)
 	for row: String in ["rare", "epic", "legend"]:
 		_ok((packs.data[row] as Array).all(func(id: String) -> bool: return rules.cards.has(id)), row + ": all are cards")
@@ -566,7 +570,7 @@ func _check_rules(rules: Rules) -> void:
 	_ok(g.play(0, 10, 330, 163) == "not_ours_to_lay", "no land on the other side")
 	_ok(g.play(0, 10, 330, 487) == "", "a land on the own side")
 	_ok(g.play(0, 0, 330, 163) == "not_ours", "no unit on a foreign land")
-	_ok(g.play(0, 12, 330, 487) == "needs_unit", "an enchantment needs a unit")
+	_ok(g.play(0, 12, 330, 487) == "needs_ours", "an enchantment needs a unit")
 	g.close()
 
 
@@ -992,6 +996,28 @@ func _check_ranks(rules: Rules, packs: Packs) -> void:
 	Keeper.drop(other)
 
 
+## Magic falls on the whole table, once in a match, and not before its card has burnt
+func _check_whole(rules: Rules) -> void:
+	for id: String in ["firestorm", "blizzard", "thunderstorm", "quake", "tornado"]:
+		var c := rules.cards[id]
+		var g := MatchSim.new(rules, rules.tables[0], 5, [["zombie", id], ["zombie"]])
+		g.mana[0] = 10
+		g.tick = 999
+		_ok(g.play(0, 1, 0, 0) == "needs_foe" and g.mana[0] == 10, id + " is not wasted on an empty table")
+		var hit: Array[Body] = []
+		for n in range(1, 6):
+			if rules.lies(n):
+				hit.append(g._add(1, "bone_ogre", n, rules.places[n].x, rules.places[n].y))
+		_ok(not g.play(0, 1, 0, 0) and g.mana[0] == 10 - c.cost and hit.all(func(u: Body) -> bool: return u.hp == u.max_hp), id + " is paid at the tap")
+		g.tick = g.casts[0]["at"] - 1
+		g.step()
+		_ok(hit.all(func(u: Body) -> bool: return u.hp == u.max_hp - c.damage), id + " reaches every land")
+		g.mana[0] = 10
+		g.tick += 4000
+		_ok(g.play(0, 1, 0, 0) != "", id + " is gone after one use")
+		g.close()
+
+
 ## A card grows with doubles and gold, and is stronger in the match
 func _check_levels(rules: Rules) -> void:
 	var packs := Packs.new(rules)
@@ -1047,8 +1073,15 @@ func _check_levels(rules: Rules) -> void:
 	g.tick = 999
 	g.mana[0] = 10
 	g.play(0, 1, 330, 487)
+	if rules.whole:
+		_ok(b.hp == b.max_hp and g.casts[0]["at"] == g.tick + rules.cast, "first its card is seen to burn")
+		a.x = 40 # nobody else touches it
+		a.y = 900
+		g.tick = g.casts[0]["at"] - 1
+		g.step()
 	_ok(is_equal_approx(b.max_hp - b.hp, rules.cards["firestorm"].damage * (1 + 4 * rules.level_gain)), "the spell too")
 	g.close()
+	_check_whole(rules)
 
 
 ## Opponents a little better or worse than the player, without dragons for a long time, and weaker after a loss

@@ -140,7 +140,6 @@ func _next() -> void:
 	g.only = 0
 	if s["do"] not in ["take", "win", "guard"]: # else the middle would be taken before its turn
 		g.only = _front() if g.lands[_front()].owner == 0 else NOWHERE
-	_fight.bait = Vector2.INF
 	guarded = _bare() if s["do"] == "guard" else 0
 	var n := 0
 	for card: String in s.get("spawn", []):
@@ -160,8 +159,6 @@ func _next() -> void:
 		elif s["do"] == "burn": # one fire is enough
 			g.units[-1].hp = minf(g.units[-1].hp, _fight.rules.cards["firestorm"].damage)
 		n += 1
-		if s["do"] == "burn":
-			_fight.bait = Vector2(there.x, there.y + 6)
 	if s.has("joy"):
 		Sound.play("medal")
 	elif step:
@@ -423,10 +420,7 @@ func _show_how() -> void:
 				_hand.turn_to(card)
 				_drag(_hand.spot_of(card), _place(_front()))
 		"burn":
-			for u in g.units:
-				if u.team == 1 and u.hp > 0:
-					_drag(_hand.spot_of("firestorm"), _on_screen(_fight.field.at(u.x, u.y) * Shapes.S))
-					break
+			_press(_hand.spot_of("firestorm"))
 		"aura":
 			for h: HandCard in g.hands[0]:
 				if _fight.rules.cards[h.card].aura and h.ready <= g.tick:

@@ -114,7 +114,10 @@ func _deal(tribe: String, mine: Array, levels: Dictionary, most: int, goal: floa
 	for id: String in mine:
 		var c := _rules.cards[id]
 		var card := id
-		if not c.spell or c.aura: # everybody has the firestorm
+		if c.is_attack(): # everybody has one
+			var all := _rules.attacks(_rules.units).filter(func(other: String) -> bool: return not other in list["hand"])
+			card = all[dice.randi() % all.size()]
+		else:
 			var want := clampi(_packs.grade(id) - (1 if dice.randf() < float(data["plain"]) else 0), 0, most)
 			card = _like(id, tribe, want, list["hand"] + list["charms"] + list["lands"], most, dice, way if dice.randf() < pure else "")
 		(list["lands" if c.land else "charms" if c.aura else "hand"] as Array).append(card)

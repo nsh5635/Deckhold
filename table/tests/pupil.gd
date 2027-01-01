@@ -31,17 +31,12 @@ static func act(coach: Coach, g: MatchSim, hand: HandView) -> void:
 		"gain":
 			hand.land_asked.emit(coach._front())
 		"burn":
-			for u in g.units:
-				if u.team == 1 and u.hp > 0:
-					g.play(0, slot(g, "firestorm"), u.x, u.y)
-					return
+			g.play(0, slot(g, "firestorm"), 0, 0)
 		"aura":
 			for i in g.hands[0].size():
 				var c := g.rules.cards[g.hands[0][i].card]
-				if c.aura:
-					for u in g.units:
-						if u.team == 0 and g.play(0, i, u.x, u.y):
-							return
+				if c.aura and not g.play(0, i, 0, 0):
+					return
 
 
 static func slot(g: MatchSim, card: String) -> int:

@@ -36,6 +36,8 @@ var field := Field.new()
 var faces: CardFaces
 var camera: CameraRig
 var fx := Fx.new()
+var _magic: MagicShow
+var _wide_until: float ## magic works on the whole table: until then nothing is seen from nearby
 var world := Node3D.new() ## measured in body heights
 var game: MatchSim
 var playing := false ## a person holds the jade cards; otherwise two computer players
@@ -56,7 +58,6 @@ var teaches := false: ## one of the first matches: our castle cannot fall, and t
 	set(on):
 		teaches = on
 		camera.fixed = on
-var bait := Vector2.INF ## where the spell of a lesson falls
 var foe_stands := false ## and theirs waits for the last step
 var foe_waits := false ## and the other side waits until its lesson begins
 
@@ -79,7 +80,6 @@ var _deck_hp: Array[float] = [1.0, 1.0]
 var _deck_was: Array[float] = [0.0, 0.0]
 var _aim: MeshInstance3D
 var _home: MeshInstance3D
-var _spot: MeshInstance3D ## the inner ring of a spell, closing in
 var _air: float
 var _word_at: float ## when the effects on the units are looked at again
 var _words: Array[Array] = [] ## the last words over units: when, where and which
@@ -104,11 +104,12 @@ func _ready() -> void:
 	world.scale = Vector3.ONE * S
 	add_child(world)
 	add_child(fx)
+	_magic = MagicShow.new(self)
+	add_child(_magic)
 	_bodies = UnitLibrary.read_all()
 	_make_slips()
 	_make_bars()
 	_aim = _make_ring(Color("a8ffd8"))
-	_spot = _make_ring(Color("ffe08a"))
 	_home = _make_ring(Color("d8ffef"))
 	_home.scale = Vector3.ONE * 1.36
 
@@ -202,6 +203,7 @@ func _clear() -> void:
 		_traps[id].queue_free()
 	_traps.clear()
 	fx.clear()
+	_magic.clear()
 	for s in _slips:
 		s.t = 9
 		s.node.visible = false
@@ -218,7 +220,6 @@ func _clear() -> void:
 	held_card = ""
 	teaches = false
 	foe_stands = false
-	bait = Vector2.INF
 	foe_waits = false
 	_looked = -99
 	_joined = [{}, {}]
@@ -363,7 +364,7 @@ func look_again() -> void:
 
 ## Now and then a great skill is seen from nearby, for a moment and a little slower
 func _look_near(card: String, x: float, y: float) -> void:
-	if not playing or not zooms or still or held_card or finale or now - _looked < 11 or Packs.grade_of(card) < 2:
+	if not playing or not zooms or still or held_card or finale or now < _wide_until or now - _looked < 11 or Packs.grade_of(card) < 2:
 		return
 	_looked = now
 	camera.dash(field.on(x, y) * S + Vector3(0, 0.35, 0))
@@ -466,13 +467,13 @@ func _show(e: Dictionary) -> void:
 			if teaches and e.get("team", 1) == 0: # who learns it always sees it from nearby
 				camera.dash(field.on(e["x"], e["y"]) * S + Vector3(0, 0.35, 0))
 				sound("focus")
-			_show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
+			show_fire(field.on(e["x"], e["y"]), e["r"] / 100 / S)
 		"breath":
 			_show_breath(e)
 		"burn":
 			fx.breath.blaze(field.on(e["x"], e["y"]), e["r"] / 100 / S, "goblin", e["time"])
 		"bolt":
-			_show_bolt(field.on(e["x"], e["y"]))
+			show_bolt(field.on(e["x"], e["y"]))
 		"leap":
 			_show_leap(field.on(e["x"], e["y"]) + Vector3(0, 0.45, 0), field.on(e["tx"], e["ty"]) + Vector3(0, 0.45, 0))
 		"spring":
@@ -496,7 +497,14 @@ func _show(e: Dictionary) -> void:
 		"draw":
 			_draw_card(e["card"], e["team"])
 		"aura":
-			_show_aura(field.on(e["x"], e["y"]))
+			if not e.has("id"): # those of magic come with it
+				show_blessing(field.on(e["x"], e["y"]), Color("ffd873"))
+				sound("bless")
+		"cast":
+			_wide_until = now + rules.cast / float(Rules.TPS) + 1.8
+			camera.stop_dash()
+		"magic":
+			_magic.play(rules.cards[e["card"]], e["hit"])
 		"rush", "overtime":
 			_props.blow(e["type"] == "overtime")
 	if playing:
@@ -606,7 +614,7 @@ func _show_breath(e: Dictionary) -> void:
 
 
 ## Lightning from the clouds over the hill
-func _show_bolt(p: Vector3) -> void:
+func show_bolt(p: Vector3) -> void:
 	sound("thunder")
 	var to := p + Vector3(0, 0.4, 0)
 	var from := to + Vector3(randf_range(-0.8, 0.8), 5, -1.0)
@@ -855,24 +863,26 @@ func _show_nest(place: Rules.Place) -> void:
 	fx.jolt(0.035)
 
 
-func _show_aura(p: Vector3) -> void:
-	sound("bless")
-	fx.flair.circle(p, Color("ffd873"), 1.9, 1.3, 2.4)
-	fx.flair.pillar(p, Color("ffdf8a"), 0.42, 2.4, 0.9)
-	fx.flair.flash(p + Vector3(0, 0.6, 0), Color("ffe9a8"), 2.4, 0.4)
-	fx.ring(p, 2.4, -3.4, 0.55, Color("fff0b8"))
-	fx.ring(p, 0.5, 2.2, 0.8, Color("ffd873"))
-	fx.burst(p + Vector3(0, 0.4, 0), 18, 1.6, Fx.STAR, [Color("fff3c4"), Color("ffd873")], 0.13, 0.9, 0, 2)
-	for i in 30: # a column of light that winds upwards
+func show_blessing(p: Vector3, color: Color, full := true) -> void:
+	var pale := color.lightened(0.6)
+	fx.flair.circle(p, color, 1.9, 1.3, 2.4)
+	fx.ring(p, 2.4, -3.4, 0.55, pale)
+	fx.ring(p, 0.5, 2.2, 0.8, color)
+	if not full:
+		return
+	fx.flair.pillar(p, color, 0.42, 2.4, 0.9)
+	fx.flair.flash(p + Vector3(0, 0.6, 0), pale, 2.4, 0.4)
+	fx.burst(p + Vector3(0, 0.4, 0), 12, 1.6, Fx.STAR, [pale, color], 0.13, 0.9, 0, 2)
+	for i in 20: # a column of light that winds upwards
 		var a := i * 0.7
-		fx.spark(p + Vector3(cos(a) * 0.42, i * 0.03, sin(a) * 0.42), Fx.STAR if i % 3 else Fx.PUFF, Color("fff3c4") if i % 2 else Color("ffc24a"),
+		fx.spark(p + Vector3(cos(a) * 0.42, i * 0.03, sin(a) * 0.42), Fx.STAR if i % 3 else Fx.PUFF, pale if i % 2 else color,
 			0.12, 0.7 + i * 0.015, Vector3(-sin(a) * 0.5, 2.1, cos(a) * 0.5), 0, 0.6, 0, 3)
 
 
 ## Stars fall on the place that was chosen, then it burns
-func _show_fire(p: Vector3, r: float) -> void:
+func show_fire(p: Vector3, r: float, small := false) -> void:
 	fx.flair.circle(p, Color("ff6a2a"), r * 2.3, 1.5, 1.6)
-	for i in 6:
+	for i in 2 if small else 6:
 		var a := i * TAU / 5
 		var to := p + (Vector3(cos(a), 0, sin(a)) * r * 0.62 if i else Vector3.ZERO)
 		var late := 0.07 * i if i else 0.0
@@ -883,10 +893,10 @@ func _show_fire(p: Vector3, r: float) -> void:
 				fx.dust(to, 5, 1.2)
 				fx.burst(to, 12, 2.8, Fx.PUFF, [Color("ffb43c"), Color("ff7a2a"), Color("ffe08a")], 0.12, 0.6, 0, 1, 5))
 	sound("fire")
-	after(0.34, _burn_down.bind(p, r))
+	after(0.34, _burn_down.bind(p, r, 0.5 if small else 1.0))
 
 
-func _burn_down(p: Vector3, r: float) -> void:
+func _burn_down(p: Vector3, r: float, much: float) -> void:
 	fx.flair.flash(p + Vector3(0, 0.4, 0), Color("ff9a40", 0.7), r * 3.6, 0.45)
 	fx.flair.pillar(p, Color("ff8a2c"), r * 0.7, 3.4, 0.7)
 	fx.crack(p, r * 1.9, 0.1, 3)
@@ -894,12 +904,12 @@ func _burn_down(p: Vector3, r: float) -> void:
 	fx.jolt(0.05)
 	var fire: Array[Color] = [Color("ff7a2a"), Color("ffb43c"), Color("ffe08a"), Color("e0482a")]
 	var smoke: Array[Color] = [Color("6b5560"), Color("8a7078")]
-	for i in ceili(46 * fx.flair.calm):
+	for i in ceili(46 * much * fx.flair.calm):
 		var a := randf() * TAU
 		var d := sqrt(randf()) * r
 		fx.spark(p + Vector3(cos(a) * d, 0.1, sin(a) * d), Fx.PUFF, fire.pick_random(), randf_range(0.16, 0.42), randf_range(0.35, 0.9),
 			Vector3(0, randf_range(1, 3.4), 0), -0.2, 1.4, 0, 3)
-	for i in 14:
+	for i in int(14 * much):
 		fx.spark(p + Vector3(randf_range(-r, r) * 0.6, 0.3, randf_range(-r, r) * 0.6), Fx.PUFF, smoke.pick_random(), 0.3, randf_range(0.8, 1.5),
 			Vector3(0, randf_range(0.7, 1.5), 0), 0.7, 1, 0, 0, 0.45)
 	for i in 18:
@@ -1010,7 +1020,7 @@ func _draw_card(card: String, team: int) -> void:
 func _reveal(e: Dictionary) -> float:
 	var grade := Packs.grade_of(e["card"])
 	if playing and not finale and Flight.flies(e["card"]):
-		return _send_round(e, FIRST_CARD[grade])
+		return _send_round(e, Flight.data()["rise"]["long"] - 0.3 if Flight.rises(e["card"]) else FIRST_CARD[grade])
 	if not playing or e["team"] or finale or not teaches and (grade < 2 or not zooms or still or held_card):
 		return 0
 	var wait := FIRST_CARD[grade]
@@ -1018,7 +1028,7 @@ func _reveal(e: Dictionary) -> float:
 	_looked = now
 	_reveals_until = now + wait + 0.4
 	after(wait + 0.12, func() -> void:
-		if not finale and (teaches or not still):
+		if not finale and now > _wide_until and (teaches or not still):
 			camera.dash(at, 1.9 if teaches else 1.2)
 			sound("focus"))
 	for f in fighters:
@@ -1033,7 +1043,8 @@ func _reveal(e: Dictionary) -> float:
 ## A dragon does not simply fall: after its large card it flies round the table and through the sky, and only then it lands
 func _send_round(e: Dictionary, wait: float) -> float:
 	var who: Array[Fighter] = fighters.filter(func(f: Fighter) -> bool: return f is Actor and f.u and f.team == e["team"] and f.u.card == e["card"] and f.age == 0)
-	if not who:
+	if not who: # its model is not here yet
+		_held_until = now + (wait if Flight.rises(e["card"]) else 0.0)
 		return wait
 	var f := who[0]
 	var down := wait + Flight.long()
@@ -1044,7 +1055,7 @@ func _send_round(e: Dictionary, wait: float) -> float:
 	f.flight = Flight.new(self, f, f.spot + Vector3(0, f.lift, 0), camera.rim())
 	after(wait, func() -> void: f.visible = f.u != null)
 	after(down - 0.3, func() -> void:
-		if e["team"] == 0 and not finale and (teaches or zooms and not still and not held_card):
+		if e["team"] == 0 and not finale and now > _wide_until and (teaches or zooms and not still and not held_card):
 			camera.dash(f.spot * S + Vector3(0, 0.6, 0), 1.9 if teaches else 1.3)
 			sound("focus"))
 	after(down, func() -> void: _show_landing(f.spot, rules.cards[f.card].tribe))
@@ -1227,24 +1238,13 @@ func lit(n: int) -> bool:
 func _run_aim() -> void:
 	_home.visible = playing and (lit(Rules.OWN_DECK) or game.landless(0))
 	(_home.material_override as ShaderMaterial).set_shader_parameter("edge", Color(Color("d8ffef"), 0.45 + 0.45 * sin(now * 5)))
-	_aim.visible = held_card and held_at != Vector2.INF
-	_spot.visible = false
+	_aim.visible = held_card and held_at != Vector2.INF and not rules.cards[held_card].is_magic()
 	if not _aim.visible:
 		return
 	var c := rules.cards[held_card]
-	var u := game.aura_at(0, held_at.x, held_at.y) if c.aura else null
-	var p := field.on(u.x, u.y) if u else field.on(held_at.x, held_at.y)
-	var r := c.radius / 100 if c.spell else 0.5 if c.land else u.r / 100 + 0.14 if u else 0.2 if c.aura else 0.26
-	_aim.position = p * S + Vector3(0, 0.03, 0)
-	_aim.scale = Vector3.ONE * r * 2 * (1 + 0.03 * sin(now * 6))
-	_spot.visible = c.spell and not c.aura
-	_spot.position = _aim.position
-	_spot.scale = Vector3.ONE * r * (1.25 - 0.5 * fmod(now * 0.9, 1.0))
-	var color := Color("ff7a5a") if not held_ok else Color("ffb03c") if _spot.visible else Color("a8ffd8")
-	if _spot.visible:
-		for f in fighters: # who will be hit
-			if f.u and f.u.team == 1 and MatchSim.gap(f.u.x, f.u.y, held_at.x, held_at.y) <= c.radius + f.u.r and randf() < 0.35:
-				fx.spark(f.spot + Vector3(randf_range(-0.25, 0.25), 0.1, randf_range(-0.2, 0.2)), Fx.PUFF, Color("ffb43c"), 0.09, 0.5, Vector3(0, 2.2, 0))
+	_aim.position = field.on(held_at.x, held_at.y) * S + Vector3(0, 0.03, 0)
+	_aim.scale = Vector3.ONE * (0.5 if c.land else 0.26) * 2 * (1 + 0.03 * sin(now * 6))
+	var color := Color("a8ffd8") if held_ok else Color("ff7a5a")
 	(_aim.material_override as ShaderMaterial).set_shader_parameter("edge", color)
 	(_aim.material_override as ShaderMaterial).set_shader_parameter("fill", Color(color, 0.3))
 
@@ -1438,6 +1438,7 @@ func run(dt: float) -> void:
 	fx.shake = 0
 	camera.run(real)
 	fx.run(dt, camera.basis)
+	_magic.run(dt)
 	_lands.signs_on = not camera.fight and not camera.staged
 	_lands.warns = playing and game.winner < 0
 	_lands.aimed = game.node_at(held_at.x, held_at.y) if held_card and held_ok else -1
@@ -1468,3 +1469,11 @@ func _end(dt: float) -> void:
 func wear(back: Texture2D) -> void:
 	_lands.wear(back)
 	_props.wear(back)
+
+
+## Where a unit is seen on the screen, or INF
+func seen_at(id: int) -> Vector2:
+	for f in fighters:
+		if f.u and f.u.id == id:
+			return camera.on_screen((f.spot + Vector3(0, 0.35, 0)) * S)
+	return Vector2.INF

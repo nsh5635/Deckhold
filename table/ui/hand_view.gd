@@ -2,7 +2,7 @@ class_name HandView
 extends Control
 ## The player's cards and fingers: the units on a wheel, the middle one is the chosen one; lands, spells and
 ## enchantments lie in a row above it. A drag on the table moves the camera, a tap puts the chosen card there.
-## A tap on an enchantment puts it on the unit that needs it most; a chosen spell is aimed with the finger.
+## A tap on a magic card casts it at once: it works on the whole battlefield, and is gone.
 
 signal summon_asked(slot: int, at: Vector2) ## a legend was let go over the table: it comes only once
 signal land_asked(n: int) ## the small mark over a land was tapped
@@ -31,9 +31,8 @@ class Press:
 	var table: bool
 	var way: Way = Way.NONE
 	var over: bool ## the card is above the table
-	var eye: bool ## a chosen spell is being aimed on the table
 
-const WHY := {"over": "끝난 판이에요", "resting": "아직 쉬는 카드예요", "spent": "전설은 한 판에 한 번만 부를 수 있어요", "needs_unit": "우리 유닛 위에 놓아 주세요", "mana": "마나가 모자라요",
+const WHY := {"over": "끝난 판이에요", "resting": "아직 쉬는 카드예요", "spent": "한 판에 한 번만 쓰는 카드예요", "needs_ours": "전장에 우리 유닛이 있어야 해요", "needs_foe": "전장에 적이 있을 때 써 주세요", "mana": "마나가 모자라요",
 	"off_land": "땅 카드 위에 놓아 주세요", "not_ours_to_lay": "우리 쪽이나 가운데 빈 자리에 깔아 주세요",
 	"middle_locked": "가운데는 우리 땅이 2장일 때부터 깔 수 있어요", "same_land": "이미 같은 땅이에요", "not_ours": "차지한 땅에만 놓을 수 있어요"}
 
@@ -55,7 +54,6 @@ var _idea_worth: float
 var _idea_word: String
 var _idea_held: float ## seconds that it glows at least
 var _think: float
-var _helper: Bot ## knows which unit an enchantment does most for
 var _mana := ManaBar.new()
 var _info := HelpView.new()
 var _dial: float
@@ -115,7 +113,6 @@ func deal() -> void:
 	_slots.clear()
 	_fan.clear()
 	_row.clear()
-	_helper = Bot.new(_fight.game, 0, {"pause": 0})
 	_advisor = Advisor.new(_fight.game, 0)
 	_idea = -1
 	_dial = 0
@@ -148,10 +145,9 @@ func deal() -> void:
 		add_child(s)
 
 
-## What stands on a small card: "2/4" for an enchantment that costs more on another people
+## What stands on a small card
 func _price(c: CardDef) -> String:
-	var both := _fight.rules.aura_cost
-	return "" if c.land else "%d/%d" % both if c.aura and both[0] != both[1] else str(c.cost)
+	return "" if c.land else str(c.cost)
 
 
 func _stars(card: String) -> int:
@@ -164,7 +160,7 @@ func _draw() -> void:
 	Style.fade(self, Rect2(0, y + 30, size.x, high() - 30), Color(Style.COAL, 0.86), Color(Style.COAL, 0.97))
 	var x := _slot_box(_lands).position.x - 7 if _lands < _slots.size() else 0.0
 	if x > 0 and not ScreenFit.wide: # between the lands and the magic
-		draw_rect(Rect2(x, y + 12, 1, 40), Color(1, 1, 1, 0.2))
+		draw_rect(Rect2(x, y + 50, 1, 40), Color(1, 1, 1, 0.2))
 
 
 # ---- where everything lies
@@ -183,7 +179,7 @@ func _slot_box(i: int) -> Rect2:
 	var gap := 8.0 # before the first spell
 	var span := _span()
 	var wide := (span.y - span.x + 4 - gap) / maxi(1, _slots.size())
-	return Rect2(span.x + i * wide + (gap if i >= _lands else 0.0), top() + (54 if ScreenFit.wide else 8), wide - 5, SLOT)
+	return Rect2(span.x + i * wide + (gap if i >= _lands else 0.0), top() + (54 if ScreenFit.wide else 46), wide - 5, SLOT)
 
 
 func run(dt: float) -> void:
@@ -220,7 +216,7 @@ func run(dt: float) -> void:
 		var r := _slot_box(n)
 		var h: HandCard = _hand()[i]
 		var taken := _press and _press.way == Way.CARD and _press.card == i
-		var moved := taken and not _press.eye
+		var moved := taken
 		_slots[n].size = r.size
 		_slots[n].position = _press.at - Vector2(r.size.x / 2, 70) if moved else r.position
 		var up := _slots[n].call_(dt, i == _idea and not taken and not hushed, _idea_word)
@@ -230,10 +226,10 @@ func run(dt: float) -> void:
 		_slots[n].pivot_offset = r.size / 2
 		_slots[n].z_index = 70 if moved else 50 if i == _idea and not hushed else 0
 		_slots[n].visible = not (moved and _press.over)
-		_slots[n].show_state(maxi(0, h.ready - _fight.game.tick) / float(h.rest), mana < _def(i).cost, _chosen == i or taken)
+		_slots[n].show_state(0.0 if h.spent else maxi(0, h.ready - _fight.game.tick) / float(h.rest), mana < _def(i).cost, _chosen == i or taken, h.spent)
 	var asked := _press.card if _press and _press.way == Way.CARD else _chosen if _chosen >= 0 else _middle()
 	var span := _span()
-	_mana.position = Vector2(span.x, top() + (10 if ScreenFit.wide else 92))
+	_mana.position = Vector2(span.x, top() + (10 if ScreenFit.wide else 4))
 	_mana.size = Vector2(span.y - span.x, 34)
 	_mana.show_mana(mana, _def(asked).cost - (_hand()[asked] as HandCard).gift, dt, _fight.game.flow(), roundi((_fight.game.wealth(0) - 1) * 100))
 	_info.position = Vector2(span.x, top() + (-26 if ScreenFit.wide else 127))
@@ -277,7 +273,9 @@ func _advise(dt: float) -> void:
 
 
 func _why(word: String, i: int) -> String:
-	return Words.of("다른 종족이라 마나 %d가 들어요") % _fight.rules.aura_cost[1] if word == "mana_other_tribe" else WHY.get(word, word) if word else ""
+	if word == "spent" and _def(i).is_unit():
+		return "전설은 한 판에 한 번만 부를 수 있어요"
+	return WHY.get(word, word)
 
 
 ## Where the first land that is ready lies in the row, for the guide
@@ -324,32 +322,19 @@ func _help() -> void:
 	var i := held.card if held else _chosen if _chosen >= 0 else _middle()
 	var c := _def(i)
 	if held and held.over and _fight.held_at != Vector2.INF:
-		var u := g.aura_at(0, _fight.held_at.x, _fight.held_at.y) if c.aura else null
-		if u:
-			_info.tell(u.c.name, [["yes", c.name, HelpView.GREEN], ["mana", str(g.price(c, u)), HelpView.BLUE]])
-			return
 		var no := g.problem(0, i, _fight.held_at.x, _fight.held_at.y)
 		if no:
 			_info.tell("", [["no", _why(no, i), HelpView.RED]])
 			return
-		if c.spell and not c.aura:
-			var n := _caught(c)
-			_info.tell("", [["fire", Words.of("적 %d명") % n, HelpView.RED if n else HelpView.BLUE], ["hand", "손을 떼면 발사", HelpView.GOLD]])
+		if c.is_magic():
+			_info.tell("", [["hand", "손을 떼면 발사", HelpView.GOLD]] + HelpView.of(c))
 			return
-		if not c.aura:
-			_info.tell("", [["yes", "손을 떼면 놓기", HelpView.GREEN]] + HelpView.of(c))
-			return
+		_info.tell("", [["yes", "손을 떼면 놓기", HelpView.GREEN]] + HelpView.of(c))
+		return
 	if not g.lays[0] and not held and _chosen < 0:
 		_info.tell("", [["land", "땅 카드를 빈 자리로", HelpView.GREEN], ["hand", "끌어 놓기", HelpView.GOLD]])
 		return
 	_info.tell(c.name, HelpView.of(c))
-
-
-## How many foes stand where the spell is aimed
-func _caught(c: CardDef) -> int:
-	var at := _fight.held_at
-	return _fight.game.units.filter(func(u: Body) -> bool:
-		return u.team == 1 and u.hp > 0 and MatchSim.gap(u.x, u.y, at.x, at.y) <= c.radius + u.r).size()
 
 
 # ---- fingers
@@ -377,9 +362,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _down(finger: int, at: Vector2) -> void:
 	_fingers[finger] = at
 	if _press:
-		if _press.table or _press.eye:
-			_press.table = true
-			_press.eye = false
+		if _press.table:
 			_press.way = Way.CAMERA # a second finger: the camera, not a tap
 			_fight.held_at = Vector2.INF
 		return
@@ -401,20 +384,7 @@ func _down(finger: int, at: Vector2) -> void:
 				if d < best:
 					best = d
 					p.card = _fan[i]
-	elif _chosen >= 0 and _aimed(_chosen):
-		p.card = _chosen
-		p.way = Way.CARD
-		p.over = true
-		p.table = false
-		p.eye = true
 	_press = p
-	if p.eye:
-		_aim()
-
-
-## A spell that is chosen follows the finger over the table until it is let go
-func _aimed(i: int) -> bool:
-	return _def(i).spell and not _def(i).aura
 
 
 func _move(finger: int, at: Vector2) -> void:
@@ -438,9 +408,8 @@ func _move(finger: int, at: Vector2) -> void:
 		_dial_to = p.dial - d.x / _step()
 		_dial = _dial_to
 	elif p.way == Way.CARD:
-		if not p.eye:
-			_chosen = -1
-		p.over = at.y < top() + 6 or not p.slot and not p.eye and -d.y > FLICK # let go lower down it goes back into the hand
+		_chosen = -1
+		p.over = at.y < top() + 6 or not p.slot and -d.y > FLICK # let go lower down it goes back into the hand
 		_aim()
 
 
@@ -468,8 +437,8 @@ func _aim() -> void:
 
 ## Where a card that is held there would go: beside a land it slides to the nearest one where it may stay
 func _point(at: Vector2, i: int) -> Vector2:
-	if _fight.bait != Vector2.INF and _aimed(i): # the first fire hits, wherever it is let go
-		return _fight.bait
+	if _def(i).is_magic(): # it works everywhere
+		return Vector2.ZERO
 	var p := _fight.point(at)
 	while p == Vector2.INF and at.y < top(): # over the edge of the table
 		at.y += 30
@@ -480,7 +449,7 @@ func _point(at: Vector2, i: int) -> Vector2:
 func _put(i: int, at: Vector2) -> void:
 	if at == Vector2.INF:
 		return
-	if _def(i).once and not _fight.game.problem(0, i, at.x, at.y):
+	if _def(i).is_unit() and _def(i).once and not _fight.game.problem(0, i, at.x, at.y):
 		summon_asked.emit(i, at)
 		return
 	put_now(i, at)
@@ -511,21 +480,10 @@ func _say(text: String, good: bool = false) -> void:
 	_note_for = SAY
 
 
-## An enchantment finds its unit by itself
-func _bless(i: int) -> void:
-	_chosen = -1
-	var h: HandCard = _hand()[i]
-	if h.ready > _fight.game.tick:
-		_say(WHY["resting"])
-		return
-	var u := _helper.best_for(i)
-	if not u:
-		_say(Words.of("%s 받을 우리 유닛이 아직 없어요") % object(_def(i).name))
-		return
-	var no := _fight.game.problem(0, i, u.x, u.y)
-	_put(i, Vector2(u.x, u.y))
-	if not no:
-		_say(Words.of("%s에게 %s 걸었어요") % [Words.of(u.c.name), object(_def(i).name)], true)
+## Where the card of this hand slot lies, for what happens to it
+func place_of(slot: int) -> Rect2:
+	var n := _row.find(slot)
+	return Rect2(_slot_box(n).position, Vector2.ONE * minf(_slot_box(n).size.x, 48)) if n >= 0 else Rect2(_hub() - 20, top() + 200, 40, 56)
 
 
 ## 을 or 를, after how the word ends
@@ -552,8 +510,8 @@ func _up(finger: int, at: Vector2, lost: bool) -> void:
 		Way.CAMERA:
 			_fight.camera.let_go()
 		Way.NONE:
-			if p.slot and _def(p.card).aura:
-				_bless(p.card)
+			if p.slot and _def(p.card).is_magic():
+				put_now(p.card, Vector2.ZERO)
 			elif p.slot:
 				_chosen = -1 if _chosen == p.card else p.card
 			elif p.table and marks and marks.at(at):

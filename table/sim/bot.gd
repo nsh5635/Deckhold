@@ -54,6 +54,8 @@ func _rested(slot: int) -> bool:
 
 
 func _burn() -> bool:
+	if _g.rules.whole:
+		return _strike_all()
 	for slot in _g.hands[_team].size():
 		if _card(slot).id != "firestorm":
 			continue
@@ -79,8 +81,54 @@ func _burn() -> bool:
 	return false
 
 
+## Attack magic over the whole field, which comes only once: when it does much
+func _strike_all() -> bool:
+	for slot in _g.hands[_team].size():
+		var c := _card(slot)
+		if c.is_attack() and _rested(slot) and _g.mana[_team] >= c.cost and _pays(c) and not _g.play(_team, slot, 0, 0):
+			_next = _g.tick + _pause
+			return true
+	return false
+
+
+const LATE := 1600 ## from this tick on nobody waits for the best moment
+const SOON := 2000 ## and from this one on an enchantment is not kept any longer
+const MANY := 4 ## so many must be hit, or one less late in the match
+const WORTH := 1.6 ## lives that it takes, all shares added up, or LAST late in the match
+const LAST := 1.0
+const KIN := 2 ## so many own units at least must want an enchantment
+
+
+func _pays(c: CardDef) -> bool:
+	var late := _g.tick > LATE
+	var hit := _foes.filter(func(u: Body) -> bool: return not _g.has(u, "nullify"))
+	var worth := 0.0
+	for u: Body in hit:
+		worth += minf(1, c.damage / maxf(1, u.hp))
+	if c.slow or c.stun or c.root: # holding them is worth something too
+		worth += hit.filter(func(u: Body) -> bool: return u.atk != null).size() * 0.2
+	return hit.size() >= MANY - int(late) and worth >= (LAST if late else WORTH)
+
+
+## An enchantment for all its own units, which comes only once
+func _bless() -> bool:
+	for slot in _g.hands[_team].size():
+		var c := _card(slot)
+		if c.aura and _rested(slot) and _g.mana[_team] >= c.cost + (0 if _g.tick > LATE else 2) and _pleases(c) and not _g.play(_team, slot, 0, 0):
+			return true
+	return false
+
+
+func _pleases(c: CardDef) -> bool:
+	if _g.tick > SOON and _ours.size() > KIN and _ours.any(func(u: Body) -> bool: return u.target != null): # else it is never used
+		return true
+	return _ours.size() > KIN and _ours.filter(func(u: Body) -> bool: return _wants(c.id, u)).size() >= KIN - int(_g.tick > LATE)
+
+
 ## Enchantments, each where it does its work
 func _enchant() -> bool:
+	if _g.rules.whole:
+		return _bless()
 	for slot in _g.hands[_team].size():
 		var c := _card(slot)
 		if not c.aura or not _rested(slot):
@@ -94,24 +142,6 @@ func _enchant() -> bool:
 		if best and not _g.play(_team, slot, best.x, best.y):
 			return true
 	return false
-
-
-## The own unit that an enchantment does most for, for a person who only taps the card. Null: nobody can have it
-func best_for(slot: int) -> Body:
-	var c := _card(slot)
-	_ours.assign(_g.units.filter(func(u: Body) -> bool: return u.team == _team and u.hp > 0))
-	_foes.assign(_g.units.filter(func(u: Body) -> bool: return u.team != _team and u.hp > 0))
-	var best: Body = null
-	var most := -INF
-	for u in _ours:
-		var worth := (100 if _g.mana[_team] >= _g.price(c, u) else 0) + (40 if _wants(c.id, u) else 0) + (0 if _g.has(u, c.id) else 30) \
-			+ (20 if u.atk or u.target else 0) + (10 if u.c.tribe == c.tribe else 0) + (u.max_hp - u.hp if c.id in ["renew", "breath", "undying"] else u.hp) * 0.01
-		if worth > most:
-			most = worth
-			best = u
-	_ours.clear()
-	_foes.clear()
-	return best
 
 
 func _hitters(u: Body) -> int:

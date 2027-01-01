@@ -75,7 +75,11 @@ var radius: float
 var damage: float
 var aura: int
 var land: String
-var once: bool ## a legend: it comes only once in a match
+var once: bool ## a legend, or magic: it comes only once in a match
+var element: String ## of a spell: what it does to its card and to the table, for the eye
+var slow: int ## whom the spell hits is half as fast, walking and striking, for so many ticks
+var stun: int ## stands still for so many ticks
+var root: int ## is held in his place for so many ticks
 
 
 static func parse(card_id: String, d: Dictionary) -> CardDef:
@@ -148,6 +152,10 @@ static func parse(card_id: String, d: Dictionary) -> CardDef:
 	c.damage = float(d.get("dmg", 0))
 	c.aura = int(d.get("aura", 0))
 	c.land = d.get("land", "")
+	c.element = d.get("element", "")
+	c.slow = int(d.get("slow", 0))
+	c.stun = int(d.get("stun", 0))
+	c.root = int(d.get("root", 0))
 	c.set_attacks(d.get("attacks", []))
 	return c
 
@@ -160,3 +168,12 @@ func set_attacks(rows: Array) -> void:
 
 func is_unit() -> bool:
 	return hp > 0
+
+
+func is_magic() -> bool:
+	return spell or aura > 0
+
+
+## Attack magic, not an enchantment
+func is_attack() -> bool:
+	return spell and not aura

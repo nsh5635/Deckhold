@@ -89,7 +89,9 @@ const OF := {
 	"mask_mirror": [["magic", "멀리", VIOLET], ["two", "가장 센 적 베끼기", GOLD]],
 	"spider_queen": [["snare", "거미줄 1초", BLUE], ["two", "새끼 거미", VIOLET]],
 	"plague_doctor": [["magic", "멀리", VIOLET], ["drop", "적 회복 막기", RED]],
-	"firestorm": [["fire", "범위 피해 10", RED], ["hand", "눌러서 겨누기", BLUE]],
+	"firestorm": [["fire", "모든 적 20", RED]], "blizzard": [["fire", "모든 적 10", RED], ["slow", "8초 느리게", BLUE]],
+	"thunderstorm": [["bolt", "모든 적 12", VIOLET], ["clock", "2초 멈춤", BLUE]], "quake": [["burst", "모든 적 15", RED], ["snare", "4초 묶기", BLUE]],
+	"tornado": [["burst", "모든 적 10", RED], ["clock", "3초 멈춤", BLUE]],
 	"ward": [["bow", "활 막기", GREEN]], "nullify": [["fire", "주문 막기", GREEN], ["shield", "피해 -35%", GREEN]],
 	"steady": [["shield", "피해 -40%", GREEN], ["push", "안 밀림", BLUE]], "banner": [["flag", "같은 땅 모두", GOLD], ["sword", "+50%", RED]],
 	"breath": [["heart", "안 쓰러짐", GREEN]], "longshot": [["bow", "더 멀리", BLUE], ["sword", "+60%", RED]],
@@ -120,6 +122,7 @@ static func of(c: CardDef) -> Array:
 	if c.once:
 		all.append(["one", "한 판에 한 번", GOLD])
 	if c.aura:
+		all.push_front(["flag", "우리 모두", GOLD])
 		all.append(["clock", Words.of("%d초") % (c.aura / Rules.TPS), VIOLET])
 	return all
 

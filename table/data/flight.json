@@ -6,6 +6,8 @@
 	"come": 0.5,
 	"land": 0.8,
 	"fire": [2.6, 1.2],
+	"_rise": "카드를 찢고 나오는 연출(ui/dragon_rise.gd). out: 뛰쳐나옴, land: 내려섬, breath와 ends: 불의 시작과 끝, off: 날아오름, long: 모두 끝남. 그림은 units/<용>/rise.webp, 없으면 큰 카드만 보인다.",
+	"rise": {"out": 1.2, "land": 1.85, "breath": 2.55, "ends": 3.5, "off": 3.85, "long": 4.4},
 	"bank": 0.6,
 	"big": 1.65
 }

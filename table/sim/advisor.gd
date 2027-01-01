@@ -39,6 +39,8 @@ func _of_land(c: CardDef) -> Array:
 func _of_fire(c: CardDef) -> Array:
 	if _g.mana[_team] < c.cost:
 		return []
+	if _g.rules.whole:
+		return [3.0 + _foes.size(), "적 %d명에게!", _foes.size()] if _foes.size() >= 3 else []
 	var most := 0
 	for f in _foes:
 		if _g.node_at(f.x, f.y) >= 0:
@@ -47,6 +49,8 @@ func _of_fire(c: CardDef) -> Array:
 
 
 func _of_aura(c: CardDef) -> Array:
+	if _g.rules.whole:
+		return [4.0, "지금 딱 좋아요!"] if _g.mana[_team] >= c.cost and _pleases(c) else []
 	for u in _ours:
 		if _g.mana[_team] >= _g.price(c, u) and not _g.has(u, c.id) and _wants(c.id, u):
 			return [4.0 if u.c.tribe == c.tribe else 3.0, "지금 딱 좋아요!"]

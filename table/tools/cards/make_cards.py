@@ -69,14 +69,14 @@ ART.update({card: ("50% 0%/100%", f"{at}% 0%/cover") for card, at in {
     "trap_goblin": 50, "mask_mirror": 56, "spider_queen": 52, "plague_doctor": 50}.items()})
 # title and story, rules; the kinds of cards; between the kind and the people; the end of a sentence
 TONGUES = {
-    "ko": ("songmyung", "notosanskr", ("땅", "유닛", "부여마법", "스킬"), "."),
-    "en": ("songmyung", "notosanskr", ("Land", "Unit", "Enchantment", "Spell"), "."),
-    "ja": ("notoserifjp", "notosansjp", ("土地", "ユニット", "エンチャント", "スキル"), "。"),
-    "zh_CN": ("notoserifsc", "notosanssc", ("土地", "单位", "附魔", "技能"), "。"),
-    "zh_TW": ("notoseriftc", "notosanstc", ("土地", "單位", "附魔", "技能"), "。"),
-    "fr": ("songmyung", "notosanskr", ("Terrain", "Unité", "Enchantement", "Sort"), "."),
-    "es": ("songmyung", "notosanskr", ("Tierra", "Unidad", "Encantamiento", "Hechizo"), "."),
-    "de": ("songmyung", "notosanskr", ("Land", "Einheit", "Verzauberung", "Zauber"), ".")}
+    "ko": ("songmyung", "notosanskr", ("땅", "유닛", "부여마법", "공격 마법"), "."),
+    "en": ("songmyung", "notosanskr", ("Land", "Unit", "Enchantment", "Attack magic"), "."),
+    "ja": ("notoserifjp", "notosansjp", ("土地", "ユニット", "エンチャント", "攻撃魔法"), "。"),
+    "zh_CN": ("notoserifsc", "notosanssc", ("土地", "单位", "附魔", "攻击魔法"), "。"),
+    "zh_TW": ("notoseriftc", "notosanstc", ("土地", "單位", "附魔", "攻擊魔法"), "。"),
+    "fr": ("songmyung", "notosanskr", ("Terrain", "Unité", "Enchantement", "Magie d'attaque"), "."),
+    "es": ("songmyung", "notosanskr", ("Tierra", "Unidad", "Encantamiento", "Magia de ataque"), "."),
+    "de": ("songmyung", "notosanskr", ("Land", "Einheit", "Verzauberung", "Angriffszauber"), ".")}
 # the strips that hold words, as [y, height]: the same as in view/worded_face.gd
 CUT = {"full": [(34, 110), (586, 378)], "face": [(384, 146)]}
 OTHER = """

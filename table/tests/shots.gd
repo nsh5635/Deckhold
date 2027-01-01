@@ -557,26 +557,74 @@ func _shot_play() -> void:
 	_begin(0, "own", 24)
 
 
-## A chosen firestorm follows the finger
-func _shot_spell() -> void:
-	_begin(0, "human", 40)
-	var h: HandView = _main.hud._hand
-	h._chosen = h._row[2]
-	_main.fight.game.hands[0][h._chosen].ready = 0
-	h._down(0, Vector2(300, 620))
-	h._move(0, Vector2(310, 470))
-	_go(0.4)
+## Magic is cast: card:seconds,seconds,... one picture for each; "-" before the card: the other side casts it
+func _shot_cast(what: String) -> void:
+	var theirs := what.begins_with("-")
+	var card := what.trim_prefix("-").get_slice(":", 0)
+	_begin(0, "human", 22)
+	var g: MatchSim = _main.fight.game
+	for h: HandCard in g.hands[1] + g.hands[0]:
+		h.ready = MatchSim.NEVER
+	var side := 1 if theirs else 0
+	var slot := g.hands[side].find_custom(func(h: HandCard) -> bool: return _main.fight.rules.cards[h.card].is_attack() != (_main.fight.rules.cards[card].aura > 0) and _main.fight.rules.cards[h.card].is_magic())
+	g.hands[side][slot].card = card
+	if not theirs:
+		_main.hud._hand.deal()
+	g.hands[side][slot].ready = 0
+	g.hands[side][slot].spent = false
+	for i in 9: # a crowd on every land
+		var p: Rules.Place = _main.fight.rules.places[1 + i % 5]
+		g._add(1 if i % 3 or not _main.fight.rules.cards[card].aura else 0, _main.fight.game.hands[1][i % 3].card, 1 + i % 5, p.x - 30 + i * 7, p.y - 10 + i * 3)
+	for u in g.units:
+		u.hp = u.max_hp
+	_go(4)
+	_main.hud._entrance.hush()
+	_main.hud._spent.hush()
+	g.mana[side] = 10
+	_main.hud._spent.prepare([card])
+	print("cast: ", g.play(side, slot, 0, 0), " on ", g.reached(side, _main.fight.rules.cards[card]).size())
+	RenderingServer.render_loop_enabled = true
+	var t := 0.0
+	for s: String in what.get_slice(":", what.get_slice_count(":") - 1).split(","):
+		while t < float(s):
+			_main.fight.run(1 / 30.0)
+			_main.hud._process(1 / 30.0)
+			t += 1 / 30.0
+			RenderingServer.render_loop_enabled = t > float(s) - 0.5 # what came before is not drawn: that takes long
+			if RenderingServer.render_loop_enabled:
+				await RenderingServer.frame_post_draw
+			else:
+				await process_frame
+		root.get_texture().get_image().save_png("%s/cast_%s_%03d.png" % [_to, card, int(float(s) * 100)])
 
 
-## A tap on an enchantment
-func _shot_aura() -> void:
+## A dragon leaps out of its card: leap_out:<tribe>:<seconds, seconds ...>
+func _shot_leap_out(what: String) -> void:
 	_begin(0, "human", 12)
-	var h: HandView = _main.hud._hand
-	_main.fight.game.hands[0][h._row[3]].ready = 0
-	h._down(0, h._slot_box(3).get_center())
-	h._up(0, h._slot_box(3).get_center(), false)
-	print(h._note)
-	_go(0.25)
+	_go(1)
+	_main.hud._entrance.hush()
+	var tribe := what.get_slice(":", 0)
+	var g: MatchSim = _main.fight.game
+	_main.hud._entrance._faces.ask("dragon_" + tribe, "full")
+	_main.fight._cast([["dragon_" + tribe]] + g.hands.map(func(h: Array) -> Array: return h.map(func(c: HandCard) -> String: return c.card)))
+	g.hands[0][0].card = "dragon_" + tribe
+	g.hands[0][0].ready = 0
+	_main.hud._hand.deal()
+	g.mana[0] = 10
+	print("leaps out: ", g.play(0, 0, 160, 430))
+	RenderingServer.render_loop_enabled = true
+	var t := 0.0
+	for s: String in what.get_slice(":", 1).split(","):
+		while t < float(s):
+			_main.fight.run(1 / 30.0)
+			_main.hud._process(1 / 30.0)
+			t += 1 / 30.0
+			RenderingServer.render_loop_enabled = t > float(s) - 0.5
+			if RenderingServer.render_loop_enabled:
+				await RenderingServer.frame_post_draw
+			else:
+				await process_frame
+		root.get_texture().get_image().save_png("%s/rise_%s_%03d.png" % [_to, tribe, int(float(s) * 100)])
 
 
 ## One land is being taken from the player, another has just been won

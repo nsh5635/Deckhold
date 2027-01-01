@@ -18,6 +18,8 @@ var _name: String
 var _grade: int
 var _team: int
 var _t: float
+var _rise: DragonRise ## a dragon leaps out of its card
+var _long: float
 var _dust: Array[Vector3] = [] ## angle, how fast, how large
 
 
@@ -31,6 +33,8 @@ func _init(faces: CardFaces, packs: Packs, rules: Rules, me: Profile) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	visible = false
+	_rise = DragonRise.new(faces)
+	add_child(_rise)
 
 
 ## Gives back how long it will be seen: 0 for a common card, and for a merely rare one of the other side
@@ -45,6 +49,11 @@ func play(card: String, team: int) -> float:
 	_faces.ask(card, "full")
 	_name = _rules.cards[card].name
 	_t = 0
+	_rise.hush()
+	_long = LONG[g]
+	if DragonRise.has(card):
+		_rise.play(_rules.cards[card], team)
+		_long = _rise.long()
 	_dust.clear()
 	for i in g * 14:
 		_dust.append(Vector3(randf() * TAU, randf_range(0.5, 1.3), randf_range(2, 5)))
@@ -52,13 +61,14 @@ func play(card: String, team: int) -> float:
 	Sound.play(SOUND[g])
 	if team == 0:
 		_buzz.play(BUZZ[g])
-	return LONG[g]
+	return _long
 
 
 func hush() -> void:
 	visible = false
 	_face = null
 	_card = ""
+	_rise.hush()
 
 
 func run(dt: float) -> void:
@@ -70,14 +80,15 @@ func run(dt: float) -> void:
 		if large:
 			_face = large
 			_card = ""
-	if _t >= LONG[_grade]:
+	_rise.run(dt)
+	if _t >= _long:
 		hush()
 		return
 	queue_redraw()
 
 
 func _draw() -> void:
-	var k := _t / LONG[_grade]
+	var k := _t / _long
 	var come := 1 - pow(1 - clampf(_t / 0.2, 0, 1), 3)
 	var leave := smoothstep(0.68, 1, k)
 	var seen := come * (1 - leave)
@@ -92,6 +103,9 @@ func _draw() -> void:
 				PackedColorArray([Color(light, 0.5 * seen), Color(light, 0), Color(light, 0)]))
 	var high: float = minf(HIGH[_grade], (size.y - HandView.high()) * 0.68) * (1.0 if _team == 0 else 0.8)
 	Goth.light(self, c, high * (0.85 + 0.35 * k), (0.55 + 0.4 * exp(-_t * 5)) * seen, light)
+	if _rise.visible:
+		_write(c.y + minf(HIGH[_grade], (size.y - HandView.high()) * 0.68) * 0.56 + 18, c.x, light, smoothstep(1.9, 2.2, _t) * (1 - leave))
+		return
 	for q in _dust:
 		var way := q.y * (1 - exp(-_t * 3.2)) * high * 0.85
 		draw_circle(c + Vector2.from_angle(q.x) * way + Vector2(0, _t * _t * 26), q.z * (1 - k), Color(light.lightened(0.35), seen), true, -1, true)
@@ -102,9 +116,12 @@ func _draw() -> void:
 		draw_style_box(Style.box(Color(light, 0.16 * seen), 16 + i * 5), r.grow(4 + i * 5))
 	if _face:
 		draw_texture_rect(_face, r, false, Color(1, 1, 1, seen).lerp(Color(2, 2, 2, seen), exp(-_t * 9)))
-	var y := c.y + high * 0.56 + 18
+	_write(c.y + high * 0.56 + 18, c.x, light, seen)
+
+
+func _write(y: float, x: float, light: Color, seen: float) -> void:
 	var grade: String = Words.of(_packs.grades[_grade]["name"])
 	Style.fade(self, Rect2(0, y - 34, size.x, 34), Color(0, 0, 0, 0), Color(0.02, 0.01, 0.04, 0.85 * seen))
 	Style.fade(self, Rect2(0, y, size.x, 74), Color(0.02, 0.01, 0.04, 0.85 * seen), Color(0, 0, 0, 0))
-	Style.write(self, grade if _team == 0 else Words.of("상대의 %s 카드") % grade, Vector2(c.x, y), 16 + _grade * 2, Color(light, seen), 0.5, 1)
-	Goth.serif(self, _name, Vector2(c.x, y + 28 + _grade * 2), Style.fit(_name, 20 + _grade * 4, size.x - 210, Goth.SERIF), Color(Style.CREAM, seen))
+	Style.write(self, grade if _team == 0 else Words.of("상대의 %s 카드") % grade, Vector2(x, y), 16 + _grade * 2, Color(light, seen), 0.5, 1)
+	Goth.serif(self, _name, Vector2(x, y + 28 + _grade * 2), Style.fit(_name, 20 + _grade * 4, size.x - 210, Goth.SERIF), Color(Style.CREAM, seen))

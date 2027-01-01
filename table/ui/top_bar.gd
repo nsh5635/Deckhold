@@ -242,7 +242,7 @@ func run(dt: float) -> void:
 		_auto.position = Vector2(_eye.position.x - AutoButton.SIZE.x - 22, 9)
 		_lie.position = Vector2(_pause.position.x + 54, 9)
 	else:
-		_auto.position = Vector2(size.x - AutoButton.SIZE.x - 14, size.y - HandView.high() - AutoButton.SIZE.y - 8)
+		_auto.position = Vector2(size.x - AutoButton.SIZE.x - 14, size.y - HandView.high() - AutoButton.SIZE.y - 20)
 		_lie.position = Vector2(14, _auto.position.y)
 	for team in 2:
 		var part := maxf(0, g.decks[team].hp / g.decks[team].max_hp)

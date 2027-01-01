@@ -36,6 +36,15 @@ static func flies(card: String) -> bool:
 	return card in data()["cards"]
 
 
+## The painting of it that leaps out of its card; the public repository has none
+static func painting(card: String) -> String:
+	return "res://units/%s/rise.webp" % card
+
+
+static func rises(card: String) -> bool:
+	return flies(card) and ResourceLoader.exists(painting(card))
+
+
 static func long() -> float:
 	var d := data()
 	return d["table"]["time"] + d["sky"]["time"] + d["land"]

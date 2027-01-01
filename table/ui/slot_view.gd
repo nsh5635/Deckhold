@@ -8,6 +8,7 @@ var _small: String
 var _part: float
 var _poor: bool
 var _on: bool
+var _gone: bool ## used up: only its place is left
 var _stars: int ## of its level
 var _picture: Texture2D
 var _lines: PackedStringArray
@@ -32,12 +33,13 @@ func _init(c: CardDef, small: String, stars: int = 0) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
-func show_state(part: float, poor: bool, on: bool) -> void:
-	if is_equal_approx(part, _part) and poor == _poor and on == _on:
+func show_state(part: float, poor: bool, on: bool, gone := false) -> void:
+	if gone == _gone and is_equal_approx(part, _part) and poor == _poor and on == _on:
 		return
 	_part = part
 	_poor = poor
 	_on = on
+	_gone = gone
 	queue_redraw()
 
 
@@ -57,6 +59,9 @@ func _draw() -> void:
 	if _up > 0:
 		_draw_call()
 	var r := Rect2(0, 0, size.x, minf(size.x, 48))
+	if _gone:
+		draw_style_box(Style.box(Color(0, 0, 0, 0.28), 11, Color(1, 1, 1, 0.10), 1), r)
+		return
 	var ready := _part <= 0 and not _poor
 	if _on:
 		draw_style_box(Style.box(Style.SKY, 13), r.grow(2.5))

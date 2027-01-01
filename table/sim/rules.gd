@@ -52,6 +52,8 @@ var middle_needs: int
 var middle_gift: float ## mana for whoever lays the middle; mana["gift"] is for the other lands
 var middle_draw: int ## every so many ticks the owner of the middle draws a card; 0 = never. Only in this table, not in the web rules
 var aura_cost: Array[int] = []
+var cast: int ## so many ticks the card is seen going to pieces before its magic works
+var whole: bool ## magic works on the whole battlefield, and every magic card only once
 var hand: int ## units and spells of a deck
 var charms: int ## its enchantments, at most
 var charms_least: int ## an own deck may have fewer of them, and so many more units
@@ -134,8 +136,10 @@ func _read(d: Dictionary) -> void:
 	greet = int(n["greet"])
 	level_gain = float(n["level_gain"])
 	slide = float(n["slide"])
+	whole = bool(n["whole"])
+	cast = int(n["cast"])
 	for id in cards:
-		cards[id].once = cards[id].is_unit() and int(n["once"]) > 0 and Packs.grade_of(id) >= int(n["once"])
+		cards[id].once = whole if cards[id].is_magic() else cards[id].is_unit() and int(n["once"]) > 0 and Packs.grade_of(id) >= int(n["once"])
 	all_fall = bool(n["all_fall"])
 	spread(USUAL)
 
@@ -194,7 +198,7 @@ func inside(n: int, x: float, y: float, margin: float = 0.0) -> bool:
 	return absf(x - p.x) <= p.w / 2 - margin and absf(y - p.y) <= p.h / 2 - margin
 
 
-## A deck of chance for one match, from these cards or from all: units and the firestorm, enchantments, if
+## A deck of chance for one match, from these cards or from all: units and attack magic, enchantments, if
 ## possible of peoples that are in it, lands, and as the last card one of the strong ones as a bonus
 func random_deck(from: Array = cards.keys()) -> Array[String]:
 	var all := units.filter(func(id: String) -> bool: return cards[id].is_unit() and id in from)
@@ -211,13 +215,18 @@ func random_deck(from: Array = cards.keys()) -> Array[String]:
 	some = some.filter(kin) + some.filter(func(id: String) -> bool: return not kin.call(id))
 	var earth := from.filter(func(id: String) -> bool: return cards[id].land != "")
 	earth.shuffle()
-	return with_lands(picked + ["firestorm"] + some.slice(0, charms) + [bonus], earth.slice(0, grounds))
+	return with_lands(picked + [attacks(from).pick_random()] + some.slice(0, charms) + [bonus], earth.slice(0, grounds))
+
+
+## The attack magic among these cards
+func attacks(from: Array) -> Array:
+	return from.filter(func(id: String) -> bool: return cards[id].is_attack())
 
 
 ## Whether these cards are enough for a deck of chance
 func can_chance(from: Array) -> bool:
 	var many := func(which: Callable) -> int: return from.filter(func(id: String) -> bool: return which.call(cards[id])).size()
-	return "firestorm" in from and many.call(func(c: CardDef) -> bool: return c.is_unit()) >= hand + 2 \
+	return not attacks(from).is_empty() and many.call(func(c: CardDef) -> bool: return c.is_unit()) >= hand + 2 \
 		and many.call(func(c: CardDef) -> bool: return c.is_unit() and c.cost >= 5) >= 1 and many.call(func(c: CardDef) -> bool: return c.is_unit() and c.cost <= 3) >= 4 \
 		and many.call(func(c: CardDef) -> bool: return c.aura > 0) >= charms and many.call(func(c: CardDef) -> bool: return c.land != "") >= grounds
 

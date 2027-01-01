@@ -14,6 +14,7 @@ var _decks: DeckView
 var _book := BookView.new()
 var _marks: LandMarks
 var _entrance: Entrance
+var _spent: SpentView
 var _card: CardSheet
 var _dark := ColorRect.new() ## behind the pages, so that one does not fade in over the table when another was there
 var _menus: Dictionary[String, MenuView] = {}
@@ -76,6 +77,10 @@ func _ready() -> void:
 	_marks = LandMarks.new(_fight)
 	_hand.marks = _marks
 	_entrance = Entrance.new(_fight.faces, packs, rules, me)
+	_spent = SpentView.new(_fight.faces)
+	_spent.where = _fight.seen_at
+	_spent.z_index = 90 # over the cards of the hand
+	_entrance.z_index = 90
 	_top = TopBar.new(_fight, me)
 	_coach = Coach.new(_fight, _hand, _marks)
 	_basics = RulesView.new(rules, _fight.faces)
@@ -90,7 +95,7 @@ func _ready() -> void:
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board = Board.new(_fight.camera.lens)
 	add_child(_board)
-	for c: Control in [_marks, _hand, _entrance, _top, _coach, _summon, _pause, _end, _ad]:
+	for c: Control in [_marks, _hand, _entrance, _top, _spent, _coach, _summon, _pause, _end, _ad]:
 		_board.add_child(c)
 	_ad.z_index = 120
 	Ads.stand_in(_ad)
@@ -183,17 +188,19 @@ func _process(dt: float) -> void:
 		_top.visible = not over
 		_marks.visible = false
 		_entrance.hush()
+		_spent.hush()
 	if _hand.visible:
-		_hand.hushed = _entrance.visible
+		_hand.hushed = _entrance.visible or _spent.visible
 		_hand.run(dt)
 	if _marks.visible:
 		_marks.run(dt)
 	if not get_tree().paused:
 		_entrance.run(dt)
+		_spent.run(dt)
 	if _top.visible:
 		_top.run(dt)
-		_top.tip.run(dt, _top.size, _coach.at >= 0 or _top.telling() or _entrance.visible or not _hand.live)
-		_coach.quiet = _fight.flying() or _fight.camera.dashing() or _top.telling() or _entrance.visible or not _hand.live
+		_top.tip.run(dt, _top.size, _coach.at >= 0 or _top.telling() or _entrance.visible or _spent.visible or not _hand.live)
+		_coach.quiet = _fight.flying() or _fight.camera.dashing() or _top.telling() or _entrance.visible or _spent.visible or not _hand.live
 		if not get_tree().paused:
 			_coach.run(dt)
 	_fight.still = _hand.busy()
@@ -299,6 +306,7 @@ func _show(sheet: Control) -> void:
 	_marks.visible = _fight.playing and not sheet
 	if _now:
 		_entrance.hush()
+		_spent.hush()
 	_watch.visible = not _fight.playing and not sheet
 	_coach.modulate.a = 0 # comes back by itself while the match runs
 	_hand.live = _fight.playing and not sheet
@@ -506,7 +514,9 @@ func _set_table() -> void:
 	_top.set_eye(false)
 	_top.fresh()
 	_entrance.hush()
+	_spent.hush()
 	_hand.deal()
+	_spent.prepare(_fight.game.hands[0].map(func(h: HandCard) -> String: return h.card).filter(func(id: String) -> bool: return _fight.rules.cards[id].is_magic()))
 
 
 ## One of the first matches, with cards that are lent for it
@@ -573,12 +583,27 @@ func _open_gift() -> void:
 func _enter(e: Dictionary) -> void:
 	var card := ""
 	match e["type"]:
-		"summon", "aura": # the fire itself must be seen
+		"cast": # magic shows its own card, and what becomes of it
+			_cast(e)
+			return
+		"summon":
 			card = e.get("card", "")
 		"lay":
 			card = "land_" + _fight.game.lands[e["n"]].kind
 	if card and e.get("team", -1) >= 0:
+		if DragonRise.has(card):
+			_spent.hush()
 		_top.wait = maxf(_top.wait, _entrance.play(card, e["team"]) * 0.8)
+
+
+func _cast(e: Dictionary) -> void:
+	var c := _fight.rules.cards[e["card"]]
+	var team: int = e["team"]
+	var from := _hand.place_of(e["slot"]) if team == 0 else Rect2(_top.size.x / 2 - 20, -60, 40, 56)
+	var ours := _fight.game.reached(team, c).map(func(u: Body) -> int: return u.id) if c.aura else []
+	_entrance.hush()
+	_spent.play(c, team, from, ours)
+	_top.wait = maxf(_top.wait, 3.2)
 
 
 func _change_eye() -> void:

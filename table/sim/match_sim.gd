@@ -18,6 +18,7 @@ const EGG := 240.0 ## health of the casket in which a lich waits
 
 ## What happened during the last step, for the view: Dictionaries with a "type"
 var events: Array[Dictionary] = []
+var casts: Array[Dictionary] = [] ## magic on its way: at which tick, whose, which card
 var rules: Rules
 var tick: int
 var table: Dictionary
@@ -220,7 +221,7 @@ func aura_at(team: int, x: float, y: float) -> Body:
 
 
 func price(c: CardDef, u: Body) -> int:
-	if not c.aura:
+	if not c.aura or rules.whole:
 		return c.cost
 	return rules.aura_cost[0 if u and u.c.tribe == c.tribe else 1]
 
@@ -270,6 +271,10 @@ func problem(team: int, slot: int, x: float, y: float) -> String:
 		return "spent"
 	if h.ready > tick:
 		return "resting"
+	if rules.whole and c.is_magic():
+		if reached(team, c).is_empty():
+			return "needs_ours" if c.aura else "needs_foe"
+		return "mana" if mana[team] < c.cost - h.gift else ""
 	var on := aura_at(team, x, y) if c.aura else null
 	if c.aura and not on:
 		return "needs_unit"
@@ -392,7 +397,10 @@ func play(team: int, slot: int, x: float, y: float) -> String:
 	if c.once:
 		h.spent = true
 		h.ready = NEVER
-	if c.aura:
+	if rules.whole and c.is_magic():
+		casts.append({"at": tick + rules.cast, "team": team, "card": h.card})
+		events.append({"type": "cast", "team": team, "card": h.card, "slot": slot})
+	elif c.aura:
 		_enchant(on, h.card, c, team)
 	elif c.spell:
 		for u in units:
@@ -415,6 +423,34 @@ func play(team: int, slot: int, x: float, y: float) -> String:
 				clampf(y, p.y - p.h / 2 + c.r, p.y + p.h / 2 - c.r))
 		events.append({"type": "summon", "x": x, "y": y, "team": team, "card": h.card})
 	return ""
+
+
+## Whom magic of this side works on: an enchantment on all its own units, an attack on all others
+func reached(team: int, c: CardDef) -> Array[Body]:
+	return units.filter(func(u: Body) -> bool: return u.hp > 0 and (u.team == team) == (c.aura > 0))
+
+
+## Magic over the whole battlefield
+func _cast(team: int, card: String, c: CardDef) -> void:
+	var all := reached(team, c)
+	var hit: Array[int] = []
+	for u in all:
+		hit.append(u.id)
+	events.append({"type": "magic", "team": team, "card": card, "hit": hit})
+	for u in all:
+		if c.aura:
+			_enchant(u, card, c, team)
+			continue
+		if has(u, "nullify"):
+			continue
+		_hurt(u, c.damage * might(team, card), "spell")
+		if c.slow and not _pure(u):
+			u.slowed = maxi(u.slowed, tick + c.slow)
+			u.dulled = maxi(u.dulled, tick + c.slow)
+		if c.stun:
+			u.stun = maxi(u.stun, c.stun)
+		if c.root:
+			_root(u, c.root)
 
 
 func _enchant(u: Body, card: String, c: CardDef, team: int) -> void:
@@ -1579,6 +1615,9 @@ func step() -> void:
 	if winner >= 0:
 		return
 	tick += 1
+	while casts and casts[0]["at"] <= tick:
+		var due: Dictionary = casts.pop_front()
+		_cast(due["team"], due["card"], rules.cards[due["card"]])
 	_gather()
 	if tick == rules.match_length + longer - rules.rush_time: # rushing() from here on
 		events.append({"type": "rush"})
