@@ -1318,6 +1318,7 @@ func _shot_arena(which: String) -> void:
 	if page == "meet":
 		for i in 50:
 			_main.hud._seek.run(0.05)
+			await process_frame # its pictures come meanwhile
 		await create_timer(0.3).timeout
 		return
 	_main.hud.begin()
