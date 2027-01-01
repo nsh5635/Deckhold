@@ -27,6 +27,7 @@ func _process(_dt: float) -> void:
 	var at := _eye.global_position
 	var a := _eye.project_position(Vector2.ZERO, 1) - at
 	_look.set_shader_parameter("eye", at)
+	_look.set_shader_parameter("whole", smoothstep(7.0, 11.0, at.length()))
 	_look.set_shader_parameter("corner", a)
 	_look.set_shader_parameter("across", _eye.project_position(Vector2(size.x, 0), 1) - at - a)
 	_look.set_shader_parameter("down", _eye.project_position(Vector2(0, size.y), 1) - at - a)

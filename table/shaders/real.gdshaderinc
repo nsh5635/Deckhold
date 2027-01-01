@@ -108,7 +108,7 @@ void fragment() {
 		vec3 m = texture(relief, at).rgb;
 		float big = noise(w.xz * 0.45) * 0.6 + noise(w.xz * 1.7) * 0.4;
 		alb *= mix(0.62, 1.2, big);
-		alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))) * vec3(1.05, 0.95, 0.85), 0.05) * vec3(1.15, 0.86, 0.60);
+		alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))) * vec3(1.05, 0.95, 0.85), 0.12) * vec3(0.88, 0.77, 0.60);
 		h = m.r * 0.05 / (3.0 + dot(w - CAMERA_POSITION_WORLD, w - CAMERA_POSITION_WORLD) * 0.03); rough = clamp(m.g * 0.7 + 0.25 + 0.2 * (big - 0.4), 0.4, 1.0);
 	}
 #elif KIND == 3

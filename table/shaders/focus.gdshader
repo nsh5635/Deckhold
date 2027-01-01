@@ -6,16 +6,21 @@ uniform vec3 corner; // the upper left corner of the picture, seen from the eye,
 uniform vec3 across;
 uniform vec3 down;
 uniform float blur = 1.0;
+uniform float whole = 1.0; // 0 from nearby, when those who fly stand before the far end of the room and must stay sharp
 const vec2 MAT = vec2(2.6, 4.6);
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void fragment() {
 	vec3 ray = corner + across * SCREEN_UV.x + down * SCREEN_UV.y;
-	float b = 1.0;
+	float b;
 	if (ray.y < -0.001) {
 		vec3 at = eye - ray * (eye.y / ray.y);
-		b = smoothstep(0.5, 4.5, length(max(abs(at.xz) - MAT, vec2(0.0))));
+		float beside = length(max(abs(at.xz) - MAT, vec2(0.0)));
+		b = smoothstep(0.5, 4.5, beside);
+		if (distance(at, eye) > length(eye)) b = smoothstep(1.2, 7.0, beside) * whole;
+	} else {
+		b = whole;
 	}
 	b *= blur * 0.0055 / SCREEN_PIXEL_SIZE.x;
 	vec3 c = texture(seen, SCREEN_UV).rgb;
