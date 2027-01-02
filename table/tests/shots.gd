@@ -330,6 +330,14 @@ func _shot_news() -> void:
 	await _page("news")
 
 
+func _shot_anew() -> void: ## only the trial version has it
+	var was := Trial.on
+	Trial.on = true
+	_main._make_anew()
+	Trial.on = was
+	await _page("anew")
+
+
 func _shot_settings() -> void:
 	await _page("settings")
 

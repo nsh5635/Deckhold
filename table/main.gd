@@ -47,6 +47,7 @@ func _ready() -> void:
 func _add_hud() -> void:
 	hud = Hud.new(fight)
 	hud.spoken.connect(speak, CONNECT_DEFERRED)
+	hud.emptied.connect(empty, CONNECT_DEFERRED)
 	add_child(hud)
 	if not net:
 		net = SignIn.new()
@@ -72,6 +73,16 @@ func renew() -> void:
 	_make_anew()
 	hud.menu()
 	hud.enter()
+
+
+## As on the first day. A record in the net stays there: this phone only no longer follows it
+func empty() -> void:
+	if net.cloud.who:
+		net.leave()
+	Keeper.drop(Profile.FILE)
+	Keeper.drop(Choice.FILE)
+	_make_anew()
+	hud.begin_day()
 
 
 func _make_anew() -> void:

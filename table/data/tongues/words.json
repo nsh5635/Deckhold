@@ -953,5 +953,11 @@
 "프레임 숫자 보기": ["Show frame rate", "フレーム数を表示", "显示帧率", "顯示幀率", "Afficher les images/s", "Mostrar fotogramas/s", "Bildrate anzeigen"],
 "전투 중 왼쪽 위에 1초에 몇 번 그리는지 보입니다": ["During a battle, top left: pictures per second", "戦闘中、左上に1秒あたりの描画数を表示します", "战斗中在左上角显示每秒绘制次数", "戰鬥中在左上角顯示每秒繪製次數", "En combat, en haut à gauche : images par seconde", "En combate, arriba a la izquierda: imágenes por segundo", "Im Kampf oben links: Bilder pro Sekunde"],
 "화면을 누르면 건너뜁니다": ["Tap the screen to skip", "画面をタップするとスキップします", "点击屏幕跳过", "點擊螢幕跳過", "Touchez l'écran pour passer", "Toca la pantalla para saltar", "Zum Überspringen tippen"],
-"시네마틱 다시보기": ["Watch cinematic", "ムービーを見る", "重看过场动画", "重看過場動畫", "Revoir le film", "Ver cinemática", "Film ansehen"]
+"시네마틱 다시보기": ["Watch cinematic", "ムービーを見る", "重看过场动画", "重看過場動畫", "Revoir le film", "Ver cinemática", "Film ansehen"],
+"처음부터 다시 하기": ["Start over", "最初からやり直す", "从头开始", "從頭開始", "Tout recommencer", "Empezar de cero", "Neu anfangen"],
+"기록을 지우고 튜토리얼부터 시작합니다": ["Erases progress, starts at the tutorial", "記録を消してチュートリアルから始めます", "清除记录，从教程开始", "清除記錄，從教學開始", "Efface tout et reprend au tutoriel", "Borra el progreso y vuelve al tutorial", "Löscht alles, beginnt beim Tutorial"],
+"처음부터 다시 할까요?": ["Start over?", "最初からやり直しますか？", "要从头开始吗？", "要從頭開始嗎？", "Tout recommencer ?", "¿Empezar de cero?", "Neu anfangen?"],
+"모두 지우고 시작": ["Erase all and start", "すべて消して始める", "全部清除并开始", "全部清除並開始", "Tout effacer et commencer", "Borrar todo y empezar", "Alles löschen, starten"],
+"기록을 그대로 둡니다": ["Keeps your progress", "記録はそのままです", "保留记录", "保留記錄", "Garde ta progression", "Conserva tu progreso", "Fortschritt bleibt"],
+"지운 기록은 되돌릴 수 없습니다": ["Erased progress cannot return", "消した記録は戻せません", "清除后无法恢复", "清除後無法恢復", "Impossible de revenir en arrière", "No se puede deshacer", "Nicht rückgängig zu machen"]
 }
