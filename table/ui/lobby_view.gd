@@ -54,6 +54,8 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	add_child(fan)
 	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["road", "트로피 길", "cup"], ["deck", "나의 군단", "cards"]]:
 		sides[row[0]] = RoundButton.new(row[2], row[1], func() -> void: go.emit(row[0]))
+	if OpeningView.has_film():
+		sides["film"] = RoundButton.new("play", "시네마틱 다시보기", func() -> void: go.emit("film"))
 	sides["season"] = Style.bare(func() -> void: go.emit("season"))
 	sides["season"].draw.connect(_paint_pass.bind(sides["season"]))
 	for b: Button in sides.values():
@@ -99,7 +101,10 @@ func _place() -> void:
 	var chips_at := 412 + low
 	var last := minf(352 + up, chips_at - 58) # their words end above the row of signs
 	(sides["event"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 8))
-	(sides["day"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 98))
+	var apart := 82.0 if "film" in sides else 90.0
+	(sides["day"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 8 - apart))
+	if "film" in sides:
+		(sides["film"] as RoundButton).put(Vector2(w / 2 - side + 41, last - 8 - apart * 2))
 	lay(sides["season"], Rect2(w / 2 + side - 86, last - 164, 82, 132))
 	var x := (w - 414) / 2
 	for i in chips.size():

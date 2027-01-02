@@ -27,3 +27,6 @@ __pycache__/
 *_mid.webp
 *_mid.webp.import
 /table/units/*/mid.webp*
+
+# The opening film is kept in the project folder, not here
+/table/art/scene/opening.ogv

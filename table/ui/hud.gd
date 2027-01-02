@@ -169,10 +169,7 @@ func _ready() -> void:
 
 ## The game was started: the film, and then on by itself
 func begin_day() -> void:
-	if OpeningView.has_film():
-		_open(_opening)
-	else:
-		enter()
+	enter()
 
 
 ## The lobby, but who is new learns the game first
@@ -336,14 +333,14 @@ func idle() -> bool:
 func _go(where: String) -> void:
 	match where:
 		"lobby":
-			if _now == _opening:
-				enter()
-			elif _now == _pack and me.parcel: # the first pack is taken, however one leaves it
+			if _now == _pack and me.parcel: # the first pack is taken, however one leaves it
 				_pack.done.emit()
 			else:
 				_open(_lobby)
 		"lesson":
 			teach(0)
+		"film":
+			_open(_opening)
 		"gift":
 			_open_gift()
 		"play":
@@ -581,6 +578,10 @@ func _onward() -> void:
 		_open(_seek)
 	elif _coach.at + 1 < Coach.many():
 		teach(_coach.at + 1)
+	elif not me.film and OpeningView.has_film(): # the first lesson is over: the story begins
+		me.film = true
+		me.keep()
+		_open(_opening)
 	else:
 		menu()
 

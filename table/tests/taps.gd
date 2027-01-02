@@ -79,6 +79,12 @@ func _learn(hud: Hud) -> void:
 		_is("lesson %d: every step was reached (%d) and it is won after %d s" % [n, hud._coach.step, _main.fight.game.tick / 20], hud._coach.step == Coach.lesson(n)["steps"].size() - 1 and _main.fight.game.winner == 0)
 		_is("lesson %d is done" % n, hud.me.lessons == n + 1 and hud.me.met == 0)
 		await _tap(hud._end._again)
+	if OpeningView.has_film(): # it is not in the repository
+		_is("then the film is shown", hud._now == hud._opening and hud._opening._player.is_playing() and hud.me.film)
+		await _tap(hud._opening)
+		_is("a finger that is still there does not end it", hud._now == hud._opening)
+		await create_timer(1.5).timeout
+		await _tap(hud._opening)
 	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
 	await _tap(hud._lobby.gift.tear)
 	_is("which is torn at once", hud._now == hud._pack and hud._pack._cards.size() == 16 and not hud._pack._wait)

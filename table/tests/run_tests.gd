@@ -40,6 +40,7 @@ func _initialize() -> void:
 	_check_arena(rules)
 	_check_trial(rules)
 	_check_frame_count()
+	_check_film()
 	_check_deeds()
 	_check_lessons(rules)
 	rules.land_mana = 0
@@ -950,6 +951,15 @@ func _check_greeting(rules: Rules) -> void:
 	g._hurt(a, 10, "arrow")
 	_ok(a.greets == 0 and a.stun == 0 and b.greets > g.tick, "a blow ends it for the one who is struck")
 	g.close()
+
+
+## The film fills a phone, and is not cut to pieces on a wide screen
+func _check_film() -> void:
+	var film := Vector2(720, 1280)
+	for screen: Vector2 in [Vector2(440, 956), Vector2(440, 782), Vector2(600, 800)]:
+		var r := OpeningView.room(film, screen)
+		_ok(r.encloses(Rect2(Vector2.ZERO, screen)) and minf(screen.x / r.size.x, screen.y / r.size.y) > 0.7, "the film fills %s" % screen)
+	_ok(Rect2(Vector2.ZERO, Vector2(1600, 900)).encloses(OpeningView.room(film, Vector2(1600, 900))), "the film stands whole on a wide screen")
 
 
 ## The pictures a second are told from the clock, and a pause is not taken for a slow phone

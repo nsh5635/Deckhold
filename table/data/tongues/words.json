@@ -951,5 +951,7 @@
 "최저 %d": ["lowest %d", "最低 %d", "最低 %d", "最低 %d", "minimum %d", "mínimo %d", "Minimum %d"],
 "화질 자동 낮춤 %d/%d": ["Picture lowered %d/%d", "画質を自動で低下 %d/%d", "画质自动降低 %d/%d", "畫質自動降低 %d/%d", "Image réduite %d/%d", "Imagen reducida %d/%d", "Bild vereinfacht %d/%d"],
 "프레임 숫자 보기": ["Show frame rate", "フレーム数を表示", "显示帧率", "顯示幀率", "Afficher les images/s", "Mostrar fotogramas/s", "Bildrate anzeigen"],
-"전투 중 왼쪽 위에 1초에 몇 번 그리는지 보입니다": ["During a battle, top left: pictures per second", "戦闘中、左上に1秒あたりの描画数を表示します", "战斗中在左上角显示每秒绘制次数", "戰鬥中在左上角顯示每秒繪製次數", "En combat, en haut à gauche : images par seconde", "En combate, arriba a la izquierda: imágenes por segundo", "Im Kampf oben links: Bilder pro Sekunde"]
+"전투 중 왼쪽 위에 1초에 몇 번 그리는지 보입니다": ["During a battle, top left: pictures per second", "戦闘中、左上に1秒あたりの描画数を表示します", "战斗中在左上角显示每秒绘制次数", "戰鬥中在左上角顯示每秒繪製次數", "En combat, en haut à gauche : images par seconde", "En combate, arriba a la izquierda: imágenes por segundo", "Im Kampf oben links: Bilder pro Sekunde"],
+"화면을 누르면 건너뜁니다": ["Tap the screen to skip", "画面をタップするとスキップします", "点击屏幕跳过", "點擊螢幕跳過", "Touchez l'écran pour passer", "Toca la pantalla para saltar", "Zum Überspringen tippen"],
+"시네마틱 다시보기": ["Watch cinematic", "ムービーを見る", "重看过场动画", "重看過場動畫", "Revoir le film", "Ver cinemática", "Film ansehen"]
 }

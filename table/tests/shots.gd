@@ -565,6 +565,12 @@ func _shot_play() -> void:
 	_begin(0, "own", 24)
 
 
+## The opening film after so many seconds
+func _shot_opening(at: String) -> void:
+	_main.hud._go("film")
+	await create_timer(float(at)).timeout
+
+
 ## The pictures a second in the corner, as on a phone that labours
 func _shot_frames() -> void:
 	_begin(0, "own", 24)
