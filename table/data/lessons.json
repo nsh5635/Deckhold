@@ -1,5 +1,5 @@
 {
-	"_": "처음 한 판의 튜토리얼: 소드마스터와 강철 용, 두 장만 내면 이긴다(2027-01-02). ours는 처음부터 놓인 우리 땅, full은 그 걸음에 채워 주는 마나. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, wall은 두 성의 체력(화면에는 10으로 나눈 수), more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기(drain은 그때 남기는 마나), bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기(joy는 잘했다는 빛), win 성 부수기. map은 rules.json의 맵, laid는 처음부터 놓인 상대 땅. guard는 적 하나가 빈 우리 땅에 들어오고, 멈춘 채로 유닛을 놓기를 기다림(stop, hold는 그때 할 말). take, guard, win이 아닌 걸음에서는 아무도 움직이지 않음. foe가 true인 걸음부터 상대가 카드를 냄. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. 그 판을 마치면 시작 팩(shop.json의 starter)을 엶.",
+	"_": "처음 한 판의 튜토리얼: 소드마스터와 강철 용, 두 장만 내면 이긴다(2027-01-02). ours는 처음부터 놓인 우리 땅, full은 그 걸음에 채워 주는 마나. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, wall은 두 성의 체력(화면에는 10으로 나눈 수), more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기(drain은 그때 남기는 마나), bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기(joy는 잘했다는 빛), win 성 부수기. map은 rules.json의 맵, laid는 처음부터 놓인 상대 땅. guard는 적 하나가 빈 우리 땅에 들어오고, 멈춘 채로 유닛을 놓기를 기다림(stop, hold는 그때 할 말). take, guard, win이 아닌 걸음에서는 아무도 움직이지 않음. foe가 true인 걸음부터 상대가 카드를 냄. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. 그 판을 마치면 영상 뒤 바로 로비로 감. 카드팩은 아레나에서 받음(2027-01-02).",
 	"reward": {"gold": 300, "gems": 10, "exp": 40},
 	"lessons": [
 		{

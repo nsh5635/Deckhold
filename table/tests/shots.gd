@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the game without playing it, to look at:
 ##   xvfb-run -s "-screen 0 880x1912x24" godot --path table --rendering-driver opengl3 --resolution 880x1912 -s tests/shots.gd -- <folder> [tongue=en] [name ...]
-## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked craft craft2 craft3 auto out own signed records altar gather2 burst2 common rare epic wait legend ten first rip:<hundredths of a second> breath:<tribe>[:<seconds after it began>] ladies:<cards with - between them>[:<seconds>]. Time is stepped by hand, so a slow computer gives the same picture.
+## Names: lobby lobby2 lobby3 spells lands5 turn gather shop army season account news settings tongue seek seek2 seek3 seek4 seek5:<deck> deck deck2 album album2 book grown unowned card sheet:<card> menu play drag spell aura alarm magic near fight goblin dark human pause end break leap won crack shards lost time extra chance lands lands6 wind fort thorn worldtree dragon only:<any land> board:<five lands with - between them> crowd:<the same> lesson:<which>.<step>[.<ticks more>[.<ticks after it goes near>]] hint bond castle castle2 name account2 shop3 middle ring mark entry entry2 entry3 words shop2 odds locked craft craft2 craft3 auto out own signed records altar gather2 burst2 common rare epic wait legend ten rip:<hundredths of a second> breath:<tribe>[:<seconds after it began>] ladies:<cards with - between them>[:<seconds>]. Time is stepped by hand, so a slow computer gives the same picture.
 
 var _main: Node
 var _to: String
@@ -230,20 +230,6 @@ func _moment(which: Callable, key: String = Packs.ANY) -> void:
 	v._wait = to == 0
 
 
-## The pack after the lessons, when all of its cards lie there
-func _shot_first() -> void:
-	_main.hud.choice.welcome()
-	_main.hud._open_gift()
-	var v: PackView = _main.hud._pack
-	v.modulate.a = 1
-	v.set_process(false)
-	await create_timer(0.8).timeout
-	v._wait = false
-	while v._t < v._over + 0.7:
-		v.run(0.05)
-		await create_timer(0.01).timeout
-
-
 ## One of the rules before the first lesson: basics:<page>.<seconds>
 func _shot_basics(what: String) -> void:
 	_main.hud.me.lessons = 0
@@ -253,12 +239,6 @@ func _shot_basics(what: String) -> void:
 	v.at = int(what.get_slice(".", 0))
 	v._turn()
 	v.run(float(what.get_slice(".", 1)) / 10)
-
-
-func _shot_present() -> void:
-	_main.hud.choice.welcome()
-	_main.hud.menu()
-	await create_timer(0.8).timeout
 
 
 func _shot_pass() -> void:
@@ -1301,7 +1281,6 @@ func _shot_arena(which: String) -> void:
 	me.arena = int(which.get_slice(":", 0))
 	me.badge = str(me.arena) if me.arena else ""
 	me.level = 1 + me.arena
-	me.parcel = []
 	me.changed.emit()
 	var page := which.get_slice(":", 1) if ":" in which else "arena"
 	if page == "seek":

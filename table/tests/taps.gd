@@ -87,13 +87,8 @@ func _learn(hud: Hud) -> void:
 		hud._back()
 		_is("the first time nothing but its end leads on", hud._now == hud._opening and not hud._opening._skip.visible)
 		hud._opening._player.finished.emit()
-	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
-	await _tap(hud._lobby.gift.tear)
-	_is("which is torn at once", hud._now == hud._pack and hud._pack._cards.size() == 16 and not hud._pack._wait)
-	hud._pack._wait = false
-	hud._pack._t = hud._pack._over + 1
-	await _tap(hud._pack.take)
-	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel and not hud._lobby.gift.visible)
+	_is("then comes the lobby at once, without a pack", hud._now == hud._lobby and hud.choice.deck == Choice.OWN)
+	_is("and the first deck is there", hud.choice.dealt().size() == 16 and hud.choice.dealt().all(func(id: String) -> bool: return hud.me.cards.get(id, 0) > 0))
 	if OpeningView.has_film():
 		await _tap(hud._lobby.sides["film"])
 		await _tap(hud._opening)
@@ -111,7 +106,6 @@ func _learn(hud: Hud) -> void:
 	# who passed the lessons over in an older version can still do them later
 	hud.me.owed = Coach.many()
 	var had := [hud.me.gold, hud.me.gems]
-	hud.me.parcel = []
 	for n in Coach.many():
 		hud._coach.at = n
 		hud._learned()
@@ -131,7 +125,6 @@ func _learn(hud: Hud) -> void:
 			_is("drawn to the left it goes on", hud._basics.at == 1)
 		await _tap(hud._basics.next)
 	_is("then it goes on", not hud._basics.visible and not paused)
-	hud.me.parcel = []
 	hud._coach.end()
 
 

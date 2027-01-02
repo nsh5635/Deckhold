@@ -26,6 +26,5 @@
 	"gold": [{"picture": "coin1", "count": 500, "gems": 20}, {"picture": "nav_shop", "count": 3000, "gems": 100}, {"picture": "coin3", "count": 10000, "gems": 300}],
 	"starter": {
 		"cards": ["swordsman", "wall_archer", "elf_archer", "goblin_warrior", "scout", "zombie", "hook", "pikeman", "bones", "elf_blade", "goblin_knifer", "firestorm", "ward", "flame"],
-		"lands": ["land_forest", "land_wheat"],
-		"guests": ["storm_mage","petal_queen","butterfly_mage","rose_countess"], "seat": "goblin_knifer"}
+		"lands": ["land_forest", "land_wheat"]}
 }

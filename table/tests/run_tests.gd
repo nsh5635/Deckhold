@@ -449,8 +449,6 @@ func _check_own_cards(rules: Rules) -> void:
 	var chosen := "user://own_choice%d.json" % OS.get_process_id()
 	var packs := Packs.new(rules)
 	var starter: Dictionary = packs.data["starter"]
-	_ok(starter["guests"].all(func(id: String) -> bool: return rules.cards[id].is_unit() and packs.grade(id) == 2), "the guests of the first pack are epic units")
-	starter["guests"] = [] # first without them
 	var me := Profile.new(file)
 	var choice := Choice.new(rules, me, packs, chosen)
 	_ok(me.cards.size() == 16 and me.own_cards == starter["cards"] and choice.deck == Choice.OWN, "the first deck")
@@ -473,15 +471,9 @@ func _check_own_cards(rules: Rules) -> void:
 	holes[2] = "cloak"
 	_ok(choice.settle(holes) and choice.charms().size() == 3 and me.own_cards[-3] == "cloak" and Profile.new(file).own_cards == me.own_cards, "a whole one is, the enchantments at its end")
 	_ok(choice.settle(before) and choice.charms().size() == 2, "and changed back")
-	var gone := choice.dealt()
-	choice.welcome()
-	_ok(me.parcel.size() == 16 and me.parcel.all(func(id: String) -> bool: return id in gone) and Profile.new(file).parcel == me.parcel, "the first pack holds the first deck and is kept")
-	starter["guests"] = ["vampire"]
-	choice.welcome()
-	_ok(me.parcel.size() == 16 and me.parcel[-1] == "vampire" and starter["seat"] not in me.parcel and "vampire" in me.own_cards and choice._whole(me.own_cards, me.own_lands), "a guest comes in it and joins the deck")
-	starter["guests"] = []
+	_ok(choice.dealt().size() == 16 and choice.dealt().all(func(id: String) -> bool: return me.count(id) > 0), "the first deck is owned from the start, without a pack")
 	me.cards["vampire"] = 1
-	choice.swap("vampire", starter["seat"])
+	choice.swap("vampire", "goblin_knifer")
 	choice.swap("scout", "vampire")
 	_ok("vampire" in me.own_cards and "scout" not in me.own_cards and me.count("scout") == 1, "changed, and the old one is still owned")
 	var again := Profile.new(file)

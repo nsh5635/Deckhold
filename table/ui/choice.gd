@@ -64,18 +64,6 @@ func _welcome(starter: Dictionary) -> void:
 	_me.keep()
 
 
-## The pack after the lessons is waiting from now on, and does not change any more. The guest in it joins the own deck
-func welcome(with_guest: bool = true) -> void:
-	_me.parcel = _packs.first_pack(with_guest)
-	var guest: String = _me.parcel[-1]
-	if guest not in _starter["cards"]:
-		_me.gain([guest])
-		if _starter["seat"] in _me.own_cards and guest not in _me.own_cards:
-			_me.own_cards[_me.own_cards.find(_starter["seat"])] = guest
-	_me.keep()
-	changed.emit()
-
-
 ## The send-off after the arena: the ready deck of a people with its hero becomes the own deck. Gives back its cards, the
 ## hero last; only once, later the same again
 func send_off(tribe: String) -> Array:
@@ -96,14 +84,6 @@ func send_off(tribe: String) -> Array:
 		changed.emit()
 	cards.erase(hero)
 	return cards + grounds + [hero]
-
-
-## The lessons were done after all: only the guest was still missing
-func welcome_guest() -> void:
-	welcome()
-	var guest: String = _me.parcel[-1]
-	_me.parcel = [] if guest in _starter["cards"] else [guest]
-	_me.keep()
 
 
 ## Puts an own deck right, one of an older version with other numbers of cards too: what can stay stays, then come

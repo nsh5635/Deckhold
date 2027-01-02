@@ -71,18 +71,6 @@ func pack(key: String) -> Dictionary:
 	return data["packs"].filter(func(p: Dictionary) -> bool: return p["key"] == key)[0]
 
 
-## The pack after the lessons: the first deck, lands and magic before the units. One of the guests, taken by chance, comes
-## last and in place of the unit in `seat`; nobody comes while there are no guests, or to who passed over the lessons
-func first_pack(guest: bool = true) -> Array[String]:
-	var s: Dictionary = data["starter"]
-	var out: Array[String] = []
-	out.assign(s["lands"] + s["cards"].filter(func(id: String) -> bool: return not _cards[id].is_unit()) + s["cards"].filter(func(id: String) -> bool: return _cards[id].is_unit()))
-	if guest and s["guests"]:
-		out.erase(s["seat"])
-		out.append((s["guests"] as Array).pick_random())
-	return out
-
-
 ## The cards of one pack, the best last. A card comes twice only when there is no other of its grade
 func open(key: String, dice: RandomNumberGenerator) -> Array[String]:
 	var out: Array[String] = []

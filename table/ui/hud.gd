@@ -144,16 +144,7 @@ func _ready() -> void:
 		_pack.bring(Packs.ANY, [[{"card": card, "grade": packs.grade(card), "fresh": me.cards[card] == 1}]], true)
 		_after = _menus["army"]
 		_open(_pack))
-	_pack.done.connect(func() -> void:
-		if me.parcel:
-			me.parcel = []
-			me.keep()
-			choice.take_deck(Choice.OWN)
-			_open(_lobby) # there the cards of the new deck are dealt
-			if me.buzz:
-				Input.vibrate_handheld(180, 1.0)
-		else:
-			_open(_after))
+	_pack.done.connect(func() -> void: _open(_after))
 	_top.stop_pressed.connect(pause)
 	_top.eye_pressed.connect(_change_eye)
 	_top.auto_pressed.connect(func() -> void:
@@ -342,6 +333,8 @@ func _hint(text: String) -> void:
 	_bye.text = text
 	_bye.visible = true
 	_bye.modulate.a = 1
+	_bye.offset_top = -345.0 if _now == _lobby else -172.0 # above the large button, or above the bar below
+	_bye.offset_bottom = _bye.offset_top + 44
 	if _fading:
 		_fading.kill()
 	var fade := _bye.create_tween()
@@ -371,17 +364,12 @@ func _shut(where: String) -> bool:
 func _go(where: String) -> void:
 	match where:
 		"lobby":
-			if _now == _pack and me.parcel: # the first pack is taken, however one leaves it
-				_pack.done.emit()
-			else:
-				_open(_lobby)
+			_open(_lobby)
 		"lesson":
 			teach(0)
 		"film":
 			_opening.again = true
 			_open(_opening)
-		"gift":
-			_open_gift()
 		"play":
 			_seek.stage = -1
 			_open(_arena if not Arena.done(me) else _seek if me.sent else _send)
@@ -400,10 +388,7 @@ func _go(where: String) -> void:
 			_open(_book)
 		"back":
 			if _now == _pack: # the cards are in the collection already
-				if me.parcel:
-					_pack.done.emit()
-				else:
-					_open(_after)
+				_open(_after)
 			else:
 				if _trail.size() > 1:
 					_open(_trail[-2])
@@ -651,14 +636,6 @@ func menu() -> void:
 	_open(_lobby)
 
 
-## The first pack, which waits in the lobby after the lessons
-func _open_gift() -> void:
-	if me.parcel:
-		_pack.bring(Packs.ANY, [me.parcel.filter(func(id: Variant) -> bool: return _fight.rules.cards.has(id)).map(func(id: String) -> Dictionary: return {"card": id, "grade": _packs.grade(id), "fresh": true})], true)
-		_open(_pack)
-		_pack._tear() # it was touched in the lobby already
-
-
 # ---- during the match
 
 ## A rare card is played: it is shown large, and the signs of the lands wait for it
@@ -787,8 +764,6 @@ func _learned() -> Dictionary[String, int]:
 	var got: Dictionary[String, int] = {"gold": 0, "gems": 0, "exp": 0, "trophies": 0, "levels": 0}
 	var late := me.owed > 0 and _coach.at == Coach.many() - me.owed
 	if _coach.at < me.lessons and not late:
-		if Trial.on and _coach.at + 1 == Coach.many(): # to look at it once more
-			choice.welcome()
 		return got
 	if late:
 		me.owed -= 1
@@ -797,9 +772,7 @@ func _learned() -> Dictionary[String, int]:
 	Tally.note("lesson_end", {"lesson": me.lessons})
 	for key: String in Coach.data["reward"]:
 		got[key] = int(Coach.data["reward"][key])
-	if late and not me.owed:
-		choice.welcome_guest()
-	elif not late and me.lessons == Coach.many():
-		choice.welcome()
+	if not late and me.lessons == Coach.many():
+		choice.take_deck(Choice.OWN) # packs come from the arena
 	got["levels"] = me.receive(got)
 	return got
