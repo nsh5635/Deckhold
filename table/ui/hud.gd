@@ -44,6 +44,7 @@ var _watch: Button
 var choice: Choice
 var _bye := Label.new() ## the back button in the lobby was pressed once
 var _old: Button ## for who learns the game here but has played on another phone
+var _count: FrameCount
 var _speed: Button
 const TEMPOS: Array[String] = ["보통", "조금 느리게", "더 느리게"] ## the names of rules.tempos
 
@@ -85,6 +86,7 @@ func _ready() -> void:
 	_spent.z_index = 90 # over the cards of the hand
 	_entrance.z_index = 90
 	_top = TopBar.new(_fight, me)
+	_count = FrameCount.new(me)
 	_coach = Coach.new(_fight, _hand, _marks)
 	_basics = RulesView.new(rules, _fight.faces)
 	_summon = SummonSheet.new(_fight.faces)
@@ -98,7 +100,7 @@ func _ready() -> void:
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board = Board.new(_fight.camera.lens)
 	add_child(_board)
-	for c: Control in [_marks, _hand, _entrance, _top, _spent, _coach, _summon, _pause, _end, _ad]:
+	for c: Control in [_marks, _hand, _entrance, _top, _count, _spent, _coach, _summon, _pause, _end, _ad]:
 		_board.add_child(c)
 	_ad.z_index = 120
 	Ads.stand_in(_ad)
@@ -452,6 +454,9 @@ func _make_menus() -> void:
 			me.trial_cards = not me.trial_cards
 			choice.check()
 			me.keep())
+		s.switch("프레임 숫자 보기", "전투 중 왼쪽 위에 1초에 몇 번 그리는지 보입니다", "eye", func() -> bool: return me.frames, func() -> void:
+			me.frames = not me.frames
+			me.keep())
 	s.row("튜토리얼 다시 보기", "규칙 설명을 읽고 첫 판을 다시 합니다", "play", "lesson")
 	s.row("언어 (Language)", Words.name_now(), "globe", "tongue")
 	var t := MenuView.new("언어 (Language)", "battle")
@@ -530,6 +535,7 @@ func _set_table() -> void:
 	_fight.camera.fight = false
 	_top.set_eye(false)
 	_top.fresh()
+	_count.fresh()
 	_entrance.hush()
 	_spent.hush()
 	_hand.deal()

@@ -946,5 +946,10 @@
 "적이 몰려와요! 불벼락을 누르세요!": ["Enemies are coming! Tap Firestorm!", "敵が押し寄せる！ファイアストームを押そう！", "敌人涌来了！点击烈焰风暴！", "敵人湧來了！點擊烈焰風暴！", "Les ennemis arrivent ! Touchez Pluie de feu !", "¡Vienen enemigos! ¡Toca Lluvia de fuego!", "Feinde kommen! Tippe auf Feuersturm!"],
 "이제 강철 용을 부르세요!": ["Now call the steel dragon!", "さあ、鋼の竜を呼ぼう！", "现在召唤钢铁巨龙！", "現在召喚鋼鐵巨龍！", "Appelez maintenant le dragon d'acier !", "¡Ahora llama al dragón de acero!", "Ruf jetzt den Stahldrachen!"],
 "용과 함께 상대 성을 무너뜨리세요!": ["Bring down the enemy castle with your dragon!", "竜と共に相手の城を落とそう！", "与巨龙一起攻破对手的城堡！", "與巨龍一起攻破對手的城堡！", "Abattez le château ennemi avec le dragon !", "¡Derriba el castillo rival con tu dragón!", "Stürz mit dem Drachen die feindliche Burg!"],
-"규칙 설명을 읽고 첫 판을 다시 합니다": ["Read the rules and play the first match again", "ルールを読んで最初の対戦をもう一度", "阅读规则并重玩第一局", "閱讀規則並重玩第一局", "Relire les règles et refaire le premier combat", "Lee las reglas y repite la primera partida", "Regeln lesen und das erste Spiel wiederholen"]
+"규칙 설명을 읽고 첫 판을 다시 합니다": ["Read the rules and play the first match again", "ルールを読んで最初の対戦をもう一度", "阅读规则并重玩第一局", "閱讀規則並重玩第一局", "Relire les règles et refaire le premier combat", "Lee las reglas y repite la primera partida", "Regeln lesen und das erste Spiel wiederholen"],
+"프레임 %d": ["FPS %d", "FPS %d", "帧率 %d", "幀率 %d", "FPS %d", "FPS %d", "FPS %d"],
+"최저 %d": ["lowest %d", "最低 %d", "最低 %d", "最低 %d", "minimum %d", "mínimo %d", "Minimum %d"],
+"화질 자동 낮춤 %d/%d": ["Picture lowered %d/%d", "画質を自動で低下 %d/%d", "画质自动降低 %d/%d", "畫質自動降低 %d/%d", "Image réduite %d/%d", "Imagen reducida %d/%d", "Bild vereinfacht %d/%d"],
+"프레임 숫자 보기": ["Show frame rate", "フレーム数を表示", "显示帧率", "顯示幀率", "Afficher les images/s", "Mostrar fotogramas/s", "Bildrate anzeigen"],
+"전투 중 왼쪽 위에 1초에 몇 번 그리는지 보입니다": ["During a battle, top left: pictures per second", "戦闘中、左上に1秒あたりの描画数を表示します", "战斗中在左上角显示每秒绘制次数", "戰鬥中在左上角顯示每秒繪製次數", "En combat, en haut à gauche : images par seconde", "En combate, arriba a la izquierda: imágenes por segundo", "Im Kampf oben links: Bilder pro Sekunde"]
 }

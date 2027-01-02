@@ -16,6 +16,7 @@ var _warm := 3.0 ## the table is drawn so long behind the first page, so that th
 
 
 func _ready() -> void:
+	FrameCount.steps = 5 # of _spare
 	process_mode = PROCESS_MODE_ALWAYS
 	Words.begin()
 	add_child(Sound.new()) # before the buttons, which it listens to
@@ -130,6 +131,9 @@ func _spare() -> void:
 		_set_care(POOR)
 	elif _sharp > 0.55:
 		_sharp = 0.55
+	else:
+		return
+	FrameCount.lowered += 1
 	_set_sharpness()
 
 

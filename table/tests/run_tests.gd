@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_check_advice(rules)
 	_check_arena(rules)
 	_check_trial(rules)
+	_check_frame_count()
 	_check_deeds()
 	_check_lessons(rules)
 	rules.land_mana = 0
@@ -949,6 +950,25 @@ func _check_greeting(rules: Rules) -> void:
 	g._hurt(a, 10, "arrow")
 	_ok(a.greets == 0 and a.stun == 0 and b.greets > g.tick, "a blow ends it for the one who is struck")
 	g.close()
+
+
+## The pictures a second are told from the clock, and a pause is not taken for a slow phone
+func _check_frame_count() -> void:
+	var c := FrameCount.new(Profile.new("user://test_frames.json"))
+	var at := 1000000
+	for second in [60, 20, 60, 41, 58]:
+		for i: int in second:
+			c.count(at)
+			at += 1000000 / second + 1
+	at += 9000000
+	for i in 62:
+		c.count(at)
+		at += 16667
+	_ok(c.now >= 59 and c.now <= 61, "pictures a second: %d" % c.now)
+	_ok(c.least >= 40 and c.least <= 42, "the fewest, without the beginning: %d" % c.least)
+	c.fresh()
+	_ok(c.now == 0 and c.least == 0, "a new match counts anew")
+	c.free()
 
 
 ## What the levels of the account bring

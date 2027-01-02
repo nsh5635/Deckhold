@@ -565,6 +565,17 @@ func _shot_play() -> void:
 	_begin(0, "own", 24)
 
 
+## The pictures a second in the corner, as on a phone that labours
+func _shot_frames() -> void:
+	_begin(0, "own", 24)
+	var c: FrameCount = _main.hud._count
+	c.set_process(false)
+	c.now = 47
+	c.least = 33
+	FrameCount.lowered = 2
+	c.queue_redraw()
+
+
 ## Magic is cast: card:seconds,seconds,... one picture for each; "-" before the card: the other side casts it
 func _shot_cast(what: String) -> void:
 	var theirs := what.begins_with("-")

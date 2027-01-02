@@ -8,7 +8,7 @@ enum { SAME, UP, DOWN, ASK, OLD } ## nothing to do, bring ours, take theirs, the
 
 const PLACE := "res://data/cloud.json"
 const FILE := "user://account.json"
-const HERE := ["buzz", "effects", "tunes", "bigness", "tongue", "hints", "tips", "wide", "advice", "zooms", "tempo", "trial_cards"] ## belongs to this phone, not to the person
+const HERE := ["buzz", "effects", "tunes", "bigness", "tongue", "hints", "tips", "wide", "advice", "zooms", "tempo", "trial_cards", "frames"] ## belongs to this phone, not to the person
 const URLS := {
 	"identity": "https://identitytoolkit.googleapis.com/v1/accounts:%s?key=%s",
 	"token": "https://securetoken.googleapis.com/v1/token?key=%s",
