@@ -21,10 +21,14 @@ func _init(dust: Dust, packs: Packs, me: Profile) -> void:
 	custom_minimum_size.y = 104
 	mouse_filter = MOUSE_FILTER_PASS
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	take.draw.connect(func() -> void: # its picture instead of its name
-		var c := Vector2(take.size.x / 2 - Style.wide(take.note, 14) / 2 - 15, take.size.y / 2 + 15)
-		take.draw_circle(c, 10, Color("2a1540"), true, -1, true)
-		heap(take, c + Vector2(0, -1), 7))
+	var sign := Control.new() # above the gold: its picture instead of its name
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sign.draw.connect(func() -> void:
+		var c := Vector2(sign.size.x / 2 - Style.wide(take.note, 14) / 2 - 15, sign.size.y / 2 + 11)
+		sign.draw_circle(c, 10, Color("2a1540"), true, -1, true)
+		heap(sign, c + Vector2(0, -1), 7))
+	take.add_child(sign)
 	take.mouse_filter = MOUSE_FILTER_PASS
 	add_child(take)
 	resized.connect(_place)
