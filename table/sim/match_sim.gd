@@ -49,6 +49,7 @@ var tied: bool ## in a lesson our units stay on their land
 var firm: bool ## in a lesson our lands are nearly taken, but never quite
 var only: int ## in a lesson our units can be put on no other land than this one, 0 for all
 var longer: int ## ticks that a match lasts beyond the usual ones
+var siege: Array[float] = [1.0, 1.0] ## how much faster units strike at a castle than at a foe
 var forts: Array[float] = [1.0, 1.0] ## how strong each castle is, 1 for one that has not grown
 
 
@@ -1149,7 +1150,7 @@ func _push(u: Body, t: Body, heavy: bool) -> void:
 func _pace(u: Body) -> int:
 	var wind := _power(under(u), "pace", u.team, true)
 	var k := (wind if wind else 1.0) * (2.0 if has(u, "rage") else 1.0) * (1.6 if has(u, "boots") else 1.0) * (1 + _bond(u, "elf")) \
-		* (1.5 if u.c.wild and u.hp < u.max_hp / 2 else 1.0) * (1 + _spur(u, "tempo")) * (0.6 if u.dulled > tick else 1.0)
+		* (1.5 if u.c.wild and u.hp < u.max_hp / 2 else 1.0) * (1 + _spur(u, "tempo")) * (0.6 if u.dulled > tick else 1.0) * (siege[u.team] if u.target and u.target.is_deck else 1.0)
 	return int(floorf(tick * k)) - int(floorf((tick - 1) * k))
 
 

@@ -1,7 +1,7 @@
 class_name Close
 extends RefCounted
 ## Makes a match of the arena a close one that the person wins: the computer spends its mana at the person's pace, blows
-## grow weaker for the side that is ahead, the walls give way slowly, and the last part tips to the person.
+## grow weaker for the side that is ahead, the walls give way slowly (but every blow is seen: "theirs" has a least part), and the last part tips to the person.
 ## Numbers: "close" in data/arena.json. The cards, the lands and the person's mana are never touched.
 
 const EACH := 10 ## ticks between two looks at the blows
@@ -21,6 +21,7 @@ func _init(g: MatchSim, skill: Dictionary, numbers: Dictionary, until: float) ->
 	_until = until
 	_base = maxf(float(skill.get("mana", 1)), float(_n["mana"][1]))
 	_had = [g.mana[0], g.mana[1]]
+	g.siege[0] = float(numbers["siege"])
 
 
 ## 0 before the last part, 1 when it has fully come
@@ -63,7 +64,7 @@ func after() -> void:
 		if d.hp >= _walls[team]:
 			continue
 		var part := _walls[team] / d.max_hp
-		var soft := clampf(part * float(_n["ours"]), 0, 1) if team == 0 else 1.0 if _late() else clampf((part - 0.25) * 1.6, 0.05, 1)
+		var soft := clampf(part * float(_n["ours"]), 0, 1) if team == 0 else 1.0 if _late() else clampf((part - float(_n["theirs"][0])) * float(_n["theirs"][1]), float(_n["theirs"][2]), 1)
 		d.hp = _walls[team] - (_walls[team] - d.hp) * soft
 		if team == 0:
 			d.hp = maxf(d.hp, minf(_walls[team], d.max_hp * float(_n["hold"])))

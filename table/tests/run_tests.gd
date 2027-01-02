@@ -1674,6 +1674,13 @@ func _close_win(rules: Rules, foe: Foe, deck: Array, start: int) -> bool:
 	var close := Close.new(g, foe.skill, foe.close, foe.close["until"])
 	var person := Bot.new(g, 0, {"pause": 200})
 	var him := Bot.new(g, 1, foe.skill)
+	var wall := g.decks[1]
+	wall.hp = wall.max_hp * 0.2
+	close.before()
+	wall.hp -= 80
+	close.after()
+	_ok(wall.max_hp * 0.2 - wall.hp >= 10 and g.siege[0] > 1, "a blow at a wall that is nearly down is still seen")
+	wall.hp = wall.max_hp
 	while g.winner < 0:
 		person.think()
 		if close.before():
