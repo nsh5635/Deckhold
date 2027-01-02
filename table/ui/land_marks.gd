@@ -1,13 +1,15 @@
 class_name LandMarks
 extends Control
-## Over the lands during a match: a small sign on each, in the colour of its owner, that says what the land does (a tap
-## shows it in words), and the ring that fills while a land is being taken.
+## Over the lands during a match: whoever touches a land sees for a while the small sign of what it does, in the colour of
+## its owner (the words come above, TopBar.ask_land), and always the ring that fills while a land is being taken.
 
-const FINGER := 26.0
+const STAYS := 3.0 ## seconds a sign is seen
 const R := 15.0
 const RING := 35.0
 var _fight: FightView
 var _t: float
+var _shown := 0 ## the land that was touched
+var _until := 0.0
 
 
 func _init(fight: FightView) -> void:
@@ -21,12 +23,24 @@ func run(dt: float) -> void:
 	queue_redraw()
 
 
-## Which land's sign lies there; 0 for none
+## Which land lies there; 0 for none
 func at(p: Vector2) -> int:
 	for n in range(1, 6):
-		if visible and _fight.game.lands[n].kind and _spot(n).distance_to(p) < FINGER:
+		if visible and _fight.game.lands[n].kind and Geometry2D.is_point_in_polygon(p, _ground(n)):
 			return n
 	return 0
+
+
+func show_sign(n: int) -> void:
+	_shown = n
+	_until = _t + STAYS
+
+
+func _ground(n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		out.append(_on_screen(n, Vector3(-0.95 if q.x < 0 else 0.8, 0, q.y * 0.9) if _fight.camera.base else Vector3(q.x * 1.02, 0, (-0.85 if q.y < 0 else 0.68))))
+	return out
 
 
 ## Opposite to the flag, where neither name nor cards lie
@@ -52,11 +66,10 @@ func _draw() -> void:
 	var g := _fight.game
 	if not g:
 		return
-	for n in range(1, 6):
-		var l := g.lands[n]
-		if not l.kind:
-			continue
-		var c := _spot(n)
+	var at_ := _shown if _t < _until and g.lands[_shown] and g.lands[_shown].kind else 0
+	if at_:
+		var l := g.lands[at_]
+		var c := _spot(at_)
 		var tint := Style.SAND if l.owner < 0 else Style.TEAM[l.owner]
 		draw_circle(c, R + 2.5, Color(Style.COAL, 0.6), true, -1, true)
 		draw_circle(c, R, tint, true, -1, true)

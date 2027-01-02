@@ -18,6 +18,7 @@ var _choice: Choice
 var _rules: Rules
 var _on: BattleButton
 var _hall := HallScene.new()
+var tip := LobbyTip.new()
 var _island: Button ## a tap on the castle
 var _way := Control.new() ## shows who is new the only way on
 var _kind := 0
@@ -30,6 +31,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	_rules = rules
 	_me = me
 	add_child(_hall)
+	add_child(tip)
 	_island = Style.bare(func() -> void: go.emit("castle"))
 	_island.draw.connect(_paint_island)
 	add_child(_island)
@@ -97,6 +99,7 @@ func _place() -> void:
 	lay(nav, Rect2(0, size.y - NavBar.HIGH, w, NavBar.HIGH))
 	lay(fan, Rect2(0, 464 + low, w, FanView.HIGH))
 	lay(_on, Rect2(w / 2 - 104, 768 + low, 208, 66))
+	lay(tip, Rect2(12, 412 + low - 88, w - 24, 80)) # between the castle and the kinds of cards
 	lay(_way, Rect2(w / 2 - 150, 524 + low, 300, 238))
 	(sides["deck"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
 	(sides["road"] as RoundButton).put(Vector2(w / 2 + side - 45, 782 + low))

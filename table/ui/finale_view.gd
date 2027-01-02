@@ -19,6 +19,7 @@ var _t: float ## seconds since the winners came
 var _title: String
 var _how: String
 var _small: String
+var _tips: Array[String] = [] ## after a lost match: what would have helped
 var _got: Array[Array] = [] ## what the match brought: a sign, a number and its name
 var _up: String
 var _give := Callable() ## hands out the gold that an advertisement adds
@@ -67,6 +68,10 @@ func open() -> void:
 		_:
 			_how = "땅이 같아 성 체력으로 정했습니다" if g.winner < 2 else "땅도 성 체력도 같습니다"
 	_small = Words.of("%s   성 체력 %d 대 %d   시간 %s") % [lands, TopBar.points(g.decks[0]), TopBar.points(g.decks[1]), TopBar.clock(g.tick)]
+	_tips.clear()
+	if g.winner == 1:
+		for q: Array in _fight.why.tell(g):
+			_tips.append(Words.of(q[0]) % q[1] if q[1] >= 0 else Words.of(q[0]))
 	_metal.set_shader_parameter("high", [Color("ffffff"), Color("ffffff"), Color("ffffff")][g.winner])
 	_metal.set_shader_parameter("low", [Color("ffdc96"), Color("b9bccb"), Color("c9ccd8")][g.winner])
 	_t = -1
@@ -87,8 +92,8 @@ func teach(on: String, free: bool) -> void:
 ## What the match brought, from Profile.settle
 func bring(got: Dictionary[String, int], level: int) -> void:
 	_got.clear()
-	for q: Array in [["exp", "exp", "경험치"], ["coin", "gold", "금화"], ["gem", "gems", "보석"], ["cup", "trophies", "트로피"]]:
-		if got[q[1]]:
+	for q: Array in [["exp", "exp", "경험치"], ["coin", "gold", "금화"], ["gem", "gems", "보석"], ["dust", "dust", "페어리 가루"], ["cup", "trophies", "트로피"]]:
+		if got.get(q[1], 0):
 			_got.append([q[0], got[q[1]], q[2]])
 	_up = Words.of("레벨 %d 달성") % level + " · " + Words.of("보상이 기다립니다") if got["levels"] else ""
 
@@ -180,9 +185,32 @@ func _draw_words() -> void:
 		_line(_how, 21, _foot() + 34, Color(1, 1, 1, open_))
 		_line(_small, 14, _foot() + 64, Color(1, 1, 1, 0.75 * open_))
 		_draw_got(_foot() + 118, open_)
+		if _tips:
+			_draw_tips(_foot() + 118 + (80 if _up else 46), open_)
 	var cover := smoothstep(-0.28, -0.04, _t) * smoothstep(0.45, 0.02, _t) # the picture changes behind it
 	if cover > 0:
 		_words.draw_rect(Rect2(Vector2.ZERO, size), Color(Color("fff4d4") if won else Color("0a0610"), cover))
+
+
+## Why it was lost
+func _draw_tips(y: float, k: float) -> void:
+	var room := minf(_room() - 32, 400)
+	var rows: Array[PackedStringArray] = []
+	var high := 46.0
+	for t in _tips:
+		rows.append(Coach._fold(t, 17, room - 62))
+		high += 23 * rows[-1].size() + 10
+	var box := Rect2(_mid() - room / 2, y, room, high)
+	_words.draw_style_box(Style.box(Color(Style.COAL, 0.88 * k), 16, Color(Style.SAND, 0.9 * k), 2), box)
+	Style.write(_words, "왜 졌을까요?", Vector2(box.get_center().x, y + 24), 20, Color(Style.SAND, k), 0.5)
+	y += 54
+	for i in rows.size():
+		_words.draw_circle(Vector2(box.position.x + 28, y + 1), 11, Color(Style.SAND, k), true, -1, true)
+		Style.write(_words, str(i + 1), Vector2(box.position.x + 28, y + 1), 15, Color(Style.COAL, k), 0.5)
+		for row in rows[i]:
+			Style.write(_words, row, Vector2(box.position.x + 48, y), 17, Color(1, 1, 1, k), 0)
+			y += 23
+		y += 10
 
 
 func _draw_got(y: float, k: float) -> void:
@@ -202,6 +230,8 @@ func _draw_got(y: float, k: float) -> void:
 		var left := mid - (30 + Style.wide(texts[i], PX_)) / 2
 		if _got[i][0] == "exp":
 			Goth.gem_of_level(_words, Vector2(left + 12, -9), 12, k)
+		elif _got[i][0] == "dust":
+			DustBox.heap(_words, Vector2(left + 12, -9), 12)
 		else:
 			Style.icon(_words, _got[i][0], Vector2(left + 12, -9), 24, Color(Style.SAND if _got[i][0] == "cup" else Color.WHITE, k))
 		Style.write(_words, texts[i], Vector2(left + 30, -9), PX_, Color(Style.CREAM if _got[i][1] > 0 else Style.CORAL, k), 0)

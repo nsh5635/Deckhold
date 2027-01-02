@@ -60,7 +60,7 @@ static func foe(me: Profile, stage: int, foes: Foes, rules: Rules, tribe: String
 	var him := against(stage, tribe)
 	var f := foes.guard(lent(rules, tribe), {}, clampf(float(s["strong"]) - losses * float(data["mercy"]), 0, 1), s["map"], s["way"], float(data["pure"]), int(s["most"]),
 		int(foes.data["legends_from"]) if s.get("dragon", false) else me.level, dice, him)
-	f.close = data["close"].merged({"until": s["until"]})
+	f.close = {} if s.get("hard", false) else data["close"].merged({"until": s["until"]}) # the last one is a real fight
 	var dragon := "dragon_" + him
 	if s.get("dragon", false) and dragon not in f.deck:
 		f.deck[range(f.deck.size()).filter(func(i: int) -> bool: return rules.cards[f.deck[i]].is_unit())[-1]] = dragon
@@ -69,13 +69,13 @@ static func foe(me: Profile, stage: int, foes: Foes, rules: Rules, tribe: String
 
 ## A match there is over. Gives back what it brought as Profile.settle does, and the packs that can be opened, see Packs.deal
 static func settle(me: Profile, stage: int, winner: int, packs: Packs) -> Dictionary:
-	var got: Dictionary[String, int] = {"gold": 0, "gems": 0, "exp": 0, "trophies": 0, "levels": 0}
+	var got: Dictionary[String, int] = {"gold": 0, "gems": 0, "dust": 0, "exp": 0, "trophies": 0, "levels": 0}
 	var gifts := []
 	me.tally(winner)
 	if winner == 0 and stage == me.arena:
 		var s: Dictionary = stages[stage]
 		got["gold"] = int(s["gold"])
-		got["gems"] = int(s["gems"])
+		got["dust"] = int(s["dust"])
 		got["levels"] = 1
 		me.level += 1
 		me.arena = stage + 1

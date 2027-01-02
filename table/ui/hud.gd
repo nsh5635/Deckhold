@@ -118,6 +118,9 @@ func _ready() -> void:
 	_fill_pause()
 	_pause.z_index = 110 # over the raised cards of the hand and the coach
 	_basics.done.connect(_resume)
+	_fight.told.connect(func(e: Dictionary) -> void:
+		if e["type"] == "guard":
+			_top.say(0, "성문 수비대가 나섰습니다!", ""))
 	_hand.fated.connect(func() -> void: _top.say(0, "운명의 여신이 당신의 마음을 조정합니다", ""))
 	_hand.summon_asked.connect(func(slot: int, at: Vector2) -> void:
 		_hand.drop()
@@ -160,6 +163,7 @@ func _ready() -> void:
 	_fight.told.connect(_enter)
 	_fight.told.connect(_top.tell)
 	_hand.land_asked.connect(_top.ask_land)
+	_hand.land_asked.connect(_marks.show_sign)
 	_fight.told.connect(func(e: Dictionary) -> void:
 		if e["type"] == "draw" and e["team"] == 0:
 			_hand.drawn(e["slot"]))
@@ -556,7 +560,7 @@ func _fight_foe() -> void:
 	else:
 		_fight.start(choice.foe, cards, me.castle, me.levels, randi(), me.castle_level(me.castle))
 	_hand.bonus = cards[-1] if chance else ""
-	_hand.leads = lent
+	_hand.leads = lent and not Arena.stages[_stage].get("hard", false) # the last one is won by oneself
 	_set_table()
 	_top.may_auto(not lent)
 	if chance:

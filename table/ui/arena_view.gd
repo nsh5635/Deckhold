@@ -134,13 +134,18 @@ func _paint_prize(b: Control, at: Vector2, room: float, s: Dictionary, won: bool
 		Style.icon(b, "yes", at + Vector2(8, 0), 17, Style.MINT)
 		Style.write(b, text, at + Vector2(24, 0), Style.fit(text, 13, room - 24, Style.TEXT), Style.SOFT, 0, 0, Style.TEXT)
 		return
-	var parts: Array[Array] = [["cards", Words.of("카드팩 %d개") % (s["packs"] as Array).size()], ["coin", Profile.number(int(s["gold"]))], ["gem", str(int(s["gems"]))], ["up", Words.of("레벨 +1")]]
+	var parts: Array[Array] = [["coin", Profile.number(int(s["gold"]))], ["dust", str(int(s["dust"]))], ["up", Words.of("레벨 +1")]]
+	if s["packs"]:
+		parts.push_front(["cards", Words.of("카드팩 %d개") % (s["packs"] as Array).size()])
 	var px := 14
 	var wide := func(size_: int) -> float: return parts.reduce(func(sum: float, p: Array) -> float: return sum + 22 + Style.wide(p[1], size_) + 11, -11.0)
 	while px > 9 and wide.call(px) > room:
 		px -= 1
 	var x := at.x
 	for p in parts:
-		Style.icon(b, p[0], Vector2(x + 9, at.y), 18, Goth.PALE if p[0] in ["cards", "up"] else Color.WHITE)
+		if p[0] == "dust":
+			DustBox.heap(b, Vector2(x + 9, at.y), 9)
+		else:
+			Style.icon(b, p[0], Vector2(x + 9, at.y), 18, Goth.PALE if p[0] in ["cards", "up"] else Color.WHITE)
 		Style.write(b, p[1], Vector2(x + 22, at.y), px, Style.CREAM, 0)
 		x += 22 + Style.wide(p[1], px) + 11

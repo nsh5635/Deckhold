@@ -7,11 +7,13 @@ extends RefCounted
 const EACH := 10 ## ticks between two looks at the blows
 var _g: MatchSim
 var _n: Dictionary
+var _people := ""
 var _until: float ## seconds, then the last part begins
 var _base: float
 var _had: Array[float] = []
 var _spent: Array[float] = [0.0, 0.0]
 var _walls: Array[float] = [0.0, 0.0]
+var calls := 0 ## how often the guard of our castle has come
 var _might: Dictionary[int, float] = {} ## of each unit as it came
 
 
@@ -21,6 +23,10 @@ func _init(g: MatchSim, skill: Dictionary, numbers: Dictionary, until: float) ->
 	_until = until
 	_base = maxf(float(skill.get("mana", 1)), float(_n["mana"][1]))
 	_had = [g.mana[0], g.mana[1]]
+	for h: HandCard in g.hands[0]: # the people of the deck: that of its first unit
+		if g.rules.cards[h.card].is_unit():
+			_people = g.rules.cards[h.card].tribe
+			break
 	g.siege[0] = float(numbers["siege"])
 
 
@@ -48,7 +54,19 @@ func before() -> bool:
 	if g.extra and g.tick >= g.ends_at() - 2 and g.count(0) <= g.count(1) and g.longer < int(_n["longer"][1]) * 20: # nor does it end like this
 		g.longer += int(_n["longer"][0]) * 20
 	var wall := maxf(0, _walls[0] / g.decks[0].max_hp)
+	var guard: Dictionary = _n["guard"]
+	if calls < guard["at"].size() and wall < float(guard["at"][calls]):
+		_guard(guard["cards"].get(_people, guard["cards"]["human"]))
 	return may and wall > float(_n["spare"][0]) or wall > float(_n["spare"][1]) and g.count(0) > g.count(1)
+
+
+## Who keeps the gate comes by himself, costs nothing and stands where the foes are
+func _guard(card: String) -> void:
+	calls += 1
+	var home := _g.rules.home(0)
+	var p := _g.rules.places[home]
+	_g._add(0, card, home, p.x, p.y)
+	_g.events.append({"type": "guard", "x": p.x, "y": p.y})
 
 
 func _weigh(lead: float) -> void:

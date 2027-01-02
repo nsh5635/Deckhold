@@ -541,23 +541,8 @@ func _press(p: Vector2) -> void:
 		return
 	var t := fposmod(_t, 1.1) / 1.1
 	draw_arc(p, 20 + 26 * t, 0, TAU, 40, Color(Goth.LIGHT, 1 - t), 3, true)
-	_finger(p + Vector2(10, 12) * (1 - smoothstep(0.1, 0.4, t)), t > 0.35 and t < 0.75)
+	Finger.hand(self, p + Vector2(10, 12) * (1 - smoothstep(0.1, 0.4, t)), t > 0.35 and t < 0.75)
 
 
 func _drag(from: Vector2, to: Vector2) -> void:
-	if from == Vector2.INF:
-		return
-	var t := fposmod(_t, ROUND) / ROUND
-	var go := smoothstep(0.2, 0.7, t)
-	var way := func(k: float) -> Vector2: return from.lerp(to, k) + Vector2(26, 0) * sin(k * PI)
-	for i in 15: # the way, dot by dot
-		var k := i / 14.0
-		draw_circle(way.call(k), 3.0, Style.MINT if k <= go else Color(1, 1, 1, 0.6), true, -1, true)
-	draw_arc(to, 30 + 3 + 3 * sin(_t * 6), 0, TAU, 48, Style.MINT, 3, true)
-	_finger(way.call(go), t > 0.14 and t < 0.8)
-
-
-## Where the finger is: a light spot, larger while it holds the card
-func _finger(p: Vector2, press: bool) -> void:
-	draw_circle(p, 27 if press else 21, Color(1, 1, 1, 0.26), true, -1, true)
-	draw_circle(p, 15, Color(1, 1, 1, 0.94), true, -1, true)
+	Finger.drag(self, from, to, _t)

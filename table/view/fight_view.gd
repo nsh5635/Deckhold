@@ -70,6 +70,7 @@ var _models: Dictionary[String, UnitModel] = {} ## of this match only, a phone c
 var _spare: Dictionary[String, Array] = {}
 var _by_id: Dictionary[int, Fighter] = {}
 var _brains: Array[Bot] = []
+var why := Why.new() ## what could have been done better
 var _close: Close ## only in the arena
 var _evener: Evener ## none when two computers play
 var _acc: float
@@ -142,6 +143,7 @@ func start(foe: Foe, deck: Array, castle: String = "", levels: Dictionary = {}, 
 	game.fortify(0, Castles.strong(castle_level))
 	game.fortify(1, Castles.strong(foe.castle_level))
 	_evener = Evener.new(game, foe.skill) if not foe.close else null
+	why = Why.new()
 	_close = Close.new(game, foe.skill, foe.close, foe.close["until"]) if foe.close else null
 	_brains = [Bot.new(game, 1, foe.skill)]
 	auto = auto # goes on from match to match
@@ -331,6 +333,7 @@ func step() -> void:
 	game.step()
 	if _close:
 		_close.after()
+	why.look(game)
 	for team in 2:
 		if [teaches, foe_stands][team]:
 			game.decks[team].hp = maxf(game.decks[team].hp, game.decks[team].max_hp * [0.35, 0.8][team])
@@ -450,6 +453,8 @@ func _show(e: Dictionary) -> void:
 	match e["type"]:
 		"lay":
 			_show_laid(e["n"], e["team"])
+		"guard":
+			_show_risen(field.on(e["x"], e["y"]))
 		"mend":
 			sound("heal")
 			for i in 8:

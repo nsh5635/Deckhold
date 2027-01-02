@@ -22,6 +22,7 @@ const WORDS := 12 ## so often a glowing card also says why
 
 const WAIT := 7.0 ## in the arena: seconds until the card that is recommended goes out by itself
 const COUNT := 3.0 ## the last of them are counted
+const BARE := 12.0 ## seconds without a land that could be laid, whatever else is done
 const AGAIN := 2.0 ## seconds without a finger until the wheel turns back to it
 
 enum Way {NONE, TURN, CARD, CAMERA}
@@ -56,6 +57,8 @@ var _advisor: Advisor
 var leads: bool ## in the arena: a unit is always recommended, and at last played
 var _led := -1 ## that unit, a hand slot
 var _led_at: Vector2
+var _guide := Control.new()
+var _bare := 0.0 ## seconds in which a land was wanted
 var _led_for: float ## seconds since it was first recommended, or since the last touch
 var hushed: bool ## a rare card is shown large: nothing glows beside it
 var _idea := -1 ## the card that glows, a hand slot
@@ -81,6 +84,11 @@ func _init(fight: FightView, me: Profile, growth: Growth) -> void:
 	_me = me
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
+	_guide.set_anchors_preset(PRESET_FULL_RECT)
+	_guide.mouse_filter = MOUSE_FILTER_IGNORE
+	_guide.z_index = 20
+	_guide.draw.connect(_draw_guide)
+	add_child(_guide)
 	add_child(_mana)
 	add_child(_info)
 
@@ -293,9 +301,13 @@ func _lead(dt: float) -> void:
 	if not leads or not live or hushed or _fight.auto or _fight.game.winner >= 0 or _fight.flying():
 		_led = -1
 		_led_for = 0
+		_bare = 0
+		_guide.queue_redraw()
 		return
+	_guide.queue_redraw()
 	if _press:
 		_led_for = 0
+		_bare += dt
 		return
 	if _think == THINK or _led < 0: # as often as _advise looks
 		var found := _advisor.unit(_led)
@@ -310,15 +322,25 @@ func _lead(dt: float) -> void:
 			Sound.play("hint")
 		_led_at = found[1]
 	_led_for += dt
+	_bare = _bare + dt if _fan.find(_led) < 0 else 0.0 # without lands nobody gets across
 	if _led_for > AGAIN and _fan.has(_led) and _middle() != _led:
 		_dial_to = roundf(_dial_to) + _turn_to(_led)
-	if _led_for > WAIT:
+	if _led_for > WAIT or _bare > BARE:
+		_bare = 0
 		var card := _led
 		_led = -1
 		_led_for = 0
 		if not _fight.game.problem(0, card, _led_at.x, _led_at.y):
 			put_now(card, _led_at)
 			fated.emit()
+
+
+## A hand draws the recommended card to its place, as in the first lesson
+func _draw_guide() -> void:
+	if _led < 0 or _press or _chosen >= 0 or _fan.has(_led) and _middle() != _led:
+		return
+	var to := _fight.camera.on_screen(_fight.field.at(_led_at.x, _led_at.y) * Shapes.S)
+	Finger.drag(_guide, spot_of(_hand()[_led].card), to, _led_for)
 
 
 func _led_word() -> String:

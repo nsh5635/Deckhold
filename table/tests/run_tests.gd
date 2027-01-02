@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_check_advice(rules)
 	_check_arena(rules)
 	_check_trial(rules)
+	_check_last_stage(rules)
 	_check_frame_count()
 	_check_film()
 	_check_deeds()
@@ -294,8 +295,7 @@ func _check_arena(rules: Rules) -> void:
 	for stage in 5:
 		var s: Dictionary = Arena.stages[stage]
 		_ok(s["way"] == "" or s["way"] in Arena.WAYS, "a known way")
-		_ok((s["packs"] as Array).size() == [1, 1, 2, 3, 3][stage], "its packs")
-		_ok(stage < 4 or (s["packs"] as Array).any(func(p: Array) -> bool: return packs.grade(p[-1]) == 2), "an epic one at the end")
+		_ok((s["packs"] as Array).size() == [1, 0, 1, 0, 0][stage] and s["dust"] > 0 and s["gold"] > 0, "gold and dust every time, packs only twice")
 		for pack_: Array in s["packs"]:
 			var grades := pack_.map(func(id: String) -> int: return packs.grade(id))
 			_ok(pack_.size() == packs.size and pack_.all(func(id: String) -> bool: return pack_.count(id) == 1), "six cards, each once")
@@ -314,7 +314,9 @@ func _check_arena(rules: Rules) -> void:
 			_ok(lent.size() == rules.hand + rules.charms + rules.grounds and "dragon_" + tribe in lent and lent.any(func(id: String) -> bool: return rules.cards[id].tribe == tribe and rules.cards[id].is_unit() and packs.grade(id) == Packs.LEGEND - 1), "a whole deck with a dragon and a hero")
 			var foe := Arena.foe(me, stage, foes, rules, tribe, dice)
 			_ok(foe.map == s["map"] and foe.deck.all(func(id: String) -> bool: return packs.grade(id) <= int(s["most"])) and foe.tribe != tribe and ("dragon_" + foe.tribe in foe.deck) == (stage == 4), "its lands, another people, and a dragon only at the end")
-			if i < 2: # a slow person wins, and it takes a while
+			if s.get("hard", false):
+				_ok(foe.close.is_empty(), "the last one helps nobody")
+			elif i < 2: # a slow person wins, and it takes a while
 				_ok(_close_win(rules, foe, lent, 600 + stage * 10 + i), "stage %d is won" % (stage + 1))
 			for id: String in foe.deck:
 				if rules.cards[id].is_unit():
@@ -327,18 +329,16 @@ func _check_arena(rules: Rules) -> void:
 		level = me.level
 		var had := me.experience
 		var out := Arena.settle(me, stage, 0, packs)
-		_ok(me.arena == stage + 1 and me.level == level + 1 and me.experience == had and me.gold == gold + int(s["gold"]) and out["packs"].size() == (s["packs"] as Array).size() and me.arena_lost == 0, "the first victory")
+		_ok(me.arena == stage + 1 and me.level == level + 1 and me.experience == had and me.gold == gold + int(s["gold"]) and out["got"]["dust"] == int(s["dust"]) and out["packs"].size() == (s["packs"] as Array).size() and me.arena_lost == 0, "the first victory")
 		_ok(me.badge == str(stage + 1) and Arena.badges(me).size() == stage + 1, "its badge")
 		_ok(Arena.opened(me) == (stage == 4) and Arena.done(me) == (stage == 4), "the battle opens after the last stage")
 		gold = me.gold
 		_ok(Arena.settle(me, stage, 0, packs)["packs"] == [] and me.gold == gold and me.arena == stage + 1, "once more: only experience")
-	_ok(all == 60 and ways.values().min() >= 7 and tribes.size() == 4 and tribes.values().min() >= 10, "sixty cards, all ways and peoples: %s %s" % [ways, tribes])
+	_ok(all == 12 and ways.size() >= 3 and tribes.size() == 4 and me.dust >= 2 * 250, "twelve cards of all peoples, and dust for two more: %s %s" % [ways, tribes])
 	for id: String in me.cards:
 		while growth.raise(me, id):
 			pass
-	var commons := me.cards.keys().filter(func(id: String) -> bool: return packs.grade(id) == 0 and me.level_of(id) >= 2).size()
-	var rares := me.cards.keys().filter(func(id: String) -> bool: return packs.grade(id) == 1 and me.level_of(id) >= 2).size()
-	_ok(commons >= 11 and rares >= 9 and me.gold > 0, "gold and copies for level 2: %d common, %d rare, %d gold left" % [commons, rares, me.gold])
+	_ok(me.cards.size() >= 20 and me.gold >= 2000, "new kinds of cards, and gold to go on with: %d cards, %d gold" % [me.cards.size(), me.gold])
 	var g := MatchSim.new(rules, rules.tables[0], 1, [deck, deck])
 	_ok(rules.lies(3) and g.lands.size() == 6, "the usual map")
 	rules.spread("four")
@@ -1664,6 +1664,41 @@ func _check_heroes(rules: Rules) -> void:
 	g._heal(a, 50)
 	_ok(a.hp == ill + 50, "until it is over")
 	now[0].close()
+
+
+## The last stage of the arena is a real fight: who plays slowly and without a thought loses most of them
+func _check_last_stage(rules: Rules) -> void:
+	var foes := Foes.new(rules, Packs.new(rules))
+	var me := Profile.new("user://last_test%d.json" % OS.get_process_id())
+	me.arena = 4
+	me.level = 5
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	var lost := 0
+	for i in 6:
+		var who: String = rules.tribes.keys()[i % 4]
+		var foe := Arena.foe(me, 4, foes, rules, who, dice)
+		rules.spread(foe.map)
+		var g := MatchSim.new(rules, foe.table, 70 + i, [Arena.lent(rules, who), foe.deck])
+		g.levels = [{}, foe.levels]
+		var even := Evener.new(g, foe.skill)
+		var person := Bot.new(g, 0, {"pause": 300})
+		var him := Bot.new(g, 1, foe.skill)
+		var why := Why.new()
+		while g.winner < 0:
+			person.think()
+			him.think()
+			even.run()
+			g.step()
+			why.look(g)
+			g.events.clear()
+		lost += int(g.winner == 1)
+		var told := why.tell(g)
+		_ok(told.size() in [1, 2] and told.all(func(q: Array) -> bool: return q[0] != ""), "and hears why")
+		g.close()
+	rules.spread(Rules.USUAL)
+	_ok(lost >= 4, "who does not try loses the last one: %d of 6" % lost)
+	Keeper.drop("user://last_test%d.json" % OS.get_process_id())
 
 
 ## A person who lays a card every ten seconds and knows nothing more

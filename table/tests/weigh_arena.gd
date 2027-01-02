@@ -13,7 +13,9 @@ func _initialize() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 77
 	var me := Profile.new()
-	for stage in 5:
+	if a.size() > 4: # another strength for the stage that is named
+		Arena.stages[int(a[3]) - 1]["strong"] = float(a[4])
+	for stage in ([int(a[3]) - 1] if a.size() > 3 else range(5)):
 		me.level = stage + 1
 		me.arena = stage
 		var won := 0
@@ -27,12 +29,13 @@ func _initialize() -> void:
 			rules.spread(f.map)
 			var g := MatchSim.new(rules, f.table, 9000 + 100 * stage + i, [Arena.lent(rules, who), f.deck])
 			g.levels = [{}, f.levels]
-			var close := Close.new(g, f.skill, f.close, f.close["until"])
+			var close := Close.new(g, f.skill, f.close, f.close["until"]) if f.close else null
+			var evener := Evener.new(g, f.skill) if not close else null
 			var brains := [Bot.new(g, 0, skill), Bot.new(g, 1, f.skill)]
 			var sign_ := 0
 			while g.winner < 0:
 				brains[0].think()
-				if close.before():
+				if not close or close.before():
 					brains[1].think()
 				if g.tick % 20 == 0:
 					looks += 1
@@ -41,8 +44,11 @@ func _initialize() -> void:
 					var z := 1 if l > 0.04 else -1 if l < -0.04 else sign_
 					turns += int(z != sign_ and sign_ != 0)
 					sign_ = z
+				if evener:
+					evener.run()
 				g.step()
-				close.after()
+				if close:
+					close.after()
 				g.events.clear()
 			won += int(g.winner == 0)
 			secs.append(g.tick / 20)
