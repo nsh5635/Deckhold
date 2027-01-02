@@ -82,6 +82,9 @@ func empty() -> void:
 	Keeper.drop(Profile.FILE)
 	Keeper.drop(Choice.FILE)
 	_make_anew()
+	hud.me.trial_cards = false # else nothing would be closed, and the purse without end
+	hud.me.changed.emit()
+	hud.me.keep()
 	hud.begin_day()
 
 

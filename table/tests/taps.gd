@@ -19,6 +19,7 @@ func _run() -> void:
 			kept[file] = FileAccess.get_file_as_string(file)
 			DirAccess.remove_absolute(file)
 	Trial.on = false
+	Gate.open = true # _gates looks at the locks
 	_main = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	while not _main.hud:
@@ -151,6 +152,7 @@ func _match(hud: Hud) -> void:
 	await _tap(hud._decks._done)
 	_is("back from the decks", hud._now == hud._lobby)
 	_is("the fan has the new deck", hud._lobby.fan._cards == hud.choice.hand().filter(func(id: String) -> bool: return _main.fight.rules.cards[id].is_unit()))
+	await _gates(hud)
 	await _arena(hud)
 	await _tap(hud._lobby._on)
 	_is("the lobby leads to the search", hud._now == hud._seek and hud.choice.foe != null)
@@ -265,6 +267,10 @@ func _arena(hud: Hud) -> void:
 	_is("a pack to tear", hud._now == hud._pack)
 	hud._go("back")
 	_is("then the arena", hud._now == hud._arena)
+	hud.climb(0, "human")
+	await _found(hud)
+	await _idle(hud)
+	hud._go("lobby")
 	me.arena = 5
 	me.badge = ""
 	me.changed.emit()
@@ -317,6 +323,61 @@ func _arena_end(hud: Hud, winner: int) -> void:
 		if hud._end.visible and hud._end._t > 5:
 			break
 	await process_frame
+
+
+## Who comes from the lesson finds one way only, and each stage opens more
+func _gates(hud: Hud) -> void:
+	var me := hud.me
+	var was := me.arena
+	Gate.open = false
+	me.arena = 0
+	me.changed.emit()
+	hud._go("lobby")
+	for key: String in hud._lobby.sides:
+		await _tap(hud._lobby.sides[key])
+		_is("closed: " + key, hud._now == hud._lobby and hud._bye.visible)
+	hud._bye.hide()
+	hud._lobby.asked.emit("swordsman")
+	_is("the cards of the lobby only turn", hud._bye.visible and not hud._card.visible)
+	await _tap(hud._lobby.nav.tabs[0])
+	_is("the shop is closed", hud._now == hud._lobby)
+	await _tap(hud._lobby.nav.tabs[1])
+	_is("the collection can be looked at, and says when it opens", hud._now == hud._menus["army"] and hud._bye.visible)
+	await _tap((hud._menus["army"] as AlbumView).craft)
+	_is("but not changed", hud._now == hud._menus["army"])
+	hud._go("lobby")
+	await _tap(hud._lobby.head.buttons["settings"])
+	_is("the settings are open", hud._now == hud._menus["settings"])
+	hud._go("lobby")
+	await _tap(hud._lobby._on)
+	_is("and the arena", hud._now == hud._arena)
+	me.arena = 1
+	me.changed.emit()
+	hud._go("lobby")
+	_is("the first victory is told", hud._bye.visible and Words.of("덱 편집") in hud._bye.text and not hud._lobby._way.visible)
+	await _tap(hud._lobby.sides["deck"])
+	_is("and opens the deck", hud._now == hud._decks)
+	me.arena = was
+	Gate.open = true
+	me.changed.emit()
+	hud._go("lobby")
+
+
+## In the arena nobody has to do anything: what is recommended goes out by itself
+func _idle(hud: Hud) -> void:
+	var g := _main.fight.game as MatchSim
+	var told := [0]
+	var count := func() -> void: told[0] += 1
+	hud._hand.fated.connect(count)
+	var shown := false
+	for i in 12000:
+		_main.fight.run(0.05)
+		hud._process(0.05)
+		shown = shown or hud._hand._led >= 0
+		if g.winner >= 0:
+			break
+	hud._hand.fated.disconnect(count)
+	_is("who does nothing is led (%d cards) and still wins after %d s" % [told[0], g.tick / 20], shown and told[0] > 5 and g.winner == 0)
 
 
 ## A dragon of the other side flies its round, and the match waits for it

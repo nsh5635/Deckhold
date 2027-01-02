@@ -71,7 +71,7 @@ func _write() -> void:
 	var c: Vector2 = _plate.position + _plate.size * l[2]
 	var text := Words.of(word)
 	var px := Style.fit(text, 29, l[3].x, Goth.SERIF)
-	var mid := c + Vector2(0, 0 if note == "" else -7)
+	var mid := c + Vector2(0, 0 if note == "" else -1)
 	var gap := px * 0.3 if text.length() == 2 else 0.0 # two letters stand apart
 	if gap == 0:
 		Goth.serif(_words, text, mid, px, Color("fff6d8"))

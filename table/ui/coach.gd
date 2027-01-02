@@ -13,6 +13,8 @@ const NOWHERE := 9 ## no land has this number: no unit can be sent out yet
 const TOLD := 7.0 ## seconds until its words leave the last step, whose goal lies behind them
 const COMES := 1.5 ## seconds that a foe has on our land before everything stands still
 const WEAK := 240.0 ## health of who comes alone, so that he is surely beaten
+const LEAST := 0.35 ## part of their health that our own keep
+const MARCH := 1.6 ## how fast the last step goes
 const WINDOWS := 6 ## as in shaders/spot.gdshader
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
@@ -87,6 +89,9 @@ func begin(n: int) -> void:
 	_fight.foe_waits = true
 	_fight.game.firm = true
 	_fight.game.longer = int(l["more"])
+	for d in _fight.game.decks:
+		d.max_hp = l["wall"]
+		d.hp = d.max_hp
 	_fight.game.gush[0] = l["mine"]
 	for h: HandCard in _fight.game.hands[0]: # nobody waits before the first step
 		h.ready = 0
@@ -110,6 +115,11 @@ func _steps() -> Array:
 
 func _now() -> Dictionary:
 	return _steps()[step] if at >= 0 else {}
+
+
+## The last step has been read, and our own are on their way
+func marching() -> bool:
+	return _is("win") and _t > LOOK / 2
 
 
 func _is(what: String) -> bool:
@@ -292,6 +302,9 @@ func run(dt: float) -> void:
 	_cheer = 0.75 + 0.25 * sin(_t * 6) if _now().has("joy") else maxf(0, _cheer - dt * 1.4)
 	if _now().has("card") and fmod(_t, 1.5) < dt and not _hand.busy(): # the wheel comes back to it
 		_hand.turn_to(_now()["card"])
+	for u in _fight.game.units: # each card is lent once: whoever fell could not come back
+		if u.team == 0 and u.hp > 0:
+			u.hp = maxf(u.hp, u.max_hp * LEAST)
 	if _is("guard"):
 		_watch()
 	elif _is("burn") and not _done:

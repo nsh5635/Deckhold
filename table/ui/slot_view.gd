@@ -48,6 +48,8 @@ func call_(dt: float, on: bool, word: String) -> float:
 	if on and not _up:
 		_t = 0
 		_word = word
+	if on and word:
+		_word = word
 	_up = move_toward(_up, 1.0 if on else 0.0, dt * 5)
 	if _up > 0 or on:
 		_t += dt

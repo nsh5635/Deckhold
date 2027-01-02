@@ -20,6 +20,7 @@ var _rules: Rules
 var _on: BattleButton
 var _hall := HallScene.new()
 var _island: Button ## a tap on the castle
+var _way := Control.new() ## shows who is new the only way on
 var _kind := 0
 var _dealt: Array = []
 
@@ -53,7 +54,9 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 			Input.vibrate_handheld(60, 1.0)) # as strong as the phone can
 	add_child(fan)
 	for row: Array in [["day", "출석", "calendar"], ["event", "이벤트", "gift"], ["road", "트로피 길", "cup"], ["deck", "나의 군단", "cards"]]:
-		sides[row[0]] = RoundButton.new(row[2], row[1], func() -> void: go.emit(row[0]))
+		var painted := Goth.maybe("side_" + row[0]) # the two beside the large button
+		sides[row[0]] = RoundButton.new(row[2], row[1], func() -> void: go.emit(row[0]), 76.0 if painted else RoundButton.WIDE)
+		(sides[row[0]] as RoundButton).art = painted
 	if OpeningView.has_film():
 		sides["film"] = RoundButton.new("play", "시네마틱 다시보기", func() -> void: go.emit("film"))
 	sides["season"] = Style.bare(func() -> void: go.emit("season"))
@@ -71,6 +74,9 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	add_child(gift)
 	choice.changed.connect(_tell)
 	me.changed.connect(_tell)
+	_way.mouse_filter = MOUSE_FILTER_IGNORE
+	_way.draw.connect(_paint_way)
+	add_child(_way)
 	_tell()
 
 
@@ -95,6 +101,7 @@ func _place() -> void:
 	lay(nav, Rect2(0, size.y - NavBar.HIGH, w, NavBar.HIGH))
 	lay(fan, Rect2(0, 464 + low, w, FanView.HIGH))
 	lay(_on, Rect2(w / 2 - 104, 768 + low, 208, 66))
+	lay(_way, Rect2(w / 2 - 150, 524 + low, 300, 238))
 	(sides["deck"] as RoundButton).put(Vector2(w / 2 - side + 45, 782 + low))
 	(sides["road"] as RoundButton).put(Vector2(w / 2 + side - 45, 782 + low))
 	var up := (ScreenFit.top - 58) * 0.7 + low * 0.35
@@ -141,9 +148,46 @@ func _tell() -> void:
 	var done := Arena.done(_me) # the one large button: the arena first, and the battle once it is won
 	_on.word = "전투" if done else "아레나"
 	_on.note = "" if done else _step()
+	_way.visible = Gate.stage(_me, "deck") > 0
+	_shut()
 	_island.queue_redraw()
 	for b in chips:
 		b.queue_redraw()
+
+
+## Locks on everything that the arena has yet to open
+func _shut() -> void:
+	for key: String in sides:
+		Gate.put(sides[key], Gate.stage(_me, key) > 0, Vector2(62, 92) if key == "season" else Vector2(56, 56))
+	Gate.dress(nav, _me)
+	for i in chips.size():
+		Gate.put(chips[i], i == CASTLE and Gate.stage(_me, "castle") > 0, Vector2(60, 16), 15)
+	for q: Array in [["plate", "account", Vector2(50, 50)], ["news", "news", Vector2(40, 40)]]:
+		Gate.put(head.buttons[q[0]], Gate.stage(_me, q[1]) > 0, q[2], 15)
+
+
+func _process(_dt: float) -> void:
+	if _way.is_visible_in_tree():
+		_way.queue_redraw()
+
+
+## A finger's width over the large button: what to do, and an arrow that jumps
+func _paint_way() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var at := Vector2(_way.size.x / 2, _way.size.y - 10 - absf(sin(t * 4)) * 12)
+	var text := Words.of("아레나부터 시작하세요!")
+	var px := Style.fit(text, 19, _way.size.x - 40)
+	var wide := Style.wide(text, px) + 30
+	var r := Rect2(_way.size.x / 2 - wide / 2, 154, wide, 38)
+	var lock := Vector2(_way.size.x / 2 + 82, 12)
+	_way.draw_circle(lock, 15, Color(0.03, 0.05, 0.06, 0.9), true, -1, true)
+	_way.draw_arc(lock, 15, 0, TAU, 32, Goth.GILT, 1.5, true)
+	Style.icon(_way, "lock", lock, 18, Style.CREAM)
+	Goth.light(_way, r.get_center(), wide * 0.6, 0.5)
+	_way.draw_style_box(Style.box(Color("ffe9a6"), 14, Color("8a5a1c"), 2), r)
+	Style.write(_way, text, r.get_center(), px, Goth.INK)
+	for q: Array in [[9.0, Color(Style.COAL, 0.8)], [5.0, Goth.LIGHT]]:
+		_way.draw_polyline(PackedVector2Array([at + Vector2(-16, -16), at, at + Vector2(16, -16)]), q[1], q[0], true)
 
 
 ## "1단계 · 인간": what comes next in the arena, and with which people

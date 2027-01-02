@@ -269,7 +269,7 @@ func _check_advice(rules: Rules) -> void:
 	for i in 4:
 		g._add(1, "swordsman", 1, p.x - 15 + i * 10, p.y)
 	ideas = adviser.ideas()
-	_ok(ideas.has(fire) and ideas[fire][2] == 4, "fire on four at once: %s" % [ideas.get(fire)])
+	_ok(ideas.has(fire) and ideas[fire][0] == 7, "fire on four at once: %s" % [ideas.get(fire)])
 	g.mana[0] = 0
 	_ok(not adviser.ideas().has(fire), "nothing that cannot be paid")
 

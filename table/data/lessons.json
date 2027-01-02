@@ -1,18 +1,17 @@
 {
-	"_": "처음 한 판의 튜토리얼: 인간으로 네 번만 움직이면 이긴다. ours는 처음부터 놓인 우리 땅, full은 그 걸음에 채워 주는 마나. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기(drain은 그때 남기는 마나), bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기(joy는 잘했다는 빛), win 성 부수기. map은 rules.json의 맵, laid는 처음부터 놓인 상대 땅. guard는 적 하나가 빈 우리 땅에 들어오고, 멈춘 채로 유닛을 놓기를 기다림(stop, hold는 그때 할 말). take, guard, win이 아닌 걸음에서는 아무도 움직이지 않음. foe가 true인 걸음부터 상대가 카드를 냄. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. 그 판을 마치면 시작 팩(shop.json의 starter)을 엶.",
+	"_": "처음 한 판의 튜토리얼: 소드마스터와 강철 용, 두 장만 내면 이긴다(2027-01-02). ours는 처음부터 놓인 우리 땅, full은 그 걸음에 채워 주는 마나. cards와 lands는 그 판에만 빌려주는 덱, mine과 theirs는 마나가 차는 빠르기, wall은 두 성의 체력(화면에는 10으로 나눈 수), more는 늘려 주는 시간(1초에 20; 시계는 마지막 걸음부터 감). steps의 do: lay 땅 깔기, send 유닛 내기, take 땅 빼앗기, mana 마나 모으기(drain은 그때 남기는 마나), bond 종족 모으기, gain 땅의 표시 누르기, burn 주문 쏘기, aura 부여마법, read 읽기(joy는 잘했다는 빛), win 성 부수기. map은 rules.json의 맵, laid는 처음부터 놓인 상대 땅. guard는 적 하나가 빈 우리 땅에 들어오고, 멈춘 채로 유닛을 놓기를 기다림(stop, hold는 그때 할 말). take, guard, win이 아닌 걸음에서는 아무도 움직이지 않음. foe가 true인 걸음부터 상대가 카드를 냄. spawn은 그때 나타나는 적이고 before가 있으면 그 카드 앞에 나타남. 그 판을 마치면 시작 팩(shop.json의 starter)을 엶.",
 	"reward": {"gold": 300, "gems": 10, "exp": 40},
 	"lessons": [
 		{
 			"name": "첫 번째 전투", "map": "three", "guide": "paladin", "castle": "human", "ours": "forest",
-			"cards": ["swordsman", "dragon_human", "firestorm"],
+			"cards": ["sword_master", "dragon_human"],
 			"lands": [],
 			"foe": {"tribe": "goblin", "laid": "wheat", "cards": ["goblin_knifer", "goblin_warrior", "bomber", "spiker", "shaman", "land_canyon"], "pause": 400},
-			"mine": 2.2, "theirs": 0.35, "more": 1200,
+			"mine": 2.2, "theirs": 0.35, "more": 1200, "wall": 1000,
 			"steps": [
-				{"do": "send", "card": "swordsman", "full": 10, "say": "검사 카드를 끌어서 땅 위에 놓으세요!"},
-				{"do": "burn", "full": 10, "spawn": ["goblin_knifer", "goblin_warrior", "goblin_knifer", "goblin_warrior", "goblin_knifer"], "say": "적이 몰려와요! 불벼락을 누르세요!"},
-				{"do": "send", "card": "dragon_human", "full": 10, "say": "이제 강철 용을 부르세요!"},
-				{"do": "win", "foe": true, "full": 6, "before": "dragon_human", "spawn": ["goblin_warrior", "goblin_knifer", "goblin_warrior"], "say": "용과 함께 상대 성을 무너뜨리세요!"}
+				{"do": "send", "card": "sword_master", "full": 10, "say": "소드마스터 카드를 끌어서 땅 위에 놓으세요!"},
+				{"do": "send", "card": "dragon_human", "full": 10, "spawn": ["goblin_warrior", "goblin_knifer", "goblin_warrior"], "say": "적이 몰려와요! 강철 용을 부르세요!"},
+				{"do": "win", "full": 6, "say": "용과 함께 상대 성을 무너뜨리세요!"}
 			]
 		}
 	]

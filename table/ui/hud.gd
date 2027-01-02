@@ -43,7 +43,10 @@ var _prize := [] ## packs that were won there and wait to be torn open
 var _leave: Button ## the way out of a match
 var _watch: Button
 var choice: Choice
-var _bye := Label.new() ## the back button in the lobby was pressed once
+var _bye := Label.new() ## a line low on the page for a moment
+var _leaving: bool ## the back button in the lobby was pressed once
+var _fading: Tween
+var _known := -1 ## stages of the arena that were won when the lobby was seen last
 var _old: Button ## for who learns the game here but has played on another phone
 var _count: FrameCount
 var _speed: Button
@@ -77,7 +80,7 @@ func _ready() -> void:
 	_craft = CraftView.new(choice, rules, _fight.faces, me)
 	_castles = CastleView.new(me, rules)
 	_card = CardSheet.new(rules, _fight.faces, packs, choice.growth, dust, me)
-	_card.go.connect(_go)
+	_card.go.connect(_ask)
 	_hand = HandView.new(_fight, me, choice.growth)
 	_marks = LandMarks.new(_fight)
 	_hand.marks = _marks
@@ -108,11 +111,14 @@ func _ready() -> void:
 	for c: Control in [_watch, _dark, _opening, _lobby, _seek, _decks, _craft, _castles, _book, _arena, _send, _pack] + _menus.values() + [_basics, _card]:
 		add_child(c)
 		if c is Page:
-			(c as Page).go.connect(_go)
-			(c as Page).asked.connect(_card.open)
+			(c as Page).go.connect(_ask)
+			(c as Page).asked.connect(func(card: String) -> void: # the wheel in the lobby only turns until the deck is open
+				if c != _lobby or not _shut("deck"):
+					_card.open(card))
 	_fill_pause()
 	_pause.z_index = 110 # over the raised cards of the hand and the coach
 	_basics.done.connect(_resume)
+	_hand.fated.connect(func() -> void: _top.say(0, "운명의 여신이 당신의 마음을 조정합니다", ""))
 	_hand.summon_asked.connect(func(slot: int, at: Vector2) -> void:
 		_hand.drop()
 		get_tree().paused = true
@@ -124,7 +130,9 @@ func _ready() -> void:
 			_hand.put_now(_summon.slot, _summon.at))
 	_bye.add_theme_stylebox_override("normal", Style.glass(14))
 	_bye.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_bye.offset_top = -170
+	_bye.offset_top = -172
+	_bye.offset_bottom = -128 # above the bar below
+	_bye.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_bye.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_bye.visible = false
 	add_child(_bye)
@@ -210,7 +218,9 @@ func _process(dt: float) -> void:
 	_fight.still = _hand.busy()
 	_fight.zooms = me.zooms
 	_fight.tempo = _fight.rules.tempos[me.tempo % _fight.rules.tempos.size()]
-	if _stage >= 0 and _fight.playing and _coach.at < 0:
+	if _coach.at >= 0 and _coach.marching(): # nothing is left to learn but the way to the castle
+		_fight.tempo = Coach.MARCH
+	elif _stage >= 0 and _fight.playing:
 		_fight.tempo = minf(_fight.tempo, Arena.data["tempo"])
 
 
@@ -259,16 +269,11 @@ func _back() -> void:
 
 ## Only the second press in a row ends the game
 func _leave_game() -> void:
-	if _bye.visible:
+	if _bye.visible and _leaving:
 		get_tree().quit()
 		return
-	_bye.text = Words.of("한 번 더 누르면 게임을 끝냅니다")
-	_bye.visible = true
-	_bye.modulate.a = 1
-	var fade := _bye.create_tween()
-	fade.tween_interval(1.8)
-	fade.tween_property(_bye, "modulate:a", 0.0, 0.3)
-	fade.tween_callback(_bye.hide)
+	_hint(Words.of("한 번 더 누르면 게임을 끝냅니다"))
+	_leaving = true
 
 
 ## Tells the camera which part of the screen is free for the table
@@ -330,6 +335,37 @@ func idle() -> bool:
 
 
 # ---- before the match
+
+## A line low on the page, for a moment
+func _hint(text: String) -> void:
+	_leaving = false
+	_bye.text = text
+	_bye.visible = true
+	_bye.modulate.a = 1
+	if _fading:
+		_fading.kill()
+	var fade := _bye.create_tween()
+	_fading = fade
+	fade.tween_interval(1.8)
+	fade.tween_property(_bye, "modulate:a", 0.0, 0.3)
+	fade.tween_callback(_bye.hide)
+
+
+## The same, but from a finger: a place that is still closed says what opens it
+func _ask(where: String) -> void:
+	if not _shut(where):
+		_go(where)
+
+
+func _shut(where: String) -> bool:
+	var n := Gate.stage(me, where)
+	if n:
+		_hint(Words.of("아레나 %d단계 진행 후 열기가 가능합니다") % n)
+		Sound.play("tap")
+		if me.buzz:
+			Input.vibrate_handheld(25, 0.6) # shorter than a turn of the wheel
+	return n > 0
+
 
 ## Where a button of a page leads
 func _go(where: String) -> void:
@@ -496,6 +532,14 @@ func _open(page: Page) -> void:
 	_fight.camera.fight = false
 	_show(page)
 	refit()
+	if page is MenuView:
+		Gate.dress((page as MenuView).nav, me)
+	if page == _lobby:
+		if _known >= 0 and me.arena > _known and not me.has_all() and not Gate.open and Gate.opened(me.arena):
+			_hint(Words.of("새로 열렸어요: %s") % ", ".join(Gate.opened(me.arena)))
+		_known = me.arena
+	elif page == _menus["army"] and Gate.stage(me, "craft"): # the cards may be looked at
+		_shut("craft")
 
 
 ## The match against the opponent that was found, or that is found now
@@ -527,6 +571,7 @@ func _fight_foe() -> void:
 	else:
 		_fight.start(choice.foe, cards, me.castle, me.levels, randi(), me.castle_level(me.castle))
 	_hand.bonus = cards[-1] if chance else ""
+	_hand.leads = lent
 	_set_table()
 	_top.may_auto(not lent)
 	if chance:
@@ -556,6 +601,7 @@ func teach(n: int) -> void:
 	_fight.auto = false
 	_fight.start(choice.foe, _fight.rules.with_lands(l["cards"], l["lands"]), l["castle"])
 	_hand.bonus = ""
+	_hand.leads = false
 	_set_table()
 	_top.may_auto(false)
 	_leave.visible = me.lessons >= Coach.many() # a new player sees both of them

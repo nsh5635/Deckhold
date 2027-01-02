@@ -6,6 +6,10 @@ const WIDE := 62.0
 var _sign: String
 var _word: String
 var _wide: float
+var art: Texture2D: ## a painted picture instead of the sign
+	set(t):
+		art = t
+		queue_redraw()
 var calls := false: ## it glows by itself: here the way goes on
 	set(on):
 		calls = on
@@ -39,8 +43,17 @@ func _draw() -> void:
 	if calls:
 		lit = maxf(lit, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 300.0))
 	Goth.light(self, c, _wide * 0.95, lit)
+	if art: # it stands out of its ring
+		Goth.light(self, c, _wide * 0.8, 0.45)
 	draw_texture_rect(Goth.ROUND, Rect2(c - Vector2.ONE * _wide / 2, Vector2.ONE * _wide), false, Color.WHITE.lerp(Color(1.25, 1.25, 1.1), lit))
+	if art:
+		Goth.ware(self, art, Rect2(c - Vector2.ONE * _wide * 0.46, Vector2.ONE * _wide * 0.92))
+	else:
+		_draw_sign(c)
+	if _word:
+		Style.write(self, _word, Vector2(c.x, _wide + 15), Style.fit(_word, 15 if art else 14, _wide + 20), Color("ffe9b0") if art else Color.WHITE, 0.5, 1)
+
+
+func _draw_sign(c: Vector2) -> void:
 	Style.icon(self, _sign, c + Vector2(0, 1), _wide * 0.44, Color(0, 0, 0, 0.5))
 	Style.icon(self, _sign, c, _wide * 0.44, Style.CREAM)
-	if _word:
-		Style.write(self, _word, Vector2(c.x, _wide + 15), Style.fit(_word, 14, _wide + 20), Color.WHITE, 0.5, 1)

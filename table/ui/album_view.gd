@@ -49,6 +49,7 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, packs: Packs, growth:
 	craft.custom_minimum_size.y = 60
 	column.add_child(craft)
 	dust = DustBox.new(dust_, packs, me)
+	dust.shut.connect(go.emit.bind("craft"))
 	dust.drawn.connect(drawn.emit)
 	column.add_child(dust)
 	head("book", "카드 도감")

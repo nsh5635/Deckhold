@@ -3,6 +3,7 @@ extends Control
 ## In the collection: how much dust there is, and the button that draws one card for it, with the odds beside it.
 
 signal drawn(card: String)
+signal shut
 
 const TINT := Color("d9a8ff")
 var take := GoldButton.new("한 장 뽑기", "", _take)
@@ -20,6 +21,10 @@ func _init(dust: Dust, packs: Packs, me: Profile) -> void:
 	custom_minimum_size.y = 104
 	mouse_filter = MOUSE_FILTER_PASS
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	take.draw.connect(func() -> void: # its picture instead of its name
+		var c := Vector2(take.size.x / 2 - Style.wide(take.note, 14) / 2 - 15, take.size.y / 2 + 15)
+		take.draw_circle(c, 10, Color("2a1540"), true, -1, true)
+		heap(take, c + Vector2(0, -1), 7))
 	take.mouse_filter = MOUSE_FILTER_PASS
 	add_child(take)
 	resized.connect(_place)
@@ -27,8 +32,8 @@ func _init(dust: Dust, packs: Packs, me: Profile) -> void:
 
 
 func _place() -> void:
-	Page.lay(take, Rect2(size.x - 178, 12, 168, 54))
-	take.note = Words.of("페어리 가루 %s") % Profile.number(_dust.price)
+	Page.lay(take, Rect2(size.x - 150, 12, 140, 56))
+	take.note = Profile.number(_dust.price)
 	take.disabled = _me.dust < _dust.price
 	take.modulate = Color(0.6, 0.6, 0.65) if take.disabled else Color.WHITE
 	take.queue_redraw()
@@ -36,6 +41,9 @@ func _place() -> void:
 
 
 func _take() -> void:
+	if Gate.stage(_me, "craft"): # the collection is only to be looked at
+		shut.emit()
+		return
 	var card := _dust.draw(_me, _dice)
 	if card:
 		Tally.note("dust_draw", {"card": card})
@@ -55,8 +63,11 @@ func _draw() -> void:
 	Goth.panel(self, Rect2(Vector2.ZERO, size), 16, Color("33264a"), Color("120c1c"), 0.1)
 	heap(self, Vector2(42, 38), 26)
 	var n := Profile.number(_me.dust)
-	Style.write(self, "페어리 가루", Vector2(82, 25), Style.fit("페어리 가루", 14, size.x - 270), Color("d9cba6"), 0)
-	Style.write(self, n, Vector2(82, 50), Style.fit(n, 24, size.x - 270), Style.CREAM, 0)
+	Style.write(self, "페어리 가루", Vector2(82, 20), Style.fit("페어리 가루", 14, size.x - 320), Color("d9cba6"), 0)
+	Style.write(self, n, Vector2(82 + Style.wide("페어리 가루", Style.fit("페어리 가루", 14, size.x - 320)) + 8, 20), 18, Style.CREAM, 0)
+	for i in 2:
+		var line: String = ["남는 카드를 분해하면 모여요", "모아서 새 카드를 뽑으세요"][i]
+		Style.write(self, line, Vector2(82, 42 + i * 18), Style.fit(line, 13, size.x - 82 - 158, Style.TEXT), Style.CREAM, 0, 0, Style.TEXT)
 	var odds := _packs.odds()
 	var tell := " · ".join(range(odds.size()).map(func(i: int) -> String: return "%s %s" % [Words.of(_packs.grades[i]["name"]), OddsSheet.part(odds[i])]))
 	Style.write(self, tell, Vector2(size.x / 2, 86), Style.fit(tell, 13, size.x - 24, Style.TEXT), Style.SOFT, 0.5, 0, Style.TEXT)

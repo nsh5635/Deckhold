@@ -914,33 +914,6 @@ func _shot_lesson(what: String) -> void:
 			break
 
 
-## The magic step of the lesson, as a player sees it: lesson_fire:<seconds after the tap, ...>
-func _shot_lesson_fire(what: String) -> void:
-	_main.hud.me.lessons = 0
-	_main.hud.teach(0)
-	_main.hud._resume()
-	var coach: Coach = _main.hud._coach
-	var spent: SpentView = _main.hud._spent
-	var waited := 0 # a slow player: twenty seconds before the tap
-	for i in 6000:
-		if spent.visible:
-			break
-		_step(0.05)
-		waited += 1 if coach._is("burn") else 0
-		if i % 20 == 0 and (waited == 0 or waited > 400):
-			Pupil.act(coach, _main.fight.game, _main.hud._hand)
-	print("lesson fire: step ", coach.step, " ", spent.visible, " ", spent._card, " ", spent._element)
-	RenderingServer.render_loop_enabled = true
-	var t := 0.0
-	for s: String in what.split(","):
-		while t < float(s):
-			_step(1 / 30.0)
-			t += 1 / 30.0
-			await RenderingServer.frame_post_draw
-		print("lesson fire: ", t, " ", spent.visible, " ", spent._t, " step ", coach.step)
-		root.get_texture().get_image().save_png("%s/fire_%03d.png" % [_to, int(float(s) * 100)])
-
-
 ## Every magic card of an ordinary match, used by a real finger: is its end seen, and for how long?
 func _shot_plain_magic() -> void:
 	_main.hud.me.lessons = Coach.many()
@@ -1324,6 +1297,7 @@ func _shot_sendoff(which: String) -> void:
 func _shot_arena(which: String) -> void:
 	var me: Profile = _main.hud.me
 	me.trial_cards = false
+	Gate.open = false
 	me.arena = int(which.get_slice(":", 0))
 	me.badge = str(me.arena) if me.arena else ""
 	me.level = 1 + me.arena
@@ -1348,7 +1322,9 @@ func _shot_arena(which: String) -> void:
 		return
 	_main.hud.begin()
 	_go(2)
-	if page == "play":
+	if page == "play": # arena:0:play:<seconds without a finger>
+		for i in int(float(which.get_slice(":", 2)) * 20) if which.count(":") > 1 else 0:
+			_step(0.05)
 		return
 	_main.fight.game.decks[1].hp = 0
 	for i in 28:

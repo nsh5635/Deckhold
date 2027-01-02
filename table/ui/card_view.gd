@@ -21,6 +21,9 @@ var _rich_at := -9999 ## when there was enough at last, in thousandths of a seco
 var _gift: int
 var _bonus: bool
 var _stars: int ## of its level
+var _up: float ## how far it glows, because it is recommended
+var _word: String
+var _beat: float
 
 
 func _init(face: Texture2D, bonus: bool, stars: int = 0) -> void:
@@ -31,6 +34,32 @@ func _init(face: Texture2D, bonus: bool, stars: int = 0) -> void:
 	pivot_offset = SIZE * Vector2(0.5, 0.4)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## Recommended: light round it and a few words above
+func call_(dt: float, on: bool, word: String) -> void:
+	if not on and not _up:
+		return
+	_up = move_toward(_up, 1.0 if on else 0.0, dt * 5)
+	_word = word if on else _word
+	_beat += dt
+	queue_redraw()
+
+
+func _draw_call(all: Rect2) -> void:
+	var beat := 0.5 + 0.5 * sin(_beat * 6)
+	Goth.light(self, all.get_center(), SIZE.y * (0.95 + 0.1 * beat), (0.7 + 0.3 * beat) * _up)
+	for i in 3:
+		draw_style_box(Style.box(Color(Goth.LIGHT, (0.55 - 0.15 * i) * _up), CORNER + 2 + i * 3), all.grow(3 + i * (2.5 + 1.5 * beat)))
+
+
+func _draw_word() -> void:
+	var px := Style.fit(_word, 15, 190)
+	var wide := Style.wide(_word, px) + 22
+	var b := Rect2(SIZE.x / 2 - wide / 2, -31, wide, 25)
+	draw_style_box(Style.box(Color("ffe9a6", _up), 11), b)
+	draw_colored_polygon(PackedVector2Array([Vector2(SIZE.x / 2 - 7, b.end.y - 1), Vector2(SIZE.x / 2 + 7, b.end.y - 1), Vector2(SIZE.x / 2, b.end.y + 7)]), Color("ffe9a6", _up))
+	Style.write(self, _word, b.get_center(), px, Color(Goth.INK, _up))
 
 
 ## lack: how much mana is still missing of cost
@@ -51,6 +80,8 @@ func show_state(part: float, left: int, lack: float, cost: float, gift: int) -> 
 
 func _draw() -> void:
 	var all := Rect2(Vector2.ZERO, SIZE)
+	if _up > 0:
+		_draw_call(all)
 	draw_style_box(Style.box(Color(0, 0, 0, 0.16), CORNER + 4), Rect2(Vector2(-4, 1), SIZE + Vector2(8, 9)))
 	draw_style_box(Style.box(Color(0, 0, 0, 0.22), CORNER + 2), Rect2(Vector2(-2, 1), SIZE + Vector2(4, 5)))
 	if _bonus or _gift: # an edge of light: this match only, or drawn from the middle land
@@ -90,6 +121,8 @@ func _draw() -> void:
 	if lit and since < 1 and not _lack and not _left:
 		for i in 3:
 			draw_style_box(Style.box(Color.TRANSPARENT, CORNER + 3 + i * 5 * since, Color(ManaBar.PALE, (1 - since) * (0.9 - 0.25 * i)), 4), all.grow(3 + i * 7 * since))
+	if _up > 0 and _word:
+		_draw_word()
 
 
 

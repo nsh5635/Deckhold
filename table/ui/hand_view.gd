@@ -5,6 +5,7 @@ extends Control
 ## A tap on a magic card casts it at once: it works on the whole battlefield, and is gone.
 
 signal summon_asked(slot: int, at: Vector2) ## a legend was let go over the table: it comes only once
+signal fated ## nobody played a card for so long that one went out by itself
 signal land_asked(n: int) ## the small mark over a land was tapped
 
 const STEP := 80.0
@@ -18,6 +19,10 @@ const FLICK := 80.0 ## a card of the wheel that is pulled up so far is on its wa
 const SAY := 1.8
 const THINK := 0.25 ## seconds between two looks for a card that would do much now
 const WORDS := 12 ## so often a glowing card also says why
+
+const WAIT := 7.0 ## in the arena: seconds until the card that is recommended goes out by itself
+const COUNT := 3.0 ## the last of them are counted
+const AGAIN := 2.0 ## seconds without a finger until the wheel turns back to it
 
 enum Way {NONE, TURN, CARD, CAMERA}
 
@@ -48,6 +53,10 @@ var _fan: Array[int] = [] ## which hand slot each card of the wheel is
 var _row: Array[int] = [] ## the same for the row
 var _lands: int ## how many of them are lands; they come first
 var _advisor: Advisor
+var leads: bool ## in the arena: a unit is always recommended, and at last played
+var _led := -1 ## that unit, a hand slot
+var _led_at: Vector2
+var _led_for: float ## seconds since it was first recommended, or since the last touch
 var hushed: bool ## a rare card is shown large: nothing glows beside it
 var _idea := -1 ## the card that glows, a hand slot
 var _idea_worth: float
@@ -115,6 +124,7 @@ func deal() -> void:
 	_row.clear()
 	_advisor = Advisor.new(_fight.game, 0)
 	_idea = -1
+	_led = -1
 	_dial = 0
 	_dial_to = 0
 	_chosen = -1
@@ -190,6 +200,7 @@ func run(dt: float) -> void:
 		Sound.play("flick")
 	_note_for -= dt
 	_advise(dt)
+	_lead(dt)
 	var mana := _fight.game.mana[0]
 	var fan := top() + (-30 if ScreenFit.wide else 160)
 	var small := SMALL if ScreenFit.wide else 1.0
@@ -211,6 +222,8 @@ func run(dt: float) -> void:
 		var c := _def(_fan[i])
 		v.facts = [c.cost, roundi(c.show / 10.0), roundi(c.hp / 10.0)] if c.is_unit() else [c.cost]
 		v.lit = a < 0.5
+		var led := _fan[i] == _led and not taken and not hushed
+		v.call_(dt, led, _led_word() if led else "")
 		var h: HandCard = _hand()[_fan[i]]
 		var rest := maxi(0, h.ready - _fight.game.tick)
 		v.show_state(1.0 if h.spent else rest / float(h.rest), CardView.SPENT if h.spent else ceili(rest / float(Rules.TPS)), _def(_fan[i]).cost - h.gift - mana, _def(_fan[i]).cost - h.gift, h.gift)
@@ -222,7 +235,7 @@ func run(dt: float) -> void:
 		var moved := taken
 		_slots[n].size = r.size
 		_slots[n].position = _press.at - Vector2(r.size.x / 2, 70) if moved else r.position
-		var up := _slots[n].call_(dt, i == _idea and not taken and not hushed, _idea_word)
+		var up := _slots[n].call_(dt, i in [_idea, _led] and not taken and not hushed, _led_word() if i == _led else _idea_word if _led < 0 else "")
 		_slots[n].scale = Vector2.ONE * (1.3 if moved else 1.0 + 0.2 * up)
 		if not moved:
 			_slots[n].position.y -= 9 * up
@@ -249,7 +262,7 @@ func _advise(dt: float) -> void:
 	if _think > 0 or hushed:
 		return
 	_think = THINK
-	if not _me.advice or not live or _fight.auto or _fight.foe_stands:
+	if not _me.advice or not live or _fight.auto or _fight.foe_stands or _fight.teaches: # the guide alone speaks in a lesson
 		_idea = -1
 		return
 	var ideas := _advisor.ideas()
@@ -269,10 +282,56 @@ func _advise(dt: float) -> void:
 	_idea_word = ""
 	if _me.hints < WORDS:
 		_me.hints += 1
-		_idea_word = Words.of(idea[1]) % idea[2] if idea.size() > 2 else Words.of(idea[1])
+		_idea_word = Words.of(idea[1])
 	Sound.play("hint")
 	if _me.buzz:
 		Input.vibrate_handheld(18, 0.4)
+
+
+## In the arena who does not know what to do is led: a unit glows in the middle of the wheel, and who waits too long sees it go
+func _lead(dt: float) -> void:
+	if not leads or not live or hushed or _fight.auto or _fight.game.winner >= 0 or _fight.flying():
+		_led = -1
+		_led_for = 0
+		return
+	if _press:
+		_led_for = 0
+		return
+	if _think == THINK or _led < 0: # as often as _advise looks
+		var found := _advisor.unit(_led)
+		if not found:
+			_led = -1
+			_led_for = 0
+			return
+		if found[0] != _led: # its time runs on: else a hand that changes its mind would never act
+			_led = found[0]
+			if _fan.has(_led):
+				_dial_to = roundf(_dial_to) + _turn_to(_led)
+			Sound.play("hint")
+		_led_at = found[1]
+	_led_for += dt
+	if _led_for > AGAIN and _fan.has(_led) and _middle() != _led:
+		_dial_to = roundf(_dial_to) + _turn_to(_led)
+	if _led_for > WAIT:
+		var card := _led
+		_led = -1
+		_led_for = 0
+		if not _fight.game.problem(0, card, _led_at.x, _led_at.y):
+			put_now(card, _led_at)
+			fated.emit()
+
+
+func _led_word() -> String:
+	var left := WAIT - _led_for
+	if left < COUNT:
+		return "%s %d" % [Words.of("저절로 나가요"), ceili(maxf(left, 0.01))]
+	return Words.of("이 땅을 까세요!" if _fan.find(_led) < 0 else "이 유닛을 내세요!")
+
+
+func _turn_to(slot: int) -> float:
+	var n := _cards.size()
+	var d := fposmod(_fan.find(slot) - roundf(_dial_to), n)
+	return d - n if d > n / 2.0 else d
 
 
 func _why(word: String, i: int) -> String:

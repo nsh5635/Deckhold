@@ -37,6 +37,9 @@ func _init(choice: Choice, rules: Rules, faces: CardFaces, me: Profile) -> void:
 	column.add_child(_castle_row())
 	column.add_child(_cards)
 	_done = GoldButton.new("이 덱으로", "", func() -> void:
+		if Gate.stage(me, "craft"): # only to be looked at
+			go.emit("craft")
+			return
 		if _choice.can(_shown):
 			go.emit("back"))
 	add_child(_done)

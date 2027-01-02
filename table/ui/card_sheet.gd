@@ -127,6 +127,9 @@ func _place() -> void:
 
 
 func _ask() -> void:
+	if Gate.stage(_me, "craft"): # only to be looked at
+		go.emit("craft")
+		return
 	sheet.ask(_card)
 
 
@@ -142,6 +145,9 @@ func _ground(card: String, many: int, got: int) -> void:
 
 
 func _raise() -> void:
+	if Gate.stage(_me, "craft"): # only to be looked at
+		go.emit("craft")
+		return
 	var level := _me.level_of(_card.id)
 	var used := _growth.copies(_card.id, level)
 	if not _growth.raise(_me, _card.id):
