@@ -59,6 +59,7 @@ func _init(view: FightView, m: UnitModel) -> void:
 		n.material_override = m.skin_for(n.name)
 		n.extra_cull_margin = 2
 		_meshes.append(n)
+		n.lod_bias = 0.3 # seen from afar: the look stays, and there may be thirty of them
 	_disc_look.shader = Fx.MARK
 	_disc_look.set_shader_parameter("picture", preload("res://art/shade.png"))
 	var plane := PlaneMesh.new()
