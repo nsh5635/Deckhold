@@ -1,0 +1,27 @@
+# The empty iPhone app (table/tools/ios/shell.sh). Everything here is public: never put the game's models or its finished app in it.
+name: ios-shell
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-6t3czi]
+    paths: [table/tools/ios/shell.sh, table/tools/ios/export_presets.cfg]
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: macos-26-intel # free for public repositories, as every standard machine; the arm64 ones (macos-latest) were full for a quarter of an hour
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: table
+          persist-credentials: false
+      - name: Empty app
+        run: |
+          xcodebuild -version
+          GODOT=$(table/tools/ios/godot_on_mac.sh "$RUNNER_TEMP/godot") table/tools/ios/shell.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell
+          path: ${{ runner.temp }}/out/shell.zip
+          retention-days: 7
