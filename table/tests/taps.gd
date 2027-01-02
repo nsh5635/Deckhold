@@ -85,17 +85,19 @@ func _learn(hud: Hud) -> void:
 		await create_timer(1.5).timeout
 		await _tap(hud._opening)
 		hud._back()
-		_is("the first time nothing but its end leads on", hud._now == hud._opening and not hud._opening._skip.visible)
+		_is("the first time nothing but its end leads on", hud._now == hud._opening and hud._opening._skip.modulate.a == 0)
 		hud._opening._player.finished.emit()
 	_is("then comes the lobby at once, without a pack", hud._now == hud._lobby and hud.choice.deck == Choice.OWN)
 	_is("and the first deck is there", hud.choice.dealt().size() == 16 and hud.choice.dealt().all(func(id: String) -> bool: return hud.me.cards.get(id, 0) > 0))
 	if OpeningView.has_film():
 		await _tap(hud._lobby.sides["film"])
 		await _tap(hud._opening)
-		_is("asked for again: a finger that is still there does not end it", hud._now == hud._opening and hud._opening._skip.visible)
+		_is("asked for again: a finger that is still there does not end it", hud._now == hud._opening and hud._opening._skip.modulate.a == 0)
 		await create_timer(1.5).timeout
 		await _tap(hud._opening)
-		_is("but a later touch does", hud._now == hud._lobby)
+		_is("one touch only asks", hud._now == hud._opening and hud._opening._skip.modulate.a > 0.5)
+		await _tap(hud._opening)
+		_is("but a second one does", hud._now == hud._lobby)
 		hud._opening.again = false
 		hud._open(hud._opening)
 		hud._opening._player.paused = true

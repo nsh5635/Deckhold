@@ -12,4 +12,4 @@ trap 'rm -f "$root/export_presets.cfg"' EXIT
 cp "$root/tools/web/export_presets.cfg" "$root/export_presets.cfg"
 mkdir "$out/godot"
 "${GODOT:-godot}" --headless --path "$root" --export-release Web "$out/godot/index.html"
-python3 "$root/tools/web/pack_artifact.py" "$out/godot" "$out/site"
+python3 "$root/tools/web/pack_artifact.py" "$out/godot" "$out/site" $([ -e "$root/art/scene/opening.mp4" ] && echo "$root/art/scene/opening.mp4")

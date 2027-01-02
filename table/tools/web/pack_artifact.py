@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turns a Godot web export into files that a claude.ai artifact can serve.
 
-Usage: pack_artifact.py <export folder> <output folder>
+Usage: pack_artifact.py <export folder> <output folder> [opening film.mp4]
 Artifacts limit each file to 32 MiB and do not know .wasm/.pck, so those are
 cut into .bin parts that the page joins again.
 """
@@ -61,9 +61,14 @@ def swap(text, old, new):
 
 
 def main():
-    src, out = map(pathlib.Path, sys.argv[1:])
+    src, out = map(pathlib.Path, sys.argv[1:3])
+    film = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
     out.mkdir(parents=True)
     names = {}
+    if film:  # whole and under its own name: artifacts take no film in parts
+        if film.stat().st_size > 32 * 1024 * 1024:
+            sys.exit(f"{film} is over 32 MiB")
+        shutil.copy(film, out / "opening.mp4")
     for name in ("index.wasm", "index.pck"):
         data = (src / name).read_bytes()
         names[name] = []
@@ -75,7 +80,8 @@ def main():
         shutil.copy(src / name, out / name)
     page = (src / "index.html").read_text()
     page = swap(page, "<title>Deckhold Table</title>",
-                f'<title>DECKHOLD</title>\n<meta name="claude:search" content="{SEARCH}">\n' + SHIM % json.dumps(names))
+                f'<title>DECKHOLD</title>\n<meta name="claude:search" content="{SEARCH}">\n' + SHIM % json.dumps(names)
+                + (f"\n<script>\n{(pathlib.Path(__file__).parent / 'film.js').read_text()}</script>" if film else ""))
     page = swap(page, "</body>", NOTE + "</body>")
     (out / "index.html").write_text(page)
 

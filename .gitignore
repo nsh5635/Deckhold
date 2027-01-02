@@ -30,3 +30,6 @@ __pycache__/
 
 # The opening film is kept in the project folder, not here
 /table/art/scene/opening.ogv
+/table/art/scene/opening.mp4
+/table/art/scene/opening.ogg*
+

@@ -179,6 +179,8 @@ func begin_day() -> void:
 ## The lobby, but who is new learns the game first
 func enter() -> void:
 	me.owed = mini(me.owed, Coach.many()) # there were more of them once
+	if not me.film:
+		WebFilm.fetch() # ready by the end of the first lesson
 	if me.lessons < Coach.many():
 		teach(me.lessons)
 	else:

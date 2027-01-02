@@ -980,5 +980,7 @@
 "전설 카드는 한 판에 한 번만 부를 수 있어요": ["A legend can be called once per match", "伝説カードは一試合に一度だけ呼べます", "传说牌每局只能召唤一次", "傳說牌每局只能召喚一次", "Une légende ne vient qu'une fois par partie", "Una leyenda solo acude una vez por partida", "Eine Legende kommt nur einmal pro Spiel"],
 "같은 종족을 여럿 내면 더 강해져요": ["Units of one people make each other stronger", "同じ種族をそろえると強くなります", "同一种族越多越强", "同一種族越多越強", "Les unités d'un même peuple se renforcent", "Las unidades de un mismo pueblo se refuerzan", "Einheiten eines Volkes stärken einander"],
 "적이 성 앞에 오면 막는 유닛부터 내세요": ["When foes reach your castle, send a defender first", "敵が城の前に来たら、まず守るユニットを出しましょう", "敌人到城堡前时，先派单位防守", "敵人到城堡前時，先派單位防守", "Si l'ennemi est au château, envoyez d'abord un défenseur", "Si el enemigo llega al castillo, envía primero un defensor", "Stehen Feinde vor der Burg, schick zuerst einen Verteidiger"],
-"남는 카드를 분해하면 페어리 가루가 모여요": ["Grind spare cards to gather fairy dust", "余ったカードを分解すると妖精の粉がたまります", "分解多余的牌可以获得仙尘", "分解多餘的牌可以獲得仙塵", "Broyez les cartes en trop pour obtenir de la poussière de fée", "Tritura las cartas sobrantes para reunir polvo de hada", "Zermahle übrige Karten für Feenstaub"]
+"남는 카드를 분해하면 페어리 가루가 모여요": ["Grind spare cards to gather fairy dust", "余ったカードを分解すると妖精の粉がたまります", "分解多余的牌可以获得仙尘", "分解多餘的牌可以獲得仙塵", "Broyez les cartes en trop pour obtenir de la poussière de fée", "Tritura las cartas sobrantes para reunir polvo de hada", "Zermahle übrige Karten für Feenstaub"],
+"한 번 더 누르면 건너뜁니다": ["Tap once more to skip", "もう一度タップでスキップ", "再点一次即可跳过", "再點一次即可跳過", "Touchez encore une fois pour passer", "Toca otra vez para saltar", "Zum Überspringen noch einmal tippen"],
+"영상을 불러오는 중입니다": ["Loading the film", "映像を読み込み中です", "正在载入影片", "正在載入影片", "Chargement du film", "Cargando el vídeo", "Film wird geladen"]
 }
