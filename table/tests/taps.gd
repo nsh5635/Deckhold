@@ -81,10 +81,11 @@ func _learn(hud: Hud) -> void:
 		await _tap(hud._end._again)
 	if OpeningView.has_film(): # it is not in the repository
 		_is("then the film is shown", hud._now == hud._opening and hud._opening._player.is_playing() and hud.me.film)
-		await _tap(hud._opening)
-		_is("a finger that is still there does not end it", hud._now == hud._opening)
 		await create_timer(1.5).timeout
 		await _tap(hud._opening)
+		hud._back()
+		_is("the first time nothing but its end leads on", hud._now == hud._opening and not hud._opening._skip.visible)
+		hud._opening._player.finished.emit()
 	_is("then comes the lobby with the first pack over it", hud._now == hud._lobby and hud._lobby.gift.visible and not hud.me.parcel.is_empty())
 	await _tap(hud._lobby.gift.tear)
 	_is("which is torn at once", hud._now == hud._pack and hud._pack._cards.size() == 16 and not hud._pack._wait)
@@ -92,6 +93,20 @@ func _learn(hud: Hud) -> void:
 	hud._pack._t = hud._pack._over + 1
 	await _tap(hud._pack.take)
 	_is("and after it the lobby", hud._now == hud._lobby and not hud.me.parcel and not hud._lobby.gift.visible)
+	if OpeningView.has_film():
+		await _tap(hud._lobby.sides["film"])
+		await _tap(hud._opening)
+		_is("asked for again: a finger that is still there does not end it", hud._now == hud._opening and hud._opening._skip.visible)
+		await create_timer(1.5).timeout
+		await _tap(hud._opening)
+		_is("but a later touch does", hud._now == hud._lobby)
+		hud._opening.again = false
+		hud._open(hud._opening)
+		hud._opening._player.paused = true
+		for i in 40:
+			hud._opening._process(0.25)
+		_is("a film that does not run holds nobody", hud._now == hud._lobby)
+		hud._opening._player.paused = false
 	# who passed the lessons over in an older version can still do them later
 	hud.me.owed = Coach.many()
 	var had := [hud.me.gold, hud.me.gems]
@@ -517,6 +532,25 @@ func _speak() -> void:
 		_main.fight.run(0.05)
 		_main.hud._process(0.05)
 	_is("a match runs in it", _main.fight.playing)
+	var was := Trial.on
+	Trial.on = true
+	_main._make_anew()
+	Trial.on = was
+	var old: Hud = _main.hud
+	old.me.gold = 77
+	old.me.lessons = 99
+	old.me.film = true
+	old.me.keep()
+	old._go("anew")
+	await create_timer(0.3).timeout
+	await _tap(old._menus["anew"].rows[0])
+	_is("nothing is forgotten by who thinks better of it", old._now == old._menus["settings"] and Profile.new().gold == 77)
+	old._go("anew")
+	await create_timer(0.3).timeout
+	await _tap(old._menus["anew"].rows[1])
+	await create_timer(0.5).timeout
+	var me := Profile.new()
+	_is("start over: all is forgotten and the first lesson begins", me.gold != 77 and me.lessons == 0 and not me.film and _main.hud != old and _main.hud.me.lessons == 0 and _main.hud._coach.at == 0 and _main.fight.playing)
 
 
 func _again(hud: Hud) -> Choice:

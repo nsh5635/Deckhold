@@ -75,8 +75,8 @@ func pick(title: String, sign_: String, names: Array[String], which: Callable, t
 
 
 ## One of several rows of which one is taken; picture: instead of a sign
-func choice(title: String, sign_: String, is_on: Callable, take: Callable, picture: Texture2D = null) -> void:
-	var b := _strip(title, "", "" if picture else sign_, take)
+func choice(title: String, sign_: String, is_on: Callable, take: Callable, picture: Texture2D = null, tell: String = "") -> void:
+	var b := _strip(title, tell, "" if picture else sign_, take)
 	b.draw.connect(func() -> void:
 		if picture:
 			var r := Rect2(19, 26, 42, 28)

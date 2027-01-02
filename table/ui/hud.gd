@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Everything a person reads and touches: the hand, the top bar, the sheets and the last scene.
 
 signal spoken(tongue: String) ## another language was chosen
+signal emptied ## everything that was reached is to be forgotten: only in the trial version
 
 var _fight: FightView
 var _hand: HandView
@@ -233,7 +234,8 @@ func _back() -> void:
 	elif _shop.odds.visible and _now == _shop:
 		_shop.odds.hide()
 	elif _now == _opening:
-		_go("lobby")
+		if _opening.again:
+			_go("lobby")
 	elif _now == _lobby:
 		_leave_game()
 	elif _now == _seek:
@@ -340,6 +342,7 @@ func _go(where: String) -> void:
 		"lesson":
 			teach(0)
 		"film":
+			_opening.again = true
 			_open(_opening)
 		"gift":
 			_open_gift()
@@ -454,6 +457,12 @@ func _make_menus() -> void:
 		s.switch("프레임 숫자 보기", "전투 중 왼쪽 위에 1초에 몇 번 그리는지 보입니다", "eye", func() -> bool: return me.frames, func() -> void:
 			me.frames = not me.frames
 			me.keep())
+		s.row("처음부터 다시 하기", "기록을 지우고 튜토리얼부터 시작합니다", "flag", "anew")
+		var a := MenuView.new("처음부터 다시 할까요?", "battle")
+		a.home = "settings"
+		a.choice("그만두기", "left", func() -> bool: return false, func() -> void: _go("settings"), null, "기록을 그대로 둡니다")
+		a.choice("모두 지우고 시작", "flag", func() -> bool: return false, func() -> void: emptied.emit(), null, "지운 기록은 되돌릴 수 없습니다")
+		_menus["anew"] = a
 	s.row("튜토리얼 다시 보기", "규칙 설명을 읽고 첫 판을 다시 합니다", "play", "lesson")
 	s.row("언어 (Language)", Words.name_now(), "globe", "tongue")
 	var t := MenuView.new("언어 (Language)", "battle")
@@ -581,6 +590,7 @@ func _onward() -> void:
 	elif not me.film and OpeningView.has_film(): # the first lesson is over: the story begins
 		me.film = true
 		me.keep()
+		_opening.again = false
 		_open(_opening)
 	else:
 		menu()
