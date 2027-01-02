@@ -355,6 +355,8 @@ func _check_trial(rules: Rules) -> void:
 	var file := "user://trial_test%d.json" % OS.get_process_id()
 	var me := Profile.new(file)
 	Trial.on = true
+	_ok(me.trial_cards == Trial.data["open"], "the switch begins as data/trial.json says")
+	me.trial_cards = true
 	_ok(me.count("dragon_human") == 1 and me.has_castle("dark") and me.pay("gems", 5000) and me.gems == 20, "the trial opens everything")
 	_ok(me.owned(rules.cards.keys()).size() == rules.cards.size(), "every card")
 	me.trial_cards = false
