@@ -29,11 +29,13 @@ instance uniform float flash = 0.0;
 instance uniform vec4 hurt = vec4(0.0);
 uniform float gloss = 0.0; // crystal
 uniform float lava = 0.0;
+global uniform sampler2D grain : filter_linear_mipmap, repeat_enable; // chance, one dot each
 global uniform float wind;
 global uniform float near_fight;
 global uniform float rich; // 0 on a phone that cannot keep up: no fine grain, candles without a shine
 varying vec3 w;
 varying vec3 wn;
+varying vec3 shown;
 varying vec3 base;
 varying vec3 alb;
 varying vec3 f0;
@@ -42,10 +44,10 @@ const vec3 LAMP = vec3(0.30, 0.30, 0.36); // a dim window, high on the left
 const vec3 FLAME = vec3(1.0, 0.60, 0.29);
 const vec3 C[6] = {vec3(-1.72, 0.74, 4.3), vec3(-1.5, 0.56, 4.22), vec3(-1.56, 0.44, 4.5), vec3(-1.1, 0.68, -4.55), vec3(1.3, 0.78, -4.6), vec3(-0.95, 0.75, -3.35)};
 
-vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+vec3 lin(vec3 c) { c = max(c, vec3(0.0)); return c * c * (0.7 + 0.3 * c); } // as good as the power 2.2
 vec3 film(vec3 x) { x *= 0.92; x = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); return pow(clamp(x, 0.0, 1.0), vec3(1.0 / 2.2)); }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float noise(vec2 p) { return texture(grain, p / 256.0).r; }
+float five(float x) { float y = x * x; return y * y * x; }
 
 vec3 plain_shade(vec3 n, vec3 l, vec3 a) { return a * max(dot(n, l), 0.0); }
 
@@ -53,10 +55,17 @@ vec3 shade(vec3 n, vec3 v, vec3 l, vec3 a, vec3 s, float r) {
 	float nl = max(dot(n, l), 0.0);
 	vec3 h = normalize(l + v);
 	float q = max(r * r, 0.02), nh = max(dot(n, h), 0.0), d = nh * nh * (q * q - 1.0) + 1.0;
-	float fr = pow(1.0 - max(dot(v, h), 0.0), 5.0);
+	float fr = five(1.0 - max(dot(v, h), 0.0));
 	vec3 spec = (s + (1.0 - s) * fr) * min(q * q / (d * d * 4.0 * mix(0.25, 1.0, q)), 8.0);
 	return (a + spec) * nl;
 }
+vec3 candle(vec3 at, float strong, vec3 n, vec3 v, vec3 a, float r) {
+	vec3 to = at - w;
+	float d2 = dot(to, to);
+	vec3 l = to * inversesqrt(d2);
+	return (rich > 0.0 ? shade(n, v, l, a, f0, r) : plain_shade(n, l, a)) * FLAME * (strong * 1.7 / (d2 + 0.35));
+}
+
 // The dark room: a window, warm bounce from the table
 vec3 room(vec3 d, float r) {
 	vec3 c = mix(vec3(0.075, 0.048, 0.034), vec3(0.05, 0.055, 0.075), smoothstep(-0.3, 0.6, d.y));
@@ -201,15 +210,22 @@ void fragment() {
 	vec3 up = mix(vec3(0.095, 0.058, 0.040), vec3(0.085, 0.085, 0.105), n.y * 0.5 + 0.5);
 	float low = mix(0.45, 1.0, smoothstep(0.0, 0.35, w.y + (KIND == 1 || KIND == 2 ? 1.0 : 0.0))); // darker near the ground
 	vec3 sum = a * up * low * 1.5;
-	float fr = pow(1.0 - max(dot(n, v), 0.0), 5.0);
+	float fr = five(1.0 - max(dot(n, v), 0.0));
 	sum += (f0 + (max(vec3(1.0 - rough), f0) - f0) * fr) * room(reflect(-v, n), rough * rough) * (1.0 + metal) * low;
-	sum += fuzz * alb * pow(1.0 - max(dot(n, v), 0.0), 2.5) * 0.4;
-	for (int i = 0; i < 6; i++) {
-		vec3 to = C[i] - w;
-		float d2 = dot(to, to);
-		float flick = i < 3 ? 1.0 : i == 5 ? 1.1 : 1.5;
-		sum += (rich > 0.0 ? shade(n, v, to / sqrt(d2), a, f0, rough) : plain_shade(n, to / sqrt(d2), a + f0 * 0.3)) * FLAME * flick * 1.7 / (d2 + 0.35);
+	sum += fuzz * alb * (1.0 - max(dot(n, v), 0.0)) * (1.0 - max(dot(n, v), 0.0)) * 0.4;
+	// Flames that stand close together are one light for whoever is far enough away
+	vec3 a_ = rich > 0.0 ? a : a + f0 * 0.3;
+	if (w.z < 2.9) {
+		sum += candle(vec3(-1.59, 0.58, 4.34), 3.0, n, v, a_, rough);
+	} else {
+		for (int i = 0; i < 3; i++) sum += candle(C[i], 1.0, n, v, a_, rough);
 	}
+	if (w.z > -1.8) {
+		sum += candle(vec3(-1.03, 0.72, -3.85), 2.6, n, v, a_, rough);
+	} else {
+		sum += candle(C[3], 1.5, n, v, a_, rough) + candle(C[5], 1.1, n, v, a_, rough);
+	}
+	sum += candle(C[4], 1.5, n, v, a_, rough);
 	// a faint light from where the players sit, so that whoever fights has a face
 	sum += a * vec3(0.30, 0.25, 0.20) * max(dot(n, normalize(vec3(0.15, 0.55, 1.0))), 0.0) * FILL;
 	sum += wax * vec3(1.0, 0.42, 0.10) * 0.55 * alb;
@@ -224,12 +240,16 @@ void fragment() {
 	sum = mix(sum, vec3(1.0, 0.95, 0.84), flash);
 	sum *= mix(1.0, 0.22, smoothstep(4.5, 11.0, length(w.xz - vec2(0.0, 0.6)))); // the room falls into the dark
 	sum = sum * (KIND == 0 ? gain : vec3(1.0)) + lin(glow);
-	base = sum;
 	ALBEDO = vec3(0.0); ROUGHNESS = 1.0; SPECULAR = 0.0;
-	EMISSION = film(sum);
+	base = sum;
+	shown = film(sum);
+	EMISSION = shown;
 }
 
+// What the window adds, after the film
 void light() {
-	vec3 l = shade(NORMAL, VIEW, LIGHT, alb * (1.0 - step(0.3, f0.r)), f0, rough) * LAMP * ATTENUATION;
-	SPECULAR_LIGHT += film(base + l) - film(base);
+	if (ATTENUATION > 0.004) { // not in the shadow
+		vec3 l = shade(NORMAL, VIEW, LIGHT, alb * (1.0 - step(0.3, f0.r)), f0, rough) * LAMP * ATTENUATION;
+		SPECULAR_LIGHT += film(base + l) - shown;
+	}
 }
